@@ -292,9 +292,9 @@ const AllocationRow: React.FC<{
           </div>
           <div className='grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2'>
             <label className='flex flex-col gap-1 text-xs font-medium text-studio-ink-muted'>
-              {t('workspace.resources.create.storageGb')}
               <input
                 type='number'
+                aria-label={`${t('workspace.resources.create.storageGb')} · ${studio.name}`}
                 inputMode='decimal'
                 min={0.1}
                 step={0.1}
@@ -308,16 +308,18 @@ const AllocationRow: React.FC<{
               </span>
             </label>
           </div>
-          <Button
-            variant='primary'
-            size='sm'
-            className='shrink-0 self-start lg:self-auto lg:mb-6'
-            disabled={!resources.hasPool || unchanged || invalid}
-            loading={save.isPending}
-            onClick={() => save.mutate()}
-          >
-            {t('workspace.resources.save')}
-          </Button>
+          {!unchanged && (
+            <Button
+              variant='primary'
+              size='sm'
+              className='shrink-0 self-start lg:self-auto lg:mb-6'
+              disabled={!resources.hasPool || invalid}
+              loading={save.isPending}
+              onClick={() => save.mutate()}
+            >
+              {t('workspace.resources.save')}
+            </Button>
+          )}
         </CardBody>
         {error && (
           <div className='px-5 pb-4'>

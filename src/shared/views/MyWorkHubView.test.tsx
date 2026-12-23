@@ -386,7 +386,7 @@ describe('MyWorkHubView', () => {
     fireEvent.click(await screen.findByTestId('my-studio-filter-w2'));
     expect(screen.queryByTestId('my-todo-edition-ed1')).toBeNull();
     expect(screen.getByTestId('my-todo-edition-ed2')).toBeInTheDocument();
-    expect(screen.getByText(/Việc của bạn ở Moonlight/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /Moonlight/ })).toBeInTheDocument();
   });
 
   it('shows error banner with retry button when loading edition tasks fails', async () => {

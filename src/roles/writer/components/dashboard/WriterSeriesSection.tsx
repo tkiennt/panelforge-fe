@@ -208,11 +208,8 @@ export const WriterSeriesSection: React.FC<{
     href: buildSeriesOverviewUrl(series.workspaceId, series.seriesId),
     meta: series.workspaceName,
     // Chưa biết đề nghị hợp tác thì chưa kết luận được series do ai giao.
-    badge: !collabQuery.data
-      ? undefined
-      : origin
-        ? { tone: 'success', label: t('workspace.writerDashboard.fromMine') }
-        : { tone: 'neutral', label: t('workspace.writerDashboard.assigned') },
+    // Series Studio giao là đa số trong mục này; chỉ đánh dấu series đi từ bản gốc của mình.
+    badge: origin ? { tone: 'success', label: t('workspace.writerDashboard.fromMine') } : undefined,
     pair:
       origin && personalWorkspaceId
         ? {

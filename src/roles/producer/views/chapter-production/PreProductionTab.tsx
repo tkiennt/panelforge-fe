@@ -246,7 +246,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
               mandatory={cond.mandatory}
               title={cond.name}
               chip={cond.chip}
-              description={cond.description}
+              description={cond.passed ? undefined : cond.description}
               action={cond.actionButton}
             />
           ))}
@@ -256,7 +256,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
       {/* Cột phải: Quyết định */}
       <Panel title={t('production.preTab.decisionTitle', 'Quyết định')} className='self-start'>
         <div className='text-xs space-y-3.5'>
-          {!canStartProduction && unmetConditions.length > 0 ? (
+          {!canStartProduction && unmetConditions.length > 0 && blockers.length === 0 ? (
             <p className='text-studio-ink-muted leading-relaxed'>
               {t('production.preTab.remainingConditionsPrefix', 'Còn ')}
               <strong>{unmetConditions.length}</strong>{' '}

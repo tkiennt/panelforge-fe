@@ -135,7 +135,10 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
                 {t('admin.users.table.statusLocked')}
               </Badge>
             ) : user.isEmailConfirmed ? (
-              <span className='text-studio-ink-subtle'>{t('admin.users.table.statusActive')}</span>
+              <span className='text-studio-ink-subtle'>
+                <span aria-hidden>—</span>
+                <span className='sr-only'>{t('admin.users.table.statusActive')}</span>
+              </span>
             ) : (
               <Badge radius='md' wrap tone='warning'>
                 {t('admin.users.table.statusUnverified')}
@@ -149,8 +152,9 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
                 {t('admin.users.table.twoFactorEnabled')}
               </span>
             ) : (
-              <span className='whitespace-nowrap text-studio-ink-subtle'>
-                {t('admin.users.table.twoFactorDisabled')}
+              <span className='text-studio-ink-subtle'>
+                <span aria-hidden>—</span>
+                <span className='sr-only'>{t('admin.users.table.twoFactorDisabled')}</span>
               </span>
             )}
           </td>

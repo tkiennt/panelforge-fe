@@ -19,10 +19,12 @@ import {
 } from './myWorkBoard';
 
 /** Hạn tương đối: "Quá hạn 2 ngày", "Hạn: 18:00 hôm nay", "Còn 3 ngày", "Chưa có hạn". */
-export const TodoDeadlineText: React.FC<{ todo: MyTodo; className?: string }> = ({
-  todo,
-  className,
-}) => {
+export const TodoDeadlineText: React.FC<{
+  todo: MyTodo;
+  className?: string;
+  /** Dòng đã nằm dưới tiêu đề "Quá hạn": chỉ ghi số ngày trễ. */
+  underOverdue?: boolean;
+}> = ({ todo, className, underOverdue = false }) => {
   const { t, lang } = useTranslation();
   const d = describeTodoDeadline(todo.dueDate);
   // Trễ dưới 24 giờ ghi theo giờ, từ 24 giờ ghi theo ngày: mọi nơi dùng cùng một cách ghi.
@@ -51,7 +53,16 @@ export const TodoDeadlineText: React.FC<{ todo: MyTodo; className?: string }> = 
       title={todo.dueDate ? formatWorkDeadline(todo.dueDate, lang) : undefined}
       data-testid={`my-todo-deadline-${todo.key}`}
     >
-      {text}
+      {underOverdue && d.kind === 'overdue' && lateHours === null ? (
+        <>
+          <span aria-hidden='true'>
+            {t('workspace.myTodos.deadline.overdueShort', { count: Math.max(1, d.days) })}
+          </span>
+          <span className='sr-only'>{text}</span>
+        </>
+      ) : (
+        text
+      )}
     </span>
   );
 };

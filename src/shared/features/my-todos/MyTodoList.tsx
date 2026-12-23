@@ -283,7 +283,7 @@ const FlatDeadline: React.FC<{ todo: MyTodo }> = ({ todo }) => {
       <span className='block text-sm tabular-nums text-studio-ink'>
         {formatWorkDeadline(todo.dueDate, lang)}
       </span>
-      <TodoDeadlineText todo={todo} />
+      <TodoDeadlineText todo={todo} underOverdue />
     </span>
   );
 };
@@ -508,7 +508,7 @@ const CardTodoRow: React.FC<TodoRowProps> = ({
                 {workRoleLabel(todo.role, lang)}
               </Badge>
             )}
-            {state && (
+            {state && !(state.key === 'waitingPrevStage' && !todo.awaitingStageName) && (
               <Badge tone={state.tone} size='sm'>
                 {state.key === 'waitingPrevStage' && todo.awaitingStageName
                   ? t('workspace.myTodos.state.waitingStage', {
@@ -588,7 +588,7 @@ const CardTodoRow: React.FC<TodoRowProps> = ({
         <div className='ml-auto flex shrink-0 items-center gap-3'>
           <div className='w-28 shrink-0 text-right'>
             {todo.dueDate ? (
-              <TodoDeadlineText todo={todo} />
+              <TodoDeadlineText todo={todo} underOverdue />
             ) : (
               <span className='text-xs text-studio-ink-subtle'>—</span>
             )}
@@ -664,7 +664,14 @@ const LineState: React.FC<{ todo: MyTodo }> = ({ todo }) => {
               stage: workStageLabel(todo.awaitingStageName, lang),
             })
           : t('workspace.myTodos.state.waitingPrevStage');
-  return <span className={cn('text-xs', STATE_TONE[state])}>{text}</span>;
+  // Chờ khâu trước mà không rõ khâu nào là trạng thái phổ biến, nút "Xem" đã nói đủ.
+  const plainWait = state === 'waiting' && !todo.waitingReview && !todo.awaitingStageName;
+  return (
+    <span className={cn('text-xs', STATE_TONE[state])}>
+      {plainWait && <span aria-hidden='true'>—</span>}
+      <span className={plainWait ? 'sr-only' : undefined}>{text}</span>
+    </span>
+  );
 };
 
 interface ChapterTodoCardProps {
@@ -773,7 +780,7 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
               {t(briefOpen ? 'workspace.myTodos.notes.hide' : 'workspace.myTodos.notes.show')}
             </Button>
           )}
-          {t('workspace.myTodos.taskCount', { count: todos.length })}
+          {todos.length > 1 && t('workspace.myTodos.taskCount', { count: todos.length })}
         </span>
       </div>
       {feedback.map((x) => (
@@ -828,9 +835,8 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
               <span className='text-right leading-tight max-sm:col-start-2 max-sm:row-start-3'>
                 {todo.dueDate ? (
                   <>
-                    <TodoDeadlineText todo={todo} className='block' />
-                    <span className='text-xs text-studio-ink-subtle'>
-                      {formatWorkDeadline(todo.dueDate, lang)}
+                    <span title={formatWorkDeadline(todo.dueDate, lang)}>
+                      <TodoDeadlineText todo={todo} className='block' underOverdue={flat} />
                     </span>
                   </>
                 ) : (

@@ -17,7 +17,10 @@ export const EditorSeriesWorkTable: React.FC<{
 }> = ({ workspaceId, rows, loading, queueReady }) => {
   const { t } = useTranslation('workspace');
   const none = (
-    <span className='text-studio-ink-subtle'>{t('editorOverview.seriesWork.none')}</span>
+    <span className='text-studio-ink-subtle'>
+      <span aria-hidden='true'>—</span>
+      <span className='sr-only'>{t('editorOverview.seriesWork.none')}</span>
+    </span>
   );
 
   return (

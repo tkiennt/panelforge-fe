@@ -280,16 +280,14 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                     ? t('workspace.myWorkHub.titleStudio', { name: selectedStudioName })
                     : t('workspace.myWorkHub.title')}
                 </h1>
-                <p className='mt-1 text-base text-studio-ink-muted'>
-                  {responsibleWork && onlyRole
-                    ? t('workspace.myWorkHub.responsible', {
-                        work: responsibleWork,
-                        count: onlyRole.count,
-                      })
-                    : selectedStudioName
-                      ? t('workspace.myWorkHub.descriptionStudio', { name: selectedStudioName })
-                      : t('workspace.myWorkHub.description')}
-                </p>
+                {responsibleWork && onlyRole && (
+                  <p className='mt-1 text-base text-studio-ink-muted'>
+                    {t('workspace.myWorkHub.responsible', {
+                      work: responsibleWork,
+                      count: onlyRole.count,
+                    })}
+                  </p>
+                )}
               </div>
               {!isBibleTab && (
                 <div

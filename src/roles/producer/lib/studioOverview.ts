@@ -72,6 +72,9 @@ export interface BuildTodosParams {
   t: TranslationFn;
 }
 
+/** Số việc cùng loại tối đa hiện riêng từng dòng. */
+const MAX_SAME_TODO = 3;
+
 export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
   const {
     workspaceId,
@@ -90,6 +93,7 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
   for (const s of seriesList) {
     const sData = seriesDataMap.get(s.id);
     if (!sData) continue;
+    const seriesFrom = todos.length;
 
     for (const c of sData.chapters) {
       // 1a. start-production: chương Tiền SX
@@ -189,6 +193,36 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
           chapterId: c.chapter.id,
         });
       }
+    }
+
+    // Trần chữ (DESIGN_RULES §9.10): quá 3 chương cùng chờ thì gom một việc, cột chương sẽ liệt kê.
+    // Chương lỗi tải điều kiện giữ riêng vì có nút thử lại.
+    const waiting = todos
+      .slice(seriesFrom)
+      .filter((x) => x.kind === 'start-production' && !x.readinessFailed);
+    if (waiting.length > MAX_SAME_TODO) {
+      const first = waiting[0];
+      const rest = new Set(waiting.slice(1));
+      todos.splice(
+        0,
+        todos.length,
+        ...todos
+          .filter((x) => !rest.has(x))
+          .map((x) =>
+            x === first
+              ? {
+                  ...x,
+                  id: `start-production-group-${s.id}`,
+                  title: t(
+                    'producerStudioOverview.todos.startProductionGroup',
+                    { count: waiting.length },
+                    `${waiting.length} chương chờ bắt đầu sản xuất`,
+                  ),
+                  description: s.title,
+                }
+              : x,
+          ),
+      );
     }
   }
 

@@ -195,7 +195,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 size={16}
               />
               <span
-                className='truncate text-xs leading-tight text-studio-ink-muted'
+                // Thẻ của mình đã có vạch cam và ảnh đại diện, không lặp tên.
+                className={cn(
+                  'truncate text-xs leading-tight text-studio-ink-muted',
+                  mine && 'sr-only',
+                )}
                 title={task.assigneeName}
               >
                 {task.assigneeName}

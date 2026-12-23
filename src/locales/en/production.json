@@ -3968,6 +3968,7 @@
       "stageProgressNote": "Ch.{number} · {count} pages",
       "stageProgressNoteNoPages": "Ch.{number} · —",
       "preProductionReady": "Production Readiness",
+      "preProductionAll": "View all {count} chapters",
       "noPreChapters": "No chapters in pre-production.",
       "preReadinessError": "Failed to load readiness checks",
       "readyCount": "{passed}/{total} met",

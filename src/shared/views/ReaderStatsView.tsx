@@ -268,10 +268,14 @@ export const ReaderStatsView: React.FC = () => {
               icon={<BookOpenCheck className='w-4 h-4 text-studio-success' />}
               label={t('readerStats.completion')}
               value={sessionMetric(fmtPct(totals.completionRate))}
-              hint={t('readerStats.completionHint', {
-                completed: fmt(totals.completedReads),
-                sessions: fmt(totals.trackedSessions),
-              })}
+              hint={
+                hasSessions
+                  ? t('readerStats.completionHint', {
+                      completed: fmt(totals.completedReads),
+                      sessions: fmt(totals.trackedSessions),
+                    })
+                  : undefined
+              }
             />
             <Kpi
               icon={<Clock className='w-4 h-4 text-studio-ink-subtle' />}
@@ -282,16 +286,24 @@ export const ReaderStatsView: React.FC = () => {
               icon={<MonitorSmartphone className='w-4 h-4 text-studio-ink-subtle' />}
               label={t('readerStats.platform')}
               value={sessionMetric(`${fmtPct(totals.webShare)} · ${fmtPct(totals.mobileShare)}`)}
-              hint={t('readerStats.platformHint', {
-                web: fmt(totals.webSessions),
-                mobile: fmt(totals.mobileSessions),
-              })}
+              hint={
+                hasSessions
+                  ? t('readerStats.platformHint', {
+                      web: fmt(totals.webSessions),
+                      mobile: fmt(totals.mobileSessions),
+                    })
+                  : undefined
+              }
             />
             <Kpi
               icon={<Star className='w-4 h-4 text-studio-warning' />}
               label={t('readerStats.rating')}
               value={totals.ratingCount > 0 ? `${num.format(totals.ratingAverage)} / 5` : '—'}
-              hint={t('readerStats.ratingHint', { count: fmt(totals.ratingCount) })}
+              hint={
+                totals.ratingCount > 0
+                  ? t('readerStats.ratingHint', { count: fmt(totals.ratingCount) })
+                  : undefined
+              }
             />
             <Kpi
               icon={<Coins className='w-4 h-4 text-studio-success' />}

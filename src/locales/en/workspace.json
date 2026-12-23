@@ -156,7 +156,7 @@
     "ownerBadge": "Owner",
     "openOwn": {
       "title": "Open your Studio",
-      "desc": "You work in studios other people invited you to. Buy the Open Studio package to create your own; the studios you joined stay as they are.",
+      "desc": "You keep the Studios you already joined.",
       "cta": "View Studio plan",
       "notice": "This account can't create studios yet. Buy the one-time Open Studio package to create your own; your roles in the studios you joined don't change."
     },
@@ -1438,7 +1438,6 @@
   },
   "myWorkHub": {
     "title": "Overview",
-    "description": "Work assigned to you across all studios, by deadline.",
     "backToStudios": "Back to studios",
     "bucket": {
       "inProgress": "In progress",
@@ -1474,7 +1473,6 @@
     "openCount": "{count} unfinished tasks",
     "enterStudio": "Open studio",
     "studiosLoadError": "Could not load your studios",
-    "descriptionStudio": "Your work at {name}, by deadline.",
     "byStudio": "By studio",
     "enterStudioNamed": "Open studio {name}",
     "calendar": {
@@ -1664,6 +1662,7 @@
     "deadline": {
       "none": "No deadline",
       "overdue": "{count} days overdue",
+      "overdueShort": "{count}d",
       "overdueToday": "Past due today",
       "todayAt": "Due {time} today",
       "left": "{count} days left",
@@ -1740,14 +1739,12 @@
       "resubmittedNote": "{count} resubmitted",
       "disputed": "Disputed",
       "needDecision": "Action required",
-      "none": "None",
       "avgReviewHours": "Avg review time",
       "fasterThanLastWeek": "Faster than last week",
       "slowerThanLastWeek": "Slower than last week",
       "sameAsLastWeek": "Same as last week",
       "sevenDaysAvg": "Last 7 days",
-      "hours": "{value} h",
-      "inYourSeries": "in the series you review"
+      "hours": "{value} h"
     },
     "doNow": "Do now",
     "doNowSubtitle": "longest waiting first",
@@ -1949,6 +1946,7 @@
       "loadError": "Failed to load task list",
       "empty": "No decisions requiring your action",
       "startProductionTitle": "Decide to start production",
+      "startProductionGroup": "{count} chapters waiting to start production",
       "startProductionBtn": "Pre-production",
       "readinessError": "Failed to load readiness checks",
       "lockTitle": "Sign-off chapter",
@@ -2315,7 +2313,7 @@
     "studiosTitle": "Split storage per studio",
     "noStudios": "You haven't created a studio yet. Resources are allocated when you create one.",
     "usedLine": "Using {storage} · {tokens}",
-    "unlimited": "Created before the pool existed, currently unlimited storage. Save a limit to bring it into the pool.",
+    "unlimited": "No storage limit set",
     "maxHint": "Up to {value}",
     "save": "Save storage",
     "gb": "{value} GB",
@@ -2781,7 +2779,6 @@
     "openStudioCopy": "Open studio version",
     "openOriginal": "Open original",
     "fromMine": "Your original",
-    "assigned": "Studio assigned",
     "emptyStudio": "You are not writing any series for a studio yet.",
     "noPersonal": "Open a personal writing space to write your own series.",
     "clearSearch": "Clear search",

@@ -86,7 +86,9 @@ describe('WriterSeriesSection', () => {
     expect(copy.getByRole('link', { name: 'Mở nguyên tác' }).getAttribute('href')).toContain(
       '/workspaces/p1/series/src',
     );
-    expect(within(studio.getByTestId('writer-series-given')).getByText('Studio giao')).toBeTruthy();
+    expect(
+      within(studio.getByTestId('writer-series-given')).queryByText('Nguyên tác của bạn'),
+    ).toBeNull();
   });
 
   it('hiện đề nghị đang chờ thay cho lần bị từ chối cũ, bỏ qua đề nghị đã rút', async () => {

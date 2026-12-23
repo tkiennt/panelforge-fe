@@ -7,6 +7,7 @@ import {
   buildStudioScheduleUrl,
 } from '@/app/routePaths';
 import type { ProducerChapterInfo } from './chapterProduction';
+import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { buildStudioTodos, type TranslationFn } from './studioOverview';
 
 export { isDueDatePassed } from '@/shared/features/production/dueDate';
@@ -422,7 +423,10 @@ export function buildSeriesTodos(params: BuildSeriesTodosParams): SeriesTodoItem
       id: 'no-due-date',
       severity: 'warn',
       title: t('producerOverview.todos.noDueDateTitle', { count: withoutDue.length }),
-      description: withoutDue.map((c) => `Ch.${c.chapter.chapterNumber}`).join(', '),
+      description: formatPageRanges(
+        withoutDue.map((c) => c.chapter.chapterNumber),
+        'Ch.',
+      ),
       actionLabel: t('producerOverview.todos.openScheduleBtn'),
       targetUrl: buildStudioScheduleUrl(workspaceId, { seriesId: series.id }),
     });

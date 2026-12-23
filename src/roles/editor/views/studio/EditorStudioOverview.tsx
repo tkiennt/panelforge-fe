@@ -373,9 +373,6 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
           aria-label={t('overviewScope.editorStudio')}
           data-testid='overview-kpi-scope'
         >
-          <p className='text-sm font-medium text-studio-ink-muted'>
-            {t('overviewScope.editorStudio')}
-          </p>
           <KpiRow data-testid='overview-kpi-row'>
             <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
               <KpiCard
@@ -405,7 +402,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                           { count: editorQueue.resubmittedCount },
                           '{count} đã nộp lại',
                         )
-                      : t('editorOverview.kpi.inYourSeries', 'trong các series bạn duyệt')
+                      : undefined
                   }
                   subLineTone={editorQueue.resubmittedCount ? 'warn' : 'muted'}
                   data-testid='kpi-open-cr'
@@ -420,7 +417,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 subLine={
                   disputed > 0
                     ? t('editorOverview.kpi.needDecision', 'Cần bạn quyết định')
-                    : t('editorOverview.kpi.none', 'Không có')
+                    : undefined
                 }
                 subLineTone={disputed > 0 ? 'bad' : 'muted'}
                 data-testid='kpi-disputed'
@@ -454,7 +451,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 }
                 subLine={
                   avgHours == null || prevHours == null
-                    ? t('editorOverview.kpi.inYourSeries', 'trong các series bạn duyệt')
+                    ? undefined
                     : avgHours < prevHours
                       ? t('editorOverview.kpi.fasterThanLastWeek', 'Nhanh hơn tuần trước')
                       : avgHours > prevHours

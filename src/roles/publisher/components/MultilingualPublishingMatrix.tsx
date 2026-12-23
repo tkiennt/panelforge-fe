@@ -240,6 +240,22 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
     const priceInfo = formatEditionPricingLabel(ed, uiLang);
     const isOrig = langCode === originalLanguage;
 
+    // Ấn bản chưa chuẩn bị là trạng thái mặc định của đa số ô: chỉ ghi "—" để không lặp chữ khắp bảng.
+    if (statusInfo.key === 'missing') {
+      return (
+        <button
+          type='button'
+          onClick={() => onOpenEditionDetail(chap.chapterId, langCode)}
+          data-testid={`${mode === 'pricing' ? 'pricing' : 'matrix'}-cell-${chap.chapterId}-${langCode}`}
+          aria-label={`${t('matrix.openEdition')}: ${formatContentLanguageName(langCode, uiLang)}, ${statusInfo.label}`}
+          title={statusInfo.label}
+          className='focus-ring flex min-h-9 w-full cursor-pointer items-center rounded-lg px-1 text-left text-studio-ink-subtle hover:bg-studio-hover'
+        >
+          —
+        </button>
+      );
+    }
+
     if (mode === 'pricing') {
       return (
         <button
@@ -316,7 +332,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                 ? t('matrix.scheduledDate', {
                     date: new Intl.DateTimeFormat(lang).format(new Date(chap.publishAt)),
                   })
-                : t('matrix.pageCount', { count: totalPages })}
+                : null}
           </span>
 
           <div className='flex items-center gap-1.5'>

@@ -169,7 +169,7 @@
     "unlocksHint": "{count} lượt mở khoá",
     "rpm": "RPM",
     "rpmHint": "Doanh thu trên 1.000 lượt đọc",
-    "noSessions": "Chưa có phiên đọc nào gửi số liệu hành vi trong kỳ này, nên tỷ lệ đọc hết, thời gian đọc và nền tảng để trống.",
+    "noSessions": "Chưa có phiên đọc nào trong kỳ này.",
     "byLanguage": "Phân bố theo ấn bản ngôn ngữ",
     "language": "Ngôn ngữ",
     "viewShare": "Tỷ trọng lượt đọc",

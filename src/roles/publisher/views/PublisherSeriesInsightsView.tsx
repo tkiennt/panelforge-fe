@@ -238,7 +238,6 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                   <thead className='text-xs text-studio-ink-subtle'>
                     <tr>
                       <th className='text-left font-medium'>{t('insights.filterLabel')}</th>
-                      <th className='text-left font-medium'>{t('insights.currency')}</th>
                       <th className='text-right font-medium'>{t('insights.views')}</th>
                       <th className='text-right font-medium'>{t('insights.purchases')}</th>
                       <th className='text-right font-medium'>{t('insights.rating')}</th>
@@ -251,7 +250,6 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                         <td className='font-medium'>
                           {formatContentLanguageName(l.language, uiLang)}
                         </td>
-                        <td className='text-xs font-mono text-studio-ink-subtle'>VND</td>
                         <td className='text-right tabular-nums'>{num(l.stats.views)}</td>
                         <td className='text-right tabular-nums'>{num(l.stats.purchases)}</td>
                         <td className='text-right tabular-nums'>
@@ -314,11 +312,11 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                             )}
                           </div>
                           <div className='flex gap-1.5 mt-0.5 text-xs'>
-                            <Badge size='sm' tone={c.isLocked ? 'brand' : 'success'}>
-                              {c.isLocked
-                                ? `${t('insights.paid')} · ${vnd(c.priceVnd)}`
-                                : t('insights.free')}
-                            </Badge>
+                            {c.isLocked && (
+                              <Badge size='sm' tone='brand'>
+                                {`${t('insights.paid')} · ${vnd(c.priceVnd)}`}
+                              </Badge>
+                            )}
                             {!c.isPublished && <Badge size='sm'>{t('insights.unpublished')}</Badge>}
                           </div>
                         </td>

@@ -213,6 +213,8 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
           </span>
           {STATUS_LANES.map((lane) => {
             const pressed = filters.statuses.includes(lane);
+            // Bộ lọc không có ô nào thì ẩn, trừ khi đang chọn.
+            if (status.counts && !status.counts[lane] && !pressed) return null;
             return (
               <button
                 key={lane}
@@ -245,6 +247,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
       >
         {flags.map((flag) => {
           const pressed = filters.flags.includes(flag);
+          if (flagCounts && !flagCounts[flag] && !pressed) return null;
           return (
             <button
               key={flag}
