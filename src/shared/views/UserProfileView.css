@@ -7,7 +7,7 @@
   min-width: 0;
   padding: clamp(1rem, 3vw, 2.5rem) max(clamp(1rem, 3vw, 2.5rem), calc((100% - 75rem) / 2));
   color: var(--studio-ink);
-  background: var(--studio-surface-0);
+  background: var(--studio-canvas);
   container-type: inline-size;
 }
 
@@ -547,7 +547,7 @@
 .member-profile-page {
   gap: 0.85rem;
   padding: 0.875rem clamp(0.875rem, 1.7vw, 1.75rem) 1.5rem;
-  background: var(--studio-surface-0);
+  background: var(--studio-canvas);
 }
 
 .member-profile-page .profile-heading {
@@ -1284,7 +1284,7 @@
 .profile-shell > div,
 .profile-shell > div > main {
   color: var(--studio-ink);
-  background: var(--studio-surface-0);
+  background: var(--studio-canvas);
 }
 
 .profile-shell > div > header,
