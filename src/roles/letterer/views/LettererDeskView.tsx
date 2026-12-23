@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
-import { ListOrdered, Minus, Plus, RefreshCw, ShieldAlert, Wand2 } from 'lucide-react';
+import { Check, Eye, Lock, PenLine, RefreshCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { normalizeWorkspaceRole } from '@/types';
 import { buildChapterProductionUrl, buildSeriesPath } from '@/app/routePaths';
@@ -14,7 +14,12 @@ import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import type { SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { ChapterHistoryDrawer } from '@/shared/features/production/ChapterHistoryDrawer';
 import { useLetteringDesk } from '@/shared/features/lettering/useLetteringDesk';
-import { isOnScriptPage, pageLetteringProgress } from '@/shared/features/lettering/letteringScript';
+import {
+  BALLOON_TYPE_LABELS,
+  isOnScriptPage,
+  pageLetteringProgress,
+} from '@/shared/features/lettering/letteringScript';
+import type { ScriptLineItem } from '@/shared/features/lettering/types';
 import { readStageTaskError } from '@/shared/features/production/stageTaskSubmit';
 import { useLettererDeskData } from '@/roles/letterer/hooks/useLettererDeskData';
 import { useLettererChangeRequests } from '@/roles/letterer/hooks/useLettererChangeRequests';
@@ -29,6 +34,9 @@ import {
   LettererDeskShell,
   type LettererDeskPageItem,
 } from '@/roles/letterer/components/LettererDeskShell';
+import { DeskMenu, DeskMenuItem } from '@/roles/letterer/components/DeskMenu';
+import { DeskZoom } from '@/roles/letterer/components/DeskZoom';
+import { PageLayoutThumb } from '@/shared/components/PageLayoutThumb';
 import {
   LettererDeskCanvas,
   LETTERER_CANVAS_BASE_WIDTH,
@@ -44,7 +52,6 @@ import LettererTranslationMode from './LettererTranslationMode';
 import { SFX_EDGE_GAP_PX, sfxElementEdgeGap } from '@/shared/lib/lettering/sfxEdge';
 import { useOpenedLettererEditions } from '@/roles/letterer/hooks/useLettererDeskFrame';
 
-const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const LETTER_MODE = 'letter';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
@@ -114,6 +121,7 @@ function LettererLetterMode({
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isBalloonCheckModalOpen, setIsBalloonCheckModalOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<LetterPanelTab>('script');
+  const [draggedLine, setDraggedLine] = useState<ScriptLineItem | null>(null);
 
   const data = useLettererDeskData(
     workspaceId,
@@ -300,8 +308,20 @@ function LettererLetterMode({
               `${placed}/${lines.length} bóng`,
             ),
       status: state ? { label: stateLabel[state], tone: LETTER_STATE_TONE[state] } : undefined,
+      thumb: (
+        <PageLayoutThumb
+          panels={data.panelsByPageId[p.id] ?? []}
+          pageWidth={p.widthPx}
+          pageHeight={p.heightPx}
+        />
+      ),
     };
   });
+  const donePages = data.pages.filter((p) => {
+    const cell = data.letterTaskByPageId.get(p.id);
+    const state = cell ? classifyLetterTask(cell.task) : null;
+    return state === 'review' || state === 'done';
+  }).length;
 
   const modes: SegTabItem[] = useMemo(
     () => [
@@ -430,127 +450,168 @@ function LettererLetterMode({
       onStart={cellActions.start}
       onSubmit={cellActions.submit}
       onWithdraw={cellActions.withdraw}
-      onOpenChanges={() => setPanelTab('changes')}
+      onOpenChanges={() => desk.balloons.setSelectedElementId(null)}
     />
   ) : null;
 
-  const dialogueTools = (
-    <div className='flex flex-wrap items-center gap-1.5' data-testid='letterer-dialogue-tools'>
-      <Button
-        size='sm'
-        variant={desk.showBalloonOrder ? 'primary' : 'secondary'}
-        aria-pressed={desk.showBalloonOrder}
-        leadingIcon={<ListOrdered className='h-3.5 w-3.5' aria-hidden='true' />}
-        onClick={desk.toggleBalloonOrder}
-      >
-        {t('artist.lettering.readingOrder')}
-      </Button>
-      <Button
-        size='sm'
-        variant='secondary'
-        aria-pressed={showKeepOut}
-        leadingIcon={<ShieldAlert className='h-3.5 w-3.5' aria-hidden='true' />}
-        onClick={() => setShowKeepOut((v) => !v)}
-      >
-        {t(
-          'production.lettererDesk.keepOut',
-          { count: collidingCount },
-          `Vùng cấm (${collidingCount})`,
-        )}
-      </Button>
-      {!readOnly && (
-        <Button
-          size='sm'
-          variant={desk.keepOut.isDrawingMode ? 'danger' : 'secondary'}
-          aria-pressed={desk.keepOut.isDrawingMode}
-          disabled={desk.keepOut.isSaving}
-          onClick={desk.keepOut.toggleDrawingMode}
-        >
-          {t('production.lettererDesk.drawKeepOut', 'Vẽ vùng cấm')}
-        </Button>
-      )}
-      {showKeepOut && !readOnly && collidingCount > 0 && (
-        <Button
-          size='sm'
-          variant='secondary'
-          data-testid='letterer-suggest-page-positions'
-          leadingIcon={<Wand2 className='h-3.5 w-3.5' aria-hidden='true' />}
-          onClick={() => void desk.suggestPagePositions()}
-        >
-          {t('production.lettererDesk.suggestPosition', 'Gợi ý vị trí thoáng')}
-        </Button>
-      )}
-    </div>
+  const checkIcon = (on: boolean) =>
+    on ? <Check className='h-3.5 w-3.5' aria-hidden='true' /> : undefined;
+  const readOnlyText = t(
+    `production.lettererDesk.readOnlyReason.${data.readOnlyReason ?? 'noCell'}`,
+    t('production.lettererDesk.viewOnly', 'Chỉ xem'),
   );
-
-  const zoomIndex = ZOOM_STEPS.indexOf(zoom);
   const toolbar = page ? (
     <>
-      <div className='flex items-center gap-1'>
-        <Button
-          size='sm'
-          variant='ghost'
-          aria-label={t('production.lettererDesk.zoomOut', 'Thu nhỏ')}
-          disabled={zoomIndex <= 0}
-          onClick={() => setZoom(ZOOM_STEPS[zoomIndex - 1])}
-        >
-          <Minus className='h-4 w-4' aria-hidden='true' />
-        </Button>
-        <span className='w-12 text-center text-xs font-semibold text-studio-ink-muted'>
-          {Math.round(zoom * 100)}%
+      {readOnly ? (
+        <span className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted'>
+          <Lock className='h-3.5 w-3.5 shrink-0' aria-hidden='true' />
+          {readOnlyText}
         </span>
-        <Button
-          size='sm'
-          variant='ghost'
-          aria-label={t('production.lettererDesk.zoomIn', 'Phóng to')}
-          disabled={zoomIndex >= ZOOM_STEPS.length - 1}
-          onClick={() => setZoom(ZOOM_STEPS[zoomIndex + 1])}
+      ) : (
+        <span
+          className='hidden truncate text-xs text-studio-ink-subtle min-[1380px]:inline'
+          title={t('production.lettererDesk.shortcuts')}
         >
-          <Plus className='h-4 w-4' aria-hidden='true' />
-        </Button>
+          {t('production.lettererDesk.hint', 'Kéo bóng để dời · kéo chấm cam đổi đuôi')}
+        </span>
+      )}
+      <div className='ml-auto flex items-center gap-1.5' data-testid='letterer-dialogue-tools'>
+        {!readOnly && desk.keepOut.isDrawingMode && (
+          <Button
+            size='sm'
+            variant='danger'
+            aria-pressed
+            disabled={desk.keepOut.isSaving}
+            onClick={desk.keepOut.toggleDrawingMode}
+          >
+            {t('production.lettererDesk.stopDrawKeepOut')}
+          </Button>
+        )}
+        <DeskMenu
+          label={t('production.lettererDesk.viewMenu')}
+          leadingIcon={<Eye className='h-3.5 w-3.5' aria-hidden='true' />}
+          variant='secondary'
+          placement='bottom-end'
+          testId='letterer-view-menu'
+          active={
+            !showPanelFrames || !showKeepOut || desk.showBalloonOrder || backgroundOpacity < 1
+          }
+        >
+          <DeskMenuItem
+            role='menuitemcheckbox'
+            checked={showPanelFrames}
+            icon={checkIcon(showPanelFrames)}
+            disabled={data.selectedPagePanels.length === 0}
+            onSelect={() => setShowPanelFrames((visible) => !visible)}
+          >
+            {t('production.lettererDesk.panelFrames')}
+          </DeskMenuItem>
+          <DeskMenuItem
+            role='menuitemcheckbox'
+            checked={desk.showBalloonOrder}
+            icon={checkIcon(desk.showBalloonOrder)}
+            onSelect={desk.toggleBalloonOrder}
+          >
+            {t('artist.lettering.readingOrder')}
+          </DeskMenuItem>
+          <DeskMenuItem
+            role='menuitemcheckbox'
+            checked={showKeepOut}
+            icon={checkIcon(showKeepOut)}
+            onSelect={() => setShowKeepOut((v) => !v)}
+          >
+            {t('production.lettererDesk.keepOut', { count: collidingCount })}
+          </DeskMenuItem>
+          <label className='flex items-center gap-2 px-2.5 py-2 font-medium text-studio-ink-muted'>
+            <span className='pl-5'>{t('production.lettererDesk.background', 'Nền')}</span>
+            <input
+              type='range'
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round(backgroundOpacity * 100)}
+              onChange={(e) => setBackgroundOpacity(Number(e.target.value) / 100)}
+              className='min-w-0 flex-1 accent-studio-accent'
+            />
+          </label>
+          {!readOnly && !desk.keepOut.isDrawingMode && (
+            <div className='mt-1 border-t border-studio-line-soft pt-1'>
+              <DeskMenuItem
+                icon={<PenLine className='h-3.5 w-3.5' aria-hidden='true' />}
+                disabled={desk.keepOut.isSaving}
+                onSelect={desk.keepOut.toggleDrawingMode}
+              >
+                {t('production.lettererDesk.drawKeepOut', 'Vẽ vùng cấm')}
+              </DeskMenuItem>
+            </div>
+          )}
+        </DeskMenu>
+        <DeskZoom zoom={zoom} onZoomChange={setZoom} />
       </div>
-      <Button
-        size='sm'
-        variant='secondary'
-        aria-pressed={showPanelFrames}
-        className={showPanelFrames ? 'border-studio-accent bg-studio-accent-soft' : undefined}
-        disabled={data.selectedPagePanels.length === 0}
-        onClick={() => setShowPanelFrames((visible) => !visible)}
-      >
-        {t('production.lettererDesk.panelFrames')}
-      </Button>
-      <label className='flex items-center gap-1.5 text-xs font-medium text-studio-ink-muted'>
-        {t('production.lettererDesk.background', 'Nền')}
-        <input
-          type='range'
-          min={0}
-          max={100}
-          step={5}
-          value={Math.round(backgroundOpacity * 100)}
-          onChange={(e) => setBackgroundOpacity(Number(e.target.value) / 100)}
-          className='w-20 accent-studio-accent'
-        />
-      </label>
-      <span
-        className='ml-auto text-xs text-studio-ink-subtle'
-        title={
-          readOnly
-            ? undefined
-            : t(
-                'production.lettererDesk.shortcuts',
-                '← ↑ → ↓ dời 2px · Shift dời 10px · Delete gỡ bóng · Esc bỏ chọn',
-              )
-        }
-      >
-        {readOnly
-          ? t(
-              `production.lettererDesk.readOnlyReason.${data.readOnlyReason ?? 'noCell'}`,
-              t('production.lettererDesk.viewOnly', 'Chỉ xem'),
-            )
-          : t('production.lettererDesk.hint', 'Kéo bóng để dời · kéo chấm cam đổi đuôi')}
-      </span>
     </>
   ) : null;
+
+  const selectedBalloon = desk.selectedBalloon;
+  const selectedName = selectedBalloon
+    ? desk.selectedScriptLine?.characterName ||
+      BALLOON_TYPE_LABELS[selectedBalloon.elementType] ||
+      ''
+    : null;
+  const selectedPanelNumber = desk.selectedScriptLine?.panelNumber;
+  const openNotes = changeRequests.items.filter(
+    (cr) =>
+      cr.state === 'open' &&
+      cr.isMine &&
+      (cr.pageNumber == null || cr.pageNumber === page?.pageNumber),
+  ).length;
+  const canvasTitle = !page ? undefined : selectedName ? (
+    t('production.lettererDesk.canvasSelecting', {
+      page: page.pageNumber,
+      name:
+        selectedPanelNumber != null
+          ? t('production.lettererProps.inPanel', {
+              name: selectedName,
+              panel: selectedPanelNumber,
+            })
+          : selectedName,
+    })
+  ) : cellState === 'fix' && openNotes > 0 ? (
+    <span className='text-studio-danger'>
+      {t('production.lettererDesk.canvasNotes', { page: page.pageNumber, count: openNotes })}
+    </span>
+  ) : (
+    t('production.lettererDesk.canvasSummary', {
+      page: page.pageNumber,
+      count: data.selectedPagePanels.length,
+    })
+  );
+
+  const flaggedElementIds = useMemo(() => {
+    if (!page) return new Set<string>();
+    const width = page.widthPx || 1200;
+    const height = page.heightPx || 1800;
+    return new Set(
+      desk.balloons.pageElements
+        .filter((el) => {
+          const x = (el.x + el.width / 2) / width;
+          const y = (el.y + el.height / 2) / height;
+          return reworkMarks.some(
+            ({ box }) => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h,
+          );
+        })
+        .map((el) => el.elementId),
+    );
+  }, [page, desk.balloons.pageElements, reworkMarks]);
+  const dropTargetPanelId = draggedLine
+    ? (data.selectedPagePanels.find(
+        (panel) =>
+          panel.id === draggedLine.panelId ||
+          (draggedLine.panelNumber != null &&
+            (panel.panelNumber || panel.readingOrder) === draggedLine.panelNumber &&
+            page != null &&
+            isOnScriptPage(draggedLine, page)),
+      )?.id ?? null)
+    : null;
 
   const retryAlert = (title: string, error: unknown, retry: () => void) => (
     <Alert
@@ -681,6 +742,8 @@ function LettererLetterMode({
         activeLang={data.originalLang}
         desk={desk}
         reworkMarks={reworkMarks}
+        dropTargetPanelId={dropTargetPanelId}
+        onOpenElement={() => setPanelTab('props')}
       />
     </div>
   );
@@ -702,7 +765,25 @@ function LettererLetterMode({
         onSelectMode={(mode) => {
           if (mode !== LETTER_MODE && chapterId) selectMode(mode, chapterId, page?.pageNumber);
         }}
-        headerActions={headerActions}
+        headerActions={
+          <>
+            {page && !readOnly && (
+              <span role='status' className='text-xs text-studio-ink-muted'>
+                {desk.balloons.pendingElementIds.size > 0
+                  ? t('production.lettererDesk.saving')
+                  : t('production.lettererDesk.saved')}
+              </span>
+            )}
+            {headerActions}
+          </>
+        }
+        readerUrl={
+          workspaceId && seriesId && chapterId
+            ? `/workspaces/${workspaceId}/series/${seriesId}/chapters/${chapterId}/reader`
+            : undefined
+        }
+        donePages={donePages}
+        canvasTitle={canvasTitle}
         onOpenHistory={() => setIsHistoryOpen(true)}
         pages={pageItems}
         selectedPageId={page?.id ?? null}
@@ -748,25 +829,17 @@ function LettererLetterMode({
               )}
               <LettererLetterPanels
                 page={page}
-                chapterTitle={data.chapter?.title ?? undefined}
                 seriesId={seriesId}
                 scriptLines={data.scriptLines ?? []}
-                chapterPanels={data.pages.flatMap((pg) =>
-                  (data.panelsByPageId[pg.id] ?? []).map((panel) => ({
-                    id: panel.id,
-                    pageId: pg.id,
-                    pageNumber: pg.pageNumber,
-                    panelNumber: panel.panelNumber || panel.readingOrder || 1,
-                  })),
-                )}
                 desk={desk}
-                dialogueTools={dialogueTools}
                 readOnly={readOnly}
                 canUseAiShorten={
                   normalizeWorkspaceRole(workspaceRole) === 'LETTERER' && Boolean(seriesId)
                 }
                 originalLang={data.originalLang}
                 changeRequests={changeRequests.items}
+                flaggedElementIds={flaggedElementIds}
+                onDragLine={setDraggedLine}
                 onOpenPage={(n) => {
                   const target = data.pages.find((p) => p.pageNumber === n);
                   if (target) selectPage(target.id);

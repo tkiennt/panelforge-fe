@@ -4306,14 +4306,11 @@
     "prevPage": "Trang trước",
     "noArtwork": "Chưa có ảnh",
     "panelFrames": "Khung truyện",
-    "noChangeRequests": "Không có yêu cầu sửa cho trang này.",
     "noPages": "Chương chưa có trang.",
-    "noSelection": "Bấm một bóng trên trang hoặc một dòng ở tab Thoại & SFX để chỉnh.",
     "noWorkInChapter": "Bạn chưa được giao việc ở chương này",
     "pageHeading": "Trang {page}",
     "pagesAria": "Danh sách trang",
     "pagesTitle": "Trang · {count}",
-    "panelsAria": "Bảng đặt chữ",
     "selectChapter": "Chọn chương",
     "startFailed": "Không bắt đầu được ô Chữ",
     "startingPage": "Đang mở ô Chữ trang {page}…",
@@ -4322,11 +4319,6 @@
     "submitFailed": "Không nộp được ô Chữ",
     "submitted": "Đã nộp chữ cho Editor duyệt",
     "suggestPosition": "Gợi ý vị trí thoáng",
-    "tabs": {
-      "changes": "Sửa đổi",
-      "props": "Thuộc tính",
-      "script": "Thoại & SFX"
-    },
     "viewOnly": "Chỉ xem",
     "waitingEditor": "Chờ Editor duyệt",
     "withdraw": "Rút lại để sửa",
@@ -4340,7 +4332,7 @@
     "castError": "Không tải được Bible / dàn nhân vật — tên người nói đang dùng mặc định",
     "blockedStale": "Còn {count} bóng lệch kịch bản",
     "blockedUnplaced": "Còn {count} lời chưa đặt",
-    "needsFix": "Cần sửa · xem tab Sửa đổi",
+    "needsFix": "Cần sửa",
     "notesTitle": "Lưu ý chữ",
     "notesSource": "từ Series Bible",
     "placeSfx": "Đặt {count} SFX từ kịch bản",
@@ -4356,8 +4348,31 @@
       "done": "Ô Chữ đã duyệt, không sửa được nữa",
       "aiSubmitted": "Chương ảnh AI đã nộp hoặc chưa ở giai đoạn sản xuất; bấm \"Chỉnh sửa\" ở AI Studio để sửa lớp chữ"
     },
-    "placeAll": "Tạo lớp chữ tự động ({count} dòng)",
-    "placedAllResult": "Đã đặt {count}/{total} dòng chữ"
+    "placeAll": "Đặt tự động {count} dòng",
+    "placedAllResult": "Đã đặt {count}/{total} dòng chữ",
+    "pagesDone": "{done}/{total} xong",
+    "canvasSummary": "Trang {page} · {count} khung",
+    "canvasSelecting": "Trang {page} · Đang chọn: {name}",
+    "canvasNotes": "Trang {page} · {count} ghi chú từ Editor",
+    "viewMenu": "Hiển thị",
+    "moreActions": "Thao tác khác",
+    "readChapter": "Đọc thử",
+    "linesTitle": "Thoại trang {page}",
+    "linesTitleChapter": "Thoại cả chương",
+    "unplacedGroup": "Chưa đặt · {count}",
+    "placedGroup": "Đã đặt · {count}",
+    "allPlaced": "Đã đặt hết lời của trang.",
+    "noLines": "Trang này không có lời thoại.",
+    "dropHere": "Khung {panel} · Thả vào đây",
+    "dragging": "Đang kéo…",
+    "backToList": "Danh sách thoại",
+    "prevBalloon": "Bóng trước",
+    "nextBalloon": "Bóng sau",
+    "saved": "Đã lưu",
+    "saving": "Đang lưu…",
+    "collisionNotice": "{count} bóng đè vùng cấm",
+    "closedChanges": "Yêu cầu đã đóng · {count}",
+    "stopDrawKeepOut": "Dừng vẽ vùng cấm"
   },
   "sfxInput": {
     "textLabel": "Chữ SFX",
@@ -4384,17 +4399,13 @@
     "sfxBulkConflict": "Dừng sau {n} SFX: có bóng vừa được người khác sửa, trang đã tải lại.",
     "sfxBulkError": "Dừng sau {n} SFX vì lỗi lưu, trang đã tải lại.",
     "title": "Thuộc tính thoại",
-    "close": "Đóng thuộc tính",
     "linked": "Liên kết kịch bản",
-    "linkedPanel": "K{panel} · liên kết kịch bản",
     "unlinked": "Bóng chưa liên kết dòng kịch bản",
-    "staleTitle": "Writer đã sửa thoại — cần cập nhật chữ",
-    "staleNew": "Kịch bản mới: {text}",
+    "staleTitle": "Writer đã sửa thoại",
     "sync": "Cập nhật theo kịch bản",
     "keepOut": "Bóng đè {label}",
     "sfxNearEdge": "SFX cách mép khung {gap}px: trông như chạm nhầm. Dời vào trong ít nhất {min}px hoặc cho đè hẳn ra ngoài khung.",
     "sfxNearEdgeAfterSubmit": "Đã nộp, nhưng trang còn {count} SFX cách mép khung dưới {min}px. Kiểm lại trước khi Editor duyệt.",
-    "textLabel": "Chữ",
     "type": "Loại bóng",
     "shapes": {
       "oval": "Thoại",
@@ -4425,10 +4436,6 @@
       "right": "Phải"
     },
     "position": "Vị trí trong khung",
-    "sides": {
-      "left": "Bên trái",
-      "right": "Bên phải"
-    },
     "advanced": "Kiểu nâng cao",
     "font": "Phông chữ",
     "colors": {
@@ -4437,7 +4444,20 @@
       "textColor": "Màu chữ"
     },
     "remove": "Gỡ bóng khỏi trang",
-    "tiltReset": "Về 0°"
+    "tiltReset": "Về 0°",
+    "matched": "Khớp kịch bản",
+    "staleOldLabel": "Bản cũ đang đặt",
+    "staleNewLabel": "Bản mới trong kịch bản",
+    "toolbarAria": "Chỉnh nhanh bóng đang chọn",
+    "inPanel": "{name} · Khung {panel}",
+    "spots": {
+      "topLeft": "Trên trái",
+      "topCenter": "Trên giữa",
+      "topRight": "Trên phải",
+      "bottomLeft": "Dưới trái",
+      "bottomCenter": "Dưới giữa",
+      "bottomRight": "Dưới phải"
+    }
   },
   "lettererTranslate": {
     "fastDraftPage": "Dịch nhanh trang",

@@ -56,37 +56,6 @@ const makeSfx = (over: Partial<ElementSnapshotDto> = {}): ElementSnapshotDto =>
   }) as ElementSnapshotDto;
 
 describe('LettererPropertyPanel (L10)', () => {
-  it('thay đổi loại bóng gọi onChangeStyle({ balloonShape })', () => {
-    const onChangeStyle = vi.fn();
-    render(
-      <LettererPropertyPanel
-        element={makeBalloon()}
-        originalLang='vi'
-        readOnly={false}
-        canUseAiShorten={true}
-        seriesId='ser-1'
-        pageId='p-1'
-        keepOutCollision={null}
-        onClose={vi.fn()}
-        onCommitText={vi.fn()}
-        onSyncScriptText={vi.fn()}
-        onChangeStyle={onChangeStyle}
-        onRotate={vi.fn()}
-        onPlaceInPanel={vi.fn()}
-        onFitBalloon={vi.fn()}
-        onDelete={vi.fn()}
-        onSuggestPosition={vi.fn()}
-        onReloadPage={vi.fn()}
-      />,
-    );
-
-    const select = screen.getByTestId('lettering-property-shape');
-    expect(select).toBeInTheDocument();
-    fireEvent.change(select, { target: { value: 'box' } });
-
-    expect(onChangeStyle).toHaveBeenCalledWith({ balloonShape: 'box' });
-  });
-
   it('SFX: chọn màu gọi onChangeStyle({ color }), bật viền gọi onChangeStyle({ strokeColor, strokeWidth })', () => {
     const onChangeStyle = vi.fn();
     render(
@@ -98,13 +67,11 @@ describe('LettererPropertyPanel (L10)', () => {
         seriesId='ser-1'
         pageId='p-1'
         keepOutCollision={null}
-        onClose={vi.fn()}
         onCommitText={vi.fn()}
         onSyncScriptText={vi.fn()}
         onChangeStyle={onChangeStyle}
         onRotate={vi.fn()}
         onPlaceInPanel={vi.fn()}
-        onFitBalloon={vi.fn()}
         onDelete={vi.fn()}
         onSuggestPosition={vi.fn()}
         onReloadPage={vi.fn()}
@@ -149,13 +116,11 @@ describe('LettererPropertyPanel (L10)', () => {
         seriesId='ser-1'
         pageId='p-1'
         keepOutCollision={null}
-        onClose={vi.fn()}
         onCommitText={vi.fn()}
         onSyncScriptText={vi.fn()}
         onChangeStyle={onChangeStyle}
         onRotate={vi.fn()}
         onPlaceInPanel={vi.fn()}
-        onFitBalloon={vi.fn()}
         onDelete={vi.fn()}
         onSuggestPosition={vi.fn()}
         onReloadPage={vi.fn()}
@@ -183,13 +148,11 @@ describe('LettererPropertyPanel (L10)', () => {
         seriesId='ser-1'
         pageId='p-1'
         keepOutCollision={null}
-        onClose={vi.fn()}
         onCommitText={vi.fn()}
         onSyncScriptText={vi.fn()}
         onChangeStyle={vi.fn()}
         onRotate={onRotate}
         onPlaceInPanel={vi.fn()}
-        onFitBalloon={vi.fn()}
         onDelete={vi.fn()}
         onSuggestPosition={vi.fn()}
         onReloadPage={vi.fn()}
@@ -216,13 +179,11 @@ describe('LettererPropertyPanel (L10)', () => {
         seriesId='ser-1'
         pageId='p-1'
         keepOutCollision={null}
-        onClose={vi.fn()}
         onCommitText={vi.fn()}
         onSyncScriptText={vi.fn()}
         onChangeStyle={vi.fn()}
         onRotate={vi.fn()}
         onPlaceInPanel={vi.fn()}
-        onFitBalloon={vi.fn()}
         onDelete={vi.fn()}
         onSuggestPosition={vi.fn()}
         onReloadPage={vi.fn()}
@@ -242,13 +203,11 @@ describe('LettererPropertyPanel (L10)', () => {
         seriesId='ser-1'
         pageId='p-1'
         keepOutCollision={null}
-        onClose={vi.fn()}
         onCommitText={vi.fn()}
         onSyncScriptText={vi.fn()}
         onChangeStyle={vi.fn()}
         onRotate={vi.fn()}
         onPlaceInPanel={vi.fn()}
-        onFitBalloon={vi.fn()}
         onDelete={vi.fn()}
         onSuggestPosition={vi.fn()}
         onReloadPage={vi.fn()}
@@ -266,13 +225,11 @@ describe('LettererPropertyPanel (L10)', () => {
         seriesId='ser-1'
         pageId='p-1'
         keepOutCollision={null}
-        onClose={vi.fn()}
         onCommitText={vi.fn()}
         onSyncScriptText={vi.fn()}
         onChangeStyle={vi.fn()}
         onRotate={vi.fn()}
         onPlaceInPanel={vi.fn()}
-        onFitBalloon={vi.fn()}
         onDelete={vi.fn()}
         onSuggestPosition={vi.fn()}
         onReloadPage={vi.fn()}
@@ -290,13 +247,11 @@ describe('LettererPropertyPanel (L10)', () => {
         seriesId='ser-1'
         pageId='p-1'
         keepOutCollision={null}
-        onClose={vi.fn()}
         onCommitText={vi.fn()}
         onSyncScriptText={vi.fn()}
         onChangeStyle={vi.fn()}
         onRotate={vi.fn()}
         onPlaceInPanel={vi.fn()}
-        onFitBalloon={vi.fn()}
         onDelete={vi.fn()}
         onSuggestPosition={vi.fn()}
         onReloadPage={vi.fn()}
@@ -320,13 +275,11 @@ describe('LettererPropertyPanel (L10)', () => {
         seriesId='ser-1'
         pageId='p-1'
         keepOutCollision={null}
-        onClose={vi.fn()}
         onCommitText={vi.fn()}
         onSyncScriptText={onSync}
         onChangeStyle={vi.fn()}
         onRotate={vi.fn()}
         onPlaceInPanel={vi.fn()}
-        onFitBalloon={vi.fn()}
         onDelete={vi.fn()}
         onSuggestPosition={vi.fn()}
         onReloadPage={vi.fn()}
@@ -351,13 +304,11 @@ describe('LettererPropertyPanel (L10)', () => {
       seriesId: 'ser-1',
       pageId: 'p-1',
       keepOutCollision: null,
-      onClose: vi.fn(),
       onCommitText: vi.fn(),
       onSyncScriptText: vi.fn(),
       onChangeStyle: vi.fn(),
       onRotate: vi.fn(),
       onPlaceInPanel: vi.fn(),
-      onFitBalloon: vi.fn(),
       onDelete: vi.fn(),
       onSuggestPosition: vi.fn(),
       onReloadPage: vi.fn(),

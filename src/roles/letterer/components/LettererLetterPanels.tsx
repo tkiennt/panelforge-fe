@@ -1,39 +1,38 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Wand2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
 import type { PageDto } from '@/services/page.service';
 import type { BibleEntryDto } from '@/services/bible.service';
-import { Tabs } from '@/shared/ui/Tabs';
 import { Button } from '@/shared/ui/Button';
-import { EmptyState } from '@/shared/ui/EmptyState';
 import { Skeleton } from '@/shared/ui/Skeleton';
+import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { toCategoryKey } from '@/shared/features/production/bibleCategory';
-import { LetteringScriptPanel } from '@/shared/features/lettering/LetteringScriptPanel';
 import {
   pageLetteringProgress,
   suggestBalloonType,
 } from '@/shared/features/lettering/letteringScript';
-import type { ChapterPanelRef, ScriptLineItem } from '@/shared/features/lettering/types';
+import type { ScriptLineItem } from '@/shared/features/lettering/types';
 import type { LetteringDesk } from '@/shared/features/lettering/useLetteringDesk';
 import {
   LettererChangeRequestList,
   type LettererCrItem,
 } from '@/roles/letterer/components/LettererChangeRequestList';
 import { LettererPropertyPanel } from '@/roles/letterer/components/LettererPropertyPanel';
+import { LettererScriptList } from '@/roles/letterer/components/LettererScriptList';
 
-export type LetterPanelTab = 'script' | 'props' | 'changes';
+/** `script`: danh sách thoại; `props`: thuộc tính của bóng đang chọn. */
+export type LetterPanelTab = 'script' | 'props';
 
 /** Quy tắc phong cách liên quan chữ / SFX (mock: lọc theo "SFX", "chữ"). */
 const LETTERING_STYLE_HINT = /sfx|chữ|letter|font|balloon|bóng/i;
 
 export interface LettererLetterPanelsProps {
   page: PageDto;
-  chapterTitle?: string;
   seriesId: string;
   scriptLines: ScriptLineItem[];
-  chapterPanels: ChapterPanelRef[];
   desk: LetteringDesk;
-  dialogueTools?: React.ReactNode;
   readOnly: boolean;
   canUseAiShorten: boolean;
   originalLang: string;
@@ -41,24 +40,24 @@ export interface LettererLetterPanelsProps {
   onTabChange: (tab: LetterPanelTab) => void;
   bibleEntries: BibleEntryDto[];
   changeRequests: LettererCrItem[];
+  /** Bóng nằm trong vùng Editor trả sửa. */
+  flaggedElementIds?: ReadonlySet<string>;
+  onDragLine?: (line: ScriptLineItem | null) => void;
   onOpenPage: (pageNumber: number | null | undefined) => void;
   onObjectChangeRequest?: (changeRequestId: string, reason: string) => Promise<void>;
   onResubmitChangeRequest: (item: LettererCrItem) => Promise<void> | void;
   isResubmitting: boolean;
-  /** Lỗi nguồn kịch bản / Bible / dàn nhân vật, hiện ở tab Thoại & SFX. */
+  /** Lỗi nguồn kịch bản / Bible / dàn nhân vật, hiện trên danh sách thoại. */
   scriptAlerts?: React.ReactNode;
   isScriptLoading?: boolean;
 }
 
-/** Cột phải chế độ Đặt chữ (L09–L11): Thoại & SFX · Thuộc tính · Sửa đổi. */
+/** Cột phải chế độ Đặt chữ: danh sách thoại, chọn bóng thì đổi sang thuộc tính; yêu cầu sửa ghim trên cùng. */
 export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
   page,
-  chapterTitle,
   seriesId,
   scriptLines,
-  chapterPanels,
   desk,
-  dialogueTools,
   readOnly,
   canUseAiShorten,
   originalLang,
@@ -66,6 +65,8 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
   onTabChange,
   bibleEntries,
   changeRequests,
+  flaggedElementIds,
+  onDragLine,
   onOpenPage,
   onObjectChangeRequest,
   onResubmitChangeRequest,
@@ -83,7 +84,10 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
   const [selectAfterPlaceLineId, setSelectAfterPlaceLineId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!balloons.selectedElementId) return;
+    if (!balloons.selectedElementId) {
+      onTabChange('script');
+      return;
+    }
     if (stayOnTabRef.current) {
       stayOnTabRef.current = false;
       return;
@@ -97,7 +101,6 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
     [page, scriptLines, balloons.pageElements],
   );
   const pageLines = pageProgress.lines.map((line) => ({ line, ...suggestBalloonType(line) }));
-  const placedCount = pageProgress.placed;
   const unplacedSfx = pageLines.filter(
     (x) => x.type === 'SOUND_EFFECT' && !pageProgress.placedIds.has(x.line.id),
   );
@@ -172,178 +175,209 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
     () => changeRequests.filter((cr) => cr.pageNumber == null || cr.pageNumber === page.pageNumber),
     [changeRequests, page.pageNumber],
   );
-  const openChangeCount = pageChangeRequests.filter((cr) => cr.state !== 'closed').length;
+  const openChangeRequests = pageChangeRequests.filter((cr) => cr.state !== 'closed');
+  const closedChangeRequests = pageChangeRequests.filter((cr) => cr.state === 'closed');
+
+  const orderedElements = useMemo(
+    () =>
+      [...balloons.pageElements].sort(
+        (a, b) => (a.readingOrder ?? Infinity) - (b.readingOrder ?? Infinity) || a.y - b.y,
+      ),
+    [balloons.pageElements],
+  );
+  const selectedIndex = selectedBalloon
+    ? orderedElements.findIndex((el) => el.elementId === selectedBalloon.elementId)
+    : -1;
+  const stepBalloon = (step: 1 | -1) => {
+    const next = orderedElements[selectedIndex + step];
+    if (next) balloons.setSelectedElementId(next.elementId);
+  };
+  const collidingCount = desk.collidingElementIds.size;
+  const showProps = tab === 'props' && Boolean(selectedBalloon);
+
+  const changeRequestList = (items: LettererCrItem[]) => (
+    <LettererChangeRequestList
+      items={items}
+      onOpenPage={onOpenPage}
+      onObject={onObjectChangeRequest}
+      onResubmit={onResubmitChangeRequest}
+      isResubmitting={isResubmitting}
+    />
+  );
+
+  if (showProps && selectedBalloon) {
+    return (
+      <div className='flex min-h-0 flex-col'>
+        <div className='sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-studio-line-soft bg-studio-paper-pure px-3 py-2'>
+          <Button
+            size='sm'
+            variant='ghost'
+            data-testid='letterer-back-to-lines'
+            leadingIcon={<ChevronLeft className='h-4 w-4' aria-hidden='true' />}
+            onClick={() => balloons.setSelectedElementId(null)}
+          >
+            {t('production.lettererDesk.backToList')}
+          </Button>
+          <div className='flex items-center gap-1'>
+            <Button
+              size='icon'
+              variant='ghost'
+              aria-label={t('production.lettererDesk.prevBalloon')}
+              title={t('production.lettererDesk.prevBalloon')}
+              disabled={selectedIndex <= 0}
+              onClick={() => stepBalloon(-1)}
+            >
+              <ChevronLeft className='h-4 w-4' aria-hidden='true' />
+            </Button>
+            <Button
+              size='icon'
+              variant='ghost'
+              aria-label={t('production.lettererDesk.nextBalloon')}
+              title={t('production.lettererDesk.nextBalloon')}
+              disabled={selectedIndex < 0 || selectedIndex >= orderedElements.length - 1}
+              onClick={() => stepBalloon(1)}
+            >
+              <ChevronRight className='h-4 w-4' aria-hidden='true' />
+            </Button>
+          </div>
+        </div>
+        <LettererPropertyPanel
+          element={selectedBalloon}
+          scriptLine={desk.selectedScriptLine}
+          originalLang={originalLang}
+          readOnly={readOnly}
+          canUseAiShorten={canUseAiShorten}
+          seriesId={seriesId}
+          pageId={page.id}
+          pageHeight={page.heightPx || 1800}
+          keepOutCollision={desk.selectedKeepOutCollision}
+          sfxEdgeGap={desk.selectedSfxEdgeGap}
+          onCommitText={(text) => balloons.updateElementText(selectedBalloon.elementId, text)}
+          onSyncScriptText={() => balloons.syncElementText(selectedBalloon.elementId)}
+          onChangeStyle={(patch) => balloons.updateElementStyle(selectedBalloon.elementId, patch)}
+          onRotate={(deg) => void balloons.rotateElement(selectedBalloon.elementId, deg)}
+          onPlaceInPanel={desk.placeSelectedBalloonInPanel}
+          onDelete={() => balloons.deleteElement(selectedBalloon.elementId)}
+          onSuggestPosition={desk.suggestSelectedBalloonPosition}
+          onReloadPage={desk.reloadPage}
+          onApplySfxToPage={(scope) =>
+            balloons.applySfxStyleToPage(selectedBalloon.elementId, scope)
+          }
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className='flex h-full min-h-0 flex-col'>
-      <Tabs
-        className='shrink-0 border-b border-studio-line-soft/80 px-2 v3:gap-3 v3:[&_[role=tab]]:text-xs'
-        aria-label={t('production.lettererDesk.panelsAria', 'Bảng đặt chữ')}
-        value={tab}
-        onChange={(id) => onTabChange(id as LetterPanelTab)}
-        items={[
-          {
-            id: 'script',
-            label: t('production.lettererDesk.tabs.script', 'Thoại & SFX'),
-            count: `${placedCount}/${pageLines.length}`,
-          },
-          { id: 'props', label: t('production.lettererDesk.tabs.props', 'Thuộc tính') },
-          {
-            id: 'changes',
-            label: t('production.lettererDesk.tabs.changes', 'Sửa đổi'),
-            count: openChangeCount > 0 ? openChangeCount : undefined,
-          },
-        ]}
-      />
-      <div className='min-h-0 flex-1 overflow-y-auto'>
-        {tab === 'script' && (
-          <>
-            {scriptAlerts && <div className='space-y-2 p-3 pb-0'>{scriptAlerts}</div>}
-            {!readOnly && unplacedLines.length > unplacedSfx.length && (
-              <div className='p-3 pb-0'>
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  className='w-full'
-                  loading={placing === 'all'}
-                  disabled={placing !== null}
-                  data-testid='letterer-place-all'
-                  onClick={() => void placeLines(unplacedLines, 'all')}
-                >
-                  {t('production.lettererDesk.placeAll', { count: unplacedLines.length })}
-                </Button>
+    <div>
+      {openChangeRequests.length > 0 && (
+        <div data-testid='letterer-open-changes' className='p-4 pb-0'>
+          {changeRequestList(openChangeRequests)}
+        </div>
+      )}
+      {scriptAlerts && <div className='space-y-2 p-4 pb-0'>{scriptAlerts}</div>}
+      {!readOnly && collidingCount > 0 && (
+        <div
+          className={cn(
+            'mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-medium',
+            toneTokens.warn.chip,
+          )}
+        >
+          {t('production.lettererDesk.collisionNotice', { count: collidingCount })}
+          <Button
+            size='sm'
+            variant='secondary'
+            data-testid='letterer-suggest-page-positions'
+            leadingIcon={<Wand2 className='h-3.5 w-3.5' aria-hidden='true' />}
+            onClick={() => void desk.suggestPagePositions()}
+          >
+            {t('production.lettererDesk.suggestPosition')}
+          </Button>
+        </div>
+      )}
+      {isScriptLoading ? (
+        <div className='space-y-2 p-4'>
+          <Skeleton className='h-8 w-full rounded-lg' />
+          <Skeleton className='h-24 w-full rounded-lg' />
+        </div>
+      ) : (
+        <LettererScriptList
+          key={page.id}
+          page={page}
+          scriptLines={scriptLines}
+          elements={balloons.pageElements}
+          selectedElementId={balloons.selectedElementId}
+          linkedScriptLineIds={desk.linkedScriptLineIds}
+          flaggedElementIds={flaggedElementIds}
+          readOnly={readOnly}
+          onOpen={(id) => {
+            balloons.setSelectedElementId(id);
+            onTabChange('props');
+          }}
+          onPlace={(type, line) => {
+            stayOnTabRef.current = Boolean(line);
+            void balloons.addElement(type, line);
+          }}
+          onRemove={(id) => void balloons.deleteElement(id)}
+          onDragLine={onDragLine}
+          placeActions={
+            readOnly ? undefined : (
+              <div className='flex flex-wrap items-center gap-1.5'>
+                {unplacedSfx.length > 0 && (
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    loading={placing === 'sfx'}
+                    disabled={placing !== null}
+                    data-testid='letterer-place-sfx'
+                    onClick={() => void placeLines(unplacedSfx, 'sfx')}
+                  >
+                    {t('production.lettererDesk.placeSfx', { count: unplacedSfx.length })}
+                  </Button>
+                )}
+                {unplacedLines.length > unplacedSfx.length && (
+                  <Button
+                    size='sm'
+                    variant={openChangeRequests.length > 0 ? 'secondary' : 'primary'}
+                    loading={placing === 'all'}
+                    disabled={placing !== null}
+                    data-testid='letterer-place-all'
+                    onClick={() => void placeLines(unplacedLines, 'all')}
+                  >
+                    {t('production.lettererDesk.placeAll', { count: unplacedLines.length })}
+                  </Button>
+                )}
               </div>
-            )}
-            {!readOnly && unplacedSfx.length > 0 && (
-              <div className='p-3 pb-0'>
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  className='w-full'
-                  loading={placing === 'sfx'}
-                  disabled={placing !== null}
-                  data-testid='letterer-place-sfx'
-                  onClick={() => void placeLines(unplacedSfx, 'sfx')}
-                >
-                  {t(
-                    'production.lettererDesk.placeSfx',
-                    { count: unplacedSfx.length },
-                    `Đặt ${unplacedSfx.length} SFX từ kịch bản`,
-                  )}
-                </Button>
-              </div>
-            )}
-            {isScriptLoading ? (
-              <div className='space-y-2 p-3'>
-                <Skeleton className='h-8 w-full rounded-lg' />
-                <Skeleton className='h-24 w-full rounded-lg' />
-              </div>
-            ) : (
-              <LetteringScriptPanel
-                chapterTitle={chapterTitle}
-                scriptLines={scriptLines}
-                chapterPanels={chapterPanels}
-                activePageNumber={page.pageNumber}
-                pageId={page.id}
-                strictPageScope
-                elements={balloons.pageElements}
-                headerSlot={dialogueTools}
-                selectedElementId={balloons.selectedElementId}
-                pendingElementIds={balloons.pendingElementIds}
-                onSelectElementId={(id) => {
-                  stayOnTabRef.current = id !== balloons.selectedElementId;
-                  balloons.setSelectedElementId(id);
-                }}
-                onAddElement={(type, line) => {
-                  stayOnTabRef.current = true;
-                  void balloons.addElement(type, line);
-                }}
-                onRemoveElement={(id) => void balloons.deleteElement(id)}
-                onOpenLine={() => onTabChange('props')}
-                linkedScriptLineIds={desk.linkedScriptLineIds}
-                originalLang={originalLang}
-                activeLang={originalLang}
-                readOnly={readOnly}
-                scrollable={false}
-              />
-            )}
-            {letteringNotes.length > 0 && (
-              <details className='mx-3 mb-3 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure px-3 py-2 text-xs'>
-                <summary className='cursor-pointer text-studio-ink-muted'>
-                  <span className='font-semibold'>
-                    {t('production.lettererDesk.notesTitle', 'Lưu ý chữ')}
-                  </span>{' '}
-                  <span className='text-studio-ink-subtle'>
-                    {t('production.lettererDesk.notesSource', 'từ Series Bible')}
-                  </span>
-                </summary>
-                <ul className='mt-2 space-y-1.5'>
-                  {letteringNotes.map((entry) => (
-                    <li key={entry.id} className='border-l-2 border-studio-line-soft pl-2'>
-                      <p className='font-semibold text-studio-ink'>{entry.name}</p>
-                      {entry.description && (
-                        <p className='text-studio-ink-muted'>{entry.description}</p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </>
-        )}
-        {tab === 'props' &&
-          (selectedBalloon ? (
-            <LettererPropertyPanel
-              element={selectedBalloon}
-              scriptLine={desk.selectedScriptLine}
-              originalLang={originalLang}
-              readOnly={readOnly}
-              canUseAiShorten={canUseAiShorten}
-              seriesId={seriesId}
-              pageId={page.id}
-              pageHeight={page.heightPx || 1800}
-              keepOutCollision={desk.selectedKeepOutCollision}
-              sfxEdgeGap={desk.selectedSfxEdgeGap}
-              onClose={() => balloons.setSelectedElementId(null)}
-              onCommitText={(text) => balloons.updateElementText(selectedBalloon.elementId, text)}
-              onSyncScriptText={() => balloons.syncElementText(selectedBalloon.elementId)}
-              onChangeStyle={(patch) =>
-                balloons.updateElementStyle(selectedBalloon.elementId, patch)
-              }
-              onRotate={(deg) => void balloons.rotateElement(selectedBalloon.elementId, deg)}
-              onPlaceInPanel={desk.placeSelectedBalloonInPanel}
-              onFitBalloon={() => void balloons.fitElementToText(selectedBalloon.elementId)}
-              onDelete={() => balloons.deleteElement(selectedBalloon.elementId)}
-              onSuggestPosition={desk.suggestSelectedBalloonPosition}
-              onReloadPage={desk.reloadPage}
-              onApplySfxToPage={(scope) =>
-                balloons.applySfxStyleToPage(selectedBalloon.elementId, scope)
-              }
-            />
-          ) : (
-            <EmptyState
-              title={t(
-                'production.lettererDesk.noSelection',
-                'Bấm một bóng trên trang hoặc một dòng ở tab Thoại & SFX để chỉnh.',
-              )}
-            />
-          ))}
-        {tab === 'changes' && (
-          <div className='p-3'>
-            <LettererChangeRequestList
-              items={pageChangeRequests}
-              onOpenPage={onOpenPage}
-              onObject={onObjectChangeRequest}
-              onResubmit={onResubmitChangeRequest}
-              isResubmitting={isResubmitting}
-              emptyText={t(
-                'production.lettererDesk.noChangeRequests',
-                'Không có yêu cầu sửa cho trang này.',
-              )}
-            />
-          </div>
-        )}
-      </div>
+            )
+          }
+        />
+      )}
+      {letteringNotes.length > 0 && (
+        <details className='mx-4 mb-4 border-t border-studio-line-soft pt-3 text-xs'>
+          <summary className='cursor-pointer text-studio-ink-muted'>
+            <span className='font-semibold'>{t('production.lettererDesk.notesTitle')}</span>{' '}
+            <span className='text-studio-ink-subtle'>
+              {t('production.lettererDesk.notesSource')}
+            </span>
+          </summary>
+          <ul className='mt-2 space-y-2'>
+            {letteringNotes.map((entry) => (
+              <li key={entry.id}>
+                <p className='font-semibold text-studio-ink'>{entry.name}</p>
+                {entry.description && <p className='text-studio-ink-muted'>{entry.description}</p>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {closedChangeRequests.length > 0 && (
+        <details className='mx-4 mb-4 border-t border-studio-line-soft pt-3 text-xs'>
+          <summary className='cursor-pointer font-semibold text-studio-ink-muted'>
+            {t('production.lettererDesk.closedChanges', { count: closedChangeRequests.length })}
+          </summary>
+          <div className='mt-2'>{changeRequestList(closedChangeRequests)}</div>
+        </details>
+      )}
     </div>
   );
 };

@@ -8,7 +8,6 @@ import {
   Eye,
   Keyboard,
   Languages,
-  Minus,
   Plus,
   Redo2,
   RefreshCw,
@@ -70,6 +69,7 @@ import {
   LettererDeskShell,
   type LettererDeskPageItem,
 } from '@/roles/letterer/components/LettererDeskShell';
+import { DeskZoom } from '@/roles/letterer/components/DeskZoom';
 import {
   TranslationDeskCanvas,
   type SfxViewMode,
@@ -82,7 +82,6 @@ import {
 } from '@/roles/letterer/components/TranslationCellList';
 import type { LettererModeProps } from './LettererDeskView';
 
-const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const LETTER_MODE = 'letter';
 
 const PAGE_STATE_TONE: Record<PageTranslationStatus, DashboardTone> = {
@@ -720,33 +719,9 @@ export default function LettererTranslationMode({
     }
   };
 
-  const zoomIndex = ZOOM_STEPS.indexOf(zoom);
   const viewChanged = sideBySide || showSourceText || sfxView !== 'translated';
   const toolbar = page ? (
     <>
-      <div className='flex items-center gap-1'>
-        <Button
-          size='sm'
-          variant='ghost'
-          aria-label={t('production.lettererDesk.zoomOut')}
-          disabled={zoomIndex <= 0}
-          onClick={() => setZoom(ZOOM_STEPS[zoomIndex - 1])}
-        >
-          <Minus className='h-4 w-4' aria-hidden='true' />
-        </Button>
-        <span className='w-12 text-center text-xs font-semibold text-studio-ink-muted'>
-          {Math.round(zoom * 100)}%
-        </span>
-        <Button
-          size='sm'
-          variant='ghost'
-          aria-label={t('production.lettererDesk.zoomIn')}
-          disabled={zoomIndex >= ZOOM_STEPS.length - 1}
-          onClick={() => setZoom(ZOOM_STEPS[zoomIndex + 1])}
-        >
-          <Plus className='h-4 w-4' aria-hidden='true' />
-        </Button>
-      </div>
       {!readOnly && (
         <div className='flex items-center gap-1'>
           <Button
@@ -939,6 +914,7 @@ export default function LettererTranslationMode({
           ))}
         </ul>
       </div>
+      <DeskZoom zoom={zoom} onZoomChange={setZoom} />
     </>
   ) : null;
 
@@ -1187,7 +1163,6 @@ export default function LettererTranslationMode({
     <>
       <LettererDeskShell
         onExit={exit}
-        hidePageHeading
         seriesTitle={frame.seriesTitle}
         dueDate={frame.chapterDueDate}
         chapters={frame.myChapters}

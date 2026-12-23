@@ -98,10 +98,25 @@ export const DeskMenuItem: React.FC<{
   checked?: boolean;
   role?: 'menuitem' | 'menuitemcheckbox' | 'menuitemradio';
   testId?: string;
+  /** Có thì mục kéo được ra trang; thả xong menu tự đóng. */
+  onDragStart?: (e: React.DragEvent) => void;
   children: React.ReactNode;
-}> = ({ icon, onSelect, disabled, tone = 'default', checked, role, testId, children }) => (
+}> = ({
+  icon,
+  onSelect,
+  disabled,
+  tone = 'default',
+  checked,
+  role,
+  testId,
+  onDragStart,
+  children,
+}) => (
   <button
     type='button'
+    draggable={Boolean(onDragStart)}
+    onDragStart={onDragStart}
+    onDragEnd={(e) => (e.currentTarget.closest('[popover]') as HTMLElement | null)?.hidePopover?.()}
     role={role}
     aria-checked={role && role !== 'menuitem' ? Boolean(checked) : undefined}
     disabled={disabled}

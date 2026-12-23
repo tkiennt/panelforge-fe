@@ -4306,14 +4306,11 @@
     "prevPage": "Previous page",
     "noArtwork": "No artwork yet",
     "panelFrames": "Panel guides",
-    "noChangeRequests": "No change requests for this page.",
     "noPages": "This chapter has no pages yet.",
-    "noSelection": "Click a balloon on the page or a line in Dialogue & SFX to edit it.",
     "noWorkInChapter": "You have no work assigned in this chapter",
     "pageHeading": "Page {page}",
     "pagesAria": "Pages",
     "pagesTitle": "Pages · {count}",
-    "panelsAria": "Lettering panels",
     "selectChapter": "Choose chapter",
     "startFailed": "Couldn't start the lettering cell",
     "startingPage": "Opening the lettering cell for page {page}…",
@@ -4322,11 +4319,6 @@
     "submitFailed": "Couldn't submit the lettering cell",
     "submitted": "Lettering sent to the Editor",
     "suggestPosition": "Suggest a clear spot",
-    "tabs": {
-      "changes": "Changes",
-      "props": "Properties",
-      "script": "Dialogue & SFX"
-    },
     "viewOnly": "View only",
     "waitingEditor": "Waiting for Editor",
     "withdraw": "Withdraw to edit",
@@ -4340,7 +4332,7 @@
     "castError": "Could not load the Bible / chapter cast — speaker names use defaults",
     "blockedStale": "{count} balloons out of sync with the script",
     "blockedUnplaced": "{count} lines not placed yet",
-    "needsFix": "Needs fixes · see Changes tab",
+    "needsFix": "Needs fixes",
     "notesTitle": "Lettering notes",
     "notesSource": "from Series Bible",
     "placeSfx": "Place {count} SFX from the script",
@@ -4356,8 +4348,31 @@
       "done": "Lettering cell approved, no longer editable",
       "aiSubmitted": "This AI chapter is submitted or not in production; press \"Edit\" in AI Studio to change its text layer"
     },
-    "placeAll": "Auto text layer ({count} lines)",
-    "placedAllResult": "Placed {count}/{total} text lines"
+    "placeAll": "Auto-place {count} lines",
+    "placedAllResult": "Placed {count}/{total} text lines",
+    "pagesDone": "{done}/{total} done",
+    "canvasSummary": "Page {page} · {count} panels",
+    "canvasSelecting": "Page {page} · Selected: {name}",
+    "canvasNotes": "Page {page} · {count} notes from the Editor",
+    "viewMenu": "View",
+    "moreActions": "More actions",
+    "readChapter": "Preview",
+    "linesTitle": "Dialogue, page {page}",
+    "linesTitleChapter": "Dialogue, whole chapter",
+    "unplacedGroup": "Not placed · {count}",
+    "placedGroup": "Placed · {count}",
+    "allPlaced": "Every line on this page is placed.",
+    "noLines": "This page has no dialogue.",
+    "dropHere": "Panel {panel} · Drop here",
+    "dragging": "Dragging…",
+    "backToList": "Dialogue list",
+    "prevBalloon": "Previous balloon",
+    "nextBalloon": "Next balloon",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "collisionNotice": "{count} balloons overlap a keep-out area",
+    "closedChanges": "Closed requests · {count}",
+    "stopDrawKeepOut": "Stop drawing keep-out"
   },
   "sfxInput": {
     "textLabel": "SFX text",
@@ -4384,17 +4399,13 @@
     "sfxBulkConflict": "Stopped after {n} SFX: a balloon was just edited by someone else, the page has reloaded.",
     "sfxBulkError": "Stopped after {n} SFX because a save failed, the page has reloaded.",
     "title": "Balloon properties",
-    "close": "Close properties",
     "linked": "Linked to script",
-    "linkedPanel": "P{panel} · linked to script",
     "unlinked": "Balloon is not linked to a script line",
-    "staleTitle": "The Writer changed this line — update the lettering",
-    "staleNew": "New script: {text}",
+    "staleTitle": "The Writer changed this line",
     "sync": "Update from script",
     "keepOut": "Balloon overlaps {label}",
     "sfxNearEdge": "SFX is {gap}px from the panel edge and looks like it touches by mistake. Move it at least {min}px inside or let it overlap the edge.",
     "sfxNearEdgeAfterSubmit": "Submitted, but the page still has {count} SFX less than {min}px from a panel edge. check them before the Editor reviews.",
-    "textLabel": "Text",
     "type": "Balloon type",
     "shapes": {
       "oval": "Speech",
@@ -4425,10 +4436,6 @@
       "right": "Right"
     },
     "position": "Position in panel",
-    "sides": {
-      "left": "Left side",
-      "right": "Right side"
-    },
     "advanced": "Advanced style",
     "font": "Font",
     "colors": {
@@ -4437,7 +4444,20 @@
       "textColor": "Text colour"
     },
     "remove": "Remove balloon from page",
-    "tiltReset": "Reset to 0°"
+    "tiltReset": "Reset to 0°",
+    "matched": "Matches script",
+    "staleOldLabel": "Old text on the page",
+    "staleNewLabel": "New text in the script",
+    "toolbarAria": "Quick edits for the selected balloon",
+    "inPanel": "{name} · Panel {panel}",
+    "spots": {
+      "topLeft": "Top left",
+      "topCenter": "Top center",
+      "topRight": "Top right",
+      "bottomLeft": "Bottom left",
+      "bottomCenter": "Bottom center",
+      "bottomRight": "Bottom right"
+    }
   },
   "lettererTranslate": {
     "fastDraftPage": "Quick translate page",

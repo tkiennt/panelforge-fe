@@ -115,7 +115,7 @@ const ObjectionForm: React.FC<{
   );
 };
 
-/** Danh sách yêu cầu sửa của Letterer (L05, dùng lại ở tab Sửa đổi của bàn chữ — L11). */
+/** Danh sách yêu cầu sửa của Letterer (L05, ghim trên cột phải bàn chữ — L11). */
 export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps> = ({
   items,
   onOpenPage,
@@ -146,7 +146,12 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
       {items.map((item) => (
         <li
           key={item.key}
-          className='rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure p-3'
+          className={cn(
+            'rounded-xl border p-3',
+            item.isMine && item.state === 'open'
+              ? 'border-studio-danger/30 bg-studio-danger-soft'
+              : 'border-studio-line-card bg-studio-paper-pure',
+          )}
         >
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <span className='text-xs font-semibold text-studio-ink'>
@@ -173,7 +178,7 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
               {stateLabel[item.state]}
             </span>
           </div>
-          <p className='mt-1.5 whitespace-pre-line text-xs text-studio-ink'>{item.description}</p>
+          <p className='mt-1.5 whitespace-pre-line text-sm text-studio-ink'>{item.description}</p>
           <p className='mt-1 text-xs text-studio-ink-subtle'>
             {[
               item.round != null && item.round > 0
@@ -185,7 +190,7 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
               .join(' · ')}
           </p>
           {item.objectionReason && (
-            <div className='mt-2 border-l-4 border-studio-warning-line bg-studio-warning-soft px-2.5 py-1.5 text-xs text-studio-ink'>
+            <div className='mt-2 rounded-lg border border-studio-warning-line bg-studio-warning-soft px-2.5 py-1.5 text-xs text-studio-ink'>
               <span className='font-semibold'>
                 {item.isMine
                   ? t('production.lettererCr.yourObjection', 'Bạn phản đối:')
@@ -195,7 +200,7 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
             </div>
           )}
           {item.keepReason && (
-            <div className='mt-2 border-l-4 border-studio-danger/30 bg-studio-danger-soft px-2.5 py-1.5 text-xs text-studio-ink'>
+            <div className='mt-2 rounded-lg border border-studio-danger/30 bg-studio-danger-soft px-2.5 py-1.5 text-xs text-studio-ink'>
               <span className='font-semibold'>
                 {t('production.lettererCr.keptByEditor', 'Editor giữ yêu cầu:')}
               </span>{' '}
@@ -209,7 +214,7 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
             <div className='mt-2.5'>
               <Button
                 size='sm'
-                variant='success'
+                variant='primary'
                 loading={Boolean(onResubmit) && isResubmitting}
                 onClick={() => (onResubmit ? void onResubmit(item) : onOpenPage(item.pageNumber))}
               >
