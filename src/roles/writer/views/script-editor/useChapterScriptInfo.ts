@@ -161,7 +161,6 @@ export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: Script
    * Tải lại chương để phân biệt: đã khoá thì màn chuyển sang chỉ đọc và hiện lý do, không mời tải lại phiên bản.
    */
 
-  // Xử lý Xoá Chương (Delete Chapter - Lucian #269 TypeToConfirmModal)
   const handleConfirmDeleteChapter = async () => {
     if (!chapterToDelete) return;
     setIsDeletingChapter(true);
