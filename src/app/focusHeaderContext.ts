@@ -36,6 +36,14 @@ export interface FocusHeaderConfig {
   submitButtonLabel?: string;
   isSubmitDisabled?: boolean;
   submitDisabledReason?: string;
+  /** Việc phải làm trước khi nộp (vd Lưu bố cục): thay chỗ nút Nộp để chỉ có một nút chính. */
+  primaryAction?: { label: string; onClick: () => void; isLoading?: boolean; testId?: string };
+  /** Không có gì để nộp (trang chỉ xem): ẩn nút Nộp. */
+  hideSubmit?: boolean;
+  /** Nút chính đang nằm trên bàn làm việc (vd Tải ảnh trang): nút Nộp hiện dạng phụ. */
+  demoteSubmit?: boolean;
+  /** Trạng thái lưu của trang đang mở. */
+  saveState?: 'saved' | 'unsaved';
   onWithdrawStage?: () => void;
   showWithdrawButton?: boolean;
   isWithdrawDisabled?: boolean;

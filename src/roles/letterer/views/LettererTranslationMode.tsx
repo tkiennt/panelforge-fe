@@ -21,7 +21,7 @@ import { buildSeriesPath } from '@/app/routePaths';
 import { useToast } from '@/shared/context/ToastContext';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
-import { DeskMenu, DeskMenuItem, DeskMenuLabel } from '@/roles/letterer/components/DeskMenu';
+import { DeskMenu, DeskMenuItem, DeskMenuLabel } from '@/shared/ui/DeskMenu';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import type { SegTabItem } from '@/shared/ui/dashboard/SegTabs';

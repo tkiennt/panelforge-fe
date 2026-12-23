@@ -37,7 +37,7 @@
     },
     {
       "rule": "clickableDivSpan",
-      "file": "src/roles/letterer/components/(DeskMenu|LettererDeskCanvas|LettererDeskShell|SfxTranslationTools|TranslationDeskCanvas)\\.tsx",
+      "file": "src/(shared/ui/DeskMenu|roles/letterer/components/(LettererDeskCanvas|LettererDeskShell|SfxTranslationTools|TranslationDeskCanvas))\\.tsx",
       "reason": "Lettering/translation interactive canvas and popover containers."
     },
     {

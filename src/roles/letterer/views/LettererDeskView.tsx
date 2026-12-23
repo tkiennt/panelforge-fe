@@ -34,7 +34,7 @@ import {
   LettererDeskShell,
   type LettererDeskPageItem,
 } from '@/roles/letterer/components/LettererDeskShell';
-import { DeskMenu, DeskMenuItem } from '@/roles/letterer/components/DeskMenu';
+import { DeskMenu, DeskMenuItem } from '@/shared/ui/DeskMenu';
 import { DeskZoom } from '@/roles/letterer/components/DeskZoom';
 import { PageLayoutThumb } from '@/shared/components/PageLayoutThumb';
 import {

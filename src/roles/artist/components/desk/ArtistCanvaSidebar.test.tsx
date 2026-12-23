@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ArtistCanvaSidebar } from './ArtistCanvaSidebar';
-import type { ArtistPageListItem } from './ArtistPageList';
+import { ArtistPageList, type ArtistPageListItem } from './ArtistPageList';
 
 const MOCK_PAGES: ArtistPageListItem[] = [
   { id: 'page-1', pageNumber: 1, status: 'Approved' },
@@ -21,36 +21,25 @@ const renderWithRouter = (ui: React.ReactElement) => {
 };
 
 describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () => {
-  it('renders Canva primary dock, keeping drawer initially closed for clean canvas entrance', () => {
+  it('collapses to an icon rail and opens on the page tab', () => {
     renderWithRouter(
-      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
+      <ArtistCanvaSidebar selectedPageId='page-1' pageSlot={<p>Khung của trang</p>} />,
     );
-
-    // Primary dock is rendered
-    expect(screen.getByTestId('canva-primary-dock')).toBeInTheDocument();
-    expect(screen.getByTestId('canva-tab-pages')).toBeInTheDocument();
-    expect(screen.getByTestId('canva-tab-script')).toBeInTheDocument();
-    expect(screen.getByTestId('canva-tab-bible')).toBeInTheDocument();
-
-    // Drawer starts closed (w-0) so user sees only the blank paper initially
     const drawer = screen.getByTestId('canva-secondary-drawer');
+    expect(screen.getByTestId('canva-primary-dock')).toBeInTheDocument();
     expect(drawer).toHaveClass('w-0');
     expect(drawer).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-expanded', 'false');
 
-    // Clicking Pages tab opens drawer
     fireEvent.click(screen.getByTestId('canva-tab-pages'));
-    expect(drawer).toHaveClass('w-[248px]');
+    expect(drawer).toHaveClass('w-[360px]');
     expect(drawer).toHaveAttribute('aria-hidden', 'false');
-    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByTestId('canva-primary-dock')).not.toBeInTheDocument();
     expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('page-list-handed-in')).toHaveTextContent('1/2 đã nộp');
+    expect(screen.getByText('Khung của trang')).toBeInTheDocument();
   });
 
   it('switches to Script tab and displays scene slugline, character dialogue and stage directions', () => {
-    renderWithRouter(
-      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
-    );
+    renderWithRouter(<ArtistCanvaSidebar selectedPageId='page-1' />);
 
     // Click Script tab in dock to open it
     fireEvent.click(screen.getByTestId('canva-tab-script'));
@@ -63,68 +52,42 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
   });
 
   it('switches to Series Bible tab and displays character and location lore cards', () => {
-    renderWithRouter(
-      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
-    );
+    renderWithRouter(<ArtistCanvaSidebar selectedPageId='page-1' />);
 
     // Click Bible tab in dock to open it
     fireEvent.click(screen.getByTestId('canva-tab-bible'));
 
     // Drawer opens and switches to Bible
     const drawer = screen.getByTestId('canva-secondary-drawer');
-    expect(drawer).toHaveClass('w-[340px]');
+    expect(drawer).toHaveClass('w-[360px]');
     expect(screen.getByTestId('canva-drawer-bible')).toBeInTheDocument();
     expect(screen.getByText(/Tra cứu nhân vật & bối cảnh/i)).toBeInTheDocument();
     expect(screen.getByText('Minh Triết (Nhân vật chính)')).toBeInTheDocument();
     expect(screen.getByText('Cổng Thành Phía Nam (Nam Môn Quan)')).toBeInTheDocument();
   });
 
-  it('toggles drawer collapse when clicking active tab again or drawer toggle button', () => {
-    renderWithRouter(
-      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
-    );
-
+  it('toggles the column with its button and returns to the page tab with Escape', () => {
+    renderWithRouter(<ArtistCanvaSidebar selectedPageId='page-1' />);
     const drawer = screen.getByTestId('canva-secondary-drawer');
-    expect(drawer).toHaveClass('w-0');
 
-    // Click tab 'pages' -> Drawer opens
-    fireEvent.click(screen.getByTestId('canva-tab-pages'));
-    expect(drawer).toHaveClass('w-[248px]');
-
-    // Click tab 'pages' again -> Drawer closes (Canva behavior)
-    fireEvent.click(screen.getByTestId('canva-tab-pages'));
-    expect(drawer).toHaveClass('w-0');
-
-    // Click drawer toggle button at bottom -> Drawer opens back
     fireEvent.click(screen.getByTestId('canva-drawer-toggle'));
-    expect(drawer).toHaveClass('w-[248px]');
-  });
+    expect(drawer).toHaveClass('w-[360px]');
 
-  it('supports vertical toolbar navigation and closes the drawer with Escape', () => {
-    renderWithRouter(
-      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
-    );
-
-    const pagesButton = screen.getByTestId('canva-tab-pages');
-    const scriptButton = screen.getByTestId('canva-tab-script');
-    const drawer = screen.getByTestId('canva-secondary-drawer');
-
-    pagesButton.focus();
-    fireEvent.keyDown(pagesButton, { key: 'ArrowDown' });
-    expect(scriptButton).toHaveFocus();
-
-    fireEvent.click(scriptButton);
-    expect(drawer).not.toHaveClass('w-0');
+    fireEvent.click(screen.getByTestId('canva-tab-bible'));
     fireEvent.keyDown(window, { key: 'Escape' });
+    expect(drawer).toHaveClass('w-[360px]');
+    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByTestId('canva-drawer-toggle'));
     expect(drawer).toHaveClass('w-0');
   });
 
   it('lists every page with its work status and warnings, and selects one', () => {
     const handleSelect = vi.fn();
     renderWithRouter(
-      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={handleSelect} />,
+      <ArtistPageList pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={handleSelect} />,
     );
-    fireEvent.click(screen.getByTestId('canva-tab-pages'));
+    expect(screen.getByTestId('page-list-handed-in')).toHaveTextContent('1/2 đã nộp');
 
     expect(screen.getByTestId('canva-page-card-1')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('page-list-status-1')).toHaveTextContent('Đã duyệt');
@@ -137,18 +100,14 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
   });
 
   it('keeps the artist tool drawer on its independent paper theme', () => {
-    renderWithRouter(
-      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
-    );
+    renderWithRouter(<ArtistCanvaSidebar selectedPageId='page-1' />);
 
     const sidebar = screen.getByTestId('artist-desk-sidebar');
     expect(sidebar).toHaveAttribute('data-sb-theme', 'paper');
   });
 
   it('defaults the script reader to the current page and can search the whole chapter', () => {
-    renderWithRouter(
-      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
-    );
+    renderWithRouter(<ArtistCanvaSidebar selectedPageId='page-1' />);
 
     // Open Script tab
     fireEvent.click(screen.getByTestId('canva-tab-script'));
@@ -178,14 +137,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
       },
     ];
 
-    renderWithRouter(
-      <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
-        selectedPageId='page-1'
-        onSelectPage={vi.fn()}
-        bibleEntities={customBible}
-      />,
-    );
+    renderWithRouter(<ArtistCanvaSidebar selectedPageId='page-1' bibleEntities={customBible} />);
 
     // Open Bible tab
     fireEvent.click(screen.getByTestId('canva-tab-bible'));
@@ -224,14 +176,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
       },
     ];
 
-    renderWithRouter(
-      <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
-        selectedPageId='page-1'
-        onSelectPage={vi.fn()}
-        bibleEntities={bible}
-      />,
-    );
+    renderWithRouter(<ArtistCanvaSidebar selectedPageId='page-1' bibleEntities={bible} />);
 
     fireEvent.click(screen.getByTestId('canva-tab-bible'));
 
@@ -255,9 +200,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     renderWithRouter(
       <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
         selectedPageId='page-1'
-        onSelectPage={vi.fn()}
         activeTemplateId='f0000000-0000-0000-0000-000000000004'
         hasPagePanels={true}
         onSelectTemplate={handleSelectTemplate}
@@ -297,9 +240,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     renderWithRouter(
       <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
         selectedPageId='page-1'
-        onSelectPage={vi.fn()}
         activeTemplateId='f0000000-0000-0000-0000-000000000004'
         hasPagePanels={true}
         onSelectTemplate={handleSelectTemplate}
@@ -329,9 +270,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
       }) as any;
     renderWithRouter(
       <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
         selectedPageId='page-1'
-        onSelectPage={vi.fn()}
         templates={[mk('a2', 2), mk('a3', 3), mk('a4', 4)]}
         suggestedPanelCount={3}
       />,
@@ -379,9 +318,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     renderWithRouter(
       <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
         selectedPageId='page-1'
-        onSelectPage={vi.fn()}
         changeRequests={mockCRs}
         onResolveChangeRequest={handleResolve}
         onNavigateToChangeRequestTarget={handleNavigate}
@@ -438,9 +375,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     renderWithRouter(
       <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
         selectedPageId='page-1'
-        onSelectPage={vi.fn()}
         changeRequests={mockCRs}
         markNumberById={{ 'cr-1': 1 }}
       />,
@@ -491,9 +426,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     renderWithRouter(
       <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
         selectedPageId='page-1'
-        onSelectPage={vi.fn()}
         pageHistory={mockHistory}
         onRestoreVersion={handleRestore}
         onRefreshHistory={handleRefresh}
@@ -504,7 +437,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     fireEvent.click(screen.getByTestId('canva-tab-history'));
     const drawer = screen.getByTestId('canva-secondary-drawer');
     // Compact drawer width
-    expect(drawer).toHaveClass('w-[340px]');
+    expect(drawer).toHaveClass('w-[360px]');
 
     expect(screen.getByTestId('canva-drawer-history')).toBeInTheDocument();
     expect(screen.getByTestId('history-entry-v3')).toHaveTextContent('v3');
@@ -571,9 +504,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
   it('truyền letteringReadOnly={true} xuống LetteringScriptPanel khi mở tab lettering', () => {
     renderWithRouter(
       <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
         selectedPageId='page-1'
-        onSelectPage={vi.fn()}
         activeTab='lettering'
         isDrawerOpen={true}
         letteringReadOnly={true}

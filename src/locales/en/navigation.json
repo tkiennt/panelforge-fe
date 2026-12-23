@@ -278,7 +278,11 @@
     "exitZenTooltip": "Exit focus mode (Key F or Escape)",
     "exitZenBtn": "Exit (F)",
     "readChapterBtn": "Read demo",
-    "readChapterTooltip": "Read full chapter demo"
+    "readChapterTooltip": "Read full chapter demo",
+    "saveState": {
+      "saved": "Saved",
+      "unsaved": "Not saved"
+    }
   },
   "guard": {
     "noSeriesRole": "You have not been assigned a role in this series.",

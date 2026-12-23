@@ -8,7 +8,6 @@ const handlers = {
   onOpenTemplates: vi.fn(),
   onSplitPanels: vi.fn(),
   onRecutPanels: vi.fn(),
-  onSaveLayout: vi.fn(),
 };
 
 const renderToolbar = (props: Partial<ComponentProps<typeof ArtistLayoutToolbar>> = {}) =>
@@ -25,10 +24,10 @@ const renderToolbar = (props: Partial<ComponentProps<typeof ArtistLayoutToolbar>
   );
 
 describe('ArtistLayoutToolbar', () => {
-  it('shows only the page upload CTA in the initial whole-page state', () => {
+  it('leaves the first upload to the drop zone in the initial whole-page state', () => {
     renderToolbar();
 
-    expect(screen.getByTestId('btn-upload-sketch-simple')).toBeInTheDocument();
+    expect(screen.queryByTestId('btn-upload-sketch-simple')).not.toBeInTheDocument();
     expect(screen.queryByTestId('btn-split-panels-simple')).not.toBeInTheDocument();
     expect(screen.queryByTestId('canvas-btn-save-layout')).not.toBeInTheDocument();
     expect(screen.getByTestId('upload-mode-panel')).toBeEnabled();
@@ -42,7 +41,7 @@ describe('ArtistLayoutToolbar', () => {
     expect(screen.queryByTestId('btn-split-panels-simple')).not.toBeInTheDocument();
   });
 
-  it('shows split after a page image and save after a split result', () => {
+  it('shows split after a page image and says the result is not saved yet', () => {
     const { rerender } = renderToolbar({ hasSketch: true });
     fireEvent.click(screen.getByTestId('btn-split-panels-simple'));
     expect(handlers.onSplitPanels).toHaveBeenCalled();
@@ -52,12 +51,15 @@ describe('ArtistLayoutToolbar', () => {
         {...handlers}
         hasSketch
         hasPanels
+        panelCount={4}
         isLayoutSaved={false}
         isDetectingPanels={false}
         isSavingLayout={false}
       />,
     );
-    expect(screen.getByTestId('canvas-btn-save-layout')).toBeInTheDocument();
+    expect(screen.getByTestId('artist-split-status')).toHaveTextContent(
+      'Đã tách 4 khung · chưa lưu',
+    );
     expect(screen.getByText('Tách lại')).toBeInTheDocument();
   });
 
@@ -69,16 +71,19 @@ describe('ArtistLayoutToolbar', () => {
     expect(screen.queryByTestId('btn-upload-sketch-simple')).not.toBeInTheDocument();
   });
 
-  it('uses Save images for pending Ink or Color artwork', () => {
+  it('says the cut is not saved for pending Ink or Color artwork', () => {
     renderToolbar({
       hasSketch: true,
       hasPanels: true,
       isLayoutSaved: true,
       hasPendingArtwork: true,
+      panelCount: 3,
       isInkOrColorStage: true,
     });
 
-    expect(screen.getByText('Lưu ảnh')).toBeInTheDocument();
+    expect(screen.getByTestId('artist-split-status')).toHaveTextContent(
+      'Đã cắt ảnh 3 khung · chưa lưu',
+    );
     expect(screen.queryByText('Tách lại')).not.toBeInTheDocument();
     expect(screen.getByTestId('recut-panels-btn')).toHaveTextContent('Cắt ảnh');
   });
@@ -119,7 +124,6 @@ describe('ArtistLayoutToolbar', () => {
 
       expect(screen.queryByText('Tách lại')).not.toBeInTheDocument();
       expect(screen.getByTestId('recut-panels-btn')).toHaveTextContent('Cắt ảnh');
-      expect(screen.getByTestId('canvas-btn-save-layout')).toBeInTheDocument();
     });
 
     it('does not offer an OpenCV split for Ink or Color pages without panels when off', () => {
@@ -153,9 +157,12 @@ describe('ArtistLayoutToolbar', () => {
     });
   });
 
-  it('renders the OpenCV split button with the primary variant', () => {
-    renderToolbar({ hasSketch: true, hasPanels: true });
-
+  it('makes the OpenCV split primary only while the page has no panels', () => {
+    const { unmount } = renderToolbar({ hasSketch: true, browserSplitEnabled: false });
     expect(screen.getByTestId('recut-panels-btn')).toHaveAttribute('data-variant', 'primary');
+    unmount();
+
+    renderToolbar({ hasSketch: true, hasPanels: true, browserSplitEnabled: false });
+    expect(screen.getByTestId('recut-panels-btn')).toHaveAttribute('data-variant', 'secondary');
   });
 });

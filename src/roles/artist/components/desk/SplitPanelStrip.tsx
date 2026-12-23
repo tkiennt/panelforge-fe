@@ -1,25 +1,23 @@
 import React, { useState } from 'react';
-import { Check, Download, Eye, ImageOff, Loader2, PanelsTopLeft, Trash2 } from 'lucide-react';
+import { Download, Eye, ImageOff, Trash2, TriangleAlert } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { PanelDto } from '@/types/pipeline';
 import type { PanelArtworkData } from './PanelFrameOverlay';
-import { Badge, Spinner } from '@/shared/ui';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/shared/ui';
+import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 
 interface SplitPanelStripProps {
   panels: PanelDto[];
   artworks: Record<string, PanelArtworkData>;
   canEdit: boolean;
-  canSave?: boolean;
-  isSaving?: boolean;
-  saveLabel?: string;
+  /** Số khung kịch bản cần; khác số khung đang có thì cảnh báo. */
+  expectedCount?: number;
   selectedPanelId?: string | null;
   flaggedPanelIds?: ReadonlySet<string>;
-  /** TASK-429: true khi nằm trong Inspector bên phải (không tự vẽ viền/cột w-64 riêng). */
-  embedded?: boolean;
   onSelectPanel: (panelId: string | null) => void;
   onPreviewArtwork: (preview: { imageUrl: string; title: string }) => void;
   onRemoveArtwork: (panelId: string, panelNumber: number) => void;
-  onSave?: () => void;
   /** Công cụ của khung đang chọn (Phiên bản, AI, Vision) hiện dưới lưới khung. */
   children?: React.ReactNode;
   /** Phần của cả trang đặt trên lưới khung (yêu cầu sửa) và dưới cùng (kịch bản, Bible). */
@@ -30,21 +28,17 @@ interface SplitPanelStripProps {
 const ACTION =
   'focus-ring flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors';
 
-/** Cột Khung: lưới khung, một dòng cho khung đang chọn (kèm Phiên bản/Vision) và nút lưu. Ảnh lớn đã có trên canvas nên không lặp lại ở đây. */
+/** Cột Khung: lưới khung, một dòng cho khung đang chọn (kèm Phiên bản/Vision). Ảnh lớn đã có trên canvas nên không lặp lại ở đây. */
 export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
   panels,
   artworks,
   canEdit,
-  canSave = false,
-  isSaving = false,
-  saveLabel,
+  expectedCount,
   selectedPanelId = null,
   flaggedPanelIds,
-  embedded = false,
   onSelectPanel,
   onPreviewArtwork,
   onRemoveArtwork,
-  onSave,
   children,
   lead,
   footer,
@@ -71,66 +65,78 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
         }
       : null;
 
-  const Wrapper = embedded ? 'div' : 'aside';
-
   return (
-    <Wrapper
+    <section
       data-testid='split-panel-strip'
       aria-label={t('splitStrip.title')}
-      className={
-        embedded
-          ? 'flex h-full min-h-0 flex-col bg-studio-paper-pure'
-          : 'flex h-full w-80 shrink-0 flex-col border-l border-studio-line-soft bg-studio-paper-pure'
-      }
+      className='flex h-full min-h-0 flex-col bg-studio-paper-pure'
     >
       <div className='custom-scrollbar min-h-0 flex-1 overflow-y-auto'>
         {lead}
+        <header className='space-y-2 px-4 pt-3 pb-2'>
+          <div className='flex items-baseline justify-between gap-2'>
+            <h2 className='text-sm font-bold text-studio-ink'>
+              {t('splitStrip.titleCount', {
+                filled,
+                total: ordered.length || (expectedCount ?? 0),
+              })}
+            </h2>
+            {ordered.length > 0 && (
+              <span className='text-xs text-studio-ink-subtle'>{t('splitStrip.readingOrder')}</span>
+            )}
+          </div>
+          {ordered.length === 0 && (
+            <p className='text-sm text-studio-ink-subtle'>{t('splitStrip.noPanels')}</p>
+          )}
+          {ordered.length > 0 &&
+            expectedCount !== undefined &&
+            expectedCount !== ordered.length && (
+              <p
+                data-testid='split-strip-mismatch'
+                className={cn(
+                  'flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium',
+                  toneTokens.warn.chip,
+                )}
+              >
+                <TriangleAlert className='size-3.5 shrink-0' aria-hidden='true' />
+                {t('splitStrip.mismatch', { expected: expectedCount, actual: ordered.length })}
+              </p>
+            )}
+          {missing > 0 && (
+            <div className='flex items-center gap-2'>
+              <div
+                className='h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-studio-track'
+                role='progressbar'
+                aria-valuemin={0}
+                aria-valuemax={ordered.length}
+                aria-valuenow={filled}
+                aria-label={t('splitStrip.progressAria', { filled, total: ordered.length })}
+                data-testid='split-strip-progress'
+              >
+                <div
+                  className='h-full rounded-full bg-studio-success'
+                  style={{ width: `${percent}%` }}
+                />
+              </div>
+              <button
+                type='button'
+                aria-pressed={showOnlyMissing}
+                onClick={() => setOnlyMissing((v) => !v)}
+                data-testid='split-strip-filter-missing'
+                className={`focus-ring shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold cursor-pointer ${
+                  showOnlyMissing
+                    ? 'border-studio-accent-border bg-studio-accent-soft text-studio-accent-text'
+                    : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover'
+                }`}
+              >
+                {t('splitStrip.filterMissing', { count: missing })}
+              </button>
+            </div>
+          )}
+        </header>
         {ordered.length > 0 && (
           <>
-            <header className='border-b border-studio-line-soft px-3 py-2.5'>
-              <div className='flex items-center justify-between gap-2'>
-                <h2 className='flex items-center gap-1.5 text-sm font-bold text-studio-ink'>
-                  <PanelsTopLeft className='h-4 w-4 text-studio-accent-text' aria-hidden='true' />
-                  {t('splitStrip.title')}
-                </h2>
-                <span className='font-mono text-xs font-semibold text-studio-ink-muted'>
-                  {filled}/{ordered.length}
-                </span>
-              </div>
-              {missing > 0 && (
-                <div className='mt-2 flex items-center gap-2'>
-                  <div
-                    className='h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-studio-track'
-                    role='progressbar'
-                    aria-valuemin={0}
-                    aria-valuemax={ordered.length}
-                    aria-valuenow={filled}
-                    aria-label={t('splitStrip.progressAria', { filled, total: ordered.length })}
-                    data-testid='split-strip-progress'
-                  >
-                    <div
-                      className='h-full rounded-full bg-studio-success'
-                      style={{ width: `${percent}%` }}
-                    />
-                  </div>
-                  <button
-                    type='button'
-                    aria-pressed={showOnlyMissing}
-                    onClick={() => setOnlyMissing((v) => !v)}
-                    data-testid='split-strip-filter-missing'
-                    className={`focus-ring shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold cursor-pointer ${
-                      showOnlyMissing
-                        ? 'border-accent bg-accent-soft text-accent-dark'
-                        : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover'
-                    }`}
-                  >
-                    {t('splitStrip.filterMissing', { count: missing })}
-                  </button>
-                </div>
-              )}
-            </header>
-
-            <ul className='grid grid-cols-4 gap-1.5 p-2'>
+            <ul className='grid grid-cols-4 gap-2 px-4 pb-3'>
               {visible.map((panel) => {
                 const panelNum = panel.panelNumber || ordered.indexOf(panel) + 1;
                 const artwork = artworks[panel.id];
@@ -186,7 +192,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
               <section
                 data-testid='split-strip-detail'
                 aria-label={t('splitStrip.panelTitle', { panelNum: selected.panelNum })}
-                className='border-t border-studio-line-soft px-3 py-2.5'
+                className='border-t border-studio-line-soft px-4 py-2.5'
               >
                 <div className='flex items-center justify-between gap-2'>
                   <div className='min-w-0'>
@@ -265,40 +271,18 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
             ) : (
               <p
                 data-testid='split-strip-select-hint'
-                className='border-t border-studio-line-soft px-3 py-2.5 text-xs text-studio-ink-subtle'
+                className='border-t border-studio-line-soft px-4 py-2.5 text-xs text-studio-ink-subtle'
               >
                 {t('splitStrip.selectHint')}
               </p>
             )}
-
-            {React.Children.toArray(children).length > 0 && (
-              <div className='space-y-3 border-t border-studio-line-soft px-3 py-2.5'>
-                {children}
-              </div>
-            )}
           </>
+        )}
+        {React.Children.toArray(children).length > 0 && (
+          <div className='space-y-3 border-t border-studio-line-soft px-4 py-3'>{children}</div>
         )}
         {footer && <div className='border-t border-studio-line-soft'>{footer}</div>}
       </div>
-
-      {canSave && onSave && (
-        <footer className='shrink-0 border-t border-studio-line-soft p-3'>
-          <button
-            type='button'
-            onClick={onSave}
-            disabled={isSaving}
-            data-testid='split-drawer-save'
-            className='focus-ring flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-studio-action px-3 text-xs font-semibold text-white hover:bg-studio-action-hover disabled:cursor-wait disabled:opacity-70'
-          >
-            {isSaving ? (
-              <Spinner size='sm' tone='current' label={t('common.loading')} />
-            ) : (
-              <Check className='h-4 w-4' aria-hidden='true' />
-            )}
-            {saveLabel || t('layoutToolbar.saveLayout')}
-          </button>
-        </footer>
-      )}
-    </Wrapper>
+    </section>
   );
 };

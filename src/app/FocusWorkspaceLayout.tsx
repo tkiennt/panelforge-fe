@@ -27,6 +27,7 @@ import { BrandMark } from '@/shared/components/BrandMark';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { RouteFallback } from '@/shared/components/RouteFallback';
 import { CountChip } from '@/shared/ui';
+import { Button } from '@/shared/ui/Button';
 import { Spinner } from '@/shared/ui/Spinner';
 import { FocusResubmitControl } from './FocusResubmitControl';
 import { MangaProject } from '@/types';
@@ -555,7 +556,35 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
           lockedReason={headerConfig?.resubmitLockedReason}
         />
 
+        {headerConfig?.saveState && (
+          <span
+            role='status'
+            data-testid='focus-save-state'
+            className={
+              headerConfig.saveState === 'unsaved'
+                ? 'shrink-0 text-xs font-medium text-studio-accent-text'
+                : 'shrink-0 text-xs text-studio-ink-muted'
+            }
+          >
+            {t(`navigation.focus.saveState.${headerConfig.saveState}`)}
+          </span>
+        )}
+
+        {headerConfig?.primaryAction && (
+          <Button
+            size='sm'
+            variant='primary'
+            loading={headerConfig.primaryAction.isLoading}
+            data-testid={headerConfig.primaryAction.testId}
+            onClick={headerConfig.primaryAction.onClick}
+          >
+            {headerConfig.primaryAction.label}
+          </Button>
+        )}
+
         {headerConfig?.onSubmitStage &&
+          !headerConfig.primaryAction &&
+          !(headerConfig.hideSubmit && !isStageFlowCompleted) &&
           (isStageFlowCompleted ? (
             <div
               data-testid='focus-stage-completed-badge'
@@ -571,6 +600,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                 onClick={headerConfig.onSubmitStage}
                 disabled={isSubmittingStage || headerConfig.isSubmitDisabled}
                 data-testid='focus-submit-stage-btn'
+                data-demoted={headerConfig.demoteSubmit || undefined}
                 title={
                   headerConfig.isSubmitDisabled && headerConfig.submitDisabledReason
                     ? headerConfig.submitDisabledReason
@@ -582,7 +612,11 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                         ? t('navigation.focus.submitFinalTooltip')
                         : t('navigation.focus.submitStageTooltip')
                 }
-                className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold shadow-2xs active:scale-95 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 whitespace-nowrap'
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold shadow-2xs active:scale-95 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 whitespace-nowrap ${
+                  headerConfig.demoteSubmit
+                    ? 'border border-studio-line-control bg-studio-paper-pure text-studio-ink hover:bg-studio-hover'
+                    : 'bg-studio-accent-hover text-studio-accent-ink hover:bg-studio-accent-dark'
+                }`}
               >
                 {isSubmittingStage ? (
                   <Spinner />

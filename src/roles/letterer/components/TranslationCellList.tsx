@@ -41,7 +41,7 @@ import {
   type SfxApplyPatch,
 } from '@/roles/letterer/components/SfxTranslationTools';
 import { SfxAiSuggest } from '@/roles/letterer/components/SfxAiSuggest';
-import { DeskMenu, DeskMenuItem, DeskMenuLabel } from '@/roles/letterer/components/DeskMenu';
+import { DeskMenu, DeskMenuItem, DeskMenuLabel } from '@/shared/ui/DeskMenu';
 import {
   cellStyle,
   measureCell,

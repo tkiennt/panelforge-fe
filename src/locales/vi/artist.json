@@ -434,23 +434,19 @@
     "dialoguePrefix": "Thoại · {speaker}",
     "actionTypeLabel": "Mô tả cảnh",
     "dockLabel": "Công cụ bàn vẽ",
-    "toolsSectionLabel": "Công cụ",
-    "tabPages": "Trang",
-    "tabScript": "Kịch bản",
+    "tabPages": "Trang này",
+    "tabScript": "Kịch bản cả chương",
     "tabBible": "Hồ sơ",
     "tabTemplatesLockedTitle": "Chỉ công đoạn Pencil mới được sửa bố cục khung",
-    "tabTemplatesTitle": "Mẫu khung tranh",
-    "tabTemplates": "Mẫu",
+    "tabTemplates": "Mẫu khung",
     "tabLetteringTitle": "Chèn thoại & Bóng thoại",
     "tabLettering": "Thoại",
     "tabChangesTitle": "Yêu cầu chỉnh sửa bản thảo",
     "tabChanges": "Sửa đổi",
     "tabHistoryTitle": "Lịch sử phiên bản trang",
     "tabHistory": "Lịch sử",
-    "collapseDrawerTitle": "Thu gọn ngăn chi tiết",
-    "expandDrawerTitle": "Mở rộng ngăn chi tiết",
-    "drawerCloseShort": "Đóng",
-    "drawerOpenShort": "Mở",
+    "collapseDrawerTitle": "Thu gọn cột phải",
+    "expandDrawerTitle": "Mở cột phải",
     "drawerAria": "Ngăn công cụ: {tool}",
     "pagesHeaderTitle": "Trang ({count})",
     "pagesHeaderSubtitle": "Khổ trang truyện tiêu chuẩn",
@@ -554,42 +550,23 @@
     "historyRestoreConfirmTitle": "Khôi phục về v{version}?",
     "historyRestoring": "Đang khôi phục...",
     "confirmBtn": "Đồng ý",
-    "historyRestoreBtn": "Khôi phục bản này"
+    "historyRestoreBtn": "Khôi phục bản này",
+    "moreTools": "Công cụ khác"
   },
   "common": {
     "close": "Đóng"
   },
-  "bottomPageStrip": {
-    "pageAria": "Trang {pageNumber}",
-    "duplicatePageTitle": "Nhân bản trang",
-    "deletePageTitle": "Xoá trang",
-    "addPageTitle": "Thêm trang mới",
-    "addPageShort": "+ Thêm trang",
-    "addLine1": "Thêm",
-    "addLine2": "trang",
-    "zoomOutTitle": "Thu nhỏ",
-    "zoomSliderTitle": "Phóng to / thu nhỏ trang vẽ",
-    "zoomInTitle": "Phóng to",
-    "collapseFilmstrip": "Thu gọn hàng trang",
-    "expandFilmstrip": "Mở hàng trang",
-    "pagesLabel": "Trang",
-    "exitFullscreen": "Thoát toàn màn hình",
-    "fullscreen": "Toàn màn hình",
-    "readChapterLabel": "Đọc thử",
-    "dialogueToggle": "Thoại",
-    "dialogueToggleTitle": "Hiện rõ hoặc làm mờ bóng thoại trên tranh",
-    "readChapterTooltip": "Đọc thử toàn bộ chương",
-    "unsavedChanges": "Có thay đổi chưa lưu",
-    "panelMismatchTitle": "Trang {page}: {actual} khung trên bàn vẽ, {expected} khung theo kịch bản"
-  },
   "canvasViewport": {
     "trimLineTitle": "Đường xén thành phẩm (Trim Line - 3mm Bleed)",
     "safeAreaTitle": "Vùng an toàn nội dung thoại & hình vẽ chính (Live Safe Area)",
-    "detectingPanels": "Đang tách khung tranh...",
-    "originalPage": "Ảnh trang gốc",
-    "dropPageTitle": "Tải ảnh trang",
-    "dropHint": "Kéo thả hoặc nhấn, khung được tách tự động",
-    "noPanelsTitle": "Trang này chưa có khung"
+    "detectingPanels": "Đang tách khung…",
+    "dropPageTitle": "Kéo thả ảnh trang vào đây",
+    "dropHint": "Khung được tách tự động",
+    "noPanelsTitle": "Trang này chưa có khung",
+    "dropFormats": "PNG, JPEG hoặc WebP",
+    "useTemplate": "Vẽ theo bố cục mẫu",
+    "splitFailedTitle": "Không tách được khung",
+    "splitRetry": "Thử lại"
   },
   "dialogs": {
     "closeArtworkPreview": "Đóng xem tranh"
@@ -615,7 +592,9 @@
     "serverSplitTitle": "Tách khung trên máy chủ (OpenCV)",
     "saveLayout": "Lưu bố cục",
     "saveImages": "Lưu ảnh",
-    "readOnly": "Chỉ xem"
+    "readOnly": "Chỉ xem",
+    "splitUnsaved": "Đã tách {count} khung · chưa lưu",
+    "cutUnsaved": "Đã cắt ảnh {count} khung · chưa lưu"
   },
   "scriptRefSidebar": {
     "pageBadge": "Trang {pageNumber}",
@@ -817,7 +796,11 @@
     "imageAlt": "Ảnh khung {panelNum}",
     "empty": "Chưa có ảnh khung",
     "downloadTitle": "Tải ảnh xuống",
-    "downloadAria": "Tải ảnh khung {panelNum}"
+    "downloadAria": "Tải ảnh khung {panelNum}",
+    "titleCount": "Khung {filled}/{total}",
+    "readingOrder": "Theo thứ tự đọc",
+    "noPanels": "Chưa có khung tách trên trang này.",
+    "mismatch": "Kịch bản có {expected} khung, trang đang có {actual}"
   },
   "artworkVersions": {
     "title": "Phiên bản ảnh",
@@ -879,9 +862,6 @@
     }
   },
   "inspector": {
-    "openDrawerBtn": "Chi tiết",
-    "drawerTitle": "Trang {page}",
-    "panelLabel": "Khung #{panel}",
     "versionsEmpty": "Chưa có phiên bản ảnh nào cho khung này."
   },
   "pageList": {
@@ -890,17 +870,28 @@
     "searchPlaceholder": "Tìm số trang",
     "noMatch": "Không có trang này.",
     "unsaved": "Chưa lưu",
-    "panelMismatch": "{actual}/{expected} khung"
+    "panelMismatch": "{actual}/{expected} khung",
+    "titleCount": "Trang · {count}"
   },
   "pageBrief": {
     "requestsTitle": "Yêu cầu sửa trang này ({count})",
     "locate": "Xem vị trí",
-    "openRequests": "Mở yêu cầu sửa",
+    "openRequests": "Mở tất cả yêu cầu sửa",
     "scriptTitle": "Kịch bản trang {page}",
     "scriptLocked": "Đã khoá",
     "scriptEmpty": "Kịch bản chưa có nội dung cho trang này.",
     "panel": "Khung {panel}",
     "noPanel": "Chưa gắn khung",
-    "bibleTitle": "Mục Bible trong trang"
+    "bibleTitle": "Mục Bible trong trang",
+    "resolveNote": "Ghi chú đã sửa",
+    "resolve": "Báo đã sửa"
+  },
+  "canvasControls": {
+    "dialogueToggle": "Thoại",
+    "dialogueToggleTitle": "Hiện rõ hoặc làm mờ bóng thoại trên tranh",
+    "zoomOutTitle": "Thu nhỏ",
+    "zoomInTitle": "Phóng to",
+    "fullscreen": "Toàn màn hình",
+    "exitFullscreen": "Thoát toàn màn hình"
   }
 }

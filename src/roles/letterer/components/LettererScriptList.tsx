@@ -15,7 +15,7 @@ import {
 } from '@/shared/features/lettering/letteringScript';
 import type { ScriptLineItem } from '@/shared/features/lettering/types';
 import type { BalloonType } from '@/shared/features/lettering/useLetteringBalloons';
-import { DeskMenu, DeskMenuItem } from './DeskMenu';
+import { DeskMenu, DeskMenuItem } from '@/shared/ui/DeskMenu';
 
 interface ScriptRow {
   line: ScriptLineItem;

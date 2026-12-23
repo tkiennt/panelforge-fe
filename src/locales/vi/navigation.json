@@ -278,7 +278,11 @@
     "exitZenTooltip": "Thoát chế độ tập trung (Phím F hoặc Escape)",
     "exitZenBtn": "Thoát (F)",
     "readChapterBtn": "Đọc thử",
-    "readChapterTooltip": "Đọc thử toàn bộ chương"
+    "readChapterTooltip": "Đọc thử toàn bộ chương",
+    "saveState": {
+      "saved": "Đã lưu",
+      "unsaved": "Chưa lưu"
+    }
   },
   "guard": {
     "noSeriesRole": "Bạn chưa được phân vai trong bộ truyện này.",

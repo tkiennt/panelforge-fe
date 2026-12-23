@@ -10,7 +10,7 @@ import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { formatWorkDeadline, workDeadlineBucket } from '@/shared/lib/workDisplay';
-import { DeskMenu, DeskMenuItem } from './DeskMenu';
+import { DeskMenu, DeskMenuItem } from '@/shared/ui/DeskMenu';
 
 export interface LettererDeskPageItem {
   id: string;

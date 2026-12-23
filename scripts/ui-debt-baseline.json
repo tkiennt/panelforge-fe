@@ -594,7 +594,7 @@
       "hex": 9,
       "rawElement": 14
     },
-    "src/roles/letterer/components/DeskMenu.tsx": {
+    "src/shared/ui/DeskMenu.tsx": {
       "palette": 2,
       "arbitrary": 0,
       "hex": 0,

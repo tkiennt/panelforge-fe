@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CircleAlert, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -16,6 +16,11 @@ interface ArtistPageRequestsProps {
   requests: ChangeRequestDto[];
   onLocate: (request: ChangeRequestDto) => void;
   onOpenAll: () => void;
+  /** Số ghim của yêu cầu trên trang. */
+  markNumberById?: Record<string, number>;
+  /** Báo đã sửa kèm ghi chú; bỏ trống khi không được sửa. */
+  onResolve?: (requestId: string, note?: string) => Promise<void> | void;
+  isResolving?: boolean;
 }
 
 /** Yêu cầu sửa của trang, đặt trên cùng cột phải vì là việc phải làm trước. */
@@ -23,14 +28,18 @@ export const ArtistPageRequests: React.FC<ArtistPageRequestsProps> = ({
   requests,
   onLocate,
   onOpenAll,
+  markNumberById = {},
+  onResolve,
+  isResolving = false,
 }) => {
   const { t, lang } = useTranslation('artist');
+  const [notes, setNotes] = useState<Record<string, string>>({});
   if (requests.length === 0) return null;
   return (
     <section
       data-testid='artist-page-requests'
       aria-label={t('pageBrief.requestsTitle', { count: requests.length })}
-      className='m-3 space-y-3 rounded-xl border border-studio-danger/30 bg-studio-danger-soft p-3'
+      className='m-4 mb-0 space-y-3 rounded-xl border border-studio-danger/30 bg-studio-danger-soft p-3'
     >
       <h2 className='flex items-center gap-1.5 text-sm font-medium text-studio-danger'>
         <CircleAlert className='size-4 shrink-0' aria-hidden='true' />
@@ -40,6 +49,11 @@ export const ArtistPageRequests: React.FC<ArtistPageRequestsProps> = ({
         {requests.map((request) => (
           <li key={request.id} className='space-y-1'>
             <p className='text-sm break-words whitespace-pre-line text-studio-ink'>
+              {markNumberById[request.id] !== undefined && (
+                <span className='mr-1.5 inline-flex size-5 items-center justify-center rounded-full bg-studio-danger text-xs font-bold text-studio-paper-pure'>
+                  {markNumberById[request.id]}
+                </span>
+              )}
               {request.description}
             </p>
             <div className='flex items-center justify-between gap-2'>
@@ -56,10 +70,31 @@ export const ArtistPageRequests: React.FC<ArtistPageRequestsProps> = ({
                 </Button>
               )}
             </div>
+            {onResolve && (
+              <div className='flex items-center gap-2'>
+                <input
+                  type='text'
+                  value={notes[request.id] ?? ''}
+                  onChange={(e) => setNotes((prev) => ({ ...prev, [request.id]: e.target.value }))}
+                  placeholder={t('pageBrief.resolveNote')}
+                  aria-label={t('pageBrief.resolveNote')}
+                  className='focus-ring h-8 min-w-0 flex-1 rounded-lg border border-studio-line-control bg-studio-paper-pure px-2.5 text-xs text-studio-ink placeholder:text-studio-ink-subtle'
+                />
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  disabled={isResolving}
+                  data-testid={`page-request-resolve-${request.id}`}
+                  onClick={() => void onResolve(request.id, notes[request.id]?.trim() || undefined)}
+                >
+                  {t('pageBrief.resolve')}
+                </Button>
+              </div>
+            )}
           </li>
         ))}
       </ul>
-      <Button size='sm' variant='secondary' onClick={onOpenAll}>
+      <Button size='sm' variant='ghost' onClick={onOpenAll}>
         {t('pageBrief.openRequests')}
       </Button>
     </section>
@@ -138,10 +173,10 @@ export const ArtistPageBrief: React.FC<ArtistPageBriefProps> = ({
   );
 
   return (
-    <div data-testid='artist-page-brief' className='space-y-4 p-3'>
+    <div data-testid='artist-page-brief' className='space-y-4 p-4'>
       <section aria-label={t('pageBrief.scriptTitle', { page: pageNumber })}>
-        <div className='flex items-center justify-between gap-2 border-b border-studio-line-soft pb-2'>
-          <h2 className='text-base font-semibold text-studio-ink'>
+        <div className='flex items-center justify-between gap-2 pb-2'>
+          <h2 className='text-sm font-bold text-studio-ink'>
             {t('pageBrief.scriptTitle', { page: pageNumber })}
           </h2>
           {isScriptLocked && (
@@ -155,7 +190,7 @@ export const ArtistPageBrief: React.FC<ArtistPageBriefProps> = ({
             {isLoading ? t('common.loading') : t('pageBrief.scriptEmpty')}
           </p>
         ) : (
-          <ol className='divide-y divide-studio-line-soft'>
+          <ol className='space-y-2'>
             {groups.map((group) => {
               const isSelected = Boolean(group.panelId) && group.panelId === selectedPanelId;
               const label =
@@ -167,22 +202,22 @@ export const ArtistPageBrief: React.FC<ArtistPageBriefProps> = ({
                   key={group.key}
                   data-testid={`page-brief-panel-${group.panelNumber}`}
                   className={cn(
-                    '-mx-3 space-y-1.5 px-3 py-3 text-sm text-studio-ink',
-                    isSelected && 'bg-studio-accent-soft',
+                    'space-y-1.5 rounded-lg border p-3 text-sm text-studio-ink',
+                    isSelected
+                      ? 'border-studio-accent bg-studio-accent-soft'
+                      : 'border-studio-line-card bg-studio-paper-pure',
                   )}
                 >
                   {group.panelId ? (
                     <Pressable
                       aria-pressed={isSelected}
                       onClick={() => onSelectPanel(group.panelId!)}
-                      className='rounded font-mono text-xs font-semibold text-studio-accent-text uppercase hover:underline'
+                      className='rounded text-xs font-semibold text-studio-accent-text hover:underline'
                     >
                       {label}
                     </Pressable>
                   ) : (
-                    <p className='font-mono text-xs font-semibold text-studio-ink-muted uppercase'>
-                      {label}
-                    </p>
+                    <p className='text-xs font-semibold text-studio-ink-muted'>{label}</p>
                   )}
                   {group.direction && (
                     <p className='text-studio-ink-muted italic'>{group.direction}</p>
@@ -215,10 +250,7 @@ export const ArtistPageBrief: React.FC<ArtistPageBriefProps> = ({
           aria-labelledby='artist-page-brief-bible'
           className='space-y-2 border-t border-studio-line-soft pt-3'
         >
-          <h2
-            id='artist-page-brief-bible'
-            className='text-xs font-semibold tracking-wide text-studio-ink-muted uppercase'
-          >
+          <h2 id='artist-page-brief-bible' className='text-xs font-semibold text-studio-ink-muted'>
             {t('pageBrief.bibleTitle')}
           </h2>
           <ul className='flex flex-wrap gap-1.5'>

@@ -77,7 +77,7 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.queryByTestId('inspector-tab-ai')).not.toBeInTheDocument();
   });
 
-  it('renders ArtistCanvaSidebar with Script and Series Bible tabs (Pages tab hidden) alongside bottom page manager', () => {
+  it('renders ArtistCanvaSidebar with Script and Series Bible tabs beside the page list', () => {
     render(
       <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist']}>
         <Routes>
@@ -97,8 +97,9 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.getByTestId('canva-tab-pages')).toBeInTheDocument();
     expect(screen.getByTestId('canva-tab-script')).toBeInTheDocument();
     expect(screen.getByTestId('canva-tab-bible')).toBeInTheDocument();
-    // Laptop width: the tool drawer starts closed so the page gets the room; the rail opens it.
-    expect(screen.getByTestId('canva-secondary-drawer')).toHaveClass('w-0');
+    // Cột phải mở sẵn ở tab Trang này.
+    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('split-panel-strip')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('canva-tab-script'));
     expect(screen.getByTestId('canva-secondary-drawer')).not.toHaveClass('w-0');
     expect(screen.getByTestId('canva-drawer-script')).toBeInTheDocument();
@@ -108,34 +109,13 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.getByTestId('artist-blank-sheet')).toBeInTheDocument();
     expect(screen.getByTestId('artist-canvas-surface')).toBeInTheDocument();
 
-    // Canva Bottom Page Manager exists
-    expect(screen.getByTestId('canva-bottom-page-manager')).toBeInTheDocument();
-    expect(screen.getByTestId('canva-page-filmstrip')).toBeInTheDocument();
+    // Cột trang bên trái và cụm thu phóng trên thanh trên trang
+    expect(screen.getByTestId('canva-drawer-pages')).toBeInTheDocument();
     expect(screen.getByTestId('canva-bottom-bar')).toBeInTheDocument();
 
     // Page thumbnails are rendered
     expect(screen.getByTestId('canva-page-card-1')).toBeInTheDocument();
     expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('1 / 6');
-  });
-
-  it('opens the page list beside the panel column on desktop widths', () => {
-    const original = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { value: 1600, configurable: true });
-    try {
-      render(
-        <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist']}>
-          <Routes>
-            <Route
-              path='/workspaces/:workspaceId/series/:seriesId/artist'
-              element={<ArtistDeskView workspaceRole='ARTIST' />}
-            />
-          </Routes>
-        </MemoryRouter>,
-      );
-      expect(screen.getByTestId('canva-secondary-drawer')).not.toHaveClass('w-0');
-    } finally {
-      Object.defineProperty(window, 'innerWidth', { value: original, configurable: true });
-    }
   });
 
   it('switches between Script and Bible tabs in sidebar drawer', () => {
@@ -171,9 +151,8 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     );
 
     const card2 = screen.getByTestId('canva-page-card-2');
-    const card2Btn = card2.querySelector('[role="button"]')!;
-    expect(card2Btn).toHaveClass('w-7', 'h-8');
-    fireEvent.click(card2Btn);
+    fireEvent.click(card2);
+    expect(card2).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('2 / 6');
 
     expect(screen.queryByTestId('canva-add-page-btn')).not.toBeInTheDocument();
@@ -207,7 +186,7 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.queryByTestId('script-line-line-6')).not.toBeInTheDocument();
 
     const card2 = screen.getByTestId('canva-page-card-2');
-    fireEvent.click(card2.querySelector('[role="button"]')!);
+    fireEvent.click(card2);
     expect(screen.getByTestId('script-passage-2-1')).toBeInTheDocument();
     expect(screen.getByTestId('script-line-line-6')).toBeInTheDocument();
     expect(screen.queryByTestId('script-line-line-1')).not.toBeInTheDocument();
@@ -1114,7 +1093,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
 
     // Switch to Page 2 -> Page 2 is still blank until user applies template to Page 2
     const card2 = screen.getByTestId('canva-page-card-2');
-    fireEvent.click(card2.querySelector('[role="button"]')!);
+    fireEvent.click(card2);
     expect(screen.queryByTestId('canvas-panel-template-overlay')).not.toBeInTheDocument();
 
     // Apply 4 Khung Yonkoma to Page 2
@@ -1126,7 +1105,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
     expect(screen.queryByTestId('canvas-panel-template-overlay')).not.toBeInTheDocument();
 
     const card1 = screen.getByTestId('canva-page-card-1');
-    fireEvent.click(card1.querySelector('[role="button"]')!);
+    fireEvent.click(card1);
     expect(screen.getByTestId('canvas-panel-template-overlay')).toBeInTheDocument();
     expect(screen.getByTestId('canvas-panel-frame-3')).toBeInTheDocument();
   });
@@ -2057,14 +2036,14 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
 
       // Switch to Page 2 -> shows Page 2 line
       const card2 = screen.getByTestId('canva-page-card-2');
-      fireEvent.click(card2.querySelector('[role="button"]')!);
+      fireEvent.click(card2);
       expect(screen.getByTestId('script-passage-2-3')).toBeInTheDocument();
       expect(screen.getByTestId('script-line-ln-p2-k3')).toBeInTheDocument();
       expect(screen.queryByTestId('script-line-ln-p1-k1')).not.toBeInTheDocument();
 
       // Page 3 has no assigned lines; the unpaged scene remains available in whole-chapter mode.
       const card3 = screen.getByTestId('canva-page-card-3');
-      fireEvent.click(card3.querySelector('[role="button"]')!);
+      fireEvent.click(card3);
       expect(screen.queryByTestId('script-line-ln-p2-k3')).not.toBeInTheDocument();
       expect(screen.queryByTestId('script-line-ln-unpaged')).not.toBeInTheDocument();
 
@@ -2627,7 +2606,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
 
         // Switch to Page 2 (status InProgress) -> editable & upload enabled
         const card2 = screen.getByTestId('canva-page-card-2');
-        fireEvent.click(card2.querySelector('[role="button"]')!);
+        fireEvent.click(card2);
 
         await waitFor(() => {
           expect(screen.queryByTestId('artist-page-readonly-banner')).not.toBeInTheDocument();
@@ -3042,10 +3021,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         );
 
         await waitFor(() => {
-          expect(screen.getByTestId('canva-tab-templates')).toHaveAttribute(
-            'aria-disabled',
-            'true',
-          );
+          expect(screen.getByTestId('canva-tab-templates')).toBeDisabled();
           expect(screen.getByTestId('canvas-panel-frame-1')).toBeInTheDocument();
         });
 
@@ -3055,8 +3031,6 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         expect(screen.queryByTestId('btn-open-templates-simple')).not.toBeInTheDocument();
         expect(screen.queryByTestId('btn-split-panels-simple')).not.toBeInTheDocument();
         expect(screen.queryByTestId('canvas-btn-save-layout')).not.toBeInTheDocument();
-        expect(screen.getByTestId('canva-tab-templates')).toHaveAttribute('aria-disabled', 'true');
-
         fireEvent.click(screen.getByTestId('upload-mode-page'));
         expect(screen.getByTestId('btn-upload-sketch-simple')).toBeEnabled();
         fireEvent.click(screen.getByTestId('upload-mode-panel'));
@@ -3278,10 +3252,10 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         );
 
         // Badge 'Lệch thiết kế' chỉ hiện trên trang 1 (có lỗi đang mở), không hiện trên trang 2 (chỉ có Stale)
-        expect(await screen.findByTestId('vision-deviation-badge-1')).toHaveTextContent(
+        expect(await screen.findByTestId('sidebar-vision-badge-1')).toHaveTextContent(
           'Lệch thiết kế',
         );
-        expect(screen.queryByTestId('vision-deviation-badge-2')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('sidebar-vision-badge-2')).not.toBeInTheDocument();
 
         // Panel bên phải hiển thị lệch của trang 1
         const visionPanel = await screen.findByTestId('artist-visual-consistency-panel');

@@ -82,11 +82,13 @@
   border-radius: 9999px;
 }
 
-[data-kit='v3'] .pf-topbar-actions [data-testid='focus-submit-stage-btn'] {
+[data-kit='v3'] .pf-topbar-actions [data-testid='focus-submit-stage-btn']:not([data-demoted]) {
   padding-inline: 1rem;
   background: var(--studio-action);
 }
 
-[data-kit='v3'] .pf-topbar-actions [data-testid='focus-submit-stage-btn']:hover:not(:disabled) {
+[data-kit='v3']
+  .pf-topbar-actions
+  [data-testid='focus-submit-stage-btn']:hover:not(:disabled, [data-demoted]) {
   background: var(--studio-action-hover);
 }

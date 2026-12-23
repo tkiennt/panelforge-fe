@@ -434,23 +434,19 @@
     "dialoguePrefix": "Dialogue · {speaker}",
     "actionTypeLabel": "Scene action",
     "dockLabel": "Artist desk tools",
-    "toolsSectionLabel": "Tools",
-    "tabPages": "Pages",
-    "tabScript": "Script",
+    "tabPages": "This page",
+    "tabScript": "Full chapter script",
     "tabBible": "Bible",
     "tabTemplatesLockedTitle": "Only Pencil stage can edit panel layout",
-    "tabTemplatesTitle": "Panel templates",
-    "tabTemplates": "Templates",
+    "tabTemplates": "Panel templates",
     "tabLetteringTitle": "Add dialogue & balloons",
     "tabLettering": "Letter",
     "tabChangesTitle": "Draft change requests",
     "tabChanges": "Changes",
     "tabHistoryTitle": "Page version history",
     "tabHistory": "History",
-    "collapseDrawerTitle": "Collapse details drawer",
-    "expandDrawerTitle": "Expand details drawer",
-    "drawerCloseShort": "Close",
-    "drawerOpenShort": "Open",
+    "collapseDrawerTitle": "Collapse right column",
+    "expandDrawerTitle": "Open right column",
     "drawerAria": "Tool drawer: {tool}",
     "pagesHeaderTitle": "Page management ({count})",
     "pagesHeaderSubtitle": "Standard manga page format",
@@ -554,42 +550,23 @@
     "historyRestoreConfirmTitle": "Restore to v{version}?",
     "historyRestoring": "Restoring...",
     "confirmBtn": "Confirm",
-    "historyRestoreBtn": "Restore version"
+    "historyRestoreBtn": "Restore version",
+    "moreTools": "More tools"
   },
   "common": {
     "close": "Close"
   },
-  "bottomPageStrip": {
-    "pageAria": "Page {pageNumber}",
-    "duplicatePageTitle": "Duplicate page",
-    "deletePageTitle": "Delete page",
-    "addPageTitle": "Add new page",
-    "addPageShort": "+ Add page",
-    "addLine1": "Add",
-    "addLine2": "page",
-    "zoomOutTitle": "Zoom out",
-    "zoomSliderTitle": "Zoom in / out canvas",
-    "zoomInTitle": "Zoom in",
-    "collapseFilmstrip": "Collapse page strip",
-    "expandFilmstrip": "Expand page strip",
-    "pagesLabel": "Pages",
-    "exitFullscreen": "Exit fullscreen",
-    "fullscreen": "Fullscreen",
-    "readChapterLabel": "Read demo",
-    "dialogueToggle": "Dialogue",
-    "dialogueToggleTitle": "Show or fade the speech balloons on the page",
-    "readChapterTooltip": "Read full chapter demo",
-    "unsavedChanges": "Has unsaved changes",
-    "panelMismatchTitle": "Page {page}: {actual} panels on the canvas, {expected} in the script"
-  },
   "canvasViewport": {
     "trimLineTitle": "Trim line (3mm bleed)",
     "safeAreaTitle": "Live safe area (dialogue & main artwork)",
-    "detectingPanels": "Extracting panels...",
-    "originalPage": "Original page",
-    "dropPageTitle": "Upload page",
-    "dropHint": "Drag and drop or click, panels are split automatically",
-    "noPanelsTitle": "This page has no panels"
+    "detectingPanels": "Splitting panels…",
+    "dropPageTitle": "Drop the page image here",
+    "dropHint": "Panels are split automatically",
+    "noPanelsTitle": "This page has no panels",
+    "dropFormats": "PNG, JPEG or WebP",
+    "useTemplate": "Draw from a template",
+    "splitFailedTitle": "Couldn't split the panels",
+    "splitRetry": "Try again"
   },
   "dialogs": {
     "closeArtworkPreview": "Close artwork preview"
@@ -615,7 +592,9 @@
     "serverSplitTitle": "Split panels on the server (OpenCV)",
     "saveLayout": "Save layout",
     "saveImages": "Save images",
-    "readOnly": "View only"
+    "readOnly": "View only",
+    "splitUnsaved": "Split into {count} panels · not saved",
+    "cutUnsaved": "Cut {count} panel images · not saved"
   },
   "scriptRefSidebar": {
     "pageBadge": "Page {pageNumber}",
@@ -817,7 +796,11 @@
     "imageAlt": "Panel {panelNum} image",
     "empty": "No panel image",
     "downloadTitle": "Download image",
-    "downloadAria": "Download panel {panelNum} image"
+    "downloadAria": "Download panel {panelNum} image",
+    "titleCount": "Panels {filled}/{total}",
+    "readingOrder": "In reading order",
+    "noPanels": "No panels on this page yet.",
+    "mismatch": "The script has {expected} panels, this page has {actual}"
   },
   "artworkVersions": {
     "title": "Artwork versions",
@@ -879,9 +862,6 @@
     }
   },
   "inspector": {
-    "openDrawerBtn": "Inspector",
-    "drawerTitle": "Page {page}",
-    "panelLabel": "Panel #{panel}",
     "versionsEmpty": "No artwork versions for this panel yet."
   },
   "pageList": {
@@ -890,17 +870,28 @@
     "searchPlaceholder": "Find a page number",
     "noMatch": "No such page.",
     "unsaved": "Unsaved",
-    "panelMismatch": "{actual}/{expected} panels"
+    "panelMismatch": "{actual}/{expected} panels",
+    "titleCount": "Pages · {count}"
   },
   "pageBrief": {
     "requestsTitle": "Changes requested on this page ({count})",
     "locate": "Show location",
-    "openRequests": "Open change requests",
+    "openRequests": "Open all change requests",
     "scriptTitle": "Page {page} script",
     "scriptLocked": "Locked",
     "scriptEmpty": "The script has nothing for this page yet.",
     "panel": "Panel {panel}",
     "noPanel": "No panel linked",
-    "bibleTitle": "Bible entries on this page"
+    "bibleTitle": "Bible entries on this page",
+    "resolveNote": "What you fixed",
+    "resolve": "Mark as fixed"
+  },
+  "canvasControls": {
+    "dialogueToggle": "Dialogue",
+    "dialogueToggleTitle": "Show or dim the dialogue balloons over the art",
+    "zoomOutTitle": "Zoom out",
+    "zoomInTitle": "Zoom in",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen"
   }
 }
