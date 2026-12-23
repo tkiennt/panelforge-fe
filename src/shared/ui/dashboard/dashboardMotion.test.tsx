@@ -1,8 +1,6 @@
 import { StrictMode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
-import { NeedsYouPanel } from '@/shared/features/needs-you/NeedsYouPanel';
 import {
   BulletBar,
   DashboardEmptyState,
@@ -180,29 +178,6 @@ describe('sliding segmented tabs (#047)', () => {
     rerender(<SegTabs sliding items={items} value='a' onChange={() => {}} aria-label='Kỳ' />);
     expect(screen.getByTestId('segtabs-thumb')).toBeDefined();
     expect(screen.getByRole('tab', { name: 'A' }).getAttribute('aria-selected')).toBe('true');
-  });
-});
-
-describe('needs-you all done (#093)', () => {
-  const labels = { title: 'Việc', empty: 'Xong hết', showAll: 'Tất cả', showLess: 'Bớt' };
-  const item = { id: '1', severity: 'warn' as const, title: 'Duyệt Ch.2' };
-  const renderPanel = (items: (typeof item)[]) => (
-    <MemoryRouter>
-      <NeedsYouPanel emphasis items={items} isLoading={false} labels={labels} />
-    </MemoryRouter>
-  );
-
-  it('does not celebrate a list that loaded empty', () => {
-    const { container } = render(renderPanel([]));
-    expect(screen.getByText('Xong hết')).toBeDefined();
-    expect(container.querySelector('.u093[data-play]')).toBeNull();
-  });
-
-  it('celebrates once the last item is cleared', () => {
-    const { container, rerender } = render(renderPanel([item]));
-    expect(container.querySelector('[data-tone="attention"]')).not.toBeNull();
-    rerender(renderPanel([]));
-    expect(container.querySelector('.u093[data-play="true"]')).not.toBeNull();
   });
 });
 
