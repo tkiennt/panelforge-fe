@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -154,15 +154,15 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
     expect(screen.queryByTestId('series-header-edit-basics')).not.toBeInTheDocument();
   });
 
-  it('COL-01: a personal series has no script pool or crew, and offers the proposal', async () => {
+  it('COL-01: a personal series has no crew and no tabs; the sidebar holds its sections', async () => {
     vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([
       { id: 'ws-1', kind: 'Personal' } as never,
     ]);
     renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview');
 
-    expect(await screen.findByTestId('series-header-propose')).toBeInTheDocument();
-    expect(screen.queryByTestId('series-header-crew')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('series-header-tab-script-pool')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('series-header-crew')).not.toBeInTheDocument());
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Kiếm Sĩ Mưa' })).toBeInTheDocument();
   });
 
   it('COL-07: shows the origin author on a CoProduced series', async () => {

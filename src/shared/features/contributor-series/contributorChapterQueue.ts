@@ -37,8 +37,6 @@ interface ChapterQueueOptions {
   viewerId?: string | null;
   role: ContributorRole;
   now: number;
-  /** Không gian viết riêng không có sản xuất: mọi chương mở trình soạn. */
-  personal?: boolean;
 }
 
 const isOpenPage = (task: BoardTask) =>
@@ -105,7 +103,7 @@ export function buildChapterQueue(
   chapters: readonly ChapterDto[],
   tasks: readonly BoardTask[],
   todos: readonly MyTodo[],
-  { workspaceId, seriesId, viewerId, role, now, personal }: ChapterQueueOptions,
+  { workspaceId, seriesId, viewerId, role, now }: ChapterQueueOptions,
 ) {
   const chaptersById = new Map(chapters.map((chapter) => [chapter.id, chapter]));
   const todosByChapter = new Map<string, MyTodo[]>();
@@ -164,7 +162,7 @@ export function buildChapterQueue(
         };
       }
       if (!action) {
-        if (role === 'WRITER' && (personal || waiting.kind === 'script' || scriptInReview)) {
+        if (role === 'WRITER' && (waiting.kind === 'script' || scriptInReview)) {
           action = {
             kind: 'viewScript',
             href: buildScriptEditorUrl(workspaceId, seriesId, { chapterId: row.chapterId }),

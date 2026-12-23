@@ -2688,17 +2688,16 @@
       "readOnly": "Chương mẫu, chỉ đọc."
     },
     "mine": {
-      "title": "Đề nghị hợp tác của tôi",
+      "title": "Hợp tác với Studio",
       "to": "Gửi {studio}",
       "withdraw": "Rút",
       "openStudioSeries": "Mở Series ở Studio",
       "declineReason": "Lý do từ chối: {reason}",
-      "loading": "Đang tải chương…",
       "InStudio": "Đã ở Studio",
-      "NoScript": "Chưa có kịch bản",
-      "allInStudio": "Mọi chương đã ở Studio.",
       "sendToStudio": "Gửi sang Studio",
-      "sent": "Đã gửi chương {n} sang Studio (bản v{version})"
+      "sent": "Đã gửi chương {n} sang Studio (bản v{version})",
+      "empty": "Chưa đề nghị Studio nào.",
+      "needScript": "Cần ít nhất một chương có kịch bản để đề nghị hợp tác."
     },
     "status": {
       "Pending": "Chờ trả lời",
@@ -2732,5 +2731,34 @@
     "work": "Việc viết cần làm tiếp",
     "workEmpty": "Bạn không có việc viết nào đang mở.",
     "showAllWork": "Xem tất cả {count} việc"
+  },
+  "writerSeries": {
+    "noSynopsis": "Series chưa có tóm tắt.",
+    "writeSynopsis": "Viết tóm tắt",
+    "scriptPages": "{count} trang kịch bản",
+    "continue": "Viết tiếp Chương {n}",
+    "start": "Viết Chương {n}",
+    "emptyTitle": "Chưa có chương nào",
+    "emptyDesc": "Tạo Chương 1 để mở trang soạn kịch bản. Tên, số chương sửa được sau.",
+    "pages": "{done}/{target} trang",
+    "missing": "Còn thiếu: {items}",
+    "gap": {
+      "script": "kịch bản",
+      "title": "tên chương",
+      "summary": "tóm tắt chương",
+      "arc": "arc"
+    },
+    "open": "Viết",
+    "studioComments": "{count} góp ý ở Studio",
+    "view": "Mở",
+    "openStory": "Mở Cốt truyện",
+    "openBible": "Mở Series Bible",
+    "storyCounts": "{arcs} arc, {threads} tuyến truyện ({open} đang mở)",
+    "storyEmpty": "Chưa có arc hay tuyến truyện.",
+    "lateThreads": "Tuyến chưa trả dù đã qua chương dự kiến: {titles}",
+    "storyError": "Không tải được cốt truyện.",
+    "bibleEmpty": "Chưa có nhân vật, bối cảnh hay đạo cụ nào.",
+    "bibleError": "Không tải được Series Bible.",
+    "studioCommentsError": "Không tải được góp ý"
   }
 }

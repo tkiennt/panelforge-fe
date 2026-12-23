@@ -321,6 +321,11 @@ import { TermsPage } from '@/roles/guest/landing/studio/TermsPage';
 const MyWorkHubView = lazy(() =>
   import('@/shared/views/MyWorkHubView').then((m) => ({ default: m.MyWorkHubView })),
 );
+const WriterPersonalSeriesView = lazy(() =>
+  import('@/roles/writer/views/WriterPersonalSeriesView').then((m) => ({
+    default: m.WriterPersonalSeriesView,
+  })),
+);
 const WriterDashboardView = lazy(() =>
   import('@/roles/writer/views/WriterDashboardView').then((m) => ({
     default: m.WriterDashboardView,
@@ -378,6 +383,17 @@ const WriterProduction: React.FC<RouteRoleProps> = (roleProps) => {
     <LegacyRedirect {...roleProps} resolve={toWriterScript} />
   ) : (
     <ContributorChapterFrame role='WRITER' />
+  );
+};
+/** Series viết riêng là màn quản lý series; series ở Studio giữ khung được giao việc (spec V3 §13). */
+const WriterSeriesOverview: React.FC<{ currentUserId?: string }> = ({ currentUserId }) => {
+  const { workspaceId } = useParams();
+  const { data: workspaces, isLoading } = useAccountWorkspaces();
+  if (isLoading) return <RouteFallback />;
+  return isPersonalWorkspace(workspaces?.find((ws) => ws.id === workspaceId)) ? (
+    <WriterPersonalSeriesView />
+  ) : (
+    <ContributorSeriesOverview role='WRITER' currentUserId={currentUserId} />
   );
 };
 /** "Việc của tôi" mở trong khung studio, lọc sẵn studio đang xem. */
@@ -1163,12 +1179,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                             cases={{
                               EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
                               PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
-                              WRITER: (
-                                <ContributorSeriesOverview
-                                  role='WRITER'
-                                  currentUserId={currentUserInfo?.id}
-                                />
-                              ),
+                              WRITER: <WriterSeriesOverview currentUserId={currentUserInfo?.id} />,
                               ARTIST: (
                                 <ContributorSeriesOverview
                                   role='ARTIST'

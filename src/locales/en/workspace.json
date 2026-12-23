@@ -2688,17 +2688,16 @@
       "readOnly": "Sample chapter, read only."
     },
     "mine": {
-      "title": "My collaboration proposals",
+      "title": "Studio collaboration",
       "to": "To {studio}",
       "withdraw": "Withdraw",
       "openStudioSeries": "Open the Studio series",
       "declineReason": "Declined: {reason}",
-      "loading": "Loading chapters…",
       "InStudio": "In Studio",
-      "NoScript": "No script yet",
-      "allInStudio": "All chapters are in the Studio.",
       "sendToStudio": "Send to Studio",
-      "sent": "Chapter {n} sent to the Studio (v{version})"
+      "sent": "Chapter {n} sent to the Studio (v{version})",
+      "empty": "No Studio proposal yet.",
+      "needScript": "Write at least one chapter script before proposing a collaboration."
     },
     "status": {
       "Pending": "Awaiting reply",
@@ -2732,5 +2731,34 @@
     "work": "Writing to continue",
     "workEmpty": "You have no open writing work.",
     "showAllWork": "Show all {count} tasks"
+  },
+  "writerSeries": {
+    "noSynopsis": "This series has no synopsis yet.",
+    "writeSynopsis": "Write a synopsis",
+    "scriptPages": "{count} script pages",
+    "continue": "Continue Chapter {n}",
+    "start": "Write Chapter {n}",
+    "emptyTitle": "No chapters yet",
+    "emptyDesc": "Create Chapter 1 to open the script editor. Its title and number stay editable.",
+    "pages": "{done}/{target} pages",
+    "missing": "Missing: {items}",
+    "gap": {
+      "script": "script",
+      "title": "chapter title",
+      "summary": "chapter summary",
+      "arc": "arc"
+    },
+    "open": "Write",
+    "studioComments": "{count} Studio comments",
+    "view": "Open",
+    "openStory": "Open Story",
+    "openBible": "Open Series Bible",
+    "storyCounts": "{arcs} arcs, {threads} plot threads ({open} open)",
+    "storyEmpty": "No arcs or plot threads yet.",
+    "lateThreads": "Threads past their planned payoff chapter: {titles}",
+    "storyError": "Could not load the story.",
+    "bibleEmpty": "No characters, locations or props yet.",
+    "bibleError": "Could not load the Series Bible.",
+    "studioCommentsError": "Could not load comments"
   }
 }

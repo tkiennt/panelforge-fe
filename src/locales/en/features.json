@@ -1079,7 +1079,10 @@
       "saving": "Saving...",
       "failed": "Could not change the chapter number.",
       "threadsWarn": "These threads still point at the old number {n}:",
-      "threadsNote": "Threads are not updated automatically. Edit them in the story layer if needed."
+      "threadsNote": "Threads are not updated automatically. Edit them in the story layer if needed.",
+      "editButton": "Edit title and number",
+      "editTitle": "Edit Chapter {n}",
+      "editFailed": "Could not save the chapter."
     }
   },
   "chapterList": {

@@ -8,6 +8,10 @@ interface RenumberChapterModalProps {
   chapter: ChapterDto | null;
   onClose: () => void;
   onRenumbered: (chapter: ChapterDto) => void;
+  /** Thêm ô tên chương, sửa cùng lúc với số. */
+  withTitle?: boolean;
+  /** 409: chương đã đổi ở nơi khác, danh sách cần tải lại để lần mở sau có phiên bản mới. */
+  onConflict?: () => void;
 }
 
 /**
@@ -18,10 +22,14 @@ export const RenumberChapterModal: React.FC<RenumberChapterModalProps> = ({
   chapter,
   onClose,
   onRenumbered,
+  withTitle = false,
+  onConflict,
 }) => {
   const { t } = useTranslation();
   const [value, setValue] = useState('');
+  const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [staleThreads, setStaleThreads] = useState<{
     oldNumber: number;
@@ -31,7 +39,9 @@ export const RenumberChapterModal: React.FC<RenumberChapterModalProps> = ({
   useEffect(() => {
     if (!chapter) return;
     setValue(String(chapter.chapterNumber));
+    setTitle(chapter.title ?? '');
     setError(null);
+    setSaveError(null);
     setStaleThreads(null);
   }, [chapter]);
 
@@ -44,16 +54,23 @@ export const RenumberChapterModal: React.FC<RenumberChapterModalProps> = ({
       setError(t('features.scriptList.create.numberMinError'));
       return;
     }
-    if (number === chapter.chapterNumber) {
+    if (number === chapter.chapterNumber && title.trim() === (chapter.title ?? '')) {
       onClose();
       return;
     }
     setSaving(true);
     setError(null);
+    setSaveError(null);
     try {
       const { threadsPointingAtOldNumber, ...updated } = await chapterService.updateChapter(
         chapter.id,
-        { chapterNumber: number, expectedChapterVersion: chapter.versionVector },
+        {
+          chapterNumber: number,
+          // PUT ghi đè cả tên và ngày phát hành: thiếu hai trường này là xoá mất.
+          title: title.trim() || null,
+          targetReleaseDate: chapter.targetReleaseDate ?? null,
+          expectedChapterVersion: chapter.versionVector,
+        },
       );
       onRenumbered({ ...chapter, ...updated });
       if (threadsPointingAtOldNumber?.length) {
@@ -65,7 +82,12 @@ export const RenumberChapterModal: React.FC<RenumberChapterModalProps> = ({
         onClose();
       }
     } catch (err: any) {
-      setError(err?.message || t('features.scriptList.renumber.failed'));
+      // Có hai ô thì lỗi máy chủ không gắn được vào riêng ô số chương.
+      const showError = withTitle ? setSaveError : setError;
+      showError(
+        err?.message || t(`features.scriptList.renumber.${withTitle ? 'editFailed' : 'failed'}`),
+      );
+      if (err?.status === 409) onConflict?.();
     } finally {
       setSaving(false);
     }
@@ -77,7 +99,9 @@ export const RenumberChapterModal: React.FC<RenumberChapterModalProps> = ({
       onClose={onClose}
       size='sm'
       closeLabel={t('production.chapterManagement.close')}
-      title={t('features.scriptList.renumber.title', { n: chapter.chapterNumber })}
+      title={t(`features.scriptList.renumber.${withTitle ? 'editTitle' : 'title'}`, {
+        n: chapter.chapterNumber,
+      })}
       footer={
         staleThreads ? (
           <Button type='button' size='sm' variant='primary' onClick={onClose}>
@@ -97,7 +121,7 @@ export const RenumberChapterModal: React.FC<RenumberChapterModalProps> = ({
             >
               {saving
                 ? t('features.scriptList.renumber.saving')
-                : t('features.scriptList.renumber.save')}
+                : t(withTitle ? 'common.actions.save' : 'features.scriptList.renumber.save')}
             </Button>
           </>
         )
@@ -117,7 +141,8 @@ export const RenumberChapterModal: React.FC<RenumberChapterModalProps> = ({
           <p className='mt-1 text-xs'>{t('features.scriptList.renumber.threadsNote')}</p>
         </Alert>
       ) : (
-        <form id='script-list-renumber-form' onSubmit={handleSubmit}>
+        <form id='script-list-renumber-form' className='space-y-4' onSubmit={handleSubmit}>
+          {saveError && <Alert tone='danger'>{saveError}</Alert>}
           <Field
             label={t('production.chapterManagement.numberLabel')}
             required
@@ -137,6 +162,15 @@ export const RenumberChapterModal: React.FC<RenumberChapterModalProps> = ({
               className='font-mono'
             />
           </Field>
+          {withTitle && (
+            <Field label={t('features.scriptList.create.titleLabel')}>
+              <Input
+                data-testid='edit-chapter-title-input'
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </Field>
+          )}
         </form>
       )}
     </Modal>

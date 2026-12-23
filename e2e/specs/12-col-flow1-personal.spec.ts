@@ -180,8 +180,7 @@ test('6-7. History shows the v1 to v2 diff; restoring v1 creates v3 "Khôi phụ
 test('8. Studio-only items are absent in the Personal space', async ({ page }) => {
   await login(page, 'writer');
   await open(page, seriesPath('overview'));
-  const header = page.getByTestId('series-header');
-  await expect(header.getByTestId('series-header-propose')).toBeVisible();
+  await expect(page.getByTestId('series-propose')).toBeVisible();
   await expect(page.getByTestId('series-header-crew')).toHaveCount(0);
   await expect(page.getByText('Ê-kíp', { exact: true })).toHaveCount(0);
   await expect(page.getByTestId('series-header-tab-script-pool')).toHaveCount(0);

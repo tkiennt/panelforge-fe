@@ -37,6 +37,9 @@ vi.mock('@/shared/features/production/ContributorChapterFrame', () => ({
     <div data-testid='contributor-chapter-frame' data-role={role} />
   ),
 }));
+vi.mock('@/roles/writer/views/WriterPersonalSeriesView', () => ({
+  WriterPersonalSeriesView: () => <div data-testid='writer-personal-series' />,
+}));
 vi.mock('@/roles/writer/views/WriterDashboardView', () => ({
   WriterDashboardView: () => <div data-testid='writer-dashboard' />,
   default: () => <div data-testid='writer-dashboard' />,
@@ -402,7 +405,8 @@ describe('spec V3 §13 — Writer không có tầng Studio', () => {
     await waitFor(() => expect(visited.at(-1)).toBe(`${S}/script/editor?chapterId=chap-1`));
     withChapter.unmount();
     renderAs('WRITER', `${S}/production`);
-    expect(await screen.findByTestId('contributor-series-overview')).toBeInTheDocument();
+    expect(await screen.findByTestId('writer-personal-series')).toBeInTheDocument();
+    expect(screen.queryByTestId('contributor-series-overview')).toBeNull();
     await waitFor(() => expect(visited.at(-1)).toBe(`${S}/overview`));
   });
 });

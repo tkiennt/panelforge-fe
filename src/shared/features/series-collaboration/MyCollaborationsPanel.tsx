@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Handshake, Send } from 'lucide-react';
+import { Handshake } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import {
   seriesCollaborationService,
-  type SeriesCollaborationDto,
   type SeriesCollaborationStatus,
 } from '@/services/seriesCollaboration.service';
 import { buildSeriesOverviewUrl } from '@/app/routePaths';
 import { Alert, Badge, Button, ButtonLink, Panel, type SurfaceTone } from '@/shared/ui';
-import { useToast } from '@/shared/context/ToastContext';
-import { MY_COLLABORATIONS_KEY } from './ProposeCollaborationDialog';
+import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
+import { MY_COLLABORATIONS_KEY, ProposeCollaborationDialog } from './ProposeCollaborationDialog';
 
 const STATUS_TONE: Record<SeriesCollaborationStatus, SurfaceTone> = {
   Pending: 'warning',
@@ -19,91 +18,20 @@ const STATUS_TONE: Record<SeriesCollaborationStatus, SurfaceTone> = {
   Withdrawn: 'neutral',
 };
 
-const SendToStudioList: React.FC<{ collaboration: SeriesCollaborationDto }> = ({
-  collaboration: c,
-}) => {
-  const { t } = useTranslation();
-  const toast = useToast();
-  const queryClient = useQueryClient();
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const queryKey = ['series', c.sourceSeriesId, 'studio-chapters'];
-  const chapters = useQuery({
-    queryKey,
-    queryFn: () => seriesCollaborationService.studioChapters(c.sourceSeriesId),
-    retry: false,
-  });
-
-  const send = async (chapterId: string, n: number) => {
-    setBusy(chapterId);
-    setError(null);
-    try {
-      const res = await seriesCollaborationService.sendToStudio(c.sourceSeriesId, chapterId);
-      toast.success(t('workspace.collab.mine.sent', { n, version: res.versionNumber }));
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      await queryClient.invalidateQueries({ queryKey });
-      setBusy(null);
-    }
-  };
-
-  return (
-    <div className='mt-2 space-y-1.5'>
-      {error && <Alert tone='warning'>{error}</Alert>}
-      {chapters.isLoading && (
-        <p role='status' className='text-xs text-studio-ink-subtle'>
-          {t('workspace.collab.mine.loading')}
-        </p>
-      )}
-      {chapters.error && (
-        <Alert tone='danger'>
-          {chapters.error.message}
-          <Button size='sm' variant='ghost' onClick={() => void chapters.refetch()}>
-            {t('workspace.shelf.retry')}
-          </Button>
-        </Alert>
-      )}
-      {chapters.data?.length && chapters.data.every((ch) => ch.state === 'InStudio') ? (
-        <p className='text-xs text-studio-ink-subtle'>{t('workspace.collab.mine.allInStudio')}</p>
-      ) : (
-        chapters.data?.map((ch) => (
-          <div
-            data-testid={`studio-chapter-state-${ch.chapterNumber}`}
-            key={ch.chapterId}
-            className='flex items-center justify-between gap-2 text-xs'
-          >
-            <span className='text-studio-ink-muted'>
-              {t('workspace.collab.chapterLabel', { n: ch.chapterNumber })}
-              {ch.title ? ` · ${ch.title}` : ''}
-            </span>
-            {ch.state === 'Ready' ? (
-              <Button
-                variant='secondary'
-                size='sm'
-                leadingIcon={<Send aria-hidden='true' />}
-                disabled={busy !== null}
-                loading={busy === ch.chapterId}
-                onClick={() => void send(ch.chapterId, ch.chapterNumber)}
-                data-testid={`send-to-studio-${ch.chapterNumber}`}
-              >
-                {t('workspace.collab.mine.sendToStudio')}
-              </Button>
-            ) : (
-              <Badge size='sm'>{t(`workspace.collab.mine.${ch.state}`)}</Badge>
-            )}
-          </div>
-        ))
-      )}
-    </div>
-  );
-};
-
-/** COL-05: các đề nghị hợp tác của một nguyên tác, đặt trên Tổng quan series đó. */
-export const MyCollaborationsPanel: React.FC<{ seriesId: string }> = ({ seriesId }) => {
+/** COL-05, COL-06: đề nghị hợp tác của một nguyên tác; đề nghị mới khi chưa có đề nghị chờ hay hợp tác. */
+export const MyCollaborationsPanel: React.FC<{
+  seriesId: string;
+  /** Đề nghị cần ít nhất một chương đã có kịch bản làm chương mẫu. */
+  canPropose: boolean;
+}> = ({ seriesId, canPropose }) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { data: all = [], isLoading } = useQuery({
+  const {
+    data: all = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: MY_COLLABORATIONS_KEY,
     queryFn: () => seriesCollaborationService.mine(),
     retry: false,
@@ -111,6 +39,8 @@ export const MyCollaborationsPanel: React.FC<{ seriesId: string }> = ({ seriesId
   const data = all.filter((c) => c.sourceSeriesId === seriesId);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [proposing, setProposing] = useState(false);
+  const hasOpen = data.some((c) => c.status === 'Pending' || c.status === 'Active');
 
   const withdraw = async (id: string) => {
     setBusyId(id);
@@ -125,13 +55,12 @@ export const MyCollaborationsPanel: React.FC<{ seriesId: string }> = ({ seriesId
     }
   };
 
-  if (!isLoading && data.length === 0) return null;
-
   return (
     <Panel
+      headingLevel='h2'
+      emphasis='quiet'
       title={t('workspace.collab.mine.title')}
       icon={Handshake}
-      count={data.length}
       loading={isLoading}
       data-testid='my-collaborations'
     >
@@ -139,6 +68,14 @@ export const MyCollaborationsPanel: React.FC<{ seriesId: string }> = ({ seriesId
         <Alert tone='danger' className='mb-3'>
           {error}
         </Alert>
+      )}
+      {isError && (
+        <InlineRetry
+          block
+          message={t('workspace.writerDashboard.collabError')}
+          onRetry={() => void refetch()}
+          retryLabel={t('workspace.shelf.retry')}
+        />
       )}
       <ul className='divide-y divide-studio-line-soft'>
         {data.map((c) => (
@@ -179,10 +116,33 @@ export const MyCollaborationsPanel: React.FC<{ seriesId: string }> = ({ seriesId
                 {t('workspace.collab.mine.declineReason', { reason: c.declineReason })}
               </p>
             )}
-            {c.status === 'Active' && <SendToStudioList collaboration={c} />}
           </li>
         ))}
       </ul>
+      {!isError && !hasOpen && (
+        <div className={data.length > 0 ? 'mt-3 space-y-2' : 'space-y-2'}>
+          {(data.length === 0 || !canPropose) && (
+            <p className='text-sm text-studio-ink'>
+              {t(canPropose ? 'workspace.collab.mine.empty' : 'workspace.collab.mine.needScript')}
+            </p>
+          )}
+          {canPropose && (
+            <Button
+              variant='secondary'
+              size='sm'
+              onClick={() => setProposing(true)}
+              data-testid='series-propose'
+            >
+              {t('workspace.collab.propose.button')}
+            </Button>
+          )}
+        </div>
+      )}
+      <ProposeCollaborationDialog
+        isOpen={proposing}
+        onClose={() => setProposing(false)}
+        seriesId={seriesId}
+      />
     </Panel>
   );
 };

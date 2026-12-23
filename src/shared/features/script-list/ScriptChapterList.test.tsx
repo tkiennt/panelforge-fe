@@ -237,6 +237,8 @@ describe('ScriptChapterList', () => {
     await waitFor(() =>
       expect(update).toHaveBeenCalledWith('chap-3', {
         chapterNumber: 2.5,
+        title: 'Ánh Bình Minh',
+        targetReleaseDate: null,
         expectedChapterVersion: 1,
       }),
     );
