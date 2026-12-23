@@ -16,7 +16,6 @@
   },
   "myWork": {
     "title": "Việc của tôi",
-    "desc": "Bắt đầu, tải artwork, nộp bài và xử lý yêu cầu sửa của từng chương.",
     "artistOverview": {
       "title": "Việc của tôi",
       "desc": "Theo dõi công việc sản xuất, bài nộp và yêu cầu chỉnh sửa.",
@@ -95,7 +94,6 @@
     "scriptLocked": "Kịch bản đã khoá",
     "noOutline": "Chưa có đề cương kịch bản tóm tắt cho chương này.",
     "pagesCount": "{count} trang",
-    "greeting": "Tổng quan công việc của {name}",
     "taskListTitle": "Công việc",
     "translation": {
       "stage": "Dịch · {lang}",

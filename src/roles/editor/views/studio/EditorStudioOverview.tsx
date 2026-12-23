@@ -506,7 +506,6 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
         {!progressForbidden && (
           <Panel
             title={t('editorOverview.seriesStatus', 'Tình trạng việc theo series')}
-            note={t('editorOverview.seriesStatusSubtitle', 'trang × công đoạn đang mở')}
             data-testid='panel-series-status'
           >
             {isLoadingSeries ? (

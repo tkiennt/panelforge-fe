@@ -16,7 +16,6 @@
   },
   "myWork": {
     "title": "My work",
-    "desc": "Start, upload artwork, submit, and resolve change requests for each chapter.",
     "artistOverview": {
       "title": "My work",
       "desc": "Track production work, submissions, and revision requests.",
@@ -95,7 +94,6 @@
     "scriptLocked": "Script locked",
     "noOutline": "This chapter has no script outline yet.",
     "pagesCount": "{count} pages",
-    "greeting": "Work overview for {name}",
     "taskListTitle": "Task list",
     "translation": {
       "stage": "Translate · {lang}",

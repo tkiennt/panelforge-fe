@@ -45,7 +45,6 @@ export const CoverPickerModal: React.FC<CoverPickerModalProps> = ({
       closeLabel={t('common.actions.close')}
       size='lg'
       title={t('workspace.seriesModals.coverTitleFor', { title: series.title })}
-      description={t('workspace.seriesModals.coverDesc')}
       data-testid='system-cover-picker'
       dismissible={!savingCoverId}
     >

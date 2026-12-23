@@ -12,7 +12,7 @@ describe('SummaryBand', () => {
     render(<SummaryBand aria-label='Tóm tắt' items={items} />);
     expect(screen.getByRole('region', { name: 'Tóm tắt' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByTestId('cell-b')).toHaveClass('opacity-75');
+    expect(screen.getByText('0')).toHaveClass('text-studio-ink-subtle');
   });
 
   it('makes cells toggle buttons and marks the selected one', () => {
@@ -39,13 +39,13 @@ describe('SummaryBand', () => {
     expect(onActivate).toHaveBeenCalledOnce();
   });
 
-  it('tinted variant gives each cell its tone colour instead of the ink block', () => {
+  it('shows tone on the icon tile only, without any card surface', () => {
     render(
       <SummaryBand
         aria-label='Màu'
         variant='tinted'
         items={[
-          { id: 'r', label: 'Quá hạn', value: 1, tone: 'danger', testId: 'cell-r' },
+          { id: 'r', label: 'Quá hạn', value: 1, tone: 'danger', icon: <i />, testId: 'cell-r' },
           { id: 'g', label: 'Doanh thu', value: 2, tone: 'success', testId: 'cell-g' },
         ]}
       />,
@@ -53,8 +53,9 @@ describe('SummaryBand', () => {
     const region = screen.getByRole('region', { name: 'Màu' });
     expect(region).toHaveAttribute('data-variant', 'tinted');
     expect(region.className).not.toContain('surface-ink');
-    expect(screen.getByTestId('cell-r')).toHaveClass('bg-rose-50');
-    expect(screen.getByTestId('cell-g')).toHaveClass('bg-emerald-50');
+    const cell = screen.getByTestId('cell-r');
+    expect(cell.className).not.toMatch(/\bbg-|rounded/);
+    expect(cell.firstElementChild).toHaveClass('bg-rose-100');
   });
 
   it('renders a meter with its ratio and a free visual slot', () => {

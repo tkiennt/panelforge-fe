@@ -262,7 +262,6 @@
   },
   "addEntityModal": {
     "title": "Thêm mục mới vào Series Bible",
-    "subtitle": "Tạo thiết kế nhân vật, địa điểm, đạo cụ hoặc thiết lập thế giới cho series.",
     "categoryLabel": "Danh mục tri thức",
     "codeLabel": "Mã định danh",
     "codePlaceholder": "vd. CHAR-01, LOC-01",
@@ -720,7 +719,6 @@
     "canonHub": "Kho Canon",
     "seriesBible": "Series Bible",
     "artistPageTitle": "Series Bible",
-    "artistPageSubtitle": "Yêu cầu thiết kế và thư viện tài nguyên.",
     "knowledgeEntries": "{count} mục tri thức",
     "heroDesc": "Kho tham chiếu chuẩn cho nhân vật, bối cảnh, đạo cụ, thuật ngữ và quy tắc mỹ thuật. Bản đã khoá Canon là chuẩn duy nhất cho hoạ sĩ và kiểm tra nhất quán.",
     "kpiTotal": "Tổng số mục",
@@ -891,7 +889,6 @@
     "referenceSheetTitle": "{title} — Reference Sheet",
     "historyModalTitle": "Lịch sử phiên bản: {name}",
     "closeHistoryAria": "Đóng",
-    "historyNotice": "Toàn bộ lịch sử chỉnh sửa thiết kế được lưu giữ đầy đủ, đảm bảo tính nhất quán và bảo toàn tiến trình sáng tác.",
     "loadingHistory": "Đang tải lịch sử phiên bản...",
     "noHistory": "Chưa có phiên bản nào được ghi nhận.",
     "variantProgressTitle": "Tiến trình các biến thể ({name}):",
@@ -977,7 +974,6 @@
     "defaultVariant": "Mặc định",
     "deleteRevisionSuccessTitle": "Đã xoá phiên bản",
     "pageTitle": "Hồ sơ thiết kế",
-    "pageSubtitle": "Kho quy chuẩn tạo hình, tính cách và bối cảnh chuẩn cho toàn bộ hoạ sĩ xưởng.",
     "exportCsv": "Xuất danh mục (CSV)",
     "addNewEntity": "Thêm tài liệu tham chiếu mới",
     "actionDetails": "Chi tiết",
@@ -1037,7 +1033,6 @@
     "overviewStatuses": {
       "title": "Trạng thái toàn series",
       "total": "Tổng số mục",
-      "countHint": "Một mục có thể có nhiều phiên bản ở các trạng thái khác nhau.",
       "Undefined": "Chưa định nghĩa",
       "Draft": "Bản nháp",
       "ConceptSubmitted": "Chờ duyệt",
@@ -1174,7 +1169,6 @@
   },
   "assignDesign": {
     "title": "Giao người vẽ thiết kế",
-    "description": "Chọn mục hoặc thời kỳ cần vẽ, rồi giao cho một Artist của Series.",
     "close": "Đóng",
     "cancel": "Huỷ",
     "submit": "Giao {count} mục",

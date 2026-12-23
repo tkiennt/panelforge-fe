@@ -426,12 +426,13 @@ describe('Surface primitives', () => {
       </Card>,
     );
     const cardHeader = screen.getByTestId('card-header');
-    expect(cardHeader).toHaveClass('bg-head-wash');
+    expect(cardHeader).toHaveClass('border-studio-line');
+    expect(cardHeader.className).not.toMatch(/\bbg-/);
     const iconTile = screen.getByTestId('icon').parentElement;
     expect(iconTile).toHaveClass('bg-emerald-100');
     expect(iconTile).toHaveClass('text-emerald-700');
 
-    // AI tone changes band background to violet tint
+    // Tone only recolours the icon tile
     rerender(
       <Card tone='ai'>
         <CardHeader
@@ -441,7 +442,6 @@ describe('Surface primitives', () => {
         />
       </Card>,
     );
-    expect(cardHeader).toHaveClass('bg-violet-50/60');
     expect(screen.getByTestId('icon').parentElement).toHaveClass('bg-violet-100');
     expect(screen.getByTestId('icon').parentElement).toHaveClass('text-violet-700');
   });
@@ -560,7 +560,7 @@ describe('UIQ-10 shared primitives', () => {
     expect(first).toHaveFocus();
   });
 
-  it('keeps Card defaults and applies optional padding and radius', () => {
+  it('renders Card without frame, surface or radius', () => {
     render(
       <>
         <Card data-testid='plain'>A</Card>
@@ -570,9 +570,9 @@ describe('UIQ-10 shared primitives', () => {
       </>,
     );
     const plain = screen.getByTestId('plain');
-    expect(plain).toHaveClass('rounded-xl', 'bg-studio-raised', 'border-studio-line-card');
-    expect(plain.className).not.toMatch(/\bp-\d/);
-    expect(screen.getByTestId('padded')).toHaveClass('p-4', 'rounded-2xl');
+    expect(plain.className).not.toMatch(/\b(border|bg-|rounded|p-\d)/);
+    expect(screen.getByTestId('padded')).toHaveClass('py-3');
+    expect(screen.getByTestId('padded').className).not.toMatch(/rounded/);
   });
 
   it('renders an EmptyState primary action from actionLabel and onAction', () => {
@@ -687,10 +687,7 @@ describe('UIQ-10 shared primitives', () => {
       );
       expect(screen.getByText('Soft')).toHaveClass('dark:bg-orange-950/40', 'dark:text-orange-300');
       expect(screen.getByText('Solid')).toHaveClass('dark:bg-orange-500', 'dark:text-stone-950');
-      expect(screen.getByTestId('dark-card')).toHaveClass(
-        'bg-studio-raised',
-        'border-studio-line-card',
-      );
+      expect(screen.getByTestId('dark-card')).toHaveClass('text-studio-ink');
       expect(screen.getByRole('button', { name: 'Secondary' })).toHaveClass(
         'bg-studio-paper-pure',
         'text-studio-ink',

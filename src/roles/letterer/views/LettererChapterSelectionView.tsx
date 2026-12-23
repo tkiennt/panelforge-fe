@@ -163,7 +163,6 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
         icon={<Type className='w-5 h-5' />}
         eyebrow={t(`${K}.eyebrow`)}
         title={t(`${K}.heading`, { series: seriesTitle })}
-        description={t(`${K}.subHeadingDesc`)}
       />
 
       <CompactChapterList

@@ -252,10 +252,6 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
         seriesId={seriesId}
         seriesTitle={series?.title}
         seriesFormat={series?.format}
-        subtitle={t(
-          'producer.seriesRevenue.subtitle',
-          'Thống kê doanh thu và lượt đọc theo ngôn ngữ & chương',
-        )}
         actionCta={
           <div className='flex flex-wrap items-center gap-3 min-w-0'>
             {publishedChapters.length > 0 && (

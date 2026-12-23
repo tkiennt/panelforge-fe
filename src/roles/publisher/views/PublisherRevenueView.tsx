@@ -118,11 +118,7 @@ export const PublisherRevenueView: React.FC = () => {
 
   return (
     <div className='p-6 max-w-7xl mx-auto space-y-6'>
-      <PageHeader
-        icon={<CreditCard className='w-6 h-6' />}
-        title={t('revenue.title')}
-        description={t('revenue.subtitle')}
-      />
+      <PageHeader icon={<CreditCard className='w-6 h-6' />} title={t('revenue.title')} />
 
       <div className='flex flex-wrap gap-2.5'>
         <SearchInput
@@ -237,7 +233,7 @@ export const PublisherRevenueView: React.FC = () => {
 
       {!loading && (data?.byLanguage?.length ?? 0) > 0 && (
         <Card>
-          <CardHeader title={t('ledger.byLanguageTitle')} subtitle={t('ledger.byLanguageSub')} />
+          <CardHeader title={t('ledger.byLanguageTitle')} />
           <CardBody>
             <HBarList
               data-testid='publisher-revenue-by-language'

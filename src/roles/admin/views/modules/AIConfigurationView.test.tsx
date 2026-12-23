@@ -334,11 +334,7 @@ describe('AIConfigurationView', () => {
     expect(
       await screen.findByText(/Mức dùng AI theo Studio|AI quota by Studio/i),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /10 Studio dùng nhiều nhất trong kỳ|Top 10 studios with highest usage in period/i,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Top 10')).toBeInTheDocument();
   });
 
   it('ẩn biểu đồ khi không có số liệu tỷ lệ sử dụng quota AI (> 0)', async () => {

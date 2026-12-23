@@ -211,7 +211,6 @@ export const ReaderStatsView: React.FC = () => {
       <PageHeader
         icon={<Eye className='w-5 h-5' aria-hidden='true' />}
         title={t('readerStats.title')}
-        description={t('readerStats.subtitle')}
       />
 
       <div className='flex flex-wrap items-end justify-between gap-3'>
@@ -365,10 +364,7 @@ export const ReaderStatsView: React.FC = () => {
                 </div>
               </Panel>
               {hasSessions && (
-                <Panel
-                  title={t('readerStats.platform')}
-                  note={vi ? 'Theo phiên có ghi nhận' : 'Tracked sessions'}
-                >
+                <Panel title={t('readerStats.platform')}>
                   <HBarList
                     items={[
                       {

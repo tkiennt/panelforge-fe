@@ -85,14 +85,9 @@ export function BibleOverviewStatusSummary({
 
   return (
     <div className='space-y-2.5'>
-      <div className='flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1'>
-        <h2 className='text-sm font-semibold text-studio-ink'>
-          {t('bible.view.overviewStatuses.title')}
-        </h2>
-        <p className='text-xs text-studio-ink-muted'>
-          {t('bible.view.overviewStatuses.countHint')}
-        </p>
-      </div>
+      <h2 className='text-sm font-semibold text-studio-ink'>
+        {t('bible.view.overviewStatuses.title')}
+      </h2>
       {/* Một dải số thay cho 6 thẻ: số 0 làm mờ để mắt dừng ở trạng thái còn việc. */}
       <SummaryBand
         aria-label={t('bible.view.overviewStatuses.title')}

@@ -610,7 +610,7 @@
     "metadata": {
       "menuLabel": "Suggest release metadata (AI)",
       "title": "Suggest release metadata",
-      "description": "AI suggests a synopsis, genre, teaser and age rating from this chapter. Accepting writes the synopsis and genre to the series; the rest is for reference when publishing.",
+      "description": "Accepting writes the synopsis and genre to the series.",
       "instructionLabel": "Notes for the AI (optional)",
       "instructionPlaceholder": "e.g. light tone, do not spoil the chapter ending",
       "run": "Get suggestion",

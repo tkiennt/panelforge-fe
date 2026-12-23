@@ -100,25 +100,22 @@ const severityDot: Record<NeedsYouSeverity, string> = {
 
 const severityCard: Record<
   NeedsYouSeverity,
-  { icon: LucideIcon; border: string; text: string; labelKey: string; defaultLabel: string }
+  { icon: LucideIcon; text: string; labelKey: string; defaultLabel: string }
 > = {
   bad: {
     icon: OctagonAlert,
-    border: 'border-l-rose-500 dark:border-l-rose-400',
     text: 'text-rose-700 dark:text-rose-300',
     labelKey: 'needsYou.severity.bad',
     defaultLabel: 'Gấp',
   },
   warn: {
     icon: CircleAlert,
-    border: 'border-l-amber-500 dark:border-l-amber-400',
     text: 'text-amber-700 dark:text-amber-300',
     labelKey: 'needsYou.severity.warn',
     defaultLabel: 'Cần xử lý',
   },
   info: {
     icon: Info,
-    border: 'border-l-blue-500 dark:border-l-blue-400',
     text: 'text-blue-700 dark:text-blue-300',
     labelKey: 'needsYou.severity.info',
     defaultLabel: 'Lưu ý',
@@ -276,13 +273,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
   );
 
   const emphasisList = (
-    <ul
-      className={
-        rowAction
-          ? 'flex flex-col gap-2'
-          : 'grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]'
-      }
-    >
+    <ul className={cn('-mt-3 grid', !rowAction && 'lg:grid-cols-2 lg:gap-x-8')}>
       {visible.map((item) => {
         const sev = severityCard[item.severity];
         const SevIcon = sev.icon;
@@ -293,23 +284,15 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
             data-severity={item.severity}
             onClick={rowAction && item.actionLabel ? handleRowClick(item) : undefined}
             className={cn(
-              'group flex min-w-0 flex-col gap-2 rounded-lg border border-studio-line-soft/80 border-l-4 bg-studio-paper-pure p-3 shadow-xs transition-[border-color,box-shadow] hover:border-orange-200 hover:shadow-sm focus-within:border-orange-200 dark:border-stone-800 dark:bg-studio-paper-pure',
-              rowAction && 'sm:flex-row sm:items-center sm:gap-4',
+              'group flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-studio-line-soft py-2.5 transition-colors hover:bg-studio-hover',
               rowAction && item.actionLabel && !item.actionDisabled && 'cursor-pointer',
-              sev.border,
             )}
           >
-            <span
-              className={cn(
-                'inline-flex items-center gap-1.5 text-xs font-semibold',
-                rowAction && 'shrink-0',
-                sev.text,
-              )}
-            >
-              <SevIcon className='size-3.5 shrink-0' aria-hidden='true' />
-              {t(sev.labelKey, sev.defaultLabel)}
+            <span className={cn('inline-flex shrink-0 items-center', sev.text)}>
+              <SevIcon className='size-4 shrink-0' aria-hidden='true' />
+              <span className='sr-only'>{t(sev.labelKey, sev.defaultLabel)}</span>
             </span>
-            <div className='min-w-0 flex-1'>
+            <div className='min-w-0 flex-1 basis-40'>
               <div className='text-sm font-semibold text-studio-ink dark:text-stone-100'>
                 {item.title}
               </div>

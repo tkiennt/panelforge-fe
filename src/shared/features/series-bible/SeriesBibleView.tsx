@@ -1503,14 +1503,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   </div>
                 )
               }
-              description={
-                isArtist
-                  ? t('bible.view.artistPageSubtitle')
-                  : t(
-                      'bible.view.pageSubtitle',
-                      'Kho quy chuẩn tạo hình, tính cách và bối cảnh chuẩn cho toàn bộ họa sĩ xưởng.',
-                    )
-              }
               actions={
                 <div className='flex items-center gap-2 shrink-0'>
                   {availableSeries.length > 1 && (
@@ -2641,10 +2633,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           'bible.view.historyModalTitle',
           { name: historyEntityName },
           `Lịch sử phiên bản: ${historyEntityName}`,
-        )}
-        description={t(
-          'bible.view.historyNotice',
-          'Toàn bộ lịch sử chỉnh sửa thiết kế được lưu giữ đầy đủ, đảm bảo tính nhất quán và bảo toàn tiến trình sáng tác.',
         )}
       >
         <div className='space-y-4 text-xs'>

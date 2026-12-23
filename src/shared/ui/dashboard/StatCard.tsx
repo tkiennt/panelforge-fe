@@ -3,19 +3,15 @@ import { cn } from '@/lib/utils';
 
 const STAT_TONES = {
   neutral: {
-    card: 'border-studio-line bg-studio-paper-card',
     icon: 'bg-studio-paper-warm text-studio-ink-subtle',
   },
   accent: {
-    card: 'border-studio-accent/35 bg-studio-paper-card',
     icon: 'bg-studio-accent-soft text-studio-accent-text',
   },
   warning: {
-    card: 'border-amber-200 bg-studio-paper-card',
     icon: 'bg-amber-50 text-amber-700',
   },
   danger: {
-    card: 'border-red-200 bg-studio-paper-card',
     icon: 'bg-red-50 text-red-700',
   },
 } as const;
@@ -41,7 +37,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 }) => {
   const styles = STAT_TONES[tone];
   return (
-    <div className={cn('border rounded-2xl p-5 shadow-soft-sm', styles.card, className)}>
+    <div className={cn('border-l border-studio-line py-1 pl-4', className)}>
       <div className='flex items-center justify-between gap-2'>
         <span className='text-sm font-medium text-studio-ink-subtle'>{label}</span>
         {icon && (

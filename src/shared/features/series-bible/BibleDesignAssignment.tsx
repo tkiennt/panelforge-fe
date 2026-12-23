@@ -220,7 +220,6 @@ export const BibleAssignDesignModal: React.FC<{
       size='lg'
       closeLabel={t('bible.assignDesign.close')}
       title={t('bible.assignDesign.title')}
-      description={t('bible.assignDesign.description')}
       data-testid='bible-assign-design-modal'
       footer={
         <div className='flex justify-end gap-2'>

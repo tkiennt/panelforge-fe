@@ -14,7 +14,6 @@
   "loading": "Loading...",
   "error": "Error",
   "title": "Chapter production",
-  "subtitle": "Chapter progress & page review board",
   "errorLoadingTitle": "Failed to load data",
   "errorLoadingDesc": "Couldn't load chapters. Try again later.",
   "emptySeriesTitle": "No chapters yet",
@@ -2622,7 +2621,6 @@
     },
     "seriesRevenue": {
       "chapterUnit": "chapters",
-      "subtitle": "Revenue and reader statistics by language and chapter",
       "allLanguages": "All",
       "kpiRevenue": "Revenue",
       "kpiRevenueLang": "Revenue ({lang})",
@@ -3157,8 +3155,7 @@
       "handedOverToast": "Edition handed over",
       "notApprovedYet": "The translation must be finished and accepted in the Translations tab before handover."
     },
-    "originalHint": "Pick a target language above to open, assign or accept it.",
-    "originalSubtitle": "Source language: produced, reviewed and handed over in the main flow."
+    "originalHint": "Pick a target language above to open, assign or accept it."
   },
   "scriptTab": {
     "rowPage": "Page {n}",
@@ -3335,7 +3332,6 @@
     "handedOff": "Handed off",
     "waitProducer": "Waiting for producer sign-off",
     "waitHandOff": "Waiting for producer hand-off",
-    "clickStageHint": "click a stage to view the task grid",
     "waitReview": "Review not finished",
     "title": "Pipeline · {pages} pages",
     "done": "{done}/{total} done",
@@ -3349,7 +3345,7 @@
     "notStartedDesc": "The chapter must fulfill all pre-production conditions before entering the pipeline.",
     "viewPreBtn": "Pre-production",
     "panelTitle": "Production pipeline",
-    "panelNote": "{count} pages · click stage to view task grid",
+    "panelNote": "{count} pages",
     "publishedState": "Handed off and published",
     "postState": "All stages completed",
     "inProgressState": "Stages are in progress",
@@ -3520,7 +3516,7 @@
     "assigneeOption": "{name} · {open} open",
     "assigneeOverdue": "{count} overdue",
     "title": "Chapter production",
-    "subtitle": "{series} · script, assignments, reading, post-production and translations per chapter",
+    "subtitle": "{series}",
     "defaultSeriesTitle": "Series",
     "newChapterBtn": "New chapter",
     "emptySeriesTitle": "No chapters yet",
@@ -3854,7 +3850,7 @@
         "translation": "Translation"
       },
       "scheduleNote": "Chapters with a target date · UTC",
-      "firstPassNote": "30 days · decided submissions",
+      "firstPassNote": "30 days",
       "weeklyNote": "Currently ready pages · 8 weeks UTC",
       "translationNote": "Approved pages / all pages",
       "schedule": {
@@ -3939,7 +3935,6 @@
       "stageProgressNote": "Ch.{number} · {count} pages",
       "stageProgressNoteNoPages": "Ch.{number} · —",
       "preProductionReady": "Production Readiness",
-      "preProductionReadyNote": "chapters in pre-production",
       "noPreChapters": "No chapters in pre-production.",
       "preReadinessError": "Failed to load readiness checks",
       "readyCount": "{passed}/{total} met",
@@ -3957,7 +3952,6 @@
       "noTasks": "No tasks",
       "pipelineStagesError": "Failed to load stages",
       "inProgressChapters": "Chapters in Progress",
-      "inProgressChaptersNote": "click to open chapter",
       "noInProgressChapters": "No chapters currently in progress.",
       "noInProgressHint": "No chapters in progress. Create a chapter when the next part starts.",
       "publishedChaptersHeader": "Published chapters",
@@ -4664,10 +4658,9 @@
     "overdue": "Overdue",
     "upcoming": "Upcoming",
     "firstPassTitle": "First submission approval",
-    "firstPassNote": "30 days · decided submissions",
+    "firstPassNote": "30 days",
     "queueAgeTitle": "Review queue age",
     "scheduleTitle": "Release schedule",
-    "scheduleNote": "Chapters with a target date · UTC",
     "canonByEraTitle": "Canon by era"
   }
 }

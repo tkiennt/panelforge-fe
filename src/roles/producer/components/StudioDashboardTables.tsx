@@ -293,7 +293,6 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
     <Panel
       data-testid='panel-studio-dashboard'
       title={k('title')}
-      note={k('note')}
       actions={
         seriesList.length > 1 ? (
           <Select

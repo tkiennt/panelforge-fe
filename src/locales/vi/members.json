@@ -160,7 +160,7 @@
     "ownerLockedHint": "Chủ Studio luôn giữ quyền Producer",
     "editAccess": {
       "title": "Sửa quyền: {name}",
-      "description": "Chọn vai trò chính của thành viên trong Studio. Vai trò trong từng bộ truyện chỉnh ở mục Thành viên của bộ truyện.",
+      "description": "Vai trò trong từng bộ truyện chỉnh ở mục Thành viên của bộ truyện.",
       "roleLabel": "Vai trò trong Studio",
       "cancel": "Huỷ",
       "save": "Lưu vai trò",

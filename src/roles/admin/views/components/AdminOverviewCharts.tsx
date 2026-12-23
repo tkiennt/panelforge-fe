@@ -73,7 +73,8 @@ export function AdminOverviewCharts({
 
   return (
     <div className='grid gap-4 lg:grid-cols-2'>
-      <Card radius='2xl'
+      <Card
+        radius='2xl'
         title={t('overview.charts.revenueTitle')}
         description={t('overview.charts.revenueDescription')}
       >
@@ -106,10 +107,7 @@ export function AdminOverviewCharts({
           <p className='text-sm text-studio-ink-subtle'>{t('overview.charts.revenueEmpty')}</p>
         )}
       </Card>
-      <Card radius='2xl'
-        title={t('overview.charts.plansTitle')}
-        description={t('overview.charts.plansDescription')}
-      >
+      <Card radius='2xl' title={t('overview.charts.plansTitle')}>
         {planBars.length > 0 ? (
           <>
             <div data-testid='admin-plan-revenue-chart'>

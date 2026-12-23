@@ -126,7 +126,6 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
       size='md'
       dismissible={!loading}
       title={t('workspace.studioHub.createStudio.title')}
-      description={t('workspace.studioHub.createStudio.subtitle')}
       closeLabel={t('workspace.studioHub.createStudio.cancel')}
     >
       <form onSubmit={handleSubmit} className='flex flex-col gap-4 text-xs font-sans'>

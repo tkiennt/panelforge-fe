@@ -17,9 +17,10 @@ export interface PanelProps extends Omit<CardProps, 'title'> {
   /** Count chip shown right after the title (e.g. number of open items). */
   count?: React.ReactNode;
   /**
-   * `default`: raised card with a washed header band.
-   * `attention`: orange top rule and a "your turn" header band, for the block the user must act on.
-   * `quiet`: sunken zone without shadow or band, for reference blocks (others' work, progress).
+   * Không khối nào có khung: mục tách nhau bằng tiêu đề, đường kẻ và khoảng trắng.
+   * `default`: thin rule under the title.
+   * `attention`: thick orange rule and orange title, for the one block the user must act on.
+   * `quiet`: smaller muted title, for reference blocks (others' work, progress).
    */
   emphasis?: 'default' | 'attention' | 'quiet';
   /** Thân panel thành các hàng khung xương trong lúc tải. */
@@ -65,7 +66,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
     body = (
       <div
         aria-hidden='true'
-        className={cn('flex flex-col gap-2.5', flush && 'p-4')}
+        className={cn('flex flex-col gap-2.5', flush && 'py-3')}
         data-testid='panel-skeleton'
       >
         {Array.from({ length: skeletonRows }, (_, i) => (
@@ -79,12 +80,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
     <Card
       ref={ref}
       tone={tone}
-      className={cn(
-        flush ? 'p-0 min-w-0' : 'p-4 min-w-0',
-        attention && 'border-t-[3px] border-t-studio-accent-dark',
-        quiet && 'border-studio-line-soft bg-studio-zone shadow-none',
-        className,
-      )}
+      className={cn('min-w-0', className)}
       data-tone={attention ? 'attention' : undefined}
       data-emphasis={emphasis}
       aria-busy={loading || undefined}
@@ -93,14 +89,9 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
       {hasHeader && (
         <div
           className={cn(
-            'flex items-center justify-between gap-2',
-            quiet
-              ? flush
-                ? 'px-4 py-3'
-                : 'mb-3'
-              : flush
-                ? 'pf-panel-head px-4 py-3'
-                : 'pf-panel-head mb-4 pb-3',
+            'flex min-h-10 items-center justify-between gap-2 border-b pb-2',
+            attention ? 'border-b-2 border-studio-accent-dark' : 'border-studio-line',
+            !flush && 'mb-3',
             headerClassName,
           )}
           data-emphasis={attention ? 'attention' : undefined}
@@ -113,7 +104,9 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
                   'flex items-center gap-2 leading-6 tracking-tight',
                   quiet
                     ? 'text-sm font-semibold text-studio-ink-muted'
-                    : 'text-base font-bold text-studio-ink dark:text-stone-50',
+                    : attention
+                      ? 'text-lg font-bold text-studio-accent-text'
+                      : 'text-lg font-bold text-studio-ink dark:text-stone-50',
                 )}
               >
                 {Icon &&
@@ -161,7 +154,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
         </div>
       )}
       {headline != null && (
-        <div className={cn('mb-3', flush && 'px-4')} data-testid='panel-headline'>
+        <div className={cn('mb-3', flush && 'pt-3')} data-testid='panel-headline'>
           <div className='text-3xl font-bold leading-tight tabular-nums tracking-tight text-studio-ink dark:text-stone-50'>
             {headline}
           </div>

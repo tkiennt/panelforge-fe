@@ -29,7 +29,6 @@ describe('AddEntityModal UX/UI improvements', () => {
 
     // Header and titles
     expect(screen.getByText('Thêm mục mới vào Series Bible')).toBeDefined();
-    expect(screen.getByText(/Tạo thiết kế nhân vật, địa điểm/i)).toBeDefined();
 
     // Field labels with accessible htmlFor
     expect(screen.getByLabelText(/Danh mục tri thức/i)).toBeDefined();

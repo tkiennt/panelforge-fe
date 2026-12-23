@@ -230,15 +230,9 @@ export type CardRadius = 'lg' | 'xl' | '2xl';
 
 const cardPaddingClasses: Record<CardPadding, string> = {
   none: 'p-0',
-  sm: 'p-3',
-  md: 'p-4',
-  lg: 'p-6',
-};
-
-const cardRadiusClasses: Record<CardRadius, string> = {
-  lg: 'rounded-lg',
-  xl: 'rounded-xl',
-  '2xl': 'rounded-2xl',
+  sm: 'py-2',
+  md: 'py-3',
+  lg: 'py-4',
 };
 
 export interface CardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
@@ -248,7 +242,7 @@ export interface CardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 't
   as?: 'section' | 'article' | 'div';
   /** Đệm trong thẻ. Bỏ trống = không đệm (dùng CardHeader/CardBody hoặc tự đệm). */
   padding?: CardPadding;
-  /** Bo góc, mặc định `xl`. */
+  /** Không còn tác dụng từ khi bỏ khung thẻ (2026-12-23); giữ để nơi gọi cũ không vỡ. */
   radius?: CardRadius;
   /** Tiêu đề phần đầu thẻ (tuỳ chọn, thay thế cho việc tự bọc CardHeader). */
   title?: React.ReactNode;
@@ -264,7 +258,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     interactive = false,
     as = 'div',
     padding,
-    radius = 'xl',
+    radius: _radius,
     title,
     description,
     actions,
@@ -284,27 +278,33 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       <Component
         ref={ref}
         className={cn(
-          'overflow-hidden border border-studio-line-card bg-studio-raised text-studio-ink shadow-studio-1',
-          cardRadiusClasses[radius],
+          'text-studio-ink',
           padding && cardPaddingClasses[padding],
-          interactive && 'cursor-pointer transition-studio hover:border-studio-ink',
+          interactive &&
+            'cursor-pointer border-b border-studio-line transition-studio hover:bg-studio-hover',
           featured && featuredBorderClasses[tone],
           className,
         )}
         {...props}
       >
         {hasHeader && (
-          <header className='flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-studio-line'>
+          <header className='flex flex-wrap items-center justify-between gap-3 border-b border-studio-line pb-2'>
             <div className='min-w-0'>
-              {title && <h2 className='text-base font-semibold text-studio-ink'>{title}</h2>}
-              {description && <p className='mt-0.5 text-sm text-studio-ink-subtle'>{description}</p>}
+              {title && <h2 className='text-lg font-bold text-studio-ink'>{title}</h2>}
+              {description && (
+                <p className='mt-0.5 text-sm text-studio-ink-subtle'>{description}</p>
+              )}
             </div>
             {actions && (
               <div className='flex flex-wrap items-center gap-2 min-w-0 max-w-full'>{actions}</div>
             )}
           </header>
         )}
-        {wrapBody ? <div className={cn('p-5 min-w-0', bodyClassName)}>{children}</div> : children}
+        {wrapBody ? (
+          <div className={cn('min-w-0', hasHeader && 'pt-3', bodyClassName)}>{children}</div>
+        ) : (
+          children
+        )}
       </Component>
     </CardContext.Provider>
   );
@@ -330,15 +330,13 @@ export const CardHeader = forwardRef<HTMLDivElement, CardHeaderProps>(function C
   const context = useContext(CardContext);
   const resolvedTone = tone ?? context.tone;
 
-  const bandClass =
-    resolvedTone === 'ai'
-      ? 'bg-violet-50/60 border-b border-violet-100'
-      : 'bg-head-wash border-b border-head-line';
-
   return (
     <div
       ref={ref}
-      className={cn('flex items-center justify-between gap-3 px-5 py-3.5', bandClass, className)}
+      className={cn(
+        'flex items-center justify-between gap-3 border-b border-studio-line pb-2.5',
+        className,
+      )}
       {...props}
     >
       <div className='flex min-w-0 items-center gap-2.5'>
@@ -373,7 +371,7 @@ export const CardBody = forwardRef<HTMLDivElement, CardBodyProps>(function CardB
   ref,
 ) {
   return (
-    <div ref={ref} className={cn('px-5 py-4', className)} {...props}>
+    <div ref={ref} className={cn('py-3', className)} {...props}>
       {children}
     </div>
   );

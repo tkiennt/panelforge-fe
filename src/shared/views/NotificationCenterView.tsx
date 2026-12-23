@@ -611,9 +611,6 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
                   </CountChip>
                 )}
               </div>
-              <p className='text-xs sm:text-sm text-studio-ink-muted mt-0.5'>
-                {t('notifications.subtitle')}
-              </p>
             </div>
           </div>
         </div>

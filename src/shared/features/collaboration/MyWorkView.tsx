@@ -887,7 +887,6 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
             series: seriesTitle || t('myWork.currentSeries'),
           })}
           title={t('myWork.title')}
-          description={t('myWork.greeting', { name: currentMemberName })}
           actions={
             <Button
               size='sm'
@@ -1178,9 +1177,6 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
             : seriesTitle || t('myWork.currentSeries')
         }
         title={isArtist ? t('myWork.artistOverview.title') : t('myWork.title')}
-        description={
-          isArtist ? t('myWork.greeting', { name: currentMemberName }) : t('myWork.desc')
-        }
         actions={
           isArtist && workspaceId && seriesId ? (
             <div className='flex flex-wrap items-center gap-2'>

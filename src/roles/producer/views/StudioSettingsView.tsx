@@ -182,7 +182,6 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
     >
       <PageHeader
         title={t('producer.settings.title')}
-        description={t('producer.settings.subtitle')}
         actions={
           <SegTabs
             aria-label={t('producer.settings.sectionAria')}

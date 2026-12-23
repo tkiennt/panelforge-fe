@@ -619,11 +619,7 @@ export const StudioRevenueView: React.FC = () => {
           </div>
 
           {/* Panel Theo ngôn ngữ */}
-          <Panel
-            title={t('producer.revenue.languageTitle', 'Theo ngôn ngữ')}
-            note={t('producer.revenue.languageNote', 'bản gốc và bản dịch đã phát hành')}
-            className='p-4 mt-1'
-          >
+          <Panel title={t('producer.revenue.languageTitle', 'Theo ngôn ngữ')} className='p-4 mt-1'>
             {isLangLoading && !langFailed ? (
               <Skeleton className='h-40 rounded-lg' />
             ) : langFailed ? (
@@ -719,11 +715,7 @@ export const StudioRevenueView: React.FC = () => {
       )}
 
       {/* Panel Theo series */}
-      <Panel
-        title={t('producer.revenue.seriesTitle', 'Theo series')}
-        note={t('producer.revenue.seriesNote', 'bấm để xem từng chương')}
-        className='p-4 mt-1'
-      >
+      <Panel title={t('producer.revenue.seriesTitle', 'Theo series')} className='p-4 mt-1'>
         {isSeriesLoading && !seriesFailed ? (
           <Skeleton className='h-40 rounded-lg' />
         ) : seriesFailed ? (
@@ -825,14 +817,7 @@ export const StudioRevenueView: React.FC = () => {
       </Panel>
 
       {/* Item 9: Panel "Lượt đọc" (Khôi phục chức năng của ReaderStatsView.tsx) */}
-      <Panel
-        title={t('producer.revenue.readerPanelTitle', 'Lượt đọc')}
-        note={t(
-          'producer.revenue.readerPanelSubtitle',
-          'Độc giả riêng biệt, biểu đồ thời gian và lượt đọc từng chương',
-        )}
-        className='p-4 mt-1'
-      >
+      <Panel title={t('producer.revenue.readerPanelTitle', 'Lượt đọc')} className='p-4 mt-1'>
         {isReaderLoading && !readerFailed ? (
           <Skeleton className='h-48 rounded-lg' />
         ) : readerFailed ? (

@@ -9,7 +9,7 @@
     "crew": "Crew",
     "crewButtonLabel": "Open series crew, {count} people",
     "crewDialogTitle": "Series crew",
-    "crewReadOnly": "View only. The Producer adds, removes and changes roles.",
+    "crewReadOnly": "View only.",
     "scriptPoolEmpty": "The script pool will list this series' submitted and locked scripts.",
     "storyEmpty": "Story will show this series' arcs, plot threads and the Links board.",
     "originAuthor": "Original by {name}",

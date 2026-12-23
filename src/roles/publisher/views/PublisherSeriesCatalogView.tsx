@@ -79,7 +79,6 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
         variant='card'
         icon={<BookMarked className='w-6 h-6' />}
         title={t('catalog.title')}
-        description={t('catalog.subtitle')}
         actions={
           <div className='flex items-center gap-2.5 flex-wrap'>
             <Button

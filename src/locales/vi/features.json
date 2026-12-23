@@ -610,7 +610,7 @@
     "metadata": {
       "menuLabel": "Gợi ý metadata phát hành (AI)",
       "title": "Gợi ý metadata phát hành",
-      "description": "AI đề xuất tóm tắt, thể loại, teaser và độ tuổi từ chương này. Chấp nhận sẽ ghi tóm tắt và thể loại vào Series; phần còn lại để tham khảo khi đăng.",
+      "description": "Chấp nhận sẽ ghi tóm tắt và thể loại vào Series.",
       "instructionLabel": "Ghi chú cho AI (tuỳ chọn)",
       "instructionPlaceholder": "Ví dụ: giọng văn nhẹ nhàng, không tiết lộ kết chương",
       "run": "Xin gợi ý",

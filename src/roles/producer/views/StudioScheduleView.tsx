@@ -414,10 +414,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
           </Panel>
 
           {/* Panel Cần chú ý (trễ hoặc còn <= 7 ngày) */}
-          <Panel
-            title={t('producer.schedule.attentionTitle')}
-            note={t('producer.schedule.attentionNote')}
-          >
+          <Panel title={t('producer.schedule.attentionTitle')}>
             {attentionItems.length > 0 ? (
               <div
                 className='divide-y divide-studio-line-soft dark:divide-stone-800'

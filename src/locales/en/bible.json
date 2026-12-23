@@ -262,7 +262,6 @@
   },
   "addEntityModal": {
     "title": "Add new entry to Series Bible",
-    "subtitle": "Create character design, location, prop or world lore for the series.",
     "categoryLabel": "Knowledge Category",
     "codeLabel": "Entity Code",
     "codePlaceholder": "e.g. CHAR-01, LOC-01",
@@ -720,7 +719,6 @@
     "canonHub": "Canon Hub",
     "seriesBible": "Series Bible",
     "artistPageTitle": "Series Bible",
-    "artistPageSubtitle": "Design requests and reference assets.",
     "knowledgeEntries": "{count} knowledge entries",
     "heroDesc": "Canonical reference repository for characters, locations, props, terminology, and art rules. Canon Locked entries serve as the single source of truth for artists and consistency verification.",
     "kpiTotal": "Total Entries",
@@ -891,7 +889,6 @@
     "referenceSheetTitle": "{title} — reference Sheet",
     "historyModalTitle": "Revision history: {name}",
     "closeHistoryAria": "Close",
-    "historyNotice": "Full design revision history is preserved to ensure consistency and safeguard creative progression.",
     "loadingHistory": "Loading revision history...",
     "noHistory": "No revisions recorded yet.",
     "variantProgressTitle": "Variant progression ({name}):",
@@ -977,7 +974,6 @@
     "defaultVariant": "Default",
     "deleteRevisionSuccessTitle": "Success",
     "pageTitle": "Design profiles",
-    "pageSubtitle": "Canonical styling, personality, and location reference repository for studio artists.",
     "exportCsv": "Export Catalog (CSV)",
     "addNewEntity": "Add New Entity",
     "actionDetails": "Details",
@@ -1037,7 +1033,6 @@
     "overviewStatuses": {
       "title": "Series-wide status",
       "total": "Total entries",
-      "countHint": "An entry can have revisions in more than one status.",
       "Undefined": "Undefined",
       "Draft": "Draft",
       "ConceptSubmitted": "Awaiting review",
@@ -1174,7 +1169,6 @@
   },
   "assignDesign": {
     "title": "Assign design artists",
-    "description": "Pick the entries or eras that need art, then assign them to an Artist of this series.",
     "close": "Close",
     "cancel": "Cancel",
     "submit": "Assign {count} items",

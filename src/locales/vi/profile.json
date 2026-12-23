@@ -1,10 +1,8 @@
 {
   "pageTitle": "Tài khoản của tôi",
-  "pageDescription": "Quản lý thông tin cá nhân và bảo mật tài khoản.",
   "accountBreadcrumb": "Tài khoản",
   "workspaceBreadcrumb": "Không gian Studio",
   "passwordDescription": "Cập nhật mật khẩu đăng nhập PanelForge.",
-  "twoFactorDescription": "Thêm một bước xác minh với ứng dụng Authenticator.",
   "admin": {
     "roleLabel": "Vai trò hệ thống",
     "studios": "Studio",
@@ -38,7 +36,6 @@
     }
   },
   "studio": {
-    "pageDescription": "Quản lý thông tin cá nhân, bảo mật và Studio của bạn.",
     "chooseStudio": "Chọn Studio để xem dự án.",
     "loadingStudios": "Đang tải danh sách Studio",
     "loadingProjects": "Đang tải danh sách bộ truyện",
@@ -151,7 +148,6 @@
     "close": "Đóng",
     "modalTitle": "Xác thực hai bước",
     "heading": "Bảo mật 2 lớp (2FA Authenticator)",
-    "subheading": "Bảo vệ tài khoản và tài sản studio theo tiêu chuẩn RFC 6238 TOTP.",
     "activeTitle": "2FA đang hoạt động và bảo vệ tài khoản",
     "activeDesc": "Tài khoản của bạn đã được liên kết với ứng dụng Google / Microsoft Authenticator. Mỗi khi đăng nhập trên thiết bị mới, bạn sẽ được yêu cầu mã 6 số từ ứng dụng.",
     "securityStatusLabel": "Trạng thái bảo mật:",
@@ -224,7 +220,6 @@
     "changeFailed": "Không đổi được mật khẩu. Kiểm tra lại thông tin rồi thử lại.",
     "close": "Đóng",
     "title": "Đổi mật khẩu",
-    "subtitle": "Bảo vệ thông tin đăng nhập và tài sản studio của bạn.",
     "successMsg": "Đã đổi mật khẩu.",
     "currentPassword": "Mật khẩu hiện tại",
     "newPassword": "Mật khẩu mới",

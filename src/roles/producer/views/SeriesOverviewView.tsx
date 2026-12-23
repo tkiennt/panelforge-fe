@@ -629,7 +629,7 @@ export const SeriesOverviewView: React.FC = () => {
       hint:
         !isPendingProgress && attention.overdueCr > 0
           ? tStudio('producerStudioOverview.kpi.overdueCr', { count: attention.overdueCr })
-          : tStudio('producerStudioOverview.kpi.overdueSub'),
+          : undefined,
       tone: 'danger',
       meter: openMeter(attention.overdueTasks),
       muted: !isPendingProgress && !isErrorProgress && attention.overdueTasks === 0,
@@ -644,7 +644,6 @@ export const SeriesOverviewView: React.FC = () => {
       icon: <ClipboardCheck aria-hidden='true' />,
       label: tStudio('producerStudioOverview.kpi.waitingReview'),
       value: isErrorProgress ? '—' : isPendingProgress ? '…' : attention.waitingReview,
-      hint: tStudio('producerStudioOverview.kpi.waitingReviewSub'),
       tone: 'warning',
       meter: openMeter(attention.waitingReview),
       muted: !isPendingProgress && !isErrorProgress && attention.waitingReview === 0,
@@ -660,7 +659,7 @@ export const SeriesOverviewView: React.FC = () => {
       hint:
         !isPendingChapters && attention.noDue > 0
           ? tStudio('producerStudioOverview.kpi.noDue', { count: attention.noDue })
-          : tStudio('producerStudioOverview.kpi.dueSoonSub'),
+          : undefined,
       tone: 'default',
       meter:
         !isPendingChapters && !isErrorChapters && attention.activeChapters > 0
@@ -994,10 +993,7 @@ export const SeriesOverviewView: React.FC = () => {
                 )}
               </Panel>
             ) : preProductionChapters.length > 0 ? (
-              <Panel
-                title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}
-                note={t('producerOverview.panels.preProductionReadyNote', 'chương ở tiền sản xuất')}
-              >
+              <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
                 <div className='divide-y divide-studio-line-soft dark:divide-stone-800'>
                   {preProductionChapters.map((ch) => (
                     <PreProductionRow
@@ -1023,7 +1019,6 @@ export const SeriesOverviewView: React.FC = () => {
           <Panel
             data-testid='panel-in-progress-chapters'
             title={t('producerOverview.panels.inProgressChapters', 'Các chương đang làm')}
-            note={t('producerOverview.panels.inProgressChaptersNote', 'bấm để mở chương')}
           >
             {isErrorChapters ? (
               <InlineRetry

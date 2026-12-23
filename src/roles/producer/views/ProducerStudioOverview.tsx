@@ -1019,7 +1019,6 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             error={hasTodosError ? { onRetry: refetchAllErrored } : null}
             labels={{
               title: t('producerStudioOverview.todos.panelTitle'),
-              note: t('producerStudioOverview.todos.panelNote'),
               empty: t('producerStudioOverview.todos.empty'),
               showAll: t('producerStudioOverview.todos.viewAll', {
                 count: numberFmt.format(todos.length),

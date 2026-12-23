@@ -478,13 +478,6 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
         icon={<Columns3 className='size-5' />}
         eyebrow={lockedSeries?.title || undefined}
         title={t('taskBoard.title')}
-        description={
-          embedded
-            ? t('taskBoard.chapterNote')
-            : creatorMode
-              ? t('taskBoard.creatorNote')
-              : t('taskBoard.scopeNote')
-        }
         actions={
           <div className='flex flex-wrap items-center gap-2'>
             {headerActions}

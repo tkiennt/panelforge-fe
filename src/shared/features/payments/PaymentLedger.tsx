@@ -206,7 +206,6 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
           <CardHeader
             icon={<Languages className='w-4 h-4' />}
             title={t('ledger.byLanguageTitle')}
-            subtitle={t('ledger.byLanguageSub')}
           />
           <CardBody>
             <HBarList
@@ -227,7 +226,6 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
         <CardHeader
           icon={<CreditCard className='w-4 h-4' />}
           title={t('insights.transactions')}
-          subtitle={workspaceId ? t('ledger.scopeStudio') : t('ledger.scopePlatform')}
           actions={
             <div className='flex items-center gap-2'>
               {seriesId && onClearSeries && (

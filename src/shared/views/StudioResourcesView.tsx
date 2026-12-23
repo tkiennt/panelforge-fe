@@ -133,7 +133,6 @@ export const StudioResourcesView: React.FC = () => {
                   budget={{ ...data.tokens, allocated: data.tokens.used }}
                   format={mt}
                   tone='ai'
-                  note={t('workspace.resources.tokensNote')}
                   remainingLabel={t('workspace.resources.tokensRemaining')}
                   allocatedLabel={t('workspace.resources.tokensUsed')}
                 />
@@ -378,7 +377,6 @@ const BuyMoreCard = React.forwardRef<
       <CardHeader
         icon={<ShoppingCart className='w-4 h-4' aria-hidden='true' />}
         title={t('workspace.resources.buy.title')}
-        subtitle={t('workspace.resources.buy.subtitle')}
         titleAs='h2'
       />
       <CardBody className='flex flex-col gap-4'>

@@ -222,10 +222,6 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
         variant='card'
         icon={<Send className='w-6 h-6' />}
         title={t(isSchedulePage ? 'desk.scheduleTitle' : 'desk.title')}
-        description={t(isSchedulePage ? 'desk.scheduleSubtitle' : 'desk.subtitle', {
-          studio:
-            workspaces.find((ws) => ws.id === effectiveWorkspaceId)?.name ?? t('desk.thisStudio'),
-        })}
         actions={
           <div className='flex items-center gap-2.5 flex-wrap'>
             <Button

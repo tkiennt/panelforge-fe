@@ -676,7 +676,6 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
         onClose={() => setIsBibleOpen(false)}
         size='xl'
         title={t('detail.bibleModalTitle')}
-        description={t('detail.bibleModalDesc', { title: detail.title })}
         closeLabel={t('common.actions.close')}
       >
         <div className='space-y-4'>

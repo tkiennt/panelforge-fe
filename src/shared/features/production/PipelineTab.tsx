@@ -397,9 +397,7 @@ export const PipelineTab: React.FC<PipelineTabProps> = ({
           isPendingGrid
             ? undefined
             : readOnly
-              ? stageNavigation
-                ? t('production.pipelineTab.clickStageHint')
-                : undefined
+              ? undefined
               : t('production.pipelineTab.panelNote', { count: totalPages })
         }
       >

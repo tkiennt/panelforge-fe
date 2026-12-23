@@ -28,12 +28,11 @@
       "title": "Phân tích doanh thu",
       "openPayments": "Doanh thu & giao dịch",
       "plansTitle": "Doanh thu theo gói",
-      "plansDescription": "Các gói Studio đã duyệt trong tháng · tối đa 5 gói trên biểu đồ",
       "unnamedPlan": "Gói Studio không có tên",
       "plansEmpty": "Chưa có doanh thu từ gói Studio trong tháng này.",
       "addOnRevenue": "Mua thêm tài nguyên · {amount}",
       "revenueTitle": "Doanh thu trong tháng",
-      "revenueDescription": "Gói Studio và tài nguyên đã duyệt. Mỗi cột gộp tối đa 7 ngày · VND, UTC",
+      "revenueDescription": "VND, UTC",
       "revenueBar": "Ngày {days} · {amount}",
       "revenueValues": "Xem giá trị từng cột",
       "revenueEmpty": "Chưa có doanh thu được duyệt trong tháng này.",
@@ -224,7 +223,7 @@
     "create": "Tạo tài khoản",
     "createModal": {
       "title": "Tạo tài khoản",
-      "description": "Tài khoản được kích hoạt và xác thực email ngay. Bạn tự gửi mật khẩu cho người nhận, họ nên đổi mật khẩu sau lần đăng nhập đầu.",
+      "description": "Dùng được ngay. Bạn tự gửi mật khẩu cho người nhận.",
       "email": "Email",
       "fullName": "Họ và tên",
       "password": "Mật khẩu tạm",
@@ -683,7 +682,7 @@
       "tokensBreakdown": "{prompt} vào · {completion} ra",
       "unit": "lượt gọi",
       "quotaChartTitle": "Mức dùng AI theo Studio",
-      "quotaChartSubtitle": "10 Studio dùng nhiều nhất trong kỳ",
+      "quotaChartSubtitle": "Top 10",
       "quotaChartValueLabel": "Tỷ lệ sử dụng",
       "quotaChartAriaLabel": "Biểu đồ tỷ lệ sử dụng quota AI của 10 Studio dùng nhiều nhất",
       "callsChartTitle": "Lượt gọi AI theo Studio"
@@ -1376,7 +1375,10 @@
   },
   "storageUsage": {
     "title": "Lưu trữ R2",
-    "actions": { "deleteOrphans": "Xoá file mồ côi", "refresh": "Đo lại" },
+    "actions": {
+      "deleteOrphans": "Xoá file mồ côi",
+      "refresh": "Đo lại"
+    },
     "errors": {
       "load": "Không tải được dữ liệu lưu trữ R2.",
       "refresh": "Không đo được dung lượng R2.",
@@ -1416,9 +1418,15 @@
   },
   "studioRevenue": {
     "title": "Doanh thu Studio",
-    "actions": { "export": "Xuất CSV" },
-    "errors": { "export": "Không xuất được CSV." },
-    "toasts": { "exported": "Đã xuất CSV doanh thu Studio." },
+    "actions": {
+      "export": "Xuất CSV"
+    },
+    "errors": {
+      "export": "Không xuất được CSV."
+    },
+    "toasts": {
+      "exported": "Đã xuất CSV doanh thu Studio."
+    },
     "filters": {
       "month": "Tháng",
       "ownerAriaLabel": "Lọc chủ Studio",
@@ -1440,7 +1448,11 @@
       "empty": "Chưa có doanh thu trong tháng.",
       "chartAriaLabel": "Tỉ lệ doanh thu theo ngôn ngữ"
     },
-    "languages": { "vi": "Tiếng Việt", "en": "Tiếng Anh", "ja": "Tiếng Nhật" },
+    "languages": {
+      "vi": "Tiếng Việt",
+      "en": "Tiếng Anh",
+      "ja": "Tiếng Nhật"
+    },
     "unlockCount": "{count} lượt",
     "otherStudios": "{count} Studio khác",
     "empty": "Chưa có dữ liệu",
@@ -1477,13 +1489,13 @@
     "periodUnavailable": "Không tải được kỳ này.",
     "loading": "Đang tải…",
     "storageForecastTitle": "Ước tính thời gian đầy kho",
-    "storageForecastDesc": "Dựa trên tệp mới còn lưu trong 28 ngày, có ít nhất 2 ngày tải lên. Hiển thị 5 Studio gần đầy nhất trong 365 ngày.",
+    "storageForecastDesc": "Theo 28 ngày gần nhất · Top 5",
     "daysCount": "{count} ngày",
     "noForecasts": "Chưa có Studio đủ điều kiện dự báo trong kỳ.",
     "planSalesRange": "Lượt mua gói trong kỳ",
     "planSalesDefault": "Lượt mua gói đã duyệt · 8 tuần",
     "aiTokenQuotaTitle": "Hạn mức token AI",
-    "currentPeriodTop5": "Đã dùng trong kỳ hiện tại · Top 5"
+    "currentPeriodTop5": "Kỳ hiện tại · Top 5"
   },
   "home": {
     "loadError": "Không tải được dữ liệu bảng điều khiển.",

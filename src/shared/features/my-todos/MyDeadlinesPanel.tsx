@@ -40,7 +40,6 @@ export const MyDeadlinesPanel: React.FC<MyDeadlinesPanelProps> = ({ workspaceId,
   return (
     <Panel
       title={t('workspace.producer.schedule.myDeadlinesTitle')}
-      note={t('workspace.producer.schedule.myDeadlinesNote')}
       icon={CalendarClock}
       count={workQuery.isLoading || workQuery.isError ? undefined : todos.length}
       loading={workQuery.isLoading}
