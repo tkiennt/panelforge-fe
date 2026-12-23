@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BookOpen, Plus } from 'lucide-react';
+import { BookOpen, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   Alert,
   BackButton,
@@ -11,6 +11,7 @@ import {
   CardBody,
   CardHeader,
   CollapsibleSidebar,
+  Combobox,
   CountChip,
   DataTable,
   EmptyState,
@@ -19,13 +20,16 @@ import {
   InfoRow,
   Input,
   MemberSelect,
+  Menu,
   OverviewLayout,
   PageHeader,
   Pagination,
+  Popover,
   ProgressBar,
   SearchInput,
   SectionHeader,
   Select,
+  SelectMenu,
   SidebarItem,
   SidebarSection,
   Skeleton,
@@ -37,6 +41,7 @@ import {
   Textarea,
   Toast,
   ToastStack,
+  Tooltip,
   type ToastType,
 } from '@/shared/ui';
 import { GalleryDashboard } from './GalleryDashboard';
@@ -59,6 +64,117 @@ const tabs = [
 ];
 const members = [{ userId: 'maya', fullName: 'Maya Tran', role: 'Editor' }];
 const noop = () => {};
+const panelOptions = [
+  { value: '', label: 'Chapter default' },
+  { value: '1.2', label: 'Page 1 · Panel 2' },
+  { value: '2.1', label: 'Page 2 · Panel 1' },
+];
+const people = [
+  { value: 'maya', label: 'Maya Tran', description: 'Editor' },
+  { value: 'linh', label: 'Lê Linh', description: 'Artist' },
+  { value: 'binh', label: 'Trần Bình', description: 'Letterer', disabled: true },
+];
+
+function GalleryFloating() {
+  const [panel, setPanel] = useState('');
+  const [person, setPerson] = useState('');
+  return (
+    <GallerySection title='Popover, Menu, SelectMenu, Combobox and Tooltip'>
+      <div className='flex flex-wrap items-start gap-4'>
+        <Popover
+          aria-label='Filters'
+          role='region'
+          className='w-64 space-y-2 p-3'
+          trigger={(props) => (
+            <Button {...props} variant='secondary'>
+              Popover
+            </Button>
+          )}
+        >
+          {({ close }) => (
+            <>
+              <p className='text-sm text-studio-ink'>
+                Anchored panel. Esc or outside press closes it.
+              </p>
+              <Button size='sm' onClick={close}>
+                Done
+              </Button>
+            </>
+          )}
+        </Popover>
+        <Menu
+          aria-label='Series actions'
+          trigger={(props) => (
+            <IconButton
+              {...props}
+              variant='secondary'
+              aria-label='Series actions'
+              icon={<MoreHorizontal className='size-4' aria-hidden='true' />}
+            />
+          )}
+          items={[
+            { id: 'rename', label: 'Rename', icon: <Pencil className='size-4' />, onSelect: noop },
+            { id: 'archive', label: 'Archive', onSelect: noop, disabled: true },
+            { id: 'sep', separator: true },
+            {
+              id: 'delete',
+              label: 'Delete',
+              icon: <Trash2 className='size-4' />,
+              onSelect: noop,
+              danger: true,
+            },
+          ]}
+        />
+        <Tooltip content='Save draft'>
+          <IconButton
+            variant='secondary'
+            aria-label='Save'
+            icon={<Plus className='size-4' aria-hidden='true' />}
+          />
+        </Tooltip>
+      </div>
+      <div className='grid gap-4 md:grid-cols-3'>
+        <SelectMenu aria-label='Panel' value={panel} onChange={setPanel} options={panelOptions} />
+        <SelectMenu
+          aria-label='Panel small'
+          size='sm'
+          value=''
+          placeholder='Pick a panel'
+          onChange={noop}
+          options={panelOptions.slice(1)}
+        />
+        <SelectMenu
+          aria-label='Disabled'
+          value=''
+          onChange={noop}
+          options={panelOptions}
+          disabled
+        />
+        <Combobox
+          aria-label='Assignee'
+          value={person}
+          onChange={setPerson}
+          options={people}
+          placeholder='Type a name or role'
+        />
+        <Combobox
+          aria-label='Assignee small'
+          size='sm'
+          value='maya'
+          onChange={noop}
+          options={people}
+        />
+        <Combobox
+          aria-label='Assignee disabled'
+          value=''
+          onChange={noop}
+          options={people}
+          disabled
+        />
+      </div>
+    </GallerySection>
+  );
+}
 
 function GallerySection({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -459,6 +575,7 @@ export default function UiGalleryView() {
         </div>
       </GallerySection>
       <GalleryFeedback />
+      <GalleryFloating />
       <GallerySection title='Modal, Drawer and ConfirmDialog'>
         <GalleryOverlays value={params.get('open')} onClose={closeOverlay} />
       </GallerySection>
