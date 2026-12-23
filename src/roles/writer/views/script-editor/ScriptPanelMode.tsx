@@ -297,7 +297,9 @@ function LineText({ line }: { line: StoryboardLine }) {
   return (
     <span className='block min-w-0 text-sm text-studio-ink [overflow-wrap:anywhere]'>
       <span className='mr-2 text-xs font-semibold text-studio-ink-muted'>
-        {t(`production.scriptStudio.gn.el.${type}`, line.type)}
+        {type === 'thought'
+          ? t('production.scriptTab.thought')
+          : t(`production.scriptStudio.gn.el.${type}`, line.type)}
       </span>
       {line.characterName && <span className='mr-1 font-semibold'>{line.characterName}:</span>}
       {line.text}
