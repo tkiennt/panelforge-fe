@@ -117,7 +117,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b bg-studio-paper-warm/95 backdrop-blur-sm transition-shadow ${
+      className={`sticky top-0 z-40 border-b bg-studio-paper-warm transition-shadow ${
         scrolled ? 'border-studio-line-soft shadow-studio-1' : 'border-transparent'
       }`}
     >

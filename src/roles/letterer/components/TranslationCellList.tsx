@@ -421,7 +421,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
 
   return (
     <div className='flex flex-col gap-3 p-3' data-testid='translation-sheet'>
-      <div className='sticky top-0 z-10 -mx-3 -mt-3 space-y-2 border-b border-studio-line-soft/80 bg-studio-paper-pure/95 px-3 py-2 backdrop-blur-xs'>
+      <div className='sticky top-0 z-10 -mx-3 -mt-3 space-y-2 border-b border-studio-line-soft/80 bg-studio-paper-pure px-3 py-2'>
         {!readOnly && (
           <SelectedBalloonTools
             cell={selectedCell}

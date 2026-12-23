@@ -412,7 +412,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
               transformOrigin: 'center center',
             }}
           />
-          <div className='absolute bottom-1.5 left-1/2 -translate-x-1/2 pointer-events-none bg-black/60 text-white text-xs font-medium px-2 py-0.5 rounded-full backdrop-blur-xs whitespace-nowrap shadow-xs'>
+          <div className='absolute bottom-1.5 left-1/2 -translate-x-1/2 pointer-events-none bg-black/60 text-white text-xs font-medium px-2 py-0.5 rounded-full whitespace-nowrap shadow-xs'>
             {t('seriesIdentity.dragToCenterHint')}
           </div>
         </div>

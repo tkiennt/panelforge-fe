@@ -35,7 +35,7 @@ export const TermsPage: React.FC = () => {
 
   return (
     <div className='min-h-screen bg-studio-canvas text-studio-ink'>
-      <header className='sticky top-0 z-10 border-b border-studio-line-soft bg-studio-paper-warm/95 backdrop-blur-sm'>
+      <header className='sticky top-0 z-10 border-b border-studio-line-soft bg-studio-paper-warm'>
         <div className='mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6'>
           <Link to='/' className='inline-flex items-center gap-2.5' aria-label='PanelForge'>
             <BrandMark size={28} className='shrink-0' />

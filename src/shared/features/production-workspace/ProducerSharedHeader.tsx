@@ -159,7 +159,7 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
   return (
     <header
       data-testid='producer-shared-header'
-      className='w-full bg-studio-paper-pure/95 backdrop-blur-md border-b border-studio-line-soft sticky top-0 z-[var(--studio-z-sticky)] px-4 sm:px-6 lg:px-8 py-2.5 shadow-[inset_0_2px_0_var(--studio-accent)]'
+      className='w-full bg-studio-paper-pure border-b border-studio-line-soft sticky top-0 z-[var(--studio-z-sticky)] px-4 sm:px-6 lg:px-8 py-2.5 shadow-[inset_0_2px_0_var(--studio-accent)]'
     >
       <div className='max-w-[1640px] mx-auto'>
         <div className='flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-x-3 gap-y-2'>
