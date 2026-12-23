@@ -1211,7 +1211,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         seriesUnavailable ? (
                           <SeriesEntryNotice unavailable />
                         ) : (
-                          <StoryOutlineView role={verifiedSeriesRole} />
+                          guard(
+                            ['PRODUCER', 'WRITER', 'EDITOR', 'ARTIST', 'LETTERER', 'PUBLISHER'],
+                            <StoryOutlineView role={verifiedSeriesRole} />,
+                          )
                         )
                       }
                     />
