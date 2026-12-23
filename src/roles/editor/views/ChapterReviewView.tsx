@@ -1772,7 +1772,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       {/* 2. THREE-COLUMN MAIN LAYOUT */}
       <div className='flex-1 flex overflow-hidden'>
         {/* COLUMN 1: LEFT SIDEBAR - PAGE LIST */}
-        <div className='w-72 md:w-80 shrink-0 border-r border-head-line bg-studio-paper-card flex flex-col h-full overflow-hidden'>
+        <div className='w-72 md:w-80 shrink-0 border-r border-head-line bg-studio-canvas flex flex-col h-full overflow-hidden'>
           <div className='p-2.5 border-b border-head-line bg-head-wash flex items-center justify-between gap-1'>
             <div className='inline-flex p-0.5 rounded-lg bg-studio-track/70 text-xs font-semibold'>
               <button
@@ -2251,7 +2251,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         </div>
 
         {/* COLUMN 3: RIGHT TAB PANEL */}
-        <div className='w-96 shrink-0 border-l border-head-line bg-studio-paper-card flex flex-col h-full overflow-hidden'>
+        <div className='w-96 shrink-0 border-l border-head-line bg-studio-canvas flex flex-col h-full overflow-hidden'>
           {/* Tab Navigation */}
           <div className='flex border-b border-head-line bg-head-wash shrink-0 text-xs font-bold'>
             <button
