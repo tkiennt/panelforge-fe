@@ -41,7 +41,11 @@ import {
   type DetectedPanelBox,
   type ReadingDirection,
 } from '../lib/panelDetection';
-import { cropNormalizedBoxes, type NormalizedCropBox } from '../utils/cropPanelArtwork';
+import {
+  cropNormalizedBoxes,
+  cropPanelFromPage,
+  type NormalizedCropBox,
+} from '../utils/cropPanelArtwork';
 import { imageNormalizedBoxToPage, pageNormalizedBoxToImage } from '../utils/splitDraft';
 import {
   ASPECT_RATIO_CONFIRM_TOLERANCE,
@@ -98,7 +102,7 @@ import {
 } from '@/shared/features/script-review/reviewModel';
 import type { VisualConsistencyReportDto } from '@/types/pipeline';
 import { LetteringBalloonOverlay } from '@/shared/features/lettering/LetteringBalloonOverlay';
-import { ArtworkPreviewDialog } from '../components/desk/ArtistDeskDialogs';
+import { ArtworkPreviewDialog, type ArtworkPreview } from '../components/desk/ArtistDeskDialogs';
 import { ArtistAiPageDrawer } from '../components/ArtistAiPageDrawer';
 import type { ArtistAiPatchTarget } from '../components/ArtistAiPatchPanelSection';
 import {
@@ -125,6 +129,7 @@ import {
   getArtistChapterBlockKey,
   getBibleCategoryTag,
   getDeterministicColor,
+  isDeviationOnReplacedArtwork,
   localizeArtistStageLabel,
   mapBibleCategory,
   resolveArtworkVersionStripSlot,
@@ -332,6 +337,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [stageArtworksByPageId, setStageArtworksByPageId] = useState<
     Record<string, AssetReferenceDto[]>
   >({});
+  // Tranh công đoạn trước đang hiện làm nền khi công đoạn này chưa có tranh.
+  const [inheritedArtworksByPageId, setInheritedArtworksByPageId] = useState<
+    Record<string, AssetReferenceDto[]>
+  >({});
   const [fullPageSketchesByPageId, setFullPageSketchesByPageId] = useState<
     Record<string, PageSketch>
   >({});
@@ -339,9 +348,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [orphanedArtworksByPageId, setOrphanedArtworksByPageId] = useState<
     Record<string, PanelArtworkData[]>
   >({});
-  const [previewArtwork, setPreviewArtwork] = useState<{ imageUrl: string; title: string } | null>(
-    null,
-  );
+  const [previewArtwork, setPreviewArtwork] = useState<ArtworkPreview | null>(null);
   const [originalLang, setOriginalLang] = useState<string>('vi');
   const [artistReadingDirection, setArtistReadingDirection] = useState<ReadingDirection>('rtl');
   const isRTL = artistReadingDirection === 'rtl';
@@ -645,6 +652,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           if (Object.keys(panelArtworks).length > 0) nextArtworksByPageId[pageId] = panelArtworks;
         });
 
+        setInheritedArtworksByPageId((prev) => ({
+          ...prev,
+          ...Object.fromEntries(pageArtworkResults.map((r) => [r.pageId, r.inheritedArtworks])),
+        }));
         setStageArtworksByPageId((prev) => {
           const next = { ...prev };
           pageArtworkResults.forEach(({ pageId, stageArtworks }) => {
@@ -1992,10 +2003,20 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     () => (selectedPage ? panelsByPageId[selectedPage.id] || [] : []),
     [selectedPage, panelsByPageId],
   );
+  // Tranh đang thật sự hiện trên canvas: của công đoạn này, chưa có thì của công đoạn trước.
+  const shownArtworksByPageId = useMemo(
+    () => ({
+      ...inheritedArtworksByPageId,
+      ...Object.fromEntries(
+        Object.entries(stageArtworksByPageId).filter(([, artworks]) => artworks.length > 0),
+      ),
+    }),
+    [inheritedArtworksByPageId, stageArtworksByPageId],
+  );
   const artworkUploadMode: 'page' | 'panel' = selectedPage
     ? (artworkUploadModeByPageId[selectedPage.id] ??
       resolveDefaultArtworkUploadMode({
-        stageArtworks: stageArtworksByPageId[selectedPage.id] || [],
+        stageArtworks: shownArtworksByPageId[selectedPage.id] || [],
         hasPersistedPanels: (persistedPanelsByPageId[selectedPage.id] || []).length > 0,
         hasPendingPanelUpload: Object.values(panelArtworksByPageId[selectedPage.id] || {}).some(
           (artwork) => artwork.pendingUpload,
@@ -2064,16 +2085,16 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     }
     for (const d of deviations) {
       if (!d.isDeviation || !openSet.has(String(d.status))) continue;
-      if (d.pageId) {
-        ids.add(d.pageId);
-      } else if (d.panelId && pageIdByPanelId.has(d.panelId)) {
-        ids.add(pageIdByPanelId.get(d.panelId)!);
-      } else if (d.pageNumber != null && pageByNumber.has(d.pageNumber)) {
-        ids.add(pageByNumber.get(d.pageNumber)!);
+      const pageId =
+        d.pageId ||
+        (d.panelId && pageIdByPanelId.get(d.panelId)) ||
+        (d.pageNumber != null && pageByNumber.get(d.pageNumber));
+      if (pageId && !isDeviationOnReplacedArtwork(d, shownArtworksByPageId[pageId] || [])) {
+        ids.add(pageId);
       }
     }
     return ids;
-  }, [visualReport, pages, panelsByPageId]);
+  }, [visualReport, pages, panelsByPageId, shownArtworksByPageId]);
 
   const currentPageVisualDeviations = useMemo(() => {
     const deviations = visualReport?.deviations ?? [];
@@ -2521,6 +2542,40 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     () => (selectedPage ? stageArtworksByPageId[selectedPage.id] || [] : []),
     [selectedPage, stageArtworksByPageId],
   );
+  const currentPageShownArtworks = useMemo(
+    () => (selectedPage ? shownArtworksByPageId[selectedPage.id] || [] : []),
+    [selectedPage, shownArtworksByPageId],
+  );
+  // Ink/Color chưa có tranh: ảnh đang hiện là bản công đoạn trước để vẽ tiếp, chưa phải bài của công đoạn này.
+  const referenceArtwork =
+    isInkOrColorStage &&
+    currentPageStageArtworks.length === 0 &&
+    !currentSketch?.imageUrl.startsWith('blob:')
+      ? (currentPageShownArtworks.find((art) => art.id === currentSketch?.id) ??
+        currentPageShownArtworks[0])
+      : undefined;
+  const referenceStageLabel = workStageLabel(
+    artistStages.find((s) => s.id === referenceArtwork?.pipelineStageId)?.label ?? '',
+  );
+  const replacedFindingIds = useMemo(
+    () =>
+      new Set(
+        currentPageVisualDeviations
+          .filter((d) => isDeviationOnReplacedArtwork(d, currentPageShownArtworks))
+          .map((d) => d.findingId),
+      ),
+    [currentPageVisualDeviations, currentPageShownArtworks],
+  );
+  // Cột Khung theo đúng ảnh đang hiện trên canvas: tab Cả trang và ảnh cả trang mới hơn ảnh khung.
+  const isPageArtworkCurrent =
+    artworkUploadMode === 'page' &&
+    Boolean(currentSketch) &&
+    resolveDefaultArtworkUploadMode({
+      stageArtworks: currentPageShownArtworks,
+      hasPersistedPanels: currentPagePanels.length > 0,
+      hasPendingPanelUpload: hasPendingCurrentPageArtwork,
+    }) === 'page' &&
+    currentPageShownArtworks.length > 0;
   const panelOverlayDisplay = resolvePanelOverlayDisplay({
     panelCount: currentPagePanels.length,
     uploadMode: artworkUploadMode,
@@ -3265,6 +3320,28 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   };
 
   // Cắt lại ảnh từng khung từ ảnh cả trang theo đúng bố cục khung hiện tại (hỗ trợ corners và inset lồng nhau).
+  // Ô khung đang lấy từ ảnh cả trang: tải riêng phần của khung, không tạo phiên bản ảnh khung mới.
+  const handleDownloadPanelCrop = async (panelId: string) => {
+    const panel = currentPagePanels.find((p) => p.id === panelId);
+    if (!panel || !currentSketch || !selectedPage) return;
+    try {
+      const { url, file } = await cropPanelFromPage(
+        currentSketch.imageUrl,
+        panel,
+        selectedPage.widthPx || 1200,
+        selectedPage.heightPx || 1800,
+        `page-${selectedPage.pageNumber}-panel-${panel.panelNumber || panel.readingOrder || 1}`,
+      );
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      toast.error(t('artist.crop.loadSourceError'), '');
+    }
+  };
+
   const cropPanelsFromSketch = async (
     targetPage: PageDto,
     sketch: PageSketch,
@@ -4048,6 +4125,13 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               pageHeight={selectedPage?.heightPx}
               zoomScale={zoomScale}
               sketch={currentSketch}
+              referenceLabel={
+                referenceArtwork
+                  ? referenceStageLabel
+                    ? t('artist.canvasViewport.referenceFromStage', { stage: referenceStageLabel })
+                    : t('artist.canvasViewport.referenceFromPrevious')
+                  : undefined
+              }
               hasPanels={currentPagePanels.length > 0}
               hasPanelArtworks={Object.keys(currentPageArtworks).length > 0}
               isLayoutSaved={isCurrentPageLayoutSaved}
@@ -4148,6 +4232,18 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 <SplitPanelStrip
                   panels={currentPagePanels}
                   artworks={currentPageArtworks}
+                  pageArtwork={
+                    isPageArtworkCurrent && currentSketch
+                      ? {
+                          id: currentSketch.id,
+                          imageUrl: currentSketch.imageUrl,
+                          fileName: currentSketch.fileName,
+                          widthPx: selectedPage?.widthPx || 1200,
+                          heightPx: selectedPage?.heightPx || 1800,
+                        }
+                      : null
+                  }
+                  isReference={Boolean(referenceArtwork)}
                   canEdit={canUploadCurrentPageArtwork}
                   canSave={!isCurrentPageLayoutSaved || hasPendingCurrentPageArtwork}
                   isSaving={isApplyingTemplate}
@@ -4160,6 +4256,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                   flaggedPanelIds={flaggedPanelIdSet}
                   onSelectPanel={handleSelectPanelById}
                   onPreviewArtwork={setPreviewArtwork}
+                  onDownloadPanelCrop={(panelId) => void handleDownloadPanelCrop(panelId)}
                   onRemoveArtwork={handleRemovePanelArtwork}
                   onSave={handleSaveLayout}
                 >
@@ -4169,6 +4266,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                       versions={currentPageStageArtworks}
                       selectedPanelId={selectedPanelId}
                       panels={currentPagePanels}
+                      pageIsCurrent={isPageArtworkCurrent}
                       canRestore={canUploadCurrentPageArtwork}
                       isApprovedCell={isCurrentStageCellApproved}
                       onRestored={async () => {
@@ -4187,6 +4285,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                     currentPageVisualDeviations.length > 0 && (
                       <ArtistVisualConsistencyPanel
                         deviations={currentPageVisualDeviations}
+                        replacedFindingIds={replacedFindingIds}
                         panels={currentPagePanels}
                         onPreviewArtwork={setPreviewArtwork}
                       />
@@ -4204,6 +4303,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 versions={currentPageStageArtworks}
                 selectedPanelId={selectedPanelId}
                 panels={currentPagePanels}
+                pageIsCurrent={isPageArtworkCurrent}
                 canRestore={canUploadCurrentPageArtwork}
                 isApprovedCell={isCurrentStageCellApproved}
                 onRestored={async () => {
@@ -4324,8 +4424,18 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
       {previewArtwork && (
         <ArtworkPreviewDialog
-          imageUrl={previewArtwork.imageUrl}
-          title={previewArtwork.title}
+          preview={previewArtwork}
+          pageWidth={selectedPage?.widthPx || 1200}
+          pageHeight={selectedPage?.heightPx || 1800}
+          onCropFailed={() => {
+            setPreviewArtwork(null);
+            toast.error(t('artist.crop.loadSourceError'), '');
+          }}
+          chapterId={currentChapterId}
+          pageNumber={selectedPage?.pageNumber}
+          stageLabel={workStageLabel(currentStage?.label ?? '')}
+          versions={currentPageStageArtworks}
+          panels={currentPagePanels}
           onClose={() => setPreviewArtwork(null)}
         />
       )}

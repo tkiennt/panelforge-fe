@@ -705,12 +705,11 @@
     "safeAreaTitle": "Live safe area (dialogue & main artwork)",
     "detectingPanels": "Extracting panels...",
     "originalPage": "Original page",
+    "referenceFromStage": "{stage} image as reference. This stage has no image yet.",
+    "referenceFromPrevious": "Previous stage image as reference. This stage has no image yet.",
     "dropPageTitle": "Upload page",
     "dropHint": "Drag and drop or click",
     "noPanelsTitle": "This page has no panels"
-  },
-  "dialogs": {
-    "closeArtworkPreview": "Close artwork preview"
   },
   "layoutToolbar": {
     "ariaLabel": "Page layout workflow",
@@ -1005,6 +1004,8 @@
   "splitStrip": {
     "title": "Panels",
     "progressAria": "{filled} of {total} panels have art",
+    "fromPage": "Panels are cropped from the current full-page image.",
+    "fromPreviousStage": "Showing the previous stage image. This stage has no image yet.",
     "filterMissing": "Missing art ({count})",
     "selectHint": "Select a panel to see its image versions, AI tools and design check.",
     "panelTitle": "Panel {panelNum}",
@@ -1016,11 +1017,17 @@
     "downloadTitle": "Download image",
     "downloadAria": "Download panel {panelNum} image"
   },
+  "artworkLightbox": {
+    "page": "Page {page}",
+    "aiDrawn": "AI-drawn"
+  },
   "artworkVersions": {
     "title": "Artwork versions",
     "scopePage": "Full page",
     "scopePanel": "Panel #{panelNum}",
     "latestBadge": "Latest",
+    "inUseBadge": "In use",
+    "replacedPanelImages": "Older images · {scope} ({count})",
     "reuseBtn": "Reuse this version",
     "restoring": "Restoring…",
     "previewAria": "Preview version v{version}",
@@ -1047,6 +1054,7 @@
     "scoreLabel": "Match {score}% (threshold {threshold}%)",
     "lockedSheetLabel": "Locked design sheet",
     "panelArtworkLabel": "Panel artwork",
+    "replacedImage": "From an older image",
     "editorNoteLabel": "Editor note",
     "status": {
       "Confirmed": "Editor confirmed to fix",

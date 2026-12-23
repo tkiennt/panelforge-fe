@@ -4,6 +4,7 @@ import {
   buildArtistFocusStages,
   resolveArtworkVersionStripSlot,
   resolveCanvasPageFrame,
+  isDeviationOnReplacedArtwork,
   resolveDefaultArtworkUploadMode,
   resolvePanelOverlayDisplay,
   resolveStageKey,
@@ -336,5 +337,37 @@ describe('resolveDefaultArtworkUploadMode', () => {
         stageArtworks: [],
       }),
     ).toBe('page');
+  });
+});
+
+describe('isDeviationOnReplacedArtwork', () => {
+  const panelV1 = { id: 'k1', panelId: 'p1', versionNumber: 1, createdAt: '2026-12-04T08:00:00Z' };
+  const page = { id: 'pg', panelId: null, versionNumber: 1, createdAt: '2026-12-23T03:00:00Z' };
+  const deviation = (assetReferenceId: string | null, detectedAt: string) => ({
+    panelId: 'p1',
+    assetReferenceId,
+    detectedAt,
+  });
+
+  it('ảnh khung bị ảnh cả trang mới hơn thay thì cảnh báo là của ảnh cũ', () => {
+    const d = deviation('k1', '2026-12-05T00:00:00Z');
+    expect(isDeviationOnReplacedArtwork(d, [panelV1])).toBe(false);
+    expect(isDeviationOnReplacedArtwork(d, [panelV1, page])).toBe(true);
+  });
+
+  it('cảnh báo của công đoạn khác chỉ là cũ khi ảnh hiện tại mới hơn lúc phát hiện', () => {
+    expect(
+      isDeviationOnReplacedArtwork(deviation('other', '2026-11-30T00:00:00Z'), [panelV1]),
+    ).toBe(true);
+    expect(
+      isDeviationOnReplacedArtwork(deviation('other', '2026-12-10T00:00:00Z'), [panelV1]),
+    ).toBe(false);
+  });
+
+  it('không đủ dữ liệu thì giữ cảnh báo', () => {
+    expect(isDeviationOnReplacedArtwork(deviation(null, '2026-11-30T00:00:00Z'), [page])).toBe(
+      false,
+    );
+    expect(isDeviationOnReplacedArtwork(deviation('k1', '2026-11-30T00:00:00Z'), [])).toBe(false);
   });
 });

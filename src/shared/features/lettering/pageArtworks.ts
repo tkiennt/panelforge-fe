@@ -15,12 +15,24 @@ export interface PageArtworks {
   pageId: string;
   /** Tranh của đúng công đoạn đang xem (dùng cho dải phiên bản). */
   stageArtworks: AssetReferenceDto[];
+  /** Công đoạn đang xem chưa có tranh: các tranh công đoạn trước đang hiện làm nền tham chiếu. */
+  inheritedArtworks: AssetReferenceDto[];
   fullPage: FullPageArtwork | null;
   panelArtworks: Record<string, PanelArtworkData>;
 }
 
 export const isPlaceholderPage = (pageId: string) =>
   !pageId || pageId.startsWith('default-page-') || pageId.startsWith('page-default-');
+
+/** Ảnh cả trang mới hơn mọi ảnh khung thì ảnh khung đã bị thay: không kế thừa sang công đoạn sau. */
+export function dropReplacedPanelArtworks(artworks: AssetReferenceDto[]): AssetReferenceDto[] {
+  const newest = (list: AssetReferenceDto[]) =>
+    Math.max(...list.map((art) => Date.parse(art.createdAt) || 0));
+  const pageArtworks = artworks.filter((art) => !art.panelId);
+  const panelArtworks = artworks.filter((art) => art.panelId);
+  if (!pageArtworks.length || !panelArtworks.length) return artworks;
+  return newest(pageArtworks) >= newest(panelArtworks) ? pageArtworks : artworks;
+}
 
 /**
  * Tranh đã lưu của một trang: nhóm theo khung (hoặc cả trang), lấy bản mới nhất và xin link xem.
@@ -35,6 +47,7 @@ export async function fetchPageArtworks(
   const empty: PageArtworks = {
     pageId: page.id,
     stageArtworks: [],
+    inheritedArtworks: [],
     fullPage: null,
     panelArtworks: {},
   };
@@ -42,6 +55,7 @@ export async function fetchPageArtworks(
 
   let artworks: AssetReferenceDto[];
   let stageArtworks: AssetReferenceDto[];
+  let inheritedArtworks: AssetReferenceDto[] = [];
   try {
     const stageRaw = await artworkService.getArtworks(chapterId, page.id, stageId);
     stageArtworks = Array.isArray(stageRaw) ? stageRaw : [];
@@ -50,7 +64,8 @@ export async function fetchPageArtworks(
     // (vd tranh nạp ở Thumbnail khi đang xem Pencil), để Artist vẽ tiếp trên bản cũ.
     if (stageId && artworks.length === 0) {
       const fallbackRaw = await artworkService.getArtworks(chapterId, page.id);
-      artworks = Array.isArray(fallbackRaw) ? fallbackRaw : [];
+      inheritedArtworks = dropReplacedPanelArtworks(Array.isArray(fallbackRaw) ? fallbackRaw : []);
+      artworks = inheritedArtworks;
     }
   } catch {
     return empty;
@@ -112,5 +127,5 @@ export async function fetchPageArtworks(
     }),
   );
 
-  return { pageId: page.id, stageArtworks, fullPage, panelArtworks };
+  return { pageId: page.id, stageArtworks, inheritedArtworks, fullPage, panelArtworks };
 }

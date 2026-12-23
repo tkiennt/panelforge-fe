@@ -3567,17 +3567,18 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         fireEvent.click(screen.getByTestId('artwork-version-restore-page-v1'));
         await waitFor(() => expect(restoreSpy).toHaveBeenCalledWith('chap-1', 'page-v1'));
 
-        // 3. Bấm chọn khung 1: vẫn chỉ có 1 thanh phiên bản, đổi sang phạm vi khung 1
+        // 3. Bấm chọn khung 1: ảnh cả trang đang dùng nên vẫn hiện trước, ảnh riêng của khung xuống mục ảnh cũ
         fireEvent.click(screen.getByTestId('canvas-panel-frame-1'));
         expect(screen.getByTestId('canvas-panel-frame-1')).toHaveAttribute(
           'data-panel-selected',
           'true',
         );
         expect(screen.getAllByTestId('artwork-version-strip')).toHaveLength(1);
-        expect(screen.getByTestId('artwork-version-strip')).toHaveTextContent(/Khung #1/);
-        expect(screen.getByTestId('artwork-version-item-pnl-v1')).toBeInTheDocument();
-        expect(screen.getByTestId('artwork-version-item-pnl-v2')).toBeInTheDocument();
-        expect(screen.queryByTestId('artwork-version-item-page-v1')).not.toBeInTheDocument();
+        expect(screen.getByTestId('artwork-version-item-page-v2')).toBeInTheDocument();
+        expect(screen.queryByTestId('artwork-version-item-pnl-v2')).not.toBeInTheDocument();
+        const replaced = screen.getByTestId('artwork-version-replaced');
+        expect(replaced).toHaveTextContent(/Khung #1/);
+        expect(replaced.querySelectorAll('li')).toHaveLength(2);
 
         // 4. Bấm ra ngoài để bỏ chọn -> trở lại phạm vi Cả trang
         fireEvent.click(screen.getByTestId('artist-canvas-fit-area'));

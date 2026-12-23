@@ -42,7 +42,7 @@ interface PanelFrameOverlayProps {
   onSelectPanel?: (panelId: string | null) => void;
   onUploadArtwork?: (panelId: string, panelNumber: number, file: File) => void;
   onRemoveArtwork?: (panelId: string, panelNumber: number) => void;
-  onPreviewArtwork?: (preview: { imageUrl: string; title: string }) => void;
+  onPreviewArtwork?: (preview: { imageUrl: string; title: string; artworkId?: string }) => void;
 }
 
 const frameClass = (borderless: boolean, locked: boolean, inset: boolean): string => {
@@ -288,6 +288,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
                     type='button'
                     onClick={() =>
                       onPreviewArtwork?.({
+                        artworkId: artwork.id,
                         imageUrl: artwork.imageUrl,
                         title: t('panelFrame.previewTitle', {
                           panelNum,

@@ -4,10 +4,23 @@ import { useTranslation } from '@/lib/i18n';
 import type { PanelDto } from '@/types/pipeline';
 import type { PanelArtworkData } from './PanelFrameOverlay';
 import { Badge, Spinner } from '@/shared/ui';
+import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
+
+/** Ảnh cả trang đang dùng: ô khung hiện phần ảnh tương ứng thay cho ảnh riêng đã cũ. */
+export interface CurrentPageArtwork {
+  id?: string;
+  imageUrl: string;
+  fileName: string;
+  widthPx: number;
+  heightPx: number;
+}
 
 interface SplitPanelStripProps {
   panels: PanelDto[];
   artworks: Record<string, PanelArtworkData>;
+  pageArtwork?: CurrentPageArtwork | null;
+  /** Ảnh đang hiện là của công đoạn trước nên không tính là khung đã có ảnh. */
+  isReference?: boolean;
   canEdit: boolean;
   canSave?: boolean;
   isSaving?: boolean;
@@ -17,7 +30,14 @@ interface SplitPanelStripProps {
   /** TASK-429: true khi nằm trong Inspector bên phải (không tự vẽ viền/cột w-64 riêng). */
   embedded?: boolean;
   onSelectPanel: (panelId: string | null) => void;
-  onPreviewArtwork: (preview: { imageUrl: string; title: string }) => void;
+  onPreviewArtwork: (preview: {
+    imageUrl: string;
+    title: string;
+    artworkId?: string;
+    cropPanelId?: string;
+  }) => void;
+  /** Tải riêng phần ảnh của khung khi ô khung đang lấy từ ảnh cả trang. */
+  onDownloadPanelCrop?: (panelId: string) => void;
   onRemoveArtwork: (panelId: string, panelNumber: number) => void;
   onSave?: () => void;
   /** Công cụ của khung đang chọn (Phiên bản, AI, Vision) hiện dưới lưới khung. */
@@ -31,6 +51,8 @@ const ACTION =
 export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
   panels,
   artworks,
+  pageArtwork = null,
+  isReference = false,
   canEdit,
   canSave = false,
   isSaving = false,
@@ -40,6 +62,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
   embedded = false,
   onSelectPanel,
   onPreviewArtwork,
+  onDownloadPanelCrop,
   onRemoveArtwork,
   onSave,
   children,
@@ -48,12 +71,16 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
   const ordered = [...panels].sort(
     (a, b) => (a.readingOrder || a.panelNumber) - (b.readingOrder || b.panelNumber),
   );
-  const filled = ordered.filter((panel) => artworks[panel.id]).length;
+  const hasOwnArtwork = (panelId: string) =>
+    isReference
+      ? Boolean(artworks[panelId]?.pendingUpload)
+      : Boolean(pageArtwork || artworks[panelId]);
+  const filled = ordered.filter((panel) => hasOwnArtwork(panel.id)).length;
   const missing = ordered.length - filled;
   // Lọc nhanh các khung còn thiếu ảnh khi trang có nhiều khung.
   const [onlyMissing, setOnlyMissing] = useState(false);
   const showOnlyMissing = onlyMissing && missing > 0;
-  const visible = showOnlyMissing ? ordered.filter((panel) => !artworks[panel.id]) : ordered;
+  const visible = showOnlyMissing ? ordered.filter((panel) => !hasOwnArtwork(panel.id)) : ordered;
   const percent = ordered.length ? Math.round((filled / ordered.length) * 100) : 0;
   const selectedIndex = ordered.findIndex((panel) => panel.id === selectedPanelId);
   const selected =
@@ -61,7 +88,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
       ? {
           panel: ordered[selectedIndex],
           panelNum: ordered[selectedIndex].panelNumber || selectedIndex + 1,
-          artwork: artworks[ordered[selectedIndex].id],
+          artwork: pageArtwork ?? artworks[ordered[selectedIndex].id],
           isFlagged: Boolean(flaggedPanelIds?.has(ordered[selectedIndex].id)),
         }
       : null;
@@ -88,6 +115,11 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
             {filled}/{ordered.length}
           </span>
         </div>
+        {(pageArtwork || isReference) && (
+          <p data-testid='split-strip-page-source' className='mt-1 text-xs text-studio-ink-subtle'>
+            {t(isReference ? 'splitStrip.fromPreviousStage' : 'splitStrip.fromPage')}
+          </p>
+        )}
         {missing > 0 && (
           <div className='mt-2 flex items-center gap-2'>
             <div
@@ -126,6 +158,9 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
           {visible.map((panel) => {
             const panelNum = panel.panelNumber || ordered.indexOf(panel) + 1;
             const artwork = artworks[panel.id];
+            const crop = pageArtwork
+              ? parseBoundingBox(panel.boundingBox, pageArtwork.widthPx, pageArtwork.heightPx)
+              : null;
             const isSelected = selectedPanelId === panel.id;
             const isFlagged = Boolean(flaggedPanelIds?.has(panel.id));
             return (
@@ -147,7 +182,21 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                         : 'border-studio-line-soft hover:border-studio-ink-faint'
                   }`}
                 >
-                  {artwork ? (
+                  {pageArtwork && crop ? (
+                    <svg
+                      role='img'
+                      aria-label={t('splitStrip.imageAlt', { panelNum })}
+                      viewBox={`${crop.pixelX} ${crop.pixelY} ${crop.pixelW} ${crop.pixelH}`}
+                      preserveAspectRatio='xMidYMid slice'
+                      className='h-full w-full select-none'
+                    >
+                      <image
+                        href={pageArtwork.imageUrl}
+                        width={pageArtwork.widthPx}
+                        height={pageArtwork.heightPx}
+                      />
+                    </svg>
+                  ) : artwork ? (
                     <img
                       src={artwork.imageUrl}
                       alt={t('splitStrip.imageAlt', { panelNum })}
@@ -184,13 +233,15 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
               <div className='min-w-0'>
                 <h3
                   className='truncate text-sm font-bold text-studio-ink'
-                  title={selected.artwork?.fileName}
+                  title={pageArtwork ? undefined : selected.artwork?.fileName}
                 >
                   {t('splitStrip.panelTitle', { panelNum: selected.panelNum })}
-                  <span className='font-normal text-studio-ink-subtle'>
-                    {' · '}
-                    {selected.artwork?.fileName || t('splitStrip.empty')}
-                  </span>
+                  {!pageArtwork && (
+                    <span className='font-normal text-studio-ink-subtle'>
+                      {' · '}
+                      {selected.artwork?.fileName || t('splitStrip.empty')}
+                    </span>
+                  )}
                 </h3>
                 {selected.isFlagged && (
                   <Badge
@@ -210,11 +261,15 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                     type='button'
                     onClick={() =>
                       onPreviewArtwork({
+                        artworkId: selected.artwork!.id,
                         imageUrl: selected.artwork!.imageUrl,
-                        title: t('panelFrame.previewTitle', {
-                          panelNum: selected.panelNum,
-                          fileName: selected.artwork!.fileName,
-                        }),
+                        cropPanelId: pageArtwork ? selected.panel.id : undefined,
+                        title: pageArtwork
+                          ? t('splitStrip.panelTitle', { panelNum: selected.panelNum })
+                          : t('panelFrame.previewTitle', {
+                              panelNum: selected.panelNum,
+                              fileName: selected.artwork!.fileName,
+                            }),
                       })
                     }
                     data-testid={`split-strip-view-${selected.panelNum}`}
@@ -226,26 +281,41 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                   </button>
                   {canEdit && (
                     <>
-                      <a
-                        href={selected.artwork.imageUrl}
-                        download={selected.artwork.fileName}
-                        data-testid={`split-strip-download-${selected.panelNum}`}
-                        title={t('splitStrip.downloadTitle')}
-                        aria-label={t('splitStrip.downloadAria', { panelNum: selected.panelNum })}
-                        className={`${ACTION} text-studio-ink-muted hover:bg-studio-track`}
-                      >
-                        <Download className='h-3.5 w-3.5' aria-hidden='true' />
-                      </a>
-                      <button
-                        type='button'
-                        onClick={() => onRemoveArtwork(selected.panel.id, selected.panelNum)}
-                        data-testid={`split-strip-remove-${selected.panelNum}`}
-                        title={t('panelFrame.removeTitle')}
-                        aria-label={t('panelFrame.removeAria', { panelNum: selected.panelNum })}
-                        className={`${ACTION} text-rose-600 hover:bg-rose-50`}
-                      >
-                        <Trash2 className='h-3.5 w-3.5' aria-hidden='true' />
-                      </button>
+                      {pageArtwork ? (
+                        <button
+                          type='button'
+                          onClick={() => onDownloadPanelCrop?.(selected.panel.id)}
+                          data-testid={`split-strip-download-${selected.panelNum}`}
+                          title={t('splitStrip.downloadTitle')}
+                          aria-label={t('splitStrip.downloadAria', { panelNum: selected.panelNum })}
+                          className={`${ACTION} text-studio-ink-muted hover:bg-studio-track`}
+                        >
+                          <Download className='h-3.5 w-3.5' aria-hidden='true' />
+                        </button>
+                      ) : (
+                        <a
+                          href={selected.artwork.imageUrl}
+                          download={selected.artwork.fileName}
+                          data-testid={`split-strip-download-${selected.panelNum}`}
+                          title={t('splitStrip.downloadTitle')}
+                          aria-label={t('splitStrip.downloadAria', { panelNum: selected.panelNum })}
+                          className={`${ACTION} text-studio-ink-muted hover:bg-studio-track`}
+                        >
+                          <Download className='h-3.5 w-3.5' aria-hidden='true' />
+                        </a>
+                      )}
+                      {!pageArtwork && hasOwnArtwork(selected.panel.id) && (
+                        <button
+                          type='button'
+                          onClick={() => onRemoveArtwork(selected.panel.id, selected.panelNum)}
+                          data-testid={`split-strip-remove-${selected.panelNum}`}
+                          title={t('panelFrame.removeTitle')}
+                          aria-label={t('panelFrame.removeAria', { panelNum: selected.panelNum })}
+                          className={`${ACTION} text-rose-600 hover:bg-rose-50`}
+                        >
+                          <Trash2 className='h-3.5 w-3.5' aria-hidden='true' />
+                        </button>
+                      )}
                     </>
                   )}
                 </div>
