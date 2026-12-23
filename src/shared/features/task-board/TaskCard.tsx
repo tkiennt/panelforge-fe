@@ -182,8 +182,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           )}
         </span>
       )}
-      {/* Người làm và hạn giữ trên cùng một hàng gọn gàng; tên dài tự rút gọn với tooltip đầy đủ. */}
-      <span className='flex min-w-0 items-center justify-between gap-1.5'>
+      {/* Người làm và hạn chung một hàng khi đủ chỗ; cột hẹp thì hạn xuống dòng để tên không bị cắt còn một chữ. */}
+      <span className='flex min-w-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-1'>
         <span className='flex min-w-0 items-center gap-1.5'>
           {task.assigneeName ? (
             <>

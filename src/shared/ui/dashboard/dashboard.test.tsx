@@ -195,6 +195,11 @@ describe('AvatarInitials', () => {
     expect(img.getAttribute('src')).toBe('https://example.com/avatar.png');
     expect(img.getAttribute('alt')).toBe('Trung Kiên');
   });
+
+  it('shows one letter below 24px so 12px text fits the circle', () => {
+    render(<AvatarInitials id='u1' name='Chloe Artist' size={16} />);
+    expect(screen.getByLabelText('Chloe Artist').textContent).toBe('C');
+  });
 });
 
 describe('Format functions', () => {

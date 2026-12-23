@@ -45,7 +45,8 @@ export interface AvatarInitialsProps extends Omit<React.HTMLAttributes<HTMLSpanE
 
 export const AvatarInitials = forwardRef<HTMLSpanElement, AvatarInitialsProps>(
   function AvatarInitials({ id, name, src, size = 26, className, style, ...props }, ref) {
-    const initials = extractInitials(name);
+    // Text stays at the 12px floor, so a circle under 24px only has room for one letter.
+    const initials = size < 24 ? extractInitials(name).charAt(0) : extractInitials(name);
     const bgClass = getAvatarColor(id ?? name);
 
     return (
