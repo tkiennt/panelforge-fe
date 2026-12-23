@@ -65,7 +65,13 @@ const conn = (() => {
         return [kv.slice(0, i).trim().toLowerCase(), kv.slice(i + 1).trim()];
       }),
   );
-  return parts as Record<string, string>;
+  // Spec này tạo trigger thật: chỉ chạy trên database thử, không bao giờ trên database dev trong cấu hình.
+  const database = process.env.E2E_DATABASE;
+  if (!database || database === parts.database)
+    throw new Error(
+      'Đặt E2E_DATABASE là tên database thử mà API :5045 đang dùng (khác database dev).',
+    );
+  return { ...parts, database } as Record<string, string>;
 })();
 function sql(query: string) {
   return execFileSync(
@@ -78,7 +84,7 @@ function sql(query: string) {
       '-U',
       conn.username ?? conn['user id'] ?? 'postgres',
       '-d',
-      conn.database ?? 'panelforge',
+      conn.database,
       '-v',
       'ON_ERROR_STOP=1',
       '-Atc',
@@ -519,12 +525,7 @@ test('7b. Artist submits concepts, Editor locks Canon; chapter 1 Ready; Producer
 
   await open(page, seriesPath('script-pool'));
   const row = page.getByTestId('script-pool-tier-Ready').getByTestId(`script-pool-row-${ids.ch1}`);
-  const ready = await row.isVisible({ timeout: 15_000 }).catch(() => false);
-  if (!ready) {
-    await shotN(page, '14-producer-pool-still-blocked');
-    const any = page.getByTestId(`script-pool-row-${ids.ch1}`);
-    throw new Error(`Chapter 1 not Ready after Canon lock: ${await any.innerText()}`);
-  }
+  await expect(row, 'chapter 1 is Ready after the Canon lock').toBeVisible({ timeout: 15_000 });
   await expect(row.getByRole('button', { name: 'Bắt đầu sản xuất' })).toBeEnabled();
   await shotN(page, '14-producer-pool-ready');
   await row.getByRole('button', { name: 'Bắt đầu sản xuất' }).click();

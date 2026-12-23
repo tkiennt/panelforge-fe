@@ -27,27 +27,40 @@ async function shotN(page: Page, name: string) {
 
 test('1. Writer clicks "Viết riêng" and lands on the Writer dashboard', async ({ page }) => {
   await login(page, 'writer');
+  const personal = async () =>
+    (await api<{ id: string; kind: string }[]>(page, 'get', '/workspaces')).find(
+      (w) => w.kind === 'Personal',
+    )?.id;
+  const existing = await personal();
   await open(page, '/workspaces');
   const btn = page.getByTestId('write-alone-btn').first();
-  await expect(btn).toBeVisible({ timeout: 15_000 });
-  await btn.click();
+  if (existing) {
+    // Rerun on the same database: the button is offered only while the Writer has no Personal space.
+    await expect(page.getByRole('heading', { name: 'Studio của bạn' })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(btn).toHaveCount(0);
+    await open(page, `/workspaces/${existing}`);
+  } else {
+    await expect(btn).toBeVisible({ timeout: 15_000 });
+    await btn.click();
+  }
   await expect(page).toHaveURL(/\/writer$/, { timeout: 15_000 });
-  const mine = await api<{ id: string; kind: string }[]>(page, 'get', '/workspaces');
-  ids.ws = mine.find((w) => w.kind === 'Personal')?.id;
+  ids.ws = await personal();
   expect(ids.ws).toBeTruthy();
   await shotN(page, '01-personal-overview');
 });
 
 test('2-3. Writer creates a series and renames it through COL-16', async ({ page }) => {
   await login(page, 'writer');
-  await open(page, `/workspaces/${ids.ws}`);
-  await page.getByTestId('btn-create-series').click();
+  await open(page, '/writer');
+  await page.getByRole('button', { name: 'Tạo series', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByPlaceholder(/Shinigami/).fill(TITLE);
+  await dialog.getByLabel('Tên series').fill(TITLE);
   const created = page.waitForResponse(
     (r) => r.request().method() === 'POST' && /\/workspaces\/[^/]+\/series$/.test(r.url()),
   );
-  await dialog.getByRole('button', { name: 'Tạo Series' }).click();
+  await dialog.getByRole('button', { name: 'Tạo series' }).click();
   const res = await created;
   expect(res.ok(), await res.text()).toBeTruthy();
   ids.series = (await res.json()).id;
@@ -64,6 +77,14 @@ test('2-3. Writer creates a series and renames it through COL-16', async ({ page
     page.getByTestId('series-header').getByRole('heading', { name: RENAMED }),
   ).toBeVisible();
   expect((await api<{ title: string }>(page, 'get', `/series/${ids.series}`)).title).toBe(RENAMED);
+  // Sidebar and breadcrumb read the App copy of the series: they follow the rename, also after a reload.
+  const expectShellTitle = async () => {
+    await expect(page.getByRole('complementary', { name: 'Menu chính' })).toContainText(RENAMED);
+    await expect(page.getByRole('banner').first()).toContainText(RENAMED);
+  };
+  await expectShellTitle();
+  await page.reload();
+  await expectShellTitle();
   await shotN(page, '03-series-renamed');
 });
 
@@ -80,7 +101,7 @@ test('4. Writer creates a chapter, an arc, a thread and a text-only Bible entry'
   const created = page.waitForResponse(
     (r) => r.request().method() === 'POST' && /\/series\/[^/]+\/chapters$/.test(r.url()),
   );
-  await page.getByRole('button', { name: 'Tạo chương', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Tạo chương', exact: true }).click();
   const res = await created;
   expect(res.ok(), await res.text()).toBeTruthy();
   ids.chapter = (await res.json()).id;

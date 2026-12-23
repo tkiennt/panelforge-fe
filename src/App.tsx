@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ViewMode,
   MangaProject,
@@ -520,6 +520,23 @@ function AppContent() {
       }
     }
   }, [location.pathname, activeProject?.id, queryClient]);
+
+  // activeProject là bản sao (lưu cả localStorage) mà sidebar và breadcrumb đọc tên. Chỉ theo dõi cache,
+  // không tự gọi API: đổi tên series ở màn nào thì bản sao cũng theo.
+  const { data: cachedSeries } = useQuery({
+    queryKey: SERIES_QUERY_KEYS.detail(activeProject?.id ?? ''),
+    queryFn: () => seriesService.getSeriesById(activeProject!.id),
+    enabled: false,
+  });
+  useEffect(() => {
+    const title = cachedSeries?.title;
+    if (!title) return;
+    setActiveProject((prev) =>
+      prev && prev.id === cachedSeries.id && prev.title !== title
+        ? { ...prev, title, coverText: title }
+        : prev,
+    );
+  }, [cachedSeries]);
 
   // Tự nạp thông tin và vai trò trong Workspace từ API mỗi khi vào /workspaces/:id/... hoặc F5 (không tin cache)
   useEffect(() => {

@@ -31,6 +31,7 @@ export const EditSeriesBasicsDialog: React.FC<{
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['series', series.id] });
     void queryClient.invalidateQueries({ queryKey: SERIES_QUERY_KEYS.all(series.workspaceId) });
+    void queryClient.invalidateQueries({ queryKey: ['me', 'series'] });
   };
 
   const save = async (e: React.FormEvent) => {
@@ -134,7 +135,9 @@ export const EditSeriesBasicsDialog: React.FC<{
         series={coverOpen ? { id: series.id, title: series.title } : null}
         savingCoverId={savingCoverId}
         onClose={() => !savingCoverId && setCoverOpen(false)}
-        onPickSystemCover={(img: SystemImage) => void saveCover(img.id, () => systemImageToFile(img))}
+        onPickSystemCover={(img: SystemImage) =>
+          void saveCover(img.id, () => systemImageToFile(img))
+        }
         onUploadCover={(file) => void saveCover(UPLOAD_COVER_ID, () => Promise.resolve(file))}
       />
     </>
