@@ -529,6 +529,18 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     },
   );
 
+  // RDS-V22, V30, V50: mọi vai sáng tác và Publisher đều xem được tab Cốt truyện.
+  it.each(['ARTIST', 'LETTERER', 'PUBLISHER'])(
+    'lets %s through the story tab role gate',
+    async (role) => {
+      renderRoutes('/workspaces/ws-1/series/ser-1/story', {
+        currentWorkspaceRole: role as any,
+        activeProjectRoles: [role],
+      });
+      expect(await screen.findByTestId('series-tab-story')).toBeInTheDocument();
+    },
+  );
+
   it('renders StudioSettingsView on settings route for PRODUCER', async () => {
     renderRoutes('/workspaces/ws-1/settings');
     expect(await screen.findByTestId('studio-settings-view')).toBeInTheDocument();
