@@ -1,7 +1,7 @@
 import { workNotificationCopy } from '@/shared/lib/workDisplay';
 // Lucian UX/UI Prompt #074 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#074
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, Mail } from 'lucide-react';
+import { ArrowRight, Bell, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { notificationService } from '@/services/notification.service';
 import {
@@ -212,16 +212,10 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         aria-expanded={open}
         data-testid='notification-bell'
         className={`u074-bell ${isRinging ? 'ring' : ''}`}
-        style={{ width: '36px', height: '36px' }}
       >
         <Bell aria-hidden='true' />
         {unreadCount > 0 && (
-          <span
-            data-testid='notification-badge'
-            className='u074-badge'
-            aria-hidden='true'
-            style={{ right: '-2px', top: '-2px' }}
-          >
+          <span data-testid='notification-badge' className='u074-badge' aria-hidden='true'>
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -233,34 +227,33 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         role='region'
         aria-label={t('notificationBell.listAria')}
         aria-hidden={!open}
-        style={{
-          width: '360px',
-          top: '46px',
-          right: '0',
-          left: 'auto',
-          boxShadow: '0 12px 36px -10px rgba(0,0,0,0.2), 0 0 0 1px var(--ux-line)',
-        }}
+        inert={!open}
       >
-        {/* Panel Header & Tabs */}
-        <div className='u074-ph' role='tablist' aria-label={t('notificationBell.typeAria')}>
-          <button
-            className='u074-tab'
-            type='button'
-            role='tab'
-            aria-selected={activeTab === 'all'}
-            onClick={() => setActiveTab('all')}
+        <div className='u074-ph'>
+          <div
+            className='flex items-center gap-1.5'
+            role='tablist'
+            aria-label={t('notificationBell.typeAria')}
           >
-            {t('notifications.tabAll')}
-          </button>
-          <button
-            className='u074-tab'
-            type='button'
-            role='tab'
-            aria-selected={activeTab === 'unread'}
-            onClick={() => setActiveTab('unread')}
-          >
-            {t('notifications.tabUnread', { count: unreadCount })}
-          </button>
+            <button
+              className='u074-tab'
+              type='button'
+              role='tab'
+              aria-selected={activeTab === 'all'}
+              onClick={() => setActiveTab('all')}
+            >
+              {t('notifications.tabAll')}
+            </button>
+            <button
+              className='u074-tab'
+              type='button'
+              role='tab'
+              aria-selected={activeTab === 'unread'}
+              onClick={() => setActiveTab('unread')}
+            >
+              {t('notifications.tabUnread', { count: unreadCount })}
+            </button>
+          </div>
           <button
             className='u074-all'
             type='button'
@@ -271,68 +264,50 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
           </button>
         </div>
 
-        {/* Notification List */}
-        <ul className='u074-list' aria-live='polite' style={{ maxHeight: '380px' }}>
+        <ul className='u074-list' aria-live='polite'>
           {invitations.map((inv) => (
-            <li key={`inv-${inv.workspaceId}`} className='u074-it'>
-              <div>
-                <button
-                  type='button'
-                  onClick={handleInvitationClick}
-                  data-testid={`notification-invitation-${inv.workspaceId}`}
-                  className='u074-row flex items-start'
-                  style={{ padding: '10px 14px', background: 'rgba(249, 115, 22, 0.05)' }}
+            <li key={`inv-${inv.workspaceId}`}>
+              <button
+                type='button'
+                onClick={handleInvitationClick}
+                data-testid={`notification-invitation-${inv.workspaceId}`}
+                className='u074-row'
+              >
+                <span
+                  className='u074-ic bg-studio-accent-soft border-orange-200 text-orange-700'
+                  aria-hidden='true'
                 >
-                  <span
-                    className='w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-studio-accent-soft border-orange-200 text-orange-700 shadow-xs mt-0.5 text-sm font-bold'
-                    aria-hidden='true'
-                  >
-                    <Mail className='w-4 h-4' />
+                  <Mail className='w-4 h-4' />
+                </span>
+                <span className='u074-tx'>
+                  <b>
+                    {t('notifications.invitationTitle', {
+                      workspace: inv.workspaceName,
+                      role: inv.role,
+                    })}
+                  </b>
+                  <span>
+                    {t('notifications.invitationDesc', {
+                      owner: inv.ownerName || inv.ownerEmail,
+                    })}
                   </span>
-                  <div className='u074-tx' style={{ flex: 1 }}>
-                    <div className='flex items-center justify-between text-xs mb-0.5'>
-                      <span className='text-orange-700 font-bold'>
-                        {t('notifications.types.WorkspaceInvitation')}
-                      </span>
-                      <small className='font-mono text-xs text-studio-ink-subtle'>
-                        {formatRelativeTime(inv.invitedAt)}
-                      </small>
-                    </div>
-                    <b
-                      style={{
-                        display: 'block',
-                        fontSize: '12.5px',
-                        lineHeight: '1.35',
-                        marginBottom: '2px',
-                        color: 'var(--studio-ink)',
-                      }}
-                    >
-                      {t('notifications.invitationTitle', {
-                        workspace: inv.workspaceName,
-                        role: inv.role,
-                      })}
-                    </b>
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: '11.5px',
-                        color: 'var(--studio-ink-muted)',
-                        lineHeight: '1.4',
-                      }}
-                    >
-                      {t('notifications.invitationDesc', {
-                        owner: inv.ownerName || inv.ownerEmail,
-                      })}
-                    </p>
-                  </div>
-                  <span className='u074-dot' aria-hidden='true' />
-                </button>
-              </div>
+                  <small>
+                    <span>{t('notifications.types.WorkspaceInvitation')}</span>
+                    {' · '}
+                    {formatRelativeTime(inv.invitedAt)}
+                  </small>
+                </span>
+                <span className='u074-dot' aria-hidden='true' />
+              </button>
             </li>
           ))}
           {filteredItems.length === 0 && invitations.length === 0 ? (
             <li className='p-6 text-center text-xs text-studio-ink-subtle font-medium'>
-              {t('notifications.empty')}
+              {t(
+                activeTab === 'unread' && items.length > 0
+                  ? 'notifications.emptyUnread'
+                  : 'notifications.empty',
+              )}
             </li>
           ) : (
             filteredItems.map((n) => {
@@ -343,79 +318,42 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
               const isDueSoon = n.type === 'AssignmentDueSoon' || n.type === 'ChangeRequestDueSoon';
 
               return (
-                <li key={n.id} className='u074-it'>
-                  <div>
-                    <button
-                      type='button'
-                      onClick={() => void handleItemClick(n)}
-                      data-testid={`notification-${n.id}`}
-                      className={`u074-row ${n.readAt ? 'read' : ''} flex items-start`}
-                      style={{
-                        padding: '10px 14px',
-                        background: n.readAt ? 'transparent' : 'rgba(249, 115, 22, 0.05)',
-                      }}
-                    >
-                      <span
-                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 border ${badge.containerClass} shadow-xs mt-0.5 transition-colors`}
-                        aria-hidden='true'
-                      >
-                        <BadgeIcon className='w-4.5 h-4.5' />
-                      </span>
-
-                      <div className='u074-tx' style={{ flex: 1 }}>
-                        <div className='flex items-center justify-between text-xs mb-0.5'>
-                          <span
-                            className={
-                              isOverdue
-                                ? 'text-rose-600 font-bold flex items-center gap-1'
-                                : isDueSoon
-                                  ? 'text-amber-600 font-bold flex items-center gap-1'
-                                  : n.readAt
-                                    ? 'text-studio-ink-subtle'
-                                    : `${badge.text} font-bold flex items-center gap-1`
-                            }
-                          >
-                            {isOverdue && (
-                              <span className='w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0' />
-                            )}
-                            {isDueSoon && (
-                              <span className='w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0' />
-                            )}
-                            {KNOWN_NOTIFICATION_TYPES.has(String(n.type))
-                              ? t(`notifications.types.${String(n.type)}`)
-                              : t('notifications.defaultLabel')}
-                          </span>
-                          <small className='font-mono text-xs text-studio-ink-subtle'>
-                            {formatRelativeTime(n.createdAt)}
-                          </small>
-                        </div>
-
-                        <b
-                          style={{
-                            display: 'block',
-                            fontSize: '12.5px',
-                            lineHeight: '1.35',
-                            marginBottom: '2px',
-                            color: n.readAt ? 'var(--studio-ink-muted)' : 'var(--studio-ink)',
-                          }}
-                        >
-                          {copy.title}
-                        </b>
-                        <p
-                          style={{
-                            margin: 0,
-                            fontSize: '11.5px',
-                            color: 'var(--studio-ink-muted)',
-                            lineHeight: '1.4',
-                          }}
-                        >
-                          {copy.message}
-                        </p>
-                      </div>
-
-                      {!n.readAt && <span className='u074-dot' aria-hidden='true' />}
-                    </button>
-                  </div>
+                <li key={n.id}>
+                  <button
+                    type='button'
+                    onClick={() => void handleItemClick(n)}
+                    data-testid={`notification-${n.id}`}
+                    className={`u074-row ${n.readAt ? 'read' : ''}`}
+                  >
+                    <span className={`u074-ic ${badge.containerClass}`} aria-hidden='true'>
+                      <BadgeIcon className='w-4 h-4' />
+                    </span>
+                    <span className='u074-tx'>
+                      <b>{copy.title}</b>
+                      <span>{copy.message}</span>
+                      <small>
+                        {/* Loại chưa có nhãn riêng thì bỏ nhãn: tiêu đề đã nói việc gì. */}
+                        {KNOWN_NOTIFICATION_TYPES.has(String(n.type)) && (
+                          <>
+                            <span
+                              className={
+                                isOverdue
+                                  ? 'text-rose-700'
+                                  : isDueSoon
+                                    ? 'text-amber-700'
+                                    : undefined
+                              }
+                            >
+                              {t(`notifications.types.${String(n.type)}`)}
+                            </span>
+                            {' · '}
+                          </>
+                        )}
+                        {formatRelativeTime(n.createdAt)}
+                      </small>
+                    </span>
+                    <span className='u074-dot' aria-hidden='true' />
+                  </button>
                 </li>
               );
             })
@@ -433,7 +371,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             className='focus-ring flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-studio-accent-hover transition-colors hover:bg-studio-hover'
           >
             {t('notifications.viewAll')}
-            <span aria-hidden='true'>→</span>
+            <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
           </button>
         </div>
       </div>

@@ -808,7 +808,7 @@ describe('NotificationBell — BibleChangeAffectsChapters routing (TASK-417)', (
 
     await user.click(await screen.findByTestId('notification-bell'));
     const row = await screen.findByTestId('notification-n-bible-w');
-    expect(row).toHaveTextContent('Bible đổi — kiểm tra nhất quán');
+    expect(row).toHaveTextContent('Bible đổi, cần kiểm tra nhất quán');
     expect(row).toHaveTextContent('Chương 1 phát sinh 2 lỗi kịch bản mới');
 
     await user.click(row);

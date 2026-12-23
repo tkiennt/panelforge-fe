@@ -224,7 +224,7 @@
       "BibleConceptReworkRequested": "Concept cần vẽ lại",
       "BibleCanonLocked": "Đã khoá Canon",
       "ReworkLoopWarning": "Cảnh báo vòng sửa",
-      "BibleChangeAffectsChapters": "Bible đổi — kiểm tra nhất quán",
+      "BibleChangeAffectsChapters": "Bible đổi, cần kiểm tra nhất quán",
       "AiRunCompleted": "Workflow AI đã xong",
       "AiRunFailed": "Workflow AI thất bại",
       "AiRunWaitingForHuman": "AI cần bạn quyết định",
@@ -239,6 +239,7 @@
     "tabUnread": "Chưa đọc ({count})",
     "markAllRead": "Đánh dấu đã đọc tất cả",
     "empty": "Chưa có thông báo nào.",
+    "emptyUnread": "Bạn đã đọc hết thông báo.",
     "invitationTitle": "Mời bạn vào {workspace} ({role})",
     "invitationDesc": "Từ {owner} · bấm để chấp nhận hoặc từ chối"
   },

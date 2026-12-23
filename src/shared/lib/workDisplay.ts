@@ -95,6 +95,13 @@ export const workRoleLabel = (role: string | number, lang?: 'vi' | 'en') => {
 export const trimNotificationChapterNumber = (message: string) =>
   message.replace(/((?:chương|chapter)\s+)(\d+)[.,]0+(?!\d)/giu, '$1$2');
 
+/** Thông báo lưu sẵn mốc giờ dạng "2026-11-12 00:36 UTC"; đổi sang giờ làm việc của studio. */
+const localizeUtcStamps = (text: string, lang?: string) =>
+  text.replace(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g, (_, day, time) => {
+    const iso = `${day}T${time}:00Z`;
+    return `${formatWorkDeadlineTime(iso, lang)} ${formatWorkDeadline(iso, lang)}`;
+  });
+
 export const workNotificationCopy = (
   notification: Pick<NotificationDto, 'type' | 'title' | 'message'>,
   lang?: 'vi' | 'en',
@@ -115,11 +122,12 @@ export const workNotificationCopy = (
       };
     }
   }
-  if (notification.type !== 'AssignmentAssigned') return { title, message };
+  const plain = { title, message: localizeUtcStamps(message, lang) };
+  if (notification.type !== 'AssignmentAssigned') return plain;
 
   // Stored task-grid notifications contain the original server template and UTC suffix.
   const assignment = /^Bạn được giao (\d+) ô – (.+)$/u.exec(title);
-  if (!assignment) return { title, message };
+  if (!assignment) return plain;
 
   const [, count, stageName] = assignment;
   const stage = workStageLabel(stageName, lang);

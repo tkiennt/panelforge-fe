@@ -130,7 +130,7 @@ describe('personal series work', () => {
       message: 'Check panel 3 · Due 12/27/2026',
     });
     expect(workNotificationCopy({ ...assignment, title: 'From the studio' }, 'vi').message).toBe(
-      assignment.message,
+      'Pencil (hạn 01:00 27/12/2026)',
     );
   });
 

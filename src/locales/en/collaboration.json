@@ -224,7 +224,7 @@
       "BibleConceptReworkRequested": "Concept rework requested",
       "BibleCanonLocked": "Canon locked",
       "ReworkLoopWarning": "Rework loop warning",
-      "BibleChangeAffectsChapters": "Bible changed — consistency alert",
+      "BibleChangeAffectsChapters": "Bible changed, check consistency",
       "AiRunCompleted": "AI workflow done",
       "AiRunFailed": "AI workflow failed",
       "AiRunWaitingForHuman": "AI needs your decision",
@@ -239,6 +239,7 @@
     "tabUnread": "Unread ({count})",
     "markAllRead": "Mark all as read",
     "empty": "No notifications yet.",
+    "emptyUnread": "You have read every notification.",
     "invitationTitle": "Invited to {workspace} ({role})",
     "invitationDesc": "From {owner} · click to accept or decline"
   },

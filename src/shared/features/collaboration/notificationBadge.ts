@@ -140,6 +140,11 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     // Sáº¯p Ä‘áº¿n háº¡n: TÃ´ng vÃ ng há»• phÃ¡ch (amber)
     case 'AssignmentDueSoon':
     case 'ChangeRequestDueSoon':
+    case 'PreProductionIdle':
+    case 'ReviewQueueStale':
+    case 'ReviewLockHeld':
+    case 'EditionDue':
+    case 'BibleDesignDue':
     case 'AiRunWaitingForHuman':
       return {
         icon: Clock,
