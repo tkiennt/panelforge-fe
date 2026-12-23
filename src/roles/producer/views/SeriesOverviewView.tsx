@@ -158,19 +158,18 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
             Ch.{chapter.chapterNumber} · {chapter.title}
           </div>
           <div className='flex flex-wrap items-center gap-1.5 mt-1'>
-            {conditions.map((cond) => {
-              const chipTone = cond.passed ? toneTokens.ok : toneTokens.warn;
-              const mark = cond.passed ? <Check className='w-3 h-3' /> : '!';
-              return (
-                <span
-                  key={cond.id}
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium border ${chipTone.chip}`}
-                >
-                  <span>{mark}</span>
-                  <span>{cond.name}</span>
-                </span>
-              );
-            })}
+            {conditions
+              .filter((cond) => !cond.passed)
+              .map((cond) => {
+                return (
+                  <span
+                    key={cond.id}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium border ${toneTokens.warn.chip}`}
+                  >
+                    {cond.name}
+                  </span>
+                );
+              })}
           </div>
         </div>
       </div>
@@ -184,6 +183,9 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
     </div>
   );
 };
+
+/** Cột bên chỉ nêu vài chương đầu; màn Sản xuất chương có đủ danh sách. */
+const PRE_ROWS_SHOWN = 3;
 
 export const SeriesOverviewView: React.FC = () => {
   const { t, lang } = useTranslation('production');
@@ -656,10 +658,6 @@ export const SeriesOverviewView: React.FC = () => {
       icon: <CalendarClock aria-hidden='true' />,
       label: tStudio('producerStudioOverview.kpi.dueSoon'),
       value: isErrorChapters ? '—' : isPendingChapters ? '…' : attention.dueSoon,
-      hint:
-        !isPendingChapters && attention.noDue > 0
-          ? tStudio('producerStudioOverview.kpi.noDue', { count: attention.noDue })
-          : undefined,
       tone: 'default',
       meter:
         !isPendingChapters && !isErrorChapters && attention.activeChapters > 0
@@ -699,14 +697,6 @@ export const SeriesOverviewView: React.FC = () => {
           ) : (
             inProgressKpi.inProgressCount
           ),
-          hint:
-            !isPendingChapters && !isErrorChapters && inProgressKpi.inProgressCount > 0
-              ? tStudio('producerStudioOverview.kpi.inProgressSub', {
-                  pre: inProgressKpi.preProductionCount,
-                  prod: inProgressKpi.productionCount,
-                  post: inProgressKpi.postProductionCount,
-                })
-              : undefined,
           tone: 'default',
           visual:
             !isPendingChapters &&
@@ -995,7 +985,7 @@ export const SeriesOverviewView: React.FC = () => {
             ) : preProductionChapters.length > 0 ? (
               <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
                 <div className='divide-y divide-studio-line-soft dark:divide-stone-800'>
-                  {preProductionChapters.map((ch) => (
+                  {preProductionChapters.slice(0, PRE_ROWS_SHOWN).map((ch) => (
                     <PreProductionRow
                       key={ch.chapter.id}
                       chapter={ch.chapter}
@@ -1003,6 +993,18 @@ export const SeriesOverviewView: React.FC = () => {
                     />
                   ))}
                 </div>
+                {preProductionChapters.length > PRE_ROWS_SHOWN && (
+                  <Button
+                    size='sm'
+                    variant='ghost'
+                    className='mt-1'
+                    onClick={() => handleOpenPreChapter(preProductionChapters[0].chapter.id)}
+                  >
+                    {t('producerOverview.panels.preProductionAll', {
+                      count: preProductionChapters.length,
+                    })}
+                  </Button>
+                )}
               </Panel>
             ) : null}
           </div>

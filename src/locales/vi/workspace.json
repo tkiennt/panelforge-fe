@@ -1413,7 +1413,6 @@
   },
   "myWorkHub": {
     "title": "Tổng quan",
-    "description": "Việc được giao cho bạn ở mọi studio, xếp theo hạn.",
     "backToStudios": "Về danh sách Studio",
     "bucket": {
       "inProgress": "Đang làm",
@@ -1449,7 +1448,6 @@
     "openCount": "{count} việc chưa xong",
     "enterStudio": "Vào studio",
     "studiosLoadError": "Không tải được danh sách studio của bạn",
-    "descriptionStudio": "Việc của bạn ở {name}, xếp theo hạn.",
     "byStudio": "Theo studio",
     "enterStudioNamed": "Vào studio {name}",
     "calendar": {
@@ -1639,6 +1637,7 @@
     "deadline": {
       "none": "Chưa có hạn",
       "overdue": "Quá hạn {count} ngày",
+      "overdueShort": "{count} ngày",
       "overdueToday": "Đã quá giờ hạn hôm nay",
       "todayAt": "Hạn: {time} hôm nay",
       "left": "Còn {count} ngày",
@@ -1924,6 +1923,7 @@
       "loadError": "Không thể tải danh sách việc",
       "empty": "Không có việc cần bạn quyết định",
       "startProductionTitle": "Quyết định bắt đầu sản xuất",
+      "startProductionGroup": "{count} chương chờ bắt đầu sản xuất",
       "startProductionBtn": "Xem tiền kỳ",
       "readinessError": "Chưa tải được điều kiện",
       "lockTitle": "Chốt chương",
@@ -2266,7 +2266,7 @@
     "studiosTitle": "Chia dung lượng cho từng Studio",
     "noStudios": "Bạn chưa tạo Studio nào. Tài nguyên sẽ được chia khi tạo Studio mới.",
     "usedLine": "Đang dùng {storage} · {tokens}",
-    "unlimited": "Studio tạo trước khi có kho, đang không giới hạn dung lượng. Lưu một mức để đưa vào kho.",
+    "unlimited": "Chưa đặt giới hạn dung lượng",
     "maxHint": "Tối đa {value}",
     "save": "Lưu dung lượng",
     "gb": "{value} GB",

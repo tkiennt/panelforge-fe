@@ -135,13 +135,12 @@ export const ChapterPhaseTabs: React.FC<ChapterPhaseTabsProps> = ({
         <ReadinessCell readiness={ready} failed={failed} onRetry={onRetryReadiness}>
           {(r) => {
             const bibleRemaining = getBibleRemaining(r);
+            if (bibleRemaining <= 0) return null;
             return (
               <div className='flex flex-wrap items-center gap-1.5'>
-                <Badge size='sm' tone={bibleRemaining > 0 ? 'warning' : 'success'} dot>
+                <Badge size='sm' tone='warning' dot>
                   {t('producerOverview.phaseTabs.bibleLabel')}:{' '}
-                  {bibleRemaining > 0
-                    ? t('producerOverview.phaseTabs.bibleRemaining', { count: bibleRemaining })
-                    : t('producerOverview.phaseTabs.bibleReady')}
+                  {t('producerOverview.phaseTabs.bibleRemaining', { count: bibleRemaining })}
                 </Badge>
               </div>
             );

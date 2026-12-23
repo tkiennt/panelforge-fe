@@ -449,13 +449,15 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                               <Link
                                 key={ed.id}
                                 to={`${publisherPaths.chapter(chap.workspaceId, chap.seriesId, chap.id)}?section=editions&lang=${ed.languageCode.toLowerCase()}`}
+                                title={`${formatContentLanguageName(ed.languageCode, lang)}: ${st.label}`}
+                                aria-label={`${formatContentLanguageName(ed.languageCode, lang)}: ${st.label}`}
                                 className='focus-ring inline-flex items-center gap-1.5 rounded text-studio-ink-muted hover:text-studio-accent-text'
                               >
                                 <span
                                   className={`h-1.5 w-1.5 shrink-0 rounded-full ${st.dotClass}`}
                                   aria-hidden='true'
                                 />
-                                {formatContentLanguageName(ed.languageCode, lang)}: {st.label}
+                                {ed.languageCode.toUpperCase()}
                               </Link>
                             );
                           })}

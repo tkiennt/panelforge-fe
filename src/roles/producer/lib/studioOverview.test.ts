@@ -278,6 +278,36 @@ describe('studioOverview.ts', () => {
       expect(startTodo?.description).not.toContain('Series Bible');
     });
 
+    it('gom hơn 3 chương cùng chờ bắt đầu sản xuất thành một việc, giữ riêng chương lỗi tải', () => {
+      const chapters = [1, 2, 3, 4, 5].map((n) => createMockChapterInfo(n, 'preProduction'));
+      const build = (count: number, failedId?: string) =>
+        buildStudioTodos({
+          workspaceId: 'ws-1',
+          seriesList: mockSeries,
+          seriesDataMap: new Map([
+            [
+              'ser-1',
+              {
+                chapters: chapters.slice(0, count),
+                readinessErrorMap: new Map(failedId ? [[failedId, true]] : []),
+              },
+            ],
+          ]),
+          totalOverdueAssignments: 0,
+          workspaceUsage: null,
+          members: [],
+          t: dummyT,
+        }).filter((todo) => todo.kind === 'start-production');
+
+      expect(build(3)).toHaveLength(3);
+      expect(build(4).map((todo) => todo.id)).toEqual(['start-production-group-ser-1']);
+      const withFailed = build(5, 'chap-2');
+      expect(withFailed).toHaveLength(2);
+      expect(withFailed.some((todo) => todo.readinessFailed && todo.chapterId === 'chap-2')).toBe(
+        true,
+      );
+    });
+
     it('thành viên không có userId thì không có nút gửi lại', () => {
       const members: WorkspaceMemberDto[] = [
         {

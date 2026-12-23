@@ -3935,6 +3935,7 @@
       "stageProgressNote": "Ch.{number} · {count} trang",
       "stageProgressNoteNoPages": "Ch.{number} · —",
       "preProductionReady": "Sẵn sàng sản xuất",
+      "preProductionAll": "Xem cả {count} chương",
       "noPreChapters": "Không có chương ở tiền sản xuất.",
       "preReadinessError": "Lỗi tải điều kiện",
       "readyCount": "{passed}/{total} đạt",
