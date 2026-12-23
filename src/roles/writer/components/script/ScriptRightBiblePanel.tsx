@@ -1,4 +1,3 @@
-import { useThemeColors } from '@/shared/lib/themeColors';
 // src/roles/writer/components/script/ScriptRightBiblePanel.tsx
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
@@ -28,7 +27,7 @@ import { buildBibleUrl } from '@/app/routePaths';
 import { Button, SearchInput } from '@/shared/ui';
 import { toCategoryKey, type BibleCategoryKey } from '@/shared/features/production/bibleCategory';
 import { visibleRevisionOptions } from './ChapterCastEntityCard';
-import { LucianPanelSelect } from './LucianPanelSelect';
+import { PanelSelect } from './PanelSelect';
 import { NewEraForm, type NewEraFormValues } from './NewEraForm';
 import { panelStageKey, type PanelStageCast, type PanelStageTarget } from './chapterCastStage';
 import { SCRIPT_TOOL_TILE, SCRIPT_TOOL_TONE } from './scriptToolTone';
@@ -86,7 +85,6 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
   hasUnsavedChanges = false,
   onSaveChanges,
 }) => {
-  const colors = useThemeColors();
   const { t } = useTranslation('production');
   const [subTab, setSubTab] = useState<'chapter' | 'all'>('chapter');
   const [searchQuery, setSearchQuery] = useState('');
@@ -297,7 +295,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                   )}
                 </div>
                 {panelTargets.length > 0 && (
-                  <LucianPanelSelect
+                  <PanelSelect
                     ariaLabel={t(
                       'production.cast.followingPanelSelect',
                       'Chọn Panel đang theo dõi',
@@ -307,21 +305,17 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                     options={[
                       {
                         value: '',
-                        badge: 'CH',
                         label: t('production.cast.noPanelSelectedDefault', 'Mặc định theo chương'),
                         sublabel: t('production.cast.noPanelSublabel', 'Không chọn Panel riêng'),
-                        accent: '#78716c',
                       },
                       ...panelTargets.map((target) => ({
                         value: target.key,
-                        badge: `P${target.panelNumber}`,
                         label: t(
                           'production.cast.pagePanelFormat',
                           { page: target.pageNumber, panel: target.panelNumber },
                           `Trang ${target.pageNumber} · Panel ${target.panelNumber}`,
                         ),
                         ...(target.direction ? { sublabel: target.direction } : {}),
-                        accent: colors.decorativeAccentStrong,
                       })),
                     ]}
                   />
