@@ -251,7 +251,7 @@
         "scriptDesc": "Biên tập kịch bản và thoại nhân vật",
         "artistLabel": "Bàn vẽ & Khung trang (Artist Desk)",
         "artistDesc": "Phác thảo, Inking, Bố cục trang B5",
-        "lettererLabel": "Chèn chữ & Bóng thoại (Letterer Desk)",
+        "lettererLabel": "Đặt chữ và bóng thoại",
         "lettererDesc": "Bóng thoại SFX và phông chữ Manga",
         "bibleLabel": "Series Bible Repository",
         "bibleDesc": "Kho tri thức bối cảnh, nhân vật & LoRA",
@@ -473,7 +473,7 @@
     "pencil": "Phác thảo",
     "ink": "Đi nét",
     "color": "Tô màu",
-    "letter": "Chèn chữ",
+    "letter": "Đặt chữ",
     "review": "Kiểm duyệt",
     "approved": "Đã duyệt"
   },

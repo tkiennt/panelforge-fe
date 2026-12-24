@@ -138,7 +138,7 @@
     "stubAutoDesc": "Tạo tự động từ kịch bản (Chờ cập nhật mô tả)",
     "defaultVariantLabel": "Mặc định",
     "stubCreatedTitle": "Đã tạo tham chiếu",
-    "stubCreatedDesc": "Đã lưu tạm \"{name}\" vào Series Bible để biên kịch tiếp tục.",
+    "stubCreatedDesc": "Đã lưu tạm \"{name}\" vào Series Bible để Writer tiếp tục.",
     "loadScriptErrorTitle": "Lỗi tải kịch bản",
     "loadScriptErrorFallback": "Không thể tải kịch bản chương",
     "permissionDeniedTitle": "Quyền hạn bị từ chối",

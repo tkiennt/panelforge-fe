@@ -101,7 +101,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
     await waitFor(() => {
       expect(screen.getByText('Aka Akasaka')).toBeInTheDocument();
       expect(screen.getByText('aka@studio.com')).toBeInTheDocument();
-      expect(screen.getAllByText('Writer (Biên kịch)').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Writer').length).toBeGreaterThan(0);
     });
   });
 

@@ -36,7 +36,7 @@
       "revisionProductionTitle": "Chương {chapter} · Trang {page}",
       "designRevisionFallback": "Bản vẽ cần được chỉnh sửa theo góp ý.",
       "workspaceEyebrow": "{series}",
-      "summaryAria": "Tóm tắt công việc Hoạ sĩ",
+      "summaryAria": "Tóm tắt công việc Artist",
       "noActiveProduction": "Chưa có công việc sản xuất đang mở",
       "noActiveProductionDesc": "Khi được giao trang mới, công việc sẽ hiện ở đây. Bạn vẫn có thể mở bàn vẽ để xem toàn bộ chương.",
       "noDesignRequests": "Chưa có yêu cầu thiết kế nào."
@@ -442,7 +442,7 @@
   },
   "writerStudio": {
     "workspaceEyebrow": "{series}",
-    "summaryAria": "Tóm tắt công việc Biên kịch",
+    "summaryAria": "Tóm tắt công việc Writer",
     "assignedChapters": "Chương được giao",
     "currentlyWriting": "Đang viết",
     "continueSection": "Tiếp tục sáng tác",
@@ -460,7 +460,7 @@
     "feedbackNeedsAction": "Cần xử lý",
     "noOpenRevisions": "Bạn không có yêu cầu chỉnh sửa đang mở.",
     "feedbackNeedsActionDesc": "{count} yêu cầu chỉnh sửa đang mở",
-    "artistCollaboration": "Đang phối hợp với hoạ sĩ",
+    "artistCollaboration": "Đang phối hợp với Artist",
     "defaultVariant": "Biến thể mặc định",
     "noArtistCollaboration": "Không có thiết kế đang phối hợp.",
     "designStatus": {

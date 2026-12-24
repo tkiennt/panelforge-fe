@@ -654,10 +654,10 @@
       "DecisionMade": "Người quyết định",
       "RevisionCreated": "Tạo phiên bản nội dung",
       "SnapshotCreated": "Producer duyệt chương",
-      "ArtworkUploaded": "Hoạ sĩ tải artwork",
+      "ArtworkUploaded": "Artist tải artwork",
       "LetteringChanged": "Letterer chỉnh sửa chữ",
       "WorkSubmitted": "Nộp công đoạn",
-      "ReviewDecided": "Biên tập viên thẩm định"
+      "ReviewDecided": "Editor thẩm định"
     },
     "kinds": {
       "Script": {
@@ -677,7 +677,7 @@
         "filterLabel": "Artwork (Artist)"
       },
       "Lettering": {
-        "filterLabel": "Chèn chữ (Letterer)"
+        "filterLabel": "Đặt chữ"
       },
       "Review": {
         "filterLabel": "Nộp & duyệt (Editor)"
@@ -724,7 +724,7 @@
       "stageBannerPart1": "Chương này mới có phiên bản kịch bản (vai trò",
       "stageBannerPart2": "). Khi",
       "stageBannerPart3": "tải artwork,",
-      "stageBannerPart4": "chèn chữ hoặc",
+      "stageBannerPart4": "đặt chữ hoặc",
       "stageBannerPart5": "duyệt / trả về, các phiên bản đó sẽ tự xuất hiện tại đây.",
       "loading": "Đang dựng báo cáo phả hệ (Provenance Report)...",
       "kpi": {
@@ -772,7 +772,7 @@
       "draftLinkedArtworkLabel": "Artwork đã dùng nháp:",
       "draftDownloadedIntoLabel": "Artwork tải lên sau Tải PNG:",
       "aiDownloadTitle": "Đã tải ảnh AI gốc",
-      "aiDownloadDeclinedNote": "Hoạ sĩ xác nhận không dùng ảnh AI đã tải; hệ thống vẫn lưu vết tải PNG.",
+      "aiDownloadDeclinedNote": "Artist xác nhận không dùng ảnh AI đã tải; hệ thống vẫn lưu vết tải PNG.",
       "aiSourceLabel": "Nguồn AI:",
       "draftScopeLabel": "Phạm vi nháp:",
       "panelNumberSuffix": " · Khung #{number}",
@@ -914,7 +914,7 @@
     },
     "closePanelTitle": "Đóng bảng góp ý",
     "clearVersionFilter": "Xem tất cả góp ý",
-    "noComments": "Chưa có góp ý nào từ Biên tập viên cho chương này.",
+    "noComments": "Chưa có góp ý nào từ Editor cho chương này.",
     "lineRemoved": "Dòng đã bị xoá",
     "contentChanged": "Nội dung đã đổi",
     "compareWithPrevious": "So sánh với bản gửi duyệt trước đó",
@@ -933,7 +933,7 @@
       "inputPlaceholder": "Viết góp ý…",
       "cancel": "Huỷ",
       "submit": "Gửi góp ý",
-      "editorFallback": "Biên tập viên",
+      "editorFallback": "Editor",
       "fixed": "Đã sửa",
       "kept": "Giữ nguyên",
       "withdraw": "Rút góp ý",

@@ -49,12 +49,12 @@
     "cancel": "Huỷ",
     "saving": "Đang lưu...",
     "role": {
-      "producer": "Nhà sản xuất",
-      "artist": "Hoạ sĩ",
-      "writer": "Biên kịch",
-      "editor": "Biên tập viên",
-      "letterer": "Chèn chữ",
-      "publisher": "Nhà phát hành",
+      "producer": "Producer",
+      "artist": "Artist",
+      "writer": "Writer",
+      "editor": "Editor",
+      "letterer": "Letterer",
+      "publisher": "Publisher",
       "reader": "Độc giả",
       "member": "Thành viên"
     },
@@ -125,12 +125,12 @@
     "title": "Tổng quan Studio"
   },
   "roles": {
-    "producer": "Nhà sản xuất (Producer)",
-    "artist": "Hoạ sĩ (Artist)",
-    "writer": "Biên kịch (Writer)",
-    "editor": "Biên tập viên (Editor)",
-    "letterer": "Chèn chữ (Letterer)",
-    "publisher": "Nhà phát hành (Publisher)",
+    "producer": "Producer",
+    "artist": "Artist",
+    "writer": "Writer",
+    "editor": "Editor",
+    "letterer": "Letterer",
+    "publisher": "Publisher",
     "reader": "Độc giả (Reader)",
     "member": "Thành viên"
   },
@@ -923,9 +923,9 @@
       "searchPlaceholder": "Tìm kiếm Studio...",
       "currentStudio": "Studio đang chọn",
       "enterStudio": "Vào studio",
-      "filterArtist": "Hoạ sĩ ({count})",
-      "filterWriter": "Biên kịch ({count})",
-      "filterLetterer": "Đặt thoại ({count})"
+      "filterArtist": "Artist ({count})",
+      "filterWriter": "Writer ({count})",
+      "filterLetterer": "Letterer ({count})"
     },
     "createStudio": {
       "title": "Khởi tạo không gian Studio mới",
@@ -1361,11 +1361,11 @@
       },
       "roles": {
         "PRODUCER": "Producer",
-        "WRITER": "Biên kịch",
-        "ARTIST": "Họa sĩ",
-        "LETTERER": "Chèn chữ",
-        "EDITOR": "Biên tập",
-        "PUBLISHER": "Phát hành",
+        "WRITER": "Writer",
+        "ARTIST": "Artist",
+        "LETTERER": "Letterer",
+        "EDITOR": "Editor",
+        "PUBLISHER": "Publisher",
         "MEMBER": "Thành viên"
       },
       "sales": {
@@ -2158,7 +2158,7 @@
     "columns": {
       "script": "Tiền kỳ · Kịch bản",
       "drawing": "Đang vẽ",
-      "lettering": "Dàn chữ & Duyệt trang",
+      "lettering": "Đặt chữ và duyệt trang",
       "ready": "Sẵn sàng phát hành"
     },
     "columnEmpty": "Chưa có chương.",

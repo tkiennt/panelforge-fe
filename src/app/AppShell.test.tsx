@@ -102,7 +102,7 @@ describe('AppShell Component', () => {
     expect(within(sidebar).getByText('TÀI NGUYÊN SERIES')).toBeInTheDocument();
     expect(screen.getByTestId('sidebar-workspace-switcher')).toHaveTextContent('Tổng quan studio');
     const scriptLink = within(sidebar).getByRole('link', { name: /Kịch bản/i });
-    expect(scriptLink).toHaveAttribute('title', expect.stringMatching(/chỉ đọc/i));
+    expect(scriptLink).toHaveAttribute('title', expect.stringMatching(/chỉ xem/i));
     expect(within(scriptLink).getByTestId('sidebar-item-readonly-icon')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
     // Artist không thấy màn của Letterer và các mục cũ

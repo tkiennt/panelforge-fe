@@ -269,7 +269,7 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
     // Kiểm tra Workbench đã hiển thị
     await expect(page.locator('#bible-entity-title')).toContainText('Nami');
 
-    // 2. Writer thấy bước 'Họa sĩ · Bản vẽ' đang chờ bản vẽ
+    // 2. Writer thấy bước 'Artist · Bản vẽ' đang chờ bản vẽ
     await expect(page.getByText('Chờ bản vẽ').first()).toBeVisible();
 
     // 3. Nhấp nút "Tạo biến thể mới"

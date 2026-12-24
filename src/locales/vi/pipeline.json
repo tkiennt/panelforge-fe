@@ -1,6 +1,6 @@
 {
   "title": "Điều phối công đoạn",
-  "subtitle": "Quản lý tiến độ sản xuất và phân công hoạ sĩ",
+  "subtitle": "Quản lý tiến độ sản xuất và phân công Artist",
   "stages": {
     "script": "Kịch bản (Script)",
     "pencil": "Phác thảo (Pencil)",
@@ -87,7 +87,7 @@
     },
     "InProgress": {
       "label": "Đang làm",
-      "description": "Thành viên đang vẽ, viết kịch bản hoặc chèn chữ"
+      "description": "Thành viên đang vẽ, viết kịch bản hoặc đặt chữ"
     },
     "Submitted": {
       "label": "Đã nộp bài",

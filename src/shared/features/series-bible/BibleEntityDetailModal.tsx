@@ -2299,7 +2299,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     </span>
                     <div className='min-w-0'>
                       <p className='text-xs font-bold text-studio-ink'>
-                        {t('bible.detailModal.writerSaveStep', 'Biên kịch · Đặc tả')}
+                        {t('bible.detailModal.writerSaveStep', 'Writer · Đặc tả')}
                       </p>
                       <p
                         className='truncate text-xs text-studio-ink-muted'
@@ -2320,7 +2320,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     </span>
                     <div className='min-w-0'>
                       <p className='text-xs font-bold text-studio-ink'>
-                        {t('bible.detailModal.artistSubmitStep', 'Họa sĩ · Bản vẽ')}
+                        {t('bible.detailModal.artistSubmitStep', 'Artist · Bản vẽ')}
                       </p>
                       <p
                         className='break-words text-xs text-studio-ink-muted'

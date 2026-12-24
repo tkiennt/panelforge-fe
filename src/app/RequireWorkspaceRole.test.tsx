@@ -167,7 +167,7 @@ describe('RequireWorkspaceRole', () => {
       const forbidden = screen.getByTestId('workspace-role-forbidden');
       expect(forbidden).toBeInTheDocument();
       expect(screen.getByText(/Không có quyền truy cập/i)).toBeInTheDocument();
-      expect(screen.getByText(/Vai trò Hoạ sĩ/)).toBeInTheDocument();
+      expect(screen.getByText(/Vai trò Artist/)).toBeInTheDocument();
     });
 
     it('hoạt động như layout route với <Outlet /> khi được phép', () => {

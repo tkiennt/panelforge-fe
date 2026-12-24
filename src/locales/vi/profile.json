@@ -86,11 +86,11 @@
       "kyotoSakura": "Kyoto mùa hoa anh đào"
     },
     "roles": {
-      "producer": "Nhà sản xuất",
-      "writer": "Biên kịch",
-      "artist": "Hoạ sĩ",
-      "letterer": "Người điền chữ",
-      "editor": "Biên tập viên"
+      "producer": "Producer",
+      "writer": "Writer",
+      "artist": "Artist",
+      "letterer": "Letterer",
+      "editor": "Editor"
     },
     "stats": {
       "title": "Thống kê của bạn",

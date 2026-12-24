@@ -29,12 +29,12 @@
     }
   },
   "roles": {
-    "producer": "Điều phối",
-    "writer": "Biên kịch",
-    "artist": "Hoạ sĩ",
-    "letterer": "Đặt chữ",
-    "editor": "Biên tập",
-    "publisher": "Phát hành",
+    "producer": "Producer",
+    "writer": "Writer",
+    "artist": "Artist",
+    "letterer": "Letterer",
+    "editor": "Editor",
+    "publisher": "Publisher",
     "admin": "Quản trị",
     "reader": "Độc giả",
     "member": "Thành viên"
@@ -99,10 +99,10 @@
   },
   "focus": {
     "workspaceTitle": {
-      "artist": "Bàn vẽ hoạ sĩ",
+      "artist": "Bàn vẽ",
       "scriptReview": "Duyệt kịch bản",
       "script": "Biên soạn kịch bản",
-      "letterer": "Chèn chữ & bóng thoại",
+      "letterer": "Đặt chữ & bóng thoại",
       "chapterReview": "Duyệt toàn chương",
       "bibleReview": "Duyệt thiết kế Bible",
       "review": "Kiểm duyệt biên tập",

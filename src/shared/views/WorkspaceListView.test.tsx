@@ -445,7 +445,7 @@ describe('WorkspaceListView Component', () => {
     renderView();
 
     expect(
-      await screen.findByText(/Minh mời bạn làm H[oọ][aạ] sĩ|Minh invited you as Artist/),
+      await screen.findByText(/Minh mời bạn làm Artist|Minh invited you as Artist/),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^(Chấp nhận|Accept): Nova Studio/ }));
 

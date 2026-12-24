@@ -403,11 +403,11 @@ describe('UserProfileView', () => {
       { id: 'ws-2', name: 'Studio Hai', currentUserRole: 0 },
     ] as never);
     const projects = [
-      ['p', 'Nhà sản xuất', 0, 'overview'],
-      ['w', 'Biên kịch', 'Writer', 'overview'],
-      ['a', 'Hoạ sĩ', 'Artist', 'overview'],
-      ['l', 'Người điền chữ', 'Letterer', 'overview'],
-      ['e', 'Biên tập viên', 'Editor', 'overview'],
+      ['p', 'Producer', 0, 'overview'],
+      ['w', 'Writer', 'Writer', 'overview'],
+      ['a', 'Artist', 'Artist', 'overview'],
+      ['l', 'Letterer', 'Letterer', 'overview'],
+      ['e', 'Editor', 'Editor', 'overview'],
     ] as const;
     vi.mocked(seriesService.fetchSeriesList).mockImplementation(async (studioId) =>
       studioId === 'ws-1'
@@ -424,7 +424,7 @@ describe('UserProfileView', () => {
         : [],
     );
     await renderView({}, { activeWorkspaceId: 'not-a-membership' });
-    expect(await screen.findByRole('button', { name: /Studio Hai.*Nhà sản xuất/ })).toBeVisible();
+    expect(await screen.findByRole('button', { name: /Studio Hai.*Producer/ })).toBeVisible();
     expect(seriesService.fetchSeriesList).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /Studio Một.*Thành viên/ }));
     await screen.findByRole('heading', { name: 'Series p' });
@@ -466,7 +466,7 @@ describe('UserProfileView', () => {
     expect(adminService.fetchSystemStats).not.toHaveBeenCalled();
     if (name === 'Publisher') {
       const hero = screen.getByRole('region', { name: profile.username });
-      expect(within(hero).getByText('Phát hành')).toBeInTheDocument();
+      expect(within(hero).getByText('Publisher')).toBeInTheDocument();
       expect(within(hero).getByText(profile.email)).toBeInTheDocument();
       expect(within(hero).getByRole('group', { name: 'Đổi ảnh bìa' })).toBeInTheDocument();
     }

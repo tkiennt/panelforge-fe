@@ -342,7 +342,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(screen.queryByTestId('btn-navigate-cr-cr-2')).toBeNull();
 
     // Inline artist resolution note textarea is rendered directly in open cards (Stitch design)
-    const input = screen.getByPlaceholderText('Ghi chú đã sửa của Hoạ sĩ...');
+    const input = screen.getByPlaceholderText('Ghi chú đã sửa của Artist...');
     expect(input).toBeInTheDocument();
     fireEvent.change(input, { target: { value: 'Đã xoay góc kiếm 15 độ' } });
     fireEvent.click(screen.getByTestId('btn-resolve-cr-cr-1'));

@@ -545,7 +545,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     const adjustBtn = await screen.findByRole('button', { name: 'Sửa quyền' });
     fireEvent.click(adjustBtn);
 
-    const artistOption = screen.getByLabelText(/Hoạ sĩ chính/);
+    const artistOption = screen.getByLabelText(/Artist chính/);
     fireEvent.click(artistOption);
     fireEvent.click(screen.getByRole('button', { name: 'Lưu vai trò' }));
 
@@ -555,7 +555,7 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     // Changing role clears the previous conflict alert; happy path closes modal
     vi.spyOn(axiosClient, 'put').mockResolvedValueOnce({ data: {} });
-    fireEvent.click(screen.getByLabelText(/Biên tập viên/));
+    fireEvent.click(screen.getByLabelText(/^Editor/));
     expect(screen.queryByTestId('edit-member-role-error')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Lưu vai trò' }));

@@ -367,8 +367,8 @@ describe('StudioScheduleView (P02)', () => {
       const panel = await screen.findByTestId('schedule-my-deadlines');
       expect(await within(panel).findByTestId('my-todo-script-c1')).toBeInTheDocument();
       expect(within(panel).getByTestId('my-todo-lot-lot-a')).toBeInTheDocument();
-      expect(within(panel).getByText('Biên kịch')).toBeInTheDocument();
-      expect(within(panel).getByText('Hoạ sĩ')).toBeInTheDocument();
+      expect(within(panel).getByText('Writer')).toBeInTheDocument();
+      expect(within(panel).getByText('Artist')).toBeInTheDocument();
       // Việc chưa có hạn và việc ở studio khác không lên lịch hạn của studio này.
       expect(within(panel).queryByTestId('my-todo-lot-lot-undated')).not.toBeInTheDocument();
       expect(within(panel).queryByText(/Other Studio Series/)).not.toBeInTheDocument();

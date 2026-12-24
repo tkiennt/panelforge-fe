@@ -819,7 +819,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                                 }
                               >
                                 {isRework
-                                  ? t('readerView.waitingArtist', 'Chờ họa sĩ sửa lại')
+                                  ? t('readerView.waitingArtist', 'Chờ Artist sửa lại')
                                   : t('readerView.statusCompleted')}
                               </span>
                               <span className='text-studio-ink-subtle font-mono'>

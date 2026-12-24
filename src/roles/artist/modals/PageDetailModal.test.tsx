@@ -23,7 +23,7 @@ describe('Artist page details', () => {
   it.each([
     [
       'vi',
-      'Kenji S. (Hoạ sĩ)',
+      'Kenji S. (Artist)',
       '3. Đi nét',
       'Đã đổi công đoạn',
       'Trang 2 đã chuyển sang công đoạn Đi nét.',

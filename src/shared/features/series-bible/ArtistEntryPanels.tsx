@@ -199,7 +199,7 @@ export const ArtistEntryProgress: React.FC<{
         };
   } else {
     next = {
-      text: t('bible.detailModal.nextStepWaiting', 'Đang chờ biên kịch và Editor duyệt bản vẽ.'),
+      text: t('bible.detailModal.nextStepWaiting', 'Đang chờ Writer và Editor duyệt bản vẽ.'),
       canUpload: false,
       tone: 'warn',
     };

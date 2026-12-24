@@ -28,7 +28,7 @@
   "desk": {
     "title": "Kiểm tra & Hiệu đính",
     "defaultSeriesTitle": "Bộ truyện",
-    "searchPlaceholder": "Tìm chương, hoạ sĩ, trang...",
+    "searchPlaceholder": "Tìm chương, tên Artist, trang...",
     "cancel": "Huỷ"
   },
   "scriptReview": {
@@ -77,7 +77,7 @@
       "deleteDraft": "Xoá nhận xét",
       "openTitle": "Yêu cầu sửa đang mở",
       "closedTitle": "Đã đóng",
-      "reviewerReply": "Biên tập:",
+      "reviewerReply": "Editor:",
       "verify": "Đạt",
       "reopen": "Chưa đạt",
       "reject": "Bỏ yêu cầu",
@@ -204,7 +204,7 @@
       "resolvedTitle": "Người làm báo đã sửa",
       "resolvedHint": "Bật “So với bản trước” để đối chiếu vùng cũ, rồi xác minh hoặc mở lại kèm lý do.",
       "assigneeReply": "Người làm:",
-      "assigneeObjection": "Hoạ sĩ phản đối:",
+      "assigneeObjection": "Artist phản đối:",
       "reopenReason": "Vì sao chưa đạt? (gửi lại cho người làm)",
       "rejectTitle": "Chấp nhận phản hồi của người làm và đóng yêu cầu này",
       "emptyCanDraw": "Chưa có nhận xét. Kéo chuột trên bản nộp để khoanh vùng cần sửa.",
@@ -349,7 +349,7 @@
     "noArtworkTitle": "Chưa có bản vẽ",
     "noArtworkDesc": "Trang này chưa có artwork ở công đoạn nào trước Review.",
     "finishedPageAlt": "Trang {page} thành phẩm",
-    "noTextBadge": "Chưa chèn chữ",
+    "noTextBadge": "Chưa đặt chữ",
     "draftRegionBadge": "Vùng yêu cầu sửa",
     "panelTag": "Khung",
     "crListTitle": "Yêu cầu sửa của chương ({count})",
@@ -474,7 +474,7 @@
     "chapterSelectLabel": "Chọn chương để đọc",
     "roles": {
       "writer": {
-        "eyebrow": "Bàn biên kịch",
+        "eyebrow": "Bàn Writer",
         "badge": "Writer · Chỉ đọc",
         "description": "Đối chiếu kịch bản với bản vẽ và theo dõi phản hồi, không can thiệp quy trình duyệt.",
         "title": "Ch.{number}: {title}",
@@ -482,14 +482,14 @@
         "readOnlyNotice": "Bạn chỉ xem được. Editor duyệt trang và yêu cầu sửa."
       },
       "editor": {
-        "eyebrow": "Bàn biên tập",
+        "eyebrow": "Bàn Editor",
         "badge": "Editor · Kiểm định",
         "description": "Kiểm tra từng khung, ghi nhận góp ý, yêu cầu sửa và duyệt trang artwork.",
         "title": "Ch.{number}: {title}",
         "back": "Về hàng đợi duyệt"
       },
       "producer": {
-        "eyebrow": "Bàn điều phối sản xuất",
+        "eyebrow": "Bàn Producer",
         "badge": "Producer · Giám sát",
         "description": "Theo dõi chất lượng toàn chương và thực hiện quyền duyệt dự phòng khi cần.",
         "title": "Ch.{number}: {title}",
@@ -511,12 +511,12 @@
     "statusApproved": "Khung #{number} · Đạt",
     "feedbackTitle": "Nhận xét & Góp ý",
     "selectedPanelBadge": "Đang chọn: Khung #{number}",
-    "artistLabel": "Hoạ sĩ: {name}",
+    "artistLabel": "Artist: {name}",
     "panelCommentPlaceholder": "Nhập nhận xét chi tiết cho khung tranh này...",
     "btnComment": "Bình luận",
     "btnRequestRework": "Yêu cầu vẽ lại",
     "threadsTitle": "Trao đổi ({count})",
-    "waitingArtist": "Chờ hoạ sĩ sửa lại",
+    "waitingArtist": "Chờ Artist sửa lại",
     "shortcutsHint": "Phím tắt: 1 2 3 chuyển khung tranh",
     "loadErrorTitle": "Không tải được chương",
     "loadErrorDesc": "Máy chủ chưa trả nội dung chương. Kiểm tra kết nối rồi bấm Thử lại.",
@@ -531,7 +531,7 @@
     "approvePageErrorDesc": "Máy chủ từ chối duyệt trang. Tải lại trang rồi thử lại.",
     "missingSubmissionId": "Chưa có mã lần nộp để duyệt.",
     "emptyDraftTitle": "Chưa có bản thảo",
-    "emptyDraftDesc": "Chương chưa có trang hoặc đang chờ hoạ sĩ nộp bản thảo. Quay lại sau khi bản vẽ được nộp.",
+    "emptyDraftDesc": "Chương chưa có trang hoặc đang chờ Artist nộp bản thảo. Quay lại sau khi bản vẽ được nộp.",
     "draftFallback": "Bản thảo",
     "pageShort": "Trang {page}",
     "noMatchingScript": "Chưa có kịch bản khớp với trang này.",
@@ -543,9 +543,9 @@
     "statusNeedsRework": "Cần sửa",
     "statusNeedsReworkFlag": "Cần sửa",
     "itemCount": "{count} mục",
-    "defaultArtistName": "Hoạ sĩ",
+    "defaultArtistName": "Artist",
     "noPanelFeedback": "Chưa có góp ý nào cho khung tranh này.",
-    "defaultEditorName": "Biên tập viên",
+    "defaultEditorName": "Editor",
     "statusCompleted": "Đã hoàn tất"
   },
   "seriesReader": {

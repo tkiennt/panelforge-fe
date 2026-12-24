@@ -200,8 +200,8 @@ describe('BibleEntityDetailModal UX/UI', () => {
       />,
     );
 
-    expect(screen.getByTestId('writer-artist-handoff-bar')).toHaveTextContent('Biên kịch · Đặc tả');
-    expect(screen.getByTestId('writer-artist-handoff-bar')).toHaveTextContent('Hoạ sĩ · Bản vẽ');
+    expect(screen.getByTestId('writer-artist-handoff-bar')).toHaveTextContent('Writer · Đặc tả');
+    expect(screen.getByTestId('writer-artist-handoff-bar')).toHaveTextContent('Artist · Bản vẽ');
 
     const input = document.querySelector<HTMLInputElement>('input[type="file"]');
     expect(input).not.toBeNull();
@@ -933,10 +933,10 @@ describe('BibleEntityDetailModal UX/UI', () => {
       );
 
       const handoff = screen.getByTestId('writer-artist-handoff-bar');
-      expect(handoff.textContent).toContain('Hoạ sĩ · Bản vẽ');
+      expect(handoff.textContent).toContain('Artist · Bản vẽ');
       expectArtworkStatus('Ảnh tham chiếu · Chưa nộp duyệt');
       expect(screen.getByTestId('artist-entry-next-step')).not.toHaveTextContent(
-        'Đang chờ biên kịch và Editor',
+        'Đang chờ Writer và Editor',
       );
       expect(screen.getByTestId('bible-status-strip')).not.toHaveTextContent('Đang chờ');
       localStorage.removeItem('activeWorkspace');
@@ -975,7 +975,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
         expectArtworkStatus('Ảnh tham chiếu · Chưa nộp duyệt');
         expect(screen.getByTestId('writer-artist-handoff-bar')).toBeInTheDocument();
         const specs = screen.getByTestId('bible-spec-column');
-        expect(within(specs).getByText('Ghi chú của biên kịch')).toBeInTheDocument();
+        expect(within(specs).getByText('Ghi chú của Writer')).toBeInTheDocument();
         expect(within(specs).getByTestId('bible-entry-summary')).toHaveTextContent(draftEntry.name);
         expect(screen.getByTestId('bible-artwork-column')).toBeInTheDocument();
         // "Việc cần làm tiếp" chỉ cho người vẽ; vai khác thấy thẻ phiên bản ở cột nhận xét.
@@ -1229,7 +1229,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(confirmBtn).toBeDisabled();
       expect(confirmBtn).toHaveAttribute(
         'title',
-        'Bản vẽ đang cần sửa; hoạ sĩ phải nộp lại trước khi duyệt',
+        'Bản vẽ đang cần sửa; Artist phải nộp lại trước khi duyệt',
       );
     });
 

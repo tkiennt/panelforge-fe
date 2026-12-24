@@ -290,7 +290,7 @@ describe('ChapterProvenanceModal (CF4)', () => {
     // Không còn thông báo "mới chỉ có Writer" khi đã có vai trò khác
     expect(screen.queryByText(/mới có phiên bản kịch bản/)).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Chèn chữ (Letterer)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Đặt chữ' }));
     expect(select.querySelectorAll('option')).toHaveLength(1);
     expect(select).toHaveTextContent('[Letterer]');
     expect(screen.getByText('Vai trò:').nextSibling).toHaveTextContent('Letterer');
@@ -411,10 +411,10 @@ describe('ChapterProvenanceModal (CF4)', () => {
     expect(screen.getByText('page1_ink_v1.png')).toBeInTheDocument();
 
     // Kiểm tra nhãn tiếng Việt cho các loại sự kiện timeline mới
-    expect(screen.getByText('Hoạ sĩ tải artwork')).toBeInTheDocument();
+    expect(screen.getByText('Artist tải artwork')).toBeInTheDocument();
     expect(screen.getByText('Letterer chỉnh sửa chữ')).toBeInTheDocument();
     expect(screen.getByText('Nộp công đoạn')).toBeInTheDocument();
-    expect(screen.getByText('Biên tập viên thẩm định')).toBeInTheDocument();
+    expect(screen.getByText('Editor thẩm định')).toBeInTheDocument();
   });
 
   it('TASK-432: Writer vẫn xem được tab Provenance; hiển thị nháp ảnh AI, chuỗi dependsOn, aiDownload, gỡ dấu AI, giữ nền AI và 3 KPI mới', async () => {

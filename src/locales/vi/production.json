@@ -204,7 +204,7 @@
       "desc": {
         "pencilAwaiting": "Chỉ duyệt bố cục khung. Đi nét, Tô màu, Chữ của trang bắt đầu sau khi duyệt.",
         "pencilRework": "Phác thảo đang được sửa theo yêu cầu.",
-        "pencilNotSubmitted": "Hoạ sĩ chưa nộp phác thảo trang này. Chỉ xem.",
+        "pencilNotSubmitted": "Artist chưa nộp phác thảo trang này. Chỉ xem.",
         "finalAwaiting": "Duyệt tranh hoàn thiện và chữ. Có thể so với phác thảo đã duyệt.",
         "finalRework": "Trang đang được sửa theo yêu cầu.",
         "finalNotSubmitted": "Trang chưa nộp bản hoàn thiện. Chỉ xem.",
@@ -378,14 +378,14 @@
       "statusPreProduction": "Tiền sản xuất",
       "statusPublished": "Đã phát hành",
       "statusInProduction": "Đang sản xuất",
-      "eyebrow": "Bàn sản xuất chèn chữ",
+      "eyebrow": "Bàn sản xuất đặt chữ",
       "heading": "Bàn chữ — {series}",
       "filterAll": "Tất cả",
       "filterFrozen": "Đã khoá",
       "filterInProgress": "Đang làm",
       "filterApproved": "Đã duyệt",
       "emptySeriesTitle": "Chưa có chương nào",
-      "emptySeriesDesc": "Tạo chương kịch bản trước khi chèn chữ và bóng thoại.",
+      "emptySeriesDesc": "Tạo chương kịch bản trước khi đặt chữ và bóng thoại.",
       "openDesk": "Mở bàn chữ"
     },
     "constraints": {
@@ -774,12 +774,12 @@
     },
     "seriesMembersModal": {
       "roles": {
-        "Writer": "Writer (Biên kịch)",
-        "Artist": "Artist (Hoạ sĩ)",
-        "Letterer": "Letterer (Thoại & FX)",
-        "Editor": "Editor (Biên tập)",
-        "Publisher": "Publisher (Xuất bản)",
-        "Producer": "Producer (Sản xuất)"
+        "Writer": "Writer",
+        "Artist": "Artist",
+        "Letterer": "Letterer",
+        "Editor": "Editor",
+        "Publisher": "Publisher",
+        "Producer": "Producer"
       },
       "loadErrorTitle": "Không tải được nhân sự của series",
       "loadErrorDesc": "Máy chủ chưa trả danh sách thành viên và ứng viên. Kiểm tra kết nối rồi bấm Thử lại.",
