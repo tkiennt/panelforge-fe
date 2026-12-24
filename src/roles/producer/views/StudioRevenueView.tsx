@@ -585,7 +585,7 @@ export const StudioRevenueView: React.FC = () => {
 
             {/* Panel Tỷ trọng theo series */}
             <Panel
-              title={t('producer.revenue.seriesShareTitle', 'Tỷ trọng theo series')}
+              title={t('producer.revenue.seriesShareTitle', 'Tỷ trọng theo Series')}
               note={periodLabelTranslated}
               className='p-4'
             >
@@ -602,7 +602,7 @@ export const StudioRevenueView: React.FC = () => {
                   title={t('producer.revenue.emptyShareTitle', 'Chưa có tỷ trọng')}
                   description={t(
                     'producer.revenue.emptyShareDesc',
-                    'Chưa có dữ liệu tỷ trọng doanh thu giữa các series.',
+                    'Chưa có dữ liệu tỷ trọng doanh thu giữa các Series.',
                   )}
                 />
               ) : (
@@ -712,7 +712,7 @@ export const StudioRevenueView: React.FC = () => {
       )}
 
       {/* Panel Theo series */}
-      <Panel title={t('producer.revenue.seriesTitle', 'Theo series')} className='p-4 mt-1'>
+      <Panel title={t('producer.revenue.seriesTitle', 'Theo Series')} className='p-4 mt-1'>
         {isSeriesLoading && !seriesFailed ? (
           <Skeleton className='h-40 rounded-lg' />
         ) : seriesFailed ? (
@@ -884,10 +884,10 @@ export const StudioRevenueView: React.FC = () => {
                 aria-labelledby='reader-series-heading'
               >
                 <h3 id='reader-series-heading' className='text-sm font-bold text-studio-ink'>
-                  {t('charts.viewsBySeries', 'Lượt đọc theo bộ truyện')}
+                  {t('charts.viewsBySeries', 'Lượt đọc theo Series')}
                   {readerSeries.length > TOP_SERIES && (
                     <span className='ml-2 text-xs font-normal text-studio-ink-subtle'>
-                      {t('charts.topNote', { count: TOP_SERIES }, `Top ${TOP_SERIES} bộ truyện`)}
+                      {t('charts.topNote', { count: TOP_SERIES }, `Top ${TOP_SERIES} Series`)}
                     </span>
                   )}
                 </h3>
@@ -896,7 +896,7 @@ export const StudioRevenueView: React.FC = () => {
                   variant='ranked'
                   valueLabel={t('readerStats.views', 'Lượt đọc')}
                   formatValue={(n) => fmt(n, locale)}
-                  ariaLabel={t('charts.ariaLabel', 'Biểu đồ xếp hạng lượt đọc theo bộ truyện')}
+                  ariaLabel={t('charts.ariaLabel', 'Biểu đồ xếp hạng lượt đọc theo Series')}
                 />
               </section>
             )}
@@ -907,7 +907,7 @@ export const StudioRevenueView: React.FC = () => {
                 <table className='w-full text-xs text-left border-collapse min-w-[560px]'>
                   <thead className='bg-studio-hover border-b border-studio-line-soft text-studio-ink-muted uppercase tracking-wide font-semibold'>
                     <tr>
-                      <th className='py-2.5 px-3'>{t('readerStats.series', 'Bộ truyện')}</th>
+                      <th className='py-2.5 px-3'>{t('readerStats.series', 'Series')}</th>
                       <th className='py-2.5 px-3 text-right'>
                         {t('readerStats.views', 'Lượt đọc')}
                       </th>

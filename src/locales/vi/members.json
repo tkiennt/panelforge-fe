@@ -1,7 +1,7 @@
 {
   "modal": {
     "title": "Đội ngũ sản xuất Series",
-    "seriesSubtitle": "Bộ truyện: {seriesTitle}",
+    "seriesSubtitle": "Series: {seriesTitle}",
     "membersBadge": "{count} thành viên"
   },
   "roles": {
@@ -40,7 +40,7 @@
     "inviteBtn": "Mời thành viên",
     "colMember": "Thành viên",
     "colRole": "Vai trò cốt lõi",
-    "colSeries": "Bộ truyện đang tham gia",
+    "colSeries": "Series đang tham gia",
     "colStatus": "Trạng thái công việc",
     "colActions": "Tác vụ",
     "allSeriesFullAccess": "Tất cả Series (Toàn quyền)",
@@ -64,7 +64,7 @@
     "ownerLockedHint": "Chủ Studio luôn giữ quyền Producer",
     "editAccess": {
       "title": "Sửa quyền: {name}",
-      "description": "Vai trò trong từng bộ truyện chỉnh ở mục Thành viên của bộ truyện.",
+      "description": "Vai trò trong từng Series chỉnh ở mục Thành viên của Series.",
       "roleLabel": "Vai trò trong Studio",
       "cancel": "Huỷ",
       "save": "Lưu vai trò",
@@ -89,7 +89,7 @@
     "roleLabel": "Vai trò cốt lõi (Base Role)",
     "roles": {
       "memberTitle": "Thành viên",
-      "memberDesc": "Tham gia Studio; vai trò Writer, Artist, Letterer hoặc Editor gán khi thêm vào từng bộ truyện",
+      "memberDesc": "Tham gia Studio; vai trò Writer, Artist, Letterer hoặc Editor gán khi thêm vào từng Series",
       "publisherTitle": "Publisher",
       "publisherDesc": "Đặt giá, phát hành ấn bản và xem doanh thu của Studio; không tham gia sản xuất"
     },
@@ -117,9 +117,9 @@
     "loading": "Đang tải lịch…",
     "loadError": "Không tải được chương của {series}.",
     "empty": "Chưa có lịch phát hành",
-    "emptyDesc": "Studio chưa có bộ truyện nào. Hãy tạo bộ truyện để bắt đầu lên lịch phát hành.",
-    "allSeries": "Tất cả bộ truyện",
-    "seriesFilterLabel": "Lọc theo bộ truyện",
+    "emptyDesc": "Studio chưa có Series nào. Hãy tạo Series để bắt đầu lên lịch phát hành.",
+    "allSeries": "Tất cả Series",
+    "seriesFilterLabel": "Lọc theo Series",
     "summaryOverdue": "{count} quá hạn",
     "summaryThisWeek": "{count} trong tuần này",
     "summaryUnscheduled": "{count} chưa đặt lịch",
@@ -167,7 +167,7 @@
       "WorkspaceAutomationSettings": "Cài đặt tự động",
       "WorkspaceMember": "Thành viên",
       "SeriesBible": "Series Bible",
-      "Series": "Bộ truyện",
+      "Series": "Series",
       "Chapter": "Chương",
       "PipelineDefinition": "Quy trình"
     },

@@ -83,7 +83,7 @@ describe('SeriesSwitcher (TASK-42.6 #2)', () => {
       ),
     );
     expect(
-      await screen.findByText('Bạn chưa tham gia series nào ở studio này'),
+      await screen.findByText('Bạn chưa tham gia Series nào ở studio này'),
     ).toBeInTheDocument();
   });
 });

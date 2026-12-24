@@ -47,13 +47,13 @@
     "filterAria": "Bộ lọc việc",
     "tabs": {
       "mine": "Của tôi",
-      "mineTooltip": "Công việc được giao cho bạn trong series này",
+      "mineTooltip": "Công việc được giao cho bạn trong Series này",
       "review": "Chờ duyệt",
       "reviewTooltip": "Các panel/artwork đang chờ review hoặc kiểm tra chất lượng",
       "all": "Tất cả",
-      "allTooltip": "Tất cả công việc trong series hiện tại",
+      "allTooltip": "Tất cả công việc trong Series hiện tại",
       "studio": "Toàn Studio",
-      "studioTooltip": "Công việc của bạn trên toàn bộ các series trong Studio"
+      "studioTooltip": "Công việc của bạn trên toàn bộ các Series trong Studio"
     },
     "loadChaptersError": "Không thể tải danh sách chương.",
     "currentSeries": "Series hiện tại",

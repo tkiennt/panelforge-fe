@@ -1027,7 +1027,7 @@
       "inputErrorTitle": "Lỗi nhập liệu",
       "numberMinError": "Số chương phải là số dương, tối đa một chữ số thập phân (vd 2.5).",
       "successTitle": "Đã tạo chương",
-      "successDesc": "Đã tạo Chương {number} cho series.",
+      "successDesc": "Đã tạo Chương {number} cho Series.",
       "errorTitle": "Lỗi tạo chương",
       "errorFallback": "Không thể tạo chương mới.",
       "numberHint": "Có thể dùng số lẻ như 7.5.",

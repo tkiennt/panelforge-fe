@@ -514,7 +514,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
           <QueueFilterSelect
             label={t('editorReviewQueue.filterSeries', 'Series')}
             allLabel={withCount(
-              t('editorReviewQueue.allSeries', 'Tất cả series'),
+              t('editorReviewQueue.allSeries', 'Tất cả Series'),
               sanitizedQueue.length,
             )}
             value={selectedSeriesId === 'all' ? '' : selectedSeriesId}

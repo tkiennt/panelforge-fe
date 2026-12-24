@@ -175,7 +175,7 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     expect(await screen.findByTestId('studio-todos-error')).toHaveTextContent('Network error');
     expect(screen.queryByTestId('my-todo-states')).toBeNull();
     expect(
-      await screen.findByText('Bạn chưa tham gia series nào ở studio này'),
+      await screen.findByText('Bạn chưa tham gia Series nào ở studio này'),
     ).toBeInTheDocument();
   });
 

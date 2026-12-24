@@ -196,7 +196,7 @@ describe('E01 · EditorStudioOverview', () => {
     // 1. Header
     expect(screen.getByText(/Chào Lan Chi/i)).toBeInTheDocument();
     expect(
-      await screen.findByText('1 series cần chia việc Bible · 1 series có việc chờ bạn duyệt'),
+      await screen.findByText('1 Series cần chia việc Bible · 1 Series có việc chờ bạn duyệt'),
     ).toBeInTheDocument();
     expect(screen.getByTestId('open-review-queue-btn')).toBeInTheDocument();
 

@@ -637,7 +637,7 @@ function LettererLetterMode({
         )}
       {sourceErrors.pipeline &&
         retryAlert(
-          t('production.lettererDesk.pipelineError', 'Không tải được pipeline của series'),
+          t('production.lettererDesk.pipelineError', 'Không tải được pipeline của Series'),
           sourceErrors.pipeline.error,
           sourceErrors.pipeline.retry,
         )}

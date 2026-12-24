@@ -121,7 +121,7 @@
     "blockNotFrozen": "Kịch bản chưa được khoá nên chưa thể mở bàn vẽ.",
     "loadError": "Không thể tải danh sách chương.",
     "cannotOpenDeskTitle": "Chưa thể mở bàn vẽ",
-    "seriesFallback": "Bộ truyện",
+    "seriesFallback": "Series",
     "statusApproved": "Đã nghiệm thu",
     "statusPublishedShort": "Đã phát hành",
     "statusPreProduction": "Tiền sản xuất",
@@ -263,7 +263,7 @@
     "rollbackPencilError": "Không quay lại được Pencil."
   },
   "canvaSidebar": {
-    "seriesLoadError": "Không tải được tên series",
+    "seriesLoadError": "Không tải được tên Series",
     "narrationFlashback": "Hồi tưởng",
     "narrationInner": "Độc thoại nội tâm",
     "narrationVoice": "Lời dẫn",
@@ -292,7 +292,7 @@
     "bibleCatCharacter": "Nhân vật",
     "bibleCatLocation": "Bối cảnh",
     "bibleCatLore": "Quy tắc",
-    "bibleEmpty": "Bộ truyện chưa có hồ sơ tham chiếu nào.",
+    "bibleEmpty": "Series chưa có hồ sơ tham chiếu nào.",
     "bibleNoMatch": "Không tìm thấy thông tin phù hợp.",
     "canonLocked": "Đã chốt",
     "bibleVersion": "v{version}",
@@ -752,7 +752,7 @@
       "reloadChangeRequests": "Tải lại yêu cầu"
     },
     "messages": {
-      "triesExhausted": "Trang {page} ({stage}) đã dùng hết {used}/{limit} lượt AI. Bạn vẫn có thể tải bản vẽ tay, hoặc nhờ Producer tăng giới hạn lượt của bộ truyện.",
+      "triesExhausted": "Trang {page} ({stage}) đã dùng hết {used}/{limit} lượt AI. Bạn vẫn có thể tải bản vẽ tay, hoặc nhờ Producer tăng giới hạn lượt của Series.",
       "insufficientTokens": "Studio không đủ token để giữ chỗ lượt này (cần giữ ~{reserved} token, còn {remaining} token). Không trừ lượt của trang.",
       "queueFullFallback": "Hàng đợi vẽ ảnh AI đã đầy. Chờ các lượt đang chạy hoàn tất rồi thử lại.",
       "sheetMissing": "{target} chưa được Editor khoá Canon hoặc thiếu ảnh concept. Chưa gọi AI và chưa trừ token. Nhờ Editor cập nhật model sheet hoặc vẽ tay trang này.",

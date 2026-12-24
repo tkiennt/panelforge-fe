@@ -151,8 +151,8 @@ describe('ReaderChapterView', () => {
   });
 
   it.each([
-    ['Về bộ truyện', 'link', 'Chi tiết bộ truyện'],
-    ['Về trang bộ truyện', 'link', 'Chi tiết bộ truyện'],
+    ['Về truyện', 'link', 'Chi tiết bộ truyện'],
+    ['Về trang truyện', 'link', 'Chi tiết bộ truyện'],
     ['Back trình duyệt', 'button', 'Thư viện'],
   ] as const)('rời Reader bằng %s sau khi đổi chương', async (name, role, destination) => {
     render(

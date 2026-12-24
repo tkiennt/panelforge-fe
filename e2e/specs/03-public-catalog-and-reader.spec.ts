@@ -93,7 +93,7 @@ test.describe('E2E: Public Catalog & Manga Reader (CF5, BR-14, BR-24)', () => {
       .first();
     await expect(activeChip).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('heading', { level: 2, name: 'Fantasy / Isekai' })).toBeVisible();
-    await expect(page.getByText('1 bộ truyện')).toBeVisible();
+    await expect(page.getByText('1 truyện')).toBeVisible();
     await expect(page.locator('text=Lantern of the Tide').first()).toBeVisible();
   });
 

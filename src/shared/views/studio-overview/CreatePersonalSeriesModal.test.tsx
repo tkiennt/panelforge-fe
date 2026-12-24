@@ -12,7 +12,7 @@ const setup = () => {
       <CreatePersonalSeriesModal workspaceId='ws-1' onClose={vi.fn()} onCreated={onCreated} />
     </I18nProvider>,
   );
-  return { onCreated, name: screen.getByLabelText(/Tên series/), user: userEvent.setup() };
+  return { onCreated, name: screen.getByLabelText(/Tên Series/), user: userEvent.setup() };
 };
 
 describe('CreatePersonalSeriesModal', () => {
@@ -46,7 +46,7 @@ describe('CreatePersonalSeriesModal', () => {
 
     await user.type(name, 'Naruto');
     await user.type(screen.getByLabelText(/Tóm tắt/), typed);
-    await user.click(screen.getByRole('button', { name: 'Tạo series' }));
+    await user.click(screen.getByRole('button', { name: 'Tạo Series' }));
     expect(create).toHaveBeenCalledWith('ws-1', { title: 'Naruto', synopsis: sent });
   });
 
@@ -57,7 +57,7 @@ describe('CreatePersonalSeriesModal', () => {
     const { name, onCreated, user } = setup();
 
     await user.type(name, ' {Enter}');
-    expect(screen.getByRole('alert')).toHaveTextContent('Nhập tên series.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Nhập tên Series.');
     expect(create).not.toHaveBeenCalled();
 
     await user.type(name, 'Naruto{Enter}');

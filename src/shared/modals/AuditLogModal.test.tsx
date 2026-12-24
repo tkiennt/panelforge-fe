@@ -77,7 +77,7 @@ describe('AuditLogModal Component', () => {
         pageSize: 50,
       });
       // Nhãn tiếng Việt cho action và entity
-      expect(screen.getByText('Tạo Bộ truyện')).toBeInTheDocument();
+      expect(screen.getByText('Tạo Series')).toBeInTheDocument();
       expect(screen.getByText('Xoá Công đoạn sản xuất')).toBeInTheDocument();
       expect(screen.getByText('Đăng nhập')).toBeInTheDocument();
       expect(screen.getByText('Thu hồi phiên')).toBeInTheDocument();
@@ -103,13 +103,13 @@ describe('AuditLogModal Component', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Tạo Bộ truyện')).toBeInTheDocument();
+      expect(screen.getByText('Tạo Series')).toBeInTheDocument();
     });
 
     const searchInput = screen.getByPlaceholderText(/Tìm theo người thực hiện/i);
     fireEvent.change(searchInput, { target: { value: 'Cyberpunk' } });
 
-    expect(screen.getByText('Tạo Bộ truyện')).toBeInTheDocument();
+    expect(screen.getByText('Tạo Series')).toBeInTheDocument();
     expect(screen.queryByText('Xoá Công đoạn sản xuất')).not.toBeInTheDocument();
   });
 
@@ -134,7 +134,7 @@ describe('AuditLogModal Component', () => {
     // Chỉ còn các sự kiện bảo mật / Session
     expect(screen.getByText('Đăng nhập')).toBeInTheDocument();
     expect(screen.getByText('Thu hồi phiên')).toBeInTheDocument();
-    expect(screen.queryByText('Tạo Bộ truyện')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tạo Series')).not.toBeInTheDocument();
     expect(screen.queryByText('Xoá Công đoạn sản xuất')).not.toBeInTheDocument();
   });
 });

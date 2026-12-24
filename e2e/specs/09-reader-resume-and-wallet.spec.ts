@@ -221,13 +221,13 @@ test('Quay lại từ chi tiết bộ truyện trở về tab danh mục sau khi
   await expect(page).toHaveURL(new RegExp(detail + '(\\?lang=\\w+)?$'));
   await page.getByRole('link', { name: /Đọc tiếp · Chương 1/i }).click();
   await expect(page).toHaveURL(new RegExp(chapter + '\\?'));
-  await page.getByRole('link', { name: 'Về trang bộ truyện' }).click();
+  await page.getByRole('link', { name: 'Về trang truyện' }).click();
   await expect(page).toHaveURL(new RegExp(detail + '(\\?lang=\\w+)?$'));
   await page.getByRole('link', { name: 'Quay lại', exact: true }).click();
   await expect(page).toHaveURL(/\/catalog\?tab=browse$/);
 
   await page.goto(chapter + '?lang=vi');
-  await page.getByRole('link', { name: 'Về trang bộ truyện' }).click();
+  await page.getByRole('link', { name: 'Về trang truyện' }).click();
   await expect(page).toHaveURL(new RegExp(detail + '(\\?lang=\\w+)?$'));
   await page.getByRole('link', { name: 'Quay lại', exact: true }).click();
   await expect(page).toHaveURL(/\/catalog$/);

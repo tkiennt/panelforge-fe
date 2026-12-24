@@ -1,5 +1,5 @@
 {
-  "title": "Kiểm duyệt tác phẩm",
+  "title": "Duyệt Series",
   "subtitle": "So sánh nét vẽ, kiểm tra bất nhất và xử lý bản nộp",
   "charts": {
     "ariaLabel": "Biểu đồ cột: {title}"
@@ -27,7 +27,7 @@
   },
   "desk": {
     "title": "Kiểm tra & Hiệu đính",
-    "defaultSeriesTitle": "Bộ truyện",
+    "defaultSeriesTitle": "Series",
     "searchPlaceholder": "Tìm chương, tên Artist, trang...",
     "cancel": "Huỷ"
   },
@@ -551,8 +551,8 @@
   "seriesReader": {
     "close": "Đóng",
     "cancel": "Huỷ",
-    "loadErrorTitle": "Không tải được bộ truyện",
-    "loadError": "Không thể tải dữ liệu đọc bộ truyện.",
+    "loadErrorTitle": "Không tải được truyện",
+    "loadError": "Không thể tải dữ liệu đọc truyện.",
     "loadingChapter": "Đang tải trang và bản vẽ chương...",
     "noPagesInChapter": "Chương này chưa có trang nào.",
     "emptyChaptersTitle": "Chưa có chương để đọc",
@@ -771,7 +771,7 @@
     "resubmittedDefaultSubtitle": "Đã sửa theo yêu cầu, chờ bạn kiểm tra lại",
     "translationTitle": "Ch.{chapter} · {lang}",
     "translationDefaultSubtitle": "Chờ duyệt bản dịch",
-    "seriesDefaultTitle": "Bộ truyện",
+    "seriesDefaultTitle": "Series",
     "changeRequestOpenTitle": "Ch.{chapter} · Yêu cầu sửa",
     "waitingFixBy": "Chờ {name} sửa",
     "waitingFix": "Chờ người nhận sửa"

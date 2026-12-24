@@ -622,7 +622,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
           title={t('production.emptySeriesTitle', 'Series chưa có chương nào')}
           description={t(
             'production.emptySeriesDesc',
-            'Chưa có chương nào được tạo trong series này.',
+            'Chưa có chương nào được tạo trong Series này.',
           )}
         />
       </div>

@@ -1071,7 +1071,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           ? t(
               'bible.view.createEntityDescProducer',
               { name: created.name, code: created.code },
-              'Đã lưu "{name}" ({code}) vào cơ sở tri thức của bộ truyện.',
+              'Đã lưu "{name}" ({code}) vào cơ sở tri thức của Series.',
             )
           : t(
               'bible.view.createEntityDescDraft',

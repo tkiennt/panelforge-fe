@@ -43,7 +43,7 @@
     "assignedToYou": "Việc được giao cho bạn ({count})",
     "noDue": "Chưa có hạn"
   },
-  "subtitle": "Hồ sơ chuẩn tắc thế giới và nhân vật của tác phẩm",
+  "subtitle": "Hồ sơ chuẩn về thế giới và nhân vật của Series",
   "categories": {
     "all": "Tất cả",
     "allEntries": "Tất cả mục",
@@ -724,7 +724,7 @@
     "selectSeriesFirstDesc": "Chọn Series trước khi thêm mục.",
     "createEntitySuccessProducer": "Đã tạo mục Series Bible",
     "createEntitySuccessDraft": "Đã tạo bản nháp",
-    "createEntityDescProducer": "Đã lưu \"{name}\" ({code}) vào cơ sở tri thức của bộ truyện.",
+    "createEntityDescProducer": "Đã lưu \"{name}\" ({code}) vào cơ sở tri thức của Series.",
     "createEntityDescDraft": "Đã gửi bản nháp \"{name}\" ({code}) – chờ Writer/Editor xác nhận.",
     "createEntityErrorTitle": "Lỗi thêm mục Bible",
     "deleteRevisionSuccess": "Đã xoá phiên bản v{version} của {name}.",
@@ -792,7 +792,7 @@
     "summaryCommentsHint": "Mở hồ sơ để thêm nhận xét, trả lời hoặc duyệt bản vẽ.",
     "backToOverview": "Quay về danh sách",
     "overviewStatuses": {
-      "title": "Trạng thái toàn series",
+      "title": "Trạng thái toàn Series",
       "total": "Tổng số mục",
       "Undefined": "Chưa định nghĩa",
       "Draft": "Bản nháp",

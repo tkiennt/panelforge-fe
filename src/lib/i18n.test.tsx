@@ -44,7 +44,7 @@ describe('i18n core engine', () => {
       'Resource not found. Record does not exist or has been deleted.',
     );
     expect(translate('errors.ERR_SERIES_NOT_FOUND', undefined, 'vi')).toBe(
-      'Không tìm thấy truyện. Bộ truyện không tồn tại hoặc đã gỡ bỏ.',
+      'Không tìm thấy truyện. Truyện không tồn tại hoặc đã bị gỡ.',
     );
     expect(translate('errors.ERR_SERIES_NOT_FOUND', undefined, 'en')).toBe(
       'Series not found. Target series does not exist or was removed.',

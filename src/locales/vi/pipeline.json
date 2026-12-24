@@ -238,7 +238,7 @@
       "HandedOffAndPublished": "Đã bàn giao & phát hành",
       "Published": "Đã xuất bản"
     },
-    "seriesFallback": "Bộ truyện",
+    "seriesFallback": "Series",
     "draftTitle": "Bản thảo",
     "selectChapter": "Chọn chương",
     "chapterSelectLabel": "Chương:",
@@ -251,7 +251,7 @@
       "scriptInReviewTitle": "Kịch bản đang duyệt",
       "scriptDraftTitle": "Kịch bản đang mở chỉnh sửa",
       "deadline": "Hạn: {date}",
-      "seriesScopeBadge": "Cấp bộ truyện"
+      "seriesScopeBadge": "Cấp Series"
     }
   }
 }

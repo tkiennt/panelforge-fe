@@ -54,13 +54,13 @@ test('1. Writer clicks "Viết riêng" and lands on the Writer dashboard', async
 test('2-3. Writer creates a series and renames it through COL-16', async ({ page }) => {
   await login(page, 'writer');
   await open(page, '/writer');
-  await page.getByRole('button', { name: 'Tạo series', exact: true }).click();
+  await page.getByRole('button', { name: 'Tạo Series', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Tên series').fill(TITLE);
+  await dialog.getByLabel('Tên Series').fill(TITLE);
   const created = page.waitForResponse(
     (r) => r.request().method() === 'POST' && /\/workspaces\/[^/]+\/series$/.test(r.url()),
   );
-  await dialog.getByRole('button', { name: 'Tạo series' }).click();
+  await dialog.getByRole('button', { name: 'Tạo Series' }).click();
   const res = await created;
   expect(res.ok(), await res.text()).toBeTruthy();
   ids.series = (await res.json()).id;

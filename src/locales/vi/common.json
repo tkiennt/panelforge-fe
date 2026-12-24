@@ -266,7 +266,7 @@
       "closeReader": "Đóng trình đọc",
       "title": "Trình đọc chương",
       "coverAlt": "Bìa {name}",
-      "loadingSeries": "Đang tải tác phẩm...",
+      "loadingSeries": "Đang tải truyện...",
       "chapterLabel": "Chương {number}",
       "leftPageAria": "Trang bên trái",
       "rightPageAria": "Trang bên phải",

@@ -165,7 +165,7 @@ describe('Route 4 cấp của Writer / Artist / Letterer (TASK-42.6)', () => {
       renderAs(null, `${S}/${page}`, true, {
         seriesUnavailable: true,
       });
-      expect(await screen.findByText('Không tải được thông tin bộ truyện.')).toBeInTheDocument();
+      expect(await screen.findByText('Không tải được thông tin Series.')).toBeInTheDocument();
       expect(screen.queryByTestId('contributor-series-overview')).not.toBeInTheDocument();
       await expectLanded(`${S}/${page}`, `${S}/overview`);
     },
@@ -174,7 +174,7 @@ describe('Route 4 cấp của Writer / Artist / Letterer (TASK-42.6)', () => {
   it('keeps the access denied message when the member lacks permission', async () => {
     renderAs(null, `${S}/overview`);
     expect(await screen.findByText('Không có quyền truy cập')).toBeInTheDocument();
-    expect(screen.queryByText('Không tải được thông tin bộ truyện.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Không tải được thông tin Series.')).not.toBeInTheDocument();
   });
 
   describe.each(ROLES)('%s', (role) => {

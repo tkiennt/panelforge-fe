@@ -56,7 +56,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
     return (
       <div className='p-8 rounded-xl border border-studio-danger/30 bg-studio-danger-soft text-center space-y-3'>
         <p className='text-xs text-studio-danger'>
-          {t('production.langTab.errorSeries', 'Không thể tải thông tin ngôn ngữ của series.')}
+          {t('production.langTab.errorSeries', 'Không thể tải thông tin ngôn ngữ của Series.')}
         </p>
         {onRetrySeries && (
           <button

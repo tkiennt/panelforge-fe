@@ -93,7 +93,7 @@ export const SeriesCrewList: React.FC<SeriesCrewListProps> = ({
         title={t('production.seriesCrew.emptyTitle', 'Series chưa có thành viên')}
         description={t(
           'production.seriesCrew.emptyDesc',
-          'Producer thêm thành viên và phân công trong màn Nhân sự của series.',
+          'Producer thêm thành viên và phân công trong màn Nhân sự của Series.',
         )}
       />
     );

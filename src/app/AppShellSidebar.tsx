@@ -453,7 +453,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   );
   // Tiêu đề đầu sidebar: tên series khi ở trong series, còn lại là tên studio.
   const contextTitle = seriesId
-    ? activeSeries?.title || t('navigation.sidebar.activeSeriesFallback', 'Bộ truyện')
+    ? activeSeries?.title || t('navigation.sidebar.activeSeriesFallback', 'Series')
     : activeWorkspace?.name || t('navigation.producer.studioGroup', 'Studio');
 
   const userMenuPopoverEl = (

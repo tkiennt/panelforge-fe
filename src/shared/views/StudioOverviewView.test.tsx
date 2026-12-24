@@ -178,7 +178,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     // Mặc định dạng danh sách: mở bộ truyện bằng nút tên truyện
     expect(screen.getByTestId('series-title-btn-series-1')).toHaveAttribute(
       'title',
-      'Mở bộ truyện: Hành Trình Bất Tận',
+      'Mở Series: Hành Trình Bất Tận',
     );
 
     // Lượt đọc trên thẻ
@@ -216,7 +216,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     expect(optionsMenu).not.toHaveTextContent('Cấu hình Pipeline');
     expect(optionsMenu).toHaveTextContent('Đội ngũ Series');
     expect(optionsMenu).toHaveTextContent('Chỉnh sửa thông tin');
-    expect(optionsMenu).toHaveTextContent('Xoá bộ truyện');
+    expect(optionsMenu).toHaveTextContent('Xoá Series');
 
     // Bấm nút Tạo bộ truyện trong PageHeader mở modal tạo series
     fireEvent.click(createBtn);
@@ -230,7 +230,7 @@ describe('StudioOverviewView Library UX/UI', () => {
       expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
     });
 
-    const searchInput = screen.getByPlaceholderText('Tìm tên bộ truyện...');
+    const searchInput = screen.getByPlaceholderText('Tìm tên Series...');
     fireEvent.change(searchInput, { target: { value: 'Hoàng Hôn' } });
 
     await waitFor(() => {
@@ -431,8 +431,8 @@ describe('StudioOverviewView Library UX/UI', () => {
     renderWithRouter();
 
     await waitFor(() => {
-      expect(screen.getByText('Chưa có bộ truyện nào')).toBeInTheDocument();
-      expect(screen.getByText('Tạo bộ truyện ngay')).toBeInTheDocument();
+      expect(screen.getByText('Chưa có Series nào')).toBeInTheDocument();
+      expect(screen.getByText('Tạo Series ngay')).toBeInTheDocument();
     });
   });
 
@@ -478,7 +478,7 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     renderWithRouter();
 
-    fireEvent.click(await screen.findByRole('link', { name: 'Vào series' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Vào Series' }));
     expect(await screen.findByTestId('series-overview-entry')).toBeInTheDocument();
   });
 

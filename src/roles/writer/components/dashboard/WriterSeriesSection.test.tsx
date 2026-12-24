@@ -115,7 +115,7 @@ describe('WriterSeriesSection', () => {
     expect(studio.getAllByRole('listitem')).toHaveLength(1);
     fireEvent.change(studio.getByRole('searchbox'), { target: { value: '' } });
 
-    fireEvent.click(studio.getByRole('button', { name: 'Xem tất cả 60 series' }));
+    fireEvent.click(studio.getByRole('button', { name: 'Xem tất cả 60 Series' }));
     expect(studio.getAllByRole('listitem')).toHaveLength(60);
   });
 
@@ -133,10 +133,10 @@ describe('WriterSeriesSection', () => {
     renderSection();
     await screen.findByText('Tạo Series đầu tiên để bắt đầu viết.');
     vi.mocked(seriesService.fetchSeriesList).mockResolvedValue([own('new', 'Truyện mới')]);
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo series' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo Series' }));
     const dialog = within(screen.getByTestId('create-personal-series-dialog'));
     fireEvent.change(dialog.getAllByRole('textbox')[0], { target: { value: 'Truyện mới' } });
-    fireEvent.click(dialog.getByRole('button', { name: 'Tạo series' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Tạo Series' }));
     expect(await screen.findByRole('link', { name: 'Truyện mới' })).toBeTruthy();
     expect(seriesService.createSeries).toHaveBeenCalledWith(
       'p1',
@@ -154,6 +154,6 @@ describe('WriterSeriesSection', () => {
   it('chưa có không gian viết riêng thì không gọi danh sách series', () => {
     renderSection({ personalWorkspaceId: null });
     expect(seriesService.fetchSeriesList).not.toHaveBeenCalled();
-    expect(screen.getByText('Mở không gian viết riêng để viết series của bạn.')).toBeTruthy();
+    expect(screen.getByText('Mở không gian viết riêng để viết Series của bạn.')).toBeTruthy();
   });
 });

@@ -432,7 +432,7 @@ describe('UserProfileView', () => {
     fireEvent.click(projectList.getByRole('button', { name: 'Xem tất cả dự án' }));
     for (const [id, role, , route] of projects) {
       expect(projectList.getByText(role)).toBeVisible();
-      expect(projectList.getByRole('link', { name: `Mở bộ truyện Series ${id}` })).toHaveAttribute(
+      expect(projectList.getByRole('link', { name: `Mở Series Series ${id}` })).toHaveAttribute(
         'href',
         `/workspaces/ws-1/series/${id}/${route}`,
       );
@@ -442,7 +442,7 @@ describe('UserProfileView', () => {
     expect(activity.queryByText('Series ngoài Studio')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /Studio Hai/ }));
-    await screen.findByText(/Chưa có bộ truyện nào trong phạm vi truy cập/);
+    await screen.findByText(/Chưa có Series nào trong phạm vi truy cập/);
     expect(seriesService.fetchSeriesList).toHaveBeenLastCalledWith('ws-2');
     expect(screen.queryByRole('heading', { name: 'Series p' })).toBeNull();
   });

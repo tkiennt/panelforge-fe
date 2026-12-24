@@ -25,7 +25,7 @@ describe('auditLogUtils', () => {
       expect(formatActionLabel('UPDATE')).toBe('Chỉnh sửa');
       expect(formatActionLabel('DELETE')).toBe('Xoá');
       expect(formatActionLabel('ASSIGN_PRODUCER')).toBe('Cấp quyền Studio');
-      expect(formatActionLabel('CREATE_SERIES')).toBe('Tạo Bộ truyện');
+      expect(formatActionLabel('CREATE_SERIES')).toBe('Tạo Series');
       expect(formatActionLabel('DELETE_STAGE')).toBe('Xoá Công đoạn sản xuất');
       expect(formatActionLabel('UPDATE_WORKSPACE')).toBe('Sửa Studio');
       expect(formatActionLabel('CREATE_PAYMENTTRANSACTION')).not.toContain('PAYMENTTRANSACTION');
@@ -42,7 +42,7 @@ describe('auditLogUtils', () => {
     it('chuyển đổi tên các thực thể hệ thống sang tiếng Việt', () => {
       expect(formatEntityLabel('Session')).toBe('Phiên đăng nhập');
       expect(formatEntityLabel('User')).toBe('Người dùng');
-      expect(formatEntityLabel('Series')).toBe('Bộ truyện');
+      expect(formatEntityLabel('Series')).toBe('Series');
       expect(formatEntityLabel('BibleEntry')).toBe('Series Bible');
       expect(formatEntityLabel('PipelineStage')).toBe('Công đoạn sản xuất');
       expect(formatEntityLabel('Workspace')).toBe('Studio');

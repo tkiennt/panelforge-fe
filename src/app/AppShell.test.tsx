@@ -125,7 +125,7 @@ describe('AppShell Component', () => {
     const sidebar = screen.getByTestId('app-shell-sidebar');
     expect(screen.getByText('Sản xuất chương')).toBeInTheDocument();
     // TASK-42.6 #1: Tổng quan series đứng đầu, thay mục Việc của tôi cùng đích (Q2).
-    expect(within(sidebar).getAllByRole('link')[0]).toHaveAccessibleName('Tổng quan series');
+    expect(within(sidebar).getAllByRole('link')[0]).toHaveAccessibleName('Tổng quan Series');
     expect(within(sidebar).queryByRole('link', { name: 'Việc của tôi' })).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('TỔNG QUAN')).not.toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
@@ -147,13 +147,13 @@ describe('AppShell Component', () => {
 
     expect(screen.queryByRole('link', { name: 'Kịch bản' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Sản xuất chương' })).not.toBeInTheDocument();
-    expect(screen.getByText('Đọc bộ truyện')).toBeInTheDocument();
+    expect(screen.getByText('Đọc Series')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: 'Góp ý & Yêu cầu chỉnh sửa' }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Hồ sơ Nhân vật & Lore')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Tổng quan series' }).getAttribute('href')).toContain(
+    expect(screen.getByRole('link', { name: 'Tổng quan Series' }).getAttribute('href')).toContain(
       '/workspaces/ws-1/series/ser-1/overview',
     );
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
@@ -213,12 +213,12 @@ describe('AppShell Component', () => {
 
     // Các mục cũ đã bỏ khỏi sidebar Editor
     expect(within(sidebar).queryByText('Bàn duyệt')).not.toBeInTheDocument();
-    expect(within(sidebar).queryByText('Đọc bộ truyện')).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText('Đọc Series')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('SẢN XUẤT CHƯƠNG')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('QUẢN LÝ SERIES')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Kiểm tra & Hiệu đính')).not.toBeInTheDocument();
     // RDS-V02: ê-kíp mở bằng popup trên thanh tiêu đề Series, sidebar không còn mục Nhân sự.
-    expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Tổng quan Series')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Nhân sự')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
     // K1: Editor có "Việc của tôi" như mọi vai, mở màn Cần duyệt trong ngữ cảnh series.
@@ -285,7 +285,7 @@ describe('AppShell Component', () => {
     renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/chapters?chapterId=chap-1');
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
-    expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Tổng quan Series')).toBeInTheDocument();
     expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
     expect(within(sidebar).getByText('Doanh thu')).toBeInTheDocument();
     expect(within(sidebar).getByText('Sản xuất chương')).toBeInTheDocument();
@@ -820,7 +820,7 @@ describe('AppShell Component', () => {
 
     renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/overview');
 
-    expect(screen.getByText('Tổng quan series')).toBeInTheDocument();
+    expect(screen.getByText('Tổng quan Series')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
     expect(screen.getByText('Doanh thu')).toBeInTheDocument();
     expect(screen.getByText('Sản xuất chương')).toBeInTheDocument();
@@ -992,7 +992,7 @@ describe('AppShell Component', () => {
     expect(within(sidebar).getByText('Sản xuất chương')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Doanh thu')).not.toBeInTheDocument();
     expect(
-      within(sidebar).getByRole('link', { name: 'Tổng quan series' }).getAttribute('href'),
+      within(sidebar).getByRole('link', { name: 'Tổng quan Series' }).getAttribute('href'),
     ).toContain('/workspaces/ws-1/series/ser-1/overview');
     expect(within(sidebar).queryByText('Nhân sự')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Tiền sản xuất')).not.toBeInTheDocument();

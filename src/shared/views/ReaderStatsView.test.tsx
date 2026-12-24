@@ -90,7 +90,7 @@ describe('ReaderStatsView charts (BR-32)', () => {
   it('ranks series by views when the Studio has several series', async () => {
     renderAt('/w/ws1');
     expect(
-      await screen.findByRole('img', { name: /Lượt đọc theo bộ truyện|Reads by series/ }),
+      await screen.findByRole('img', { name: /Lượt đọc theo Series|Reads by series/ }),
     ).toBeInTheDocument();
   });
 

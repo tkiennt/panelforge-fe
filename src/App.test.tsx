@@ -205,7 +205,7 @@ describe('App Integration Smoke Test', () => {
     expect(screen.queryByTestId('btn-create-series')).not.toBeInTheDocument();
 
     // 10. Vào series: Artist mở Tổng quan series
-    fireEvent.click(screen.getByRole('link', { name: 'Vào series' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Vào Series' }));
     await waitFor(() => {
       expect(window.location.pathname).toBe('/workspaces/ws-b/series/s-1/overview');
     });

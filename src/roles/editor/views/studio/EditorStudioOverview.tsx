@@ -498,7 +498,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
       <div>
         {!progressForbidden && (
           <Panel
-            title={t('editorOverview.seriesStatus', 'Tình trạng việc theo series')}
+            title={t('editorOverview.seriesStatus', 'Tình trạng việc theo Series')}
             data-testid='panel-series-status'
           >
             {isLoadingSeries ? (
@@ -516,13 +516,13 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                   </Button>
                 }
               >
-                {t('editorOverview.loadSeriesErrorDesc', 'Không thể nạp tiến độ series.')}
+                {t('editorOverview.loadSeriesErrorDesc', 'Không thể nạp tiến độ Series.')}
               </Alert>
             ) : assignedSeries.length === 0 ? (
               <div className='py-8 text-center text-xs text-studio-ink-subtle'>
                 {t(
                   'editorOverview.noAssignedSeries',
-                  'Bạn chưa được phân công làm Editor cho series nào.',
+                  'Bạn chưa được phân công làm Editor cho Series nào.',
                 )}
               </div>
             ) : (
@@ -657,7 +657,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
         <p className='py-6 text-center text-xs text-studio-ink-subtle'>
           {t(
             'editorOverview.noAssignedSeries',
-            'Bạn chưa được phân công làm Editor cho series nào.',
+            'Bạn chưa được phân công làm Editor cho Series nào.',
           )}
         </p>
       )}

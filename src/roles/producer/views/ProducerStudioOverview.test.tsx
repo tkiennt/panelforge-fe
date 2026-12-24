@@ -294,7 +294,7 @@ describe('ProducerStudioOverview.test.tsx', () => {
       'panel-headline',
     );
     expect(inProgressKpi).toHaveTextContent('—');
-    expect(inProgressKpi).toHaveTextContent(/Thiếu dữ liệu của 1 series/);
+    expect(inProgressKpi).toHaveTextContent(/Thiếu dữ liệu của 1 Series/);
     expect(inProgressKpi).toHaveTextContent('Thử lại');
 
     // KPI Sắp đến hạn cũng dựa trên chương nên hiển thị "—"
@@ -507,7 +507,7 @@ describe('ProducerStudioOverview.test.tsx', () => {
       expect(screen.getByTestId('series-empty-card')).toBeInTheDocument();
     });
 
-    const createBtn = screen.getByRole('button', { name: /Tạo bộ truyện ngay/i });
+    const createBtn = screen.getByRole('button', { name: /Tạo Series ngay/i });
     expect(createBtn).toBeInTheDocument();
     fireEvent.click(createBtn);
     expect(onCreateSeriesMock).toHaveBeenCalled();

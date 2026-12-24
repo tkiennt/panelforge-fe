@@ -557,9 +557,9 @@ describe('WorkspaceListView Component', () => {
     renderView();
 
     await waitFor(() => expect(screen.getByText('Art Studio')).toBeInTheDocument());
-    expect(screen.getAllByText(/4 bộ truyện|4 series/)[0]).toBeInTheDocument();
+    expect(screen.getAllByText(/4 Series/i)[0]).toBeInTheDocument();
     expect(screen.getByTitle('Mưa')).toBeInTheDocument();
-    expect(screen.getByText(/Chưa có series|No series yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Chưa có Series|No series yet/)).toBeInTheDocument();
     expect(screen.getAllByTestId('ws-card-storage')).toHaveLength(1);
     expect(screen.getByTestId('ws-card-storage')).toHaveTextContent('50%');
     expect(screen.getByText(/Cập nhật hôm nay|Updated today/)).toBeInTheDocument();

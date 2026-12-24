@@ -5,8 +5,8 @@
   "FORBIDDEN": "Bạn không có quyền thực hiện thao tác này.",
   "ERR_NOT_FOUND": "Không tìm thấy dữ liệu. Bản ghi không tồn tại hoặc đã bị xoá.",
   "NOT_FOUND": "Tài nguyên yêu cầu không tồn tại.",
-  "ERR_SERIES_NOT_FOUND": "Không tìm thấy truyện. Bộ truyện không tồn tại hoặc đã gỡ bỏ.",
-  "SERIES_NOT_FOUND": "Bộ truyện không tồn tại.",
+  "ERR_SERIES_NOT_FOUND": "Không tìm thấy truyện. Truyện không tồn tại hoặc đã bị gỡ.",
+  "SERIES_NOT_FOUND": "Series không tồn tại.",
   "ERR_WORKSPACE_NOT_FOUND": "Không tìm thấy studio. Studio Workspace không tồn tại trên hệ thống.",
   "WORKSPACE_NOT_FOUND": "Không gian làm việc không tồn tại.",
   "ERR_CHAPTER_READ_ONLY": "Chương đã đóng băng. Nội dung đã duyệt xuất bản, chỉ cho phép đọc.",
@@ -35,7 +35,7 @@
   "NOT_MEMBER": "Bạn không phải thành viên của không gian làm việc này.",
   "ROLE_NOT_ALLOWED": "Vai trò của bạn không được phép thực hiện tác vụ này.",
   "ASSIGNMENT_REQUIRED": "Bạn cần được phân công nhiệm vụ trước khi thực hiện.",
-  "NO_BIBLE": "Bộ truyện chưa có thông tin Series Bible cần thiết.",
+  "NO_BIBLE": "Series chưa có thông tin Series Bible cần thiết.",
   "NO_SCRIPT": "Chương chưa có nội dung kịch bản để xử lý.",
   "SCRIPT_FROZEN": "Kịch bản của chương đã đóng băng.",
   "UNSAVED_SCRIPT_DRAFT": "Còn bản nháp tự lưu. Bấm Lưu (Ctrl+S) trước khi gửi duyệt.",
@@ -158,10 +158,10 @@
       "createFailed": "Không thể tạo Series mới.",
       "updateFailed": "Không thể cập nhật Series.",
       "deleteFailed": "Không thể xoá Series.",
-      "getMembersFailed": "Không thể tải danh sách thành viên bộ truyện",
-      "addMemberFailed": "Không thể thêm thành viên vào bộ truyện",
+      "getMembersFailed": "Không thể tải danh sách thành viên Series",
+      "addMemberFailed": "Không thể thêm thành viên vào Series",
       "updateMemberFailed": "Không thể cập nhật vai trò thành viên",
-      "removeMemberFailed": "Không thể xoá thành viên khỏi bộ truyện",
+      "removeMemberFailed": "Không thể xoá thành viên khỏi Series",
       "getCandidatesFailed": "Không thể tải danh sách ứng viên từ Workspace"
     },
     "aiAgents": {
@@ -374,7 +374,7 @@
     },
     "catalog": {
       "getPublicSeriesFailed": "Không thể tải danh mục truyện công khai.",
-      "getPublicSeriesDetailFailed": "Không tìm thấy bộ truyện hoặc chưa có chương phát hành.",
+      "getPublicSeriesDetailFailed": "Không tìm thấy truyện hoặc chưa có chương phát hành.",
       "getPublicChapterFailed": "Không thể tải nội dung chương truyện. Chương có thể chưa được xuất bản hoặc chưa tới giờ phát hành."
     },
     "artwork": {

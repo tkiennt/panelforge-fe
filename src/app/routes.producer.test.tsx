@@ -361,9 +361,7 @@ describe('Producer Routes & Redirects (prod-01)', () => {
       activeProjectRoles: [],
       verifiedSeriesRole: null,
     });
-    expect(
-      await screen.findByText('Bạn chưa được phân vai trong bộ truyện này.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Bạn chưa được phân vai trong Series này.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Quay lại studio' }));
     expect(await screen.findByTestId('studio-overview-view')).toBeInTheDocument();
   });

@@ -399,9 +399,9 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
         isLoading={editorQueue.isLoading}
         error={editorQueue.isError ? { onRetry: () => void editorQueue.refetch() } : null}
         labels={{
-          title: t('production.seriesOverview.needsYou.title', 'Việc chờ bạn ở series'),
+          title: t('production.seriesOverview.needsYou.title', 'Việc chờ bạn ở Series'),
           note: t('production.seriesOverview.needsYou.note', 'chờ lâu nhất trước'),
-          empty: t('production.seriesOverview.needsYou.empty', 'Đã xử lý hết việc của series này.'),
+          empty: t('production.seriesOverview.needsYou.empty', 'Đã xử lý hết việc của Series này.'),
           showAll: t('production.seriesOverview.needsYou.viewAll', { count: seriesQueue.length }),
           showLess: t('production.seriesOverview.needsYou.showLess', 'Thu gọn'),
           loadError: t(
@@ -455,7 +455,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                 className={KPI_CARD_LINK_CLASS}
                 label={t('production.seriesOverview.kpi.openCr', 'Yêu cầu sửa đang mở')}
                 value={reviewStatsQuery.isPending ? '…' : openChangeRequests}
-                subLine={t('production.seriesOverview.kpi.wholeSeriesNote', 'tính cho cả series')}
+                subLine={t('production.seriesOverview.kpi.wholeSeriesNote', 'tính cho cả Series')}
                 data-testid='kpi-open-cr'
               />
             </Link>
@@ -634,7 +634,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
 
         <Panel
           title={t('production.seriesOverview.weeklyDecisions', 'Lượt duyệt theo tuần · 4 tuần')}
-          note={t('production.seriesOverview.kpi.wholeSeriesNote', 'tính cho cả series')}
+          note={t('production.seriesOverview.kpi.wholeSeriesNote', 'tính cho cả Series')}
           data-testid='panel-weekly-decisions'
         >
           {reviewStatsQuery.isPending ? (

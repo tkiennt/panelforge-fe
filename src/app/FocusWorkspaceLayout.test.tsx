@@ -154,7 +154,7 @@ describe('FocusWorkspaceLayout Component', () => {
 
     const sidebar = within(screen.getByTestId('app-shell-sidebar'));
     // TASK-42.6 #1: cấp series của Letterer mở đầu bằng Tổng quan series (không còn mục Việc của tôi).
-    expect(sidebar.getByRole('link', { name: 'Tổng quan series' })).toHaveAttribute(
+    expect(sidebar.getByRole('link', { name: 'Tổng quan Series' })).toHaveAttribute(
       'href',
       '#/workspaces/ws-1/series/ser-1/overview',
     );
@@ -276,7 +276,7 @@ describe('FocusWorkspaceLayout Component', () => {
       'href',
       expect.stringContaining('/workspaces/ws-1/series/ser-1/review-queue'),
     );
-    expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Tổng quan Series')).toBeInTheDocument();
     expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
     expect(within(sidebar).getByText('Sản xuất chương')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Bàn duyệt')).not.toBeInTheDocument();

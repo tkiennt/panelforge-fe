@@ -280,7 +280,7 @@ describe('E04 · EditorSeriesOverview', () => {
     renderView();
 
     expect(await screen.findByTestId('series-needs-you-empty')).toHaveTextContent(
-      'Đã xử lý hết việc của series này.',
+      'Đã xử lý hết việc của Series này.',
     );
   });
 

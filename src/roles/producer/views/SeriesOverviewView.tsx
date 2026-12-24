@@ -602,7 +602,7 @@ export const SeriesOverviewView: React.FC = () => {
       <div className='p-6'>
         <Card>
           <DashboardErrorState
-            title={t('producerOverview.errors.loadSeriesFailed', 'Không thể tải thông tin series')}
+            title={t('producerOverview.errors.loadSeriesFailed', 'Không thể tải thông tin Series')}
             onRetry={() => refetchSeries({ throwOnError: true })}
           />
         </Card>

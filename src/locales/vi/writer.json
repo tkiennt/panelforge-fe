@@ -142,7 +142,7 @@
     "loadScriptErrorTitle": "Lỗi tải kịch bản",
     "loadScriptErrorFallback": "Không thể tải kịch bản chương",
     "permissionDeniedTitle": "Quyền hạn bị từ chối",
-    "onlyProducerCanCreateChapter": "Chỉ có Producer mới có quyền khởi tạo chương mới cho series.",
+    "onlyProducerCanCreateChapter": "Chỉ có Producer mới có quyền khởi tạo chương mới cho Series.",
     "noticeTitle": "Thông báo",
     "issueNoLineAttached": "Vấn đề này không gắn với dòng kịch bản cụ thể nào.",
     "lineNotFoundTitle": "Không tìm thấy dòng",

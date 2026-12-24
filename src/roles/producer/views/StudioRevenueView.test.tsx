@@ -206,7 +206,7 @@ describe('StudioRevenueView (P04)', () => {
     renderComponent();
 
     // Error alert shows up
-    // Lỗi monthly hiện ở cả panel "Theo tháng" và "Tỷ trọng theo series"
+    // Lỗi monthly hiện ở cả panel "Theo tháng" và "Tỷ trọng theo Series"
     expect((await screen.findAllByText(/Không thể tải số liệu doanh thu/i)).length).toBe(2);
 
     const retryBtn = screen.getAllByRole('button', { name: /Thử lại/i })[0];

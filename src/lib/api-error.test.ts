@@ -19,7 +19,7 @@ describe('getApiErrorMessage utility', () => {
     vi.spyOn(axios, 'isAxiosError').mockReturnValue(true);
 
     const message = getApiErrorMessage(error);
-    expect(message).toBe('Không tìm thấy truyện. Bộ truyện không tồn tại hoặc đã gỡ bỏ.');
+    expect(message).toBe('Không tìm thấy truyện. Truyện không tồn tại hoặc đã bị gỡ.');
   });
 
   it('fallback về data.error của backend nếu code chưa có trong từ điển', () => {

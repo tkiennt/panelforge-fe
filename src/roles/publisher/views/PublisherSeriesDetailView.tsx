@@ -299,7 +299,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
             className='inline-flex items-center gap-1 text-xs font-medium normal-case tracking-normal text-studio-accent-text hover:underline'
           >
             <ArrowLeft className='size-3.5' aria-hidden='true' />
-            {t('publisher.detail.backToSeries', 'Danh sách bộ truyện')}
+            {t('publisher.detail.backToSeries', 'Danh sách Series')}
           </Link>
         }
         title={detail.title}

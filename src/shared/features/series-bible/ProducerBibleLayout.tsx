@@ -105,7 +105,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
 
   const getChapterDisplay = useCallback(
     (chapterId?: string | null) => {
-      if (!chapterId) return t('producer.bible.allSeries', 'Toàn series');
+      if (!chapterId) return t('producer.bible.allSeries', 'Toàn Series');
       const found = chapters.find((c) => c.id === chapterId);
       return found ? `Ch.${found.chapterNumber}` : t('producer.bible.chapterSingle', 'Chương');
     },
@@ -291,7 +291,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
       selectedItem.revisions.forEach((r, idx) => {
         const details = parseDetails(r.details);
         const stage = r.stageName || details.stageName || `v${r.version || idx + 1}`;
-        const range = details.chapterRange || t('producer.bible.allSeries', 'Toàn series');
+        const range = details.chapterRange || t('producer.bible.allSeries', 'Toàn Series');
         list.push({
           index: idx,
           name: stage,
@@ -316,7 +316,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
         {
           index: 0,
           name: t('producer.bible.priorityStandard', 'Chuẩn'),
-          range: t('producer.bible.allSeries', 'Toàn series'),
+          range: t('producer.bible.allSeries', 'Toàn Series'),
           revision: null,
           imageUrl: selectedRaw?.referenceImageUrl || selectedItem.imageUrl,
         },
