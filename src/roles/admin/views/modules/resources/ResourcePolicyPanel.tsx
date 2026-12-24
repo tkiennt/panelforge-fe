@@ -193,7 +193,8 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
             />
           </Field>
           {AI_IMAGE_STUDIO_QUOTA_UI_ENABLED && (
-            <Field labelSize='sm'
+            <Field
+              labelSize='sm'
               label={t('admin.resources.policy.images')}
               htmlFor='pol-images'
               required
@@ -246,9 +247,7 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
           </Field>
         </div>
         <p className='text-xs text-studio-ink-subtle'>{t('admin.resources.policy.resetNote')}</p>
-        {serverError && (
-          <Alert tone='danger'>{serverError}</Alert>
-        )}
+        {serverError && <Alert tone='danger'>{serverError}</Alert>}
         <div className='flex flex-wrap items-center gap-3'>
           <Button
             radius='xl'

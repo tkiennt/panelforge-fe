@@ -11,9 +11,21 @@ function renderMenu(onSave = vi.fn()) {
       closeLabel='Đóng thao tác kịch bản'
       triggerTestId='trigger'
       actions={[
-        { id: 'save', label: 'Lưu', hint: 'Lưu (Ctrl+S)', icon: <span aria-hidden='true'>S</span>, onSelect: onSave },
+        {
+          id: 'save',
+          label: 'Lưu',
+          hint: 'Lưu (Ctrl+S)',
+          icon: <span aria-hidden='true'>S</span>,
+          onSelect: onSave,
+        },
         { id: 'import', label: 'Nhập', icon: <span aria-hidden='true'>I</span>, onSelect: vi.fn() },
-        { id: 'ai', label: 'AI', icon: <span aria-hidden='true'>A</span>, variant: 'ai', onSelect: vi.fn() },
+        {
+          id: 'ai',
+          label: 'AI',
+          icon: <span aria-hidden='true'>A</span>,
+          variant: 'ai',
+          onSelect: vi.fn(),
+        },
       ]}
     />,
   );

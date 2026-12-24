@@ -83,7 +83,6 @@ export interface AdminResourceSummaryDto {
   tokensRemaining: number;
 }
 
-
 /** OPS-22: báo cáo đối soát kho file. Không xoá file nào; applied = đã ghi dung lượng tính lại. */
 export interface StorageReconcileWorkspaceDto {
   workspaceId: string;

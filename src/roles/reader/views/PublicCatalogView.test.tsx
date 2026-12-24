@@ -26,11 +26,11 @@ const series = (id: string) => ({
   genre: 'Fantasy',
   publishedChapterCount: 2,
 });
-function mount(ids: string[], url = '/catalog') {
+function mount(ids: string[], url = '/catalog', items = ids.map(series)) {
   vi.mocked(catalogService.getPublicSeries).mockResolvedValue({
-    items: ids.map(series),
+    items,
     totalPages: 1,
-    totalCount: ids.length,
+    totalCount: items.length,
   } as never);
   return render(
     <QueryClientProvider
@@ -60,9 +60,7 @@ describe('Public catalog', () => {
   it('opens a real chapter directly and omits redundant lists in a small catalog', async () => {
     const { container } = mount(['A']);
     await screen.findByText('Cơn mưa');
-    expect(
-      container.querySelector('.pf-genre-ribbon,#pf-rd-trending,[id^="pf-rd-studio-"]'),
-    ).toBeNull();
+    expect(container.querySelector('.pf-genre-select,.pf-mini-ranking,.pf-studio')).toBeNull();
     fireEvent.click(screen.getByText('Cơn mưa'));
     expect(await screen.findByText('Reader opened')).toBeInTheDocument();
   });
@@ -71,10 +69,10 @@ describe('Public catalog', () => {
       items: [{ seriesId: 'B', seriesTitle: 'Bộ B', rank: 1, readCount: 42 }],
     } as never);
     const { container } = mount(['A', 'B', 'C']);
-    const trending = () =>
-      container.querySelector<HTMLElement>('[aria-labelledby="pf-rd-trending"]');
-    await waitFor(() => expect(trending()).toHaveTextContent('Bộ B'));
-    expect(within(trending()!).getByText(/\b42\b/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(container.querySelector('.pf-mini-ranking')).toHaveTextContent('Bộ B'),
+    );
+    expect(within(container.querySelector('aside')!).getByText('42')).toBeInTheDocument();
     expect(catalogRankingService.getRankings).toHaveBeenCalledWith(
       expect.objectContaining({ rankingType: 'series', period: 'week' }),
       expect.anything(),
@@ -84,7 +82,7 @@ describe('Public catalog', () => {
     const { container } = mount(['A', 'B', 'C'], '/catalog?tab=browse');
     fireEvent.click(await screen.findByRole('button', { name: 'Đọc sau · Bộ A' }));
     expect(context.requestLogin).toHaveBeenCalledOnce();
-    expect(container.querySelector('#pf-rd-trending')).toBeNull();
+    expect(container.querySelector('.pf-mini-ranking')).toBeNull();
     expect(readerLibraryService.set).not.toHaveBeenCalled();
   });
   it('loads history and saves to the signed-in library', async () => {
@@ -148,10 +146,10 @@ describe('PublicCatalogView – Tất cả truyện', () => {
   });
 
   it('names the genre in the interface language and hints at the status filter when empty', async () => {
-    mount(['s1'], '/catalog?tab=browse');
-    fireEvent.click(await screen.findByRole('button', { name: 'Kỳ ảo' }));
+    mount(['s1'], '/catalog?tab=browse', [series('s1'), { ...series('s2'), genre: 'Horror' }]);
+    fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'Fantasy' } });
     await waitFor(() => expect(lastBrowseCall()).toMatchObject({ genre: 'Fantasy' }));
-    expect(await screen.findByText(/^Kỳ ảo · 1/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Kỳ ảo' })).toBeInTheDocument();
 
     vi.mocked(catalogService.getPublicSeries).mockResolvedValue({
       items: [],

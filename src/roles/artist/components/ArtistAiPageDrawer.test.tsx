@@ -885,7 +885,7 @@ describe('ArtistAiPageDrawer — Patch mode (TASK-456.22)', () => {
     expect(feedbackBox).toHaveTextContent('Sửa lại ánh mắt nhân vật ở khung này cho sắc bén hơn');
     expect(feedbackBox).toHaveTextContent('Khung 2 cảnh đối đầu');
     expect(screen.queryByTestId('ai-page-instruction-input')).not.toBeInTheDocument();
-    expect(screen.getByTestId('ai-patch-scope-note')).toHaveTextContent(
+    expect(await screen.findByTestId('ai-patch-scope-note')).toHaveTextContent(
       'AI chỉ sửa bên trong khung này, phần còn lại của trang giữ nguyên.',
     );
     expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('5/7');

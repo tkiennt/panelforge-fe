@@ -10,12 +10,10 @@ import {
   Flame,
   Info,
   Minus,
-  Tags,
   Trophy,
 } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
-import { resolveCatalogImageUrl } from '@/services/catalog.service';
 import {
   catalogRankingService,
   type RankingEntryDto,
@@ -24,8 +22,8 @@ import {
 import { SeriesCover } from '@/shared/components/SeriesCover';
 import { EmptyState, Skeleton } from '@/shared/ui';
 import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
+import { FilterTabs } from './FilterTabs';
 import './ranking-board.css';
-import { formatGenre } from '../genreLabel';
 
 const PERIODS = ['day', 'week', 'month', 'all'] as const;
 const TYPES = ['series', 'chapter'] as const;
@@ -34,36 +32,6 @@ const PAGE_SIZE = 20;
 
 type Copy = (key: string, params?: Record<string, string | number>) => string;
 type FormatNumber = (value: number) => string;
-
-function Segments({
-  label,
-  items,
-  value,
-  onChange,
-}: {
-  label: string;
-  items: { id: string; label: string }[];
-  value: string;
-  onChange: (id: string) => void;
-}) {
-  return (
-    <fieldset className='pf-rank-field'>
-      <legend>{label}</legend>
-      <div className='pf-rank-segments'>
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type='button'
-            aria-pressed={value === item.id}
-            onClick={() => onChange(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 function Movement({
   movement,
@@ -118,6 +86,7 @@ function Entry({
   featured,
   backTo,
   tr,
+  originAuthorLabel,
   number,
   position,
 }: {
@@ -125,10 +94,10 @@ function Entry({
   featured?: boolean;
   backTo: string;
   tr: Copy;
+  originAuthorLabel: (name: string) => string;
   number: FormatNumber;
   position: FormatNumber;
 }) {
-  const { lang } = useTranslation();
   const chapter = entryChapter(entry);
   const cover = entry.seriesCoverUrl ?? entry.chapterCoverUrl;
   const seriesPath = catalogSeriesPath(entry.seriesId);
@@ -151,14 +120,6 @@ function Entry({
     return (
       <li className='pf-rank-feature' data-place={entry.rank}>
         <div className='pf-rank-feature-art'>
-          {cover && (
-            <img
-              className='pf-rank-backdrop'
-              alt=''
-              aria-hidden='true'
-              src={resolveCatalogImageUrl(cover)}
-            />
-          )}
           <Link
             className='pf-rank-cover-link group'
             to={target}
@@ -176,14 +137,17 @@ function Entry({
           </span>
         </div>
         <div className='pf-rank-feature-body'>
-          <p className='pf-rank-feature-genres'>
-            {entry.genres.map((g) => formatGenre(g, lang)).join(' · ')}
-          </p>
+          <p className='pf-rank-feature-genres'>{entry.genres.join(' · ')}</p>
           <h3>
             <Link to={target} state={state}>
               {entry.seriesTitle}
             </Link>
           </h3>
+          {entry.originAuthorName?.trim() && (
+            <p className='pf-rank-secondary text-xs'>
+              {originAuthorLabel(entry.originAuthorName.trim())}
+            </p>
+          )}
           {chapterName && <p className='pf-rank-secondary'>{chapterName}</p>}
           <div className='pf-rank-feature-footer'>
             <div className='pf-rank-feature-score'>
@@ -216,6 +180,11 @@ function Entry({
         />
         <div className='pf-rank-row-content'>
           <h3>{entry.seriesTitle}</h3>
+          {entry.originAuthorName?.trim() && (
+            <p className='pf-rank-secondary text-xs'>
+              {originAuthorLabel(entry.originAuthorName.trim())}
+            </p>
+          )}
           <p className='pf-rank-secondary'>
             {[chapterName, entry.entryType === 'chapter' ? chapter?.title : null, entry.studioName]
               .filter(Boolean)
@@ -223,7 +192,7 @@ function Entry({
           </p>
           <p className='pf-rank-row-tags'>
             {entry.genres.map((genre) => (
-              <span key={genre}>{formatGenre(genre, lang)}</span>
+              <span key={genre}>{genre}</span>
             ))}
             <span>{tr(entry.publicationStatus === 'COMPLETED' ? 'completed' : 'ongoing')}</span>
           </p>
@@ -268,6 +237,7 @@ function SideSkeleton() {
 export function RankingBoard() {
   const { t, lang } = useTranslation();
   const tr: Copy = (key, params) => t('workspace.reader.catalog.rankingBoard.' + key, params);
+  const originAuthorLabel = (name: string) => t('navigation.seriesHeader.originAuthor', { name });
   const number = new Intl.NumberFormat(lang).format;
   const position = new Intl.NumberFormat(lang, { minimumIntegerDigits: 2, useGrouping: false })
     .format;
@@ -383,39 +353,45 @@ export function RankingBoard() {
       </header>
 
       <div className='pf-rank-toolbar'>
-        <Segments
-          label={tr('typeLabel')}
-          items={TYPES.map((id) => ({ id, label: tr(id === 'chapter' ? 'chapterType' : id) }))}
-          value={type}
-          onChange={(id) => changeFilter('rankType', id, 'series')}
-        />
-        <Segments
+        <FilterTabs
           label={tr('periodLabel')}
           items={PERIODS.map((id) => ({ id, label: tr(id) }))}
           value={period}
           onChange={(id) => changeFilter('rankPeriod', id, 'week')}
         />
-        <label className='pf-rank-field'>
-          <span>{tr('genreLabel')}</span>
-          <select value={genre} onChange={(event) => changeFilter('rankGenre', event.target.value)}>
+        <label>
+          <span className='sr-only'>{tr('typeLabel')}</span>
+          <select
+            className='pf-select'
+            value={type}
+            onChange={(event) => changeFilter('rankType', event.target.value, 'series')}
+          >
+            {TYPES.map((id) => (
+              <option key={id} value={id}>
+                {tr(id === 'chapter' ? 'chapterType' : id)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className='sr-only'>{tr('genreLabel')}</span>
+          <select
+            className='pf-select'
+            value={genre}
+            onChange={(event) => changeFilter('rankGenre', event.target.value)}
+          >
             <option value=''>{tr('allGenres')}</option>
             {genres.data?.map((item) => (
               <option key={item.id} value={item.id}>
-                {formatGenre(item.name, lang)}
+                {item.name}
               </option>
             ))}
             {genre && !genres.data?.some((item) => item.id === genre) && (
-              <option value={genre}>{formatGenre(genre, lang)}</option>
+              <option value={genre}>{genre}</option>
             )}
           </select>
         </label>
-        <div className='pf-rank-field pf-rank-metric'>
-          <span>{tr('metricLabel')}</span>
-          <span>
-            <Eye size={17} aria-hidden='true' />
-            {tr('mostRead')}
-          </span>
-        </div>
+        {genres.isError && !genres.data && retry(() => void genres.refetch())}
       </div>
 
       {rankings.isPending && (
@@ -438,6 +414,7 @@ export function RankingBoard() {
                 featured
                 backTo={backTo}
                 tr={tr}
+                originAuthorLabel={originAuthorLabel}
                 number={number}
                 position={position}
               />
@@ -540,6 +517,7 @@ export function RankingBoard() {
                       entry={entry}
                       backTo={backTo}
                       tr={tr}
+                      originAuthorLabel={originAuthorLabel}
                       number={number}
                       position={position}
                     />
@@ -616,9 +594,12 @@ export function RankingBoard() {
                         />
                         <span className='pf-rank-side-copy'>
                           <strong>{item.seriesTitle}</strong>
-                          <span className='pf-rank-secondary'>
-                            {item.genres.map((g) => formatGenre(g, lang)).join(' · ')}
-                          </span>
+                          {item.originAuthorName?.trim() && (
+                            <span className='pf-rank-secondary text-xs'>
+                              {originAuthorLabel(item.originAuthorName.trim())}
+                            </span>
+                          )}
+                          <span className='pf-rank-secondary'>{item.genres.join(' · ')}</span>
                         </span>
                         <span
                           className='pf-rank-movement'
@@ -661,6 +642,11 @@ export function RankingBoard() {
                         />
                         <span className='pf-rank-side-copy'>
                           <strong>{item.seriesTitle}</strong>
+                          {item.originAuthorName?.trim() && (
+                            <span className='pf-rank-secondary text-xs'>
+                              {originAuthorLabel(item.originAuthorName.trim())}
+                            </span>
+                          )}
                           <span className='pf-rank-secondary'>
                             {tr('chapter', { number: number(item.latestChapter.chapterNumber) })}
                             {item.latestChapter.publishedAt && (
@@ -682,31 +668,6 @@ export function RankingBoard() {
               ) : (
                 <p className='pf-rank-note'>{tr('recentEmpty')}</p>
               ))}
-          </SidebarPanel>
-
-          <SidebarPanel title={tr('explore')} icon={<Tags aria-hidden='true' />}>
-            {genres.isPending && <SideSkeleton />}
-            {genres.isError && !genres.data && sideError(() => void genres.refetch())}
-            {genres.data?.length === 0 && <p className='pf-rank-note'>{tr('genresEmpty')}</p>}
-            {Boolean(genres.data?.length || genre) && (
-              <div className='pf-rank-tags'>
-                {genre && (
-                  <button type='button' onClick={() => changeFilter('rankGenre', '')}>
-                    {tr('clearGenre')}
-                  </button>
-                )}
-                {genres.data?.map((item) => (
-                  <button
-                    key={item.id}
-                    type='button'
-                    aria-pressed={genre === item.id}
-                    onClick={() => changeFilter('rankGenre', genre === item.id ? '' : item.id)}
-                  >
-                    {formatGenre(item.name, lang)}
-                  </button>
-                ))}
-              </div>
-            )}
           </SidebarPanel>
         </aside>
       </div>

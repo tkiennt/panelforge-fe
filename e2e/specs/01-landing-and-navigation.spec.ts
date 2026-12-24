@@ -39,10 +39,11 @@ test.describe('E2E: Landing Page & Navigation', () => {
     await page.goto('/catalog', { waitUntil: 'domcontentloaded' });
 
     // Kiểm tra điều hướng tab công khai và thanh tìm kiếm trên /catalog
-    await expect(page.getByRole('tab', { name: 'Khám phá' }).first()).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Tất cả truyện' }).first()).toBeVisible();
+    const nav = page.getByRole('banner').getByRole('navigation');
+    await expect(nav.getByRole('link', { name: 'Khám phá' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Tất cả truyện' })).toBeVisible();
 
     // Kiểm tra thanh tìm kiếm
-    await expect(page.locator('input[placeholder*="Tìm kiếm"]').first()).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('searchbox')).toBeVisible();
   });
 });

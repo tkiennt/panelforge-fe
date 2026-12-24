@@ -3,10 +3,14 @@ import { cn } from '@/lib/utils';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Mail, Search, Send } from 'lucide-react';
 import {
-  adminService, EMAIL_LOGS_QUERY_KEY, EMAIL_MAIL_TYPES, type EmailLogsQuery, type EmailMailType, } from '@/services/admin.service';
+  adminService,
+  EMAIL_LOGS_QUERY_KEY,
+  EMAIL_MAIL_TYPES,
+  type EmailLogsQuery,
+  type EmailMailType,
+} from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import {
-  SummaryBand, Badge, Button, Card, Pagination, TableStateRow } from '@/shared/ui';
+import { SummaryBand, Badge, Button, Card, Pagination, TableStateRow } from '@/shared/ui';
 import { adminFieldClass, adminTable } from '../components/adminUiStyles';
 
 const PAGE_SIZE = 20;
@@ -108,7 +112,8 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
         />
       )}
 
-      <Card radius='2xl'
+      <Card
+        radius='2xl'
         title={t('admin.emailLogs.title')}
         bodyClassName='p-0'
         actions={
@@ -205,7 +210,9 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
               placeholder={t('admin.emailLogs.searchPlaceholder')}
               className={adminFieldClass}
             />
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               type='submit'
               variant='secondary'
               size='icon'
@@ -228,13 +235,15 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
             </thead>
             <tbody className={adminTable.tbody}>
               {isLoading ? (
-                <TableStateRow emptyTestId='admin-table-empty'
+                <TableStateRow
+                  emptyTestId='admin-table-empty'
                   colSpan={5}
                   kind='loading'
                   message={t('admin.emailLogs.loading')}
                 />
               ) : isError ? (
-                <TableStateRow emptyTestId='admin-table-empty'
+                <TableStateRow
+                  emptyTestId='admin-table-empty'
                   colSpan={5}
                   kind='error'
                   message={(error as Error).message}
@@ -245,7 +254,8 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
                   }
                 />
               ) : !data || data.items.length === 0 ? (
-                <TableStateRow emptyTestId='admin-table-empty'
+                <TableStateRow
+                  emptyTestId='admin-table-empty'
                   colSpan={5}
                   kind={filtered ? 'no-results' : 'empty'}
                   message={filtered ? t('admin.emailLogs.noResults') : t('admin.emailLogs.empty')}

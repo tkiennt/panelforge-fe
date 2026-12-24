@@ -254,7 +254,7 @@ describe('buildNav · cấp 1 (account)', () => {
       extra.pathname ?? '/my-work',
     );
 
-  it('có CỦA TÔI · STUDIO · TÀI KHOẢN, mỗi studio kèm số việc mở', () => {
+  it('có CỦA TÔI · STUDIO (hồ sơ nằm ở thẻ người dùng cuối sidebar), mỗi studio kèm số việc mở', () => {
     const sections = account({
       studios: [
         { id: 'a', name: 'KomaForge', count: 3 },
@@ -265,7 +265,6 @@ describe('buildNav · cấp 1 (account)', () => {
     expect(ids(sections)).toEqual([
       ['mine', ['myWork', 'notifications']],
       ['studio', ['allStudios', 'studio:a', 'studio:b']],
-      ['account', ['profile']],
     ]);
     expect(item(sections, 'studio:a')).toMatchObject({
       href: '/workspaces/a',
@@ -294,7 +293,6 @@ describe('buildNav · cấp 1 (account)', () => {
     const studios = [{ id: 'a', name: 'Kodansha' }];
     expect(ids(account({ studios, writer: { withOtherRoles: false } }))).toEqual([
       ['mine', ['writerDashboard', 'notifications']],
-      ['account', ['profile']],
     ]);
     expect(ids(account({ studios, writer: { withOtherRoles: true } }))[1]).toEqual([
       'studio',
@@ -312,10 +310,9 @@ describe('buildNav · cấp 1 (account)', () => {
     });
   });
 
-  it('sáng đúng mục ở danh bạ studio, thông báo và hồ sơ', () => {
+  it('sáng đúng mục ở danh bạ studio và thông báo', () => {
     expect(item(account({ pathname: '/workspaces' }), 'allStudios')?.isActive).toBe(true);
     expect(item(account({ pathname: '/notifications' }), 'notifications')?.isActive).toBe(true);
-    expect(item(account({ pathname: '/profile' }), 'profile')?.isActive).toBe(true);
   });
 });
 

@@ -14,7 +14,6 @@ import {
   Route,
   Settings,
   Tag,
-  UserCircle,
   Users,
 } from 'lucide-react';
 import type { SidebarNavItem } from '../AppShellSidebar';
@@ -57,8 +56,7 @@ export type NavItemId =
   | 'publishing'
   | 'notifications'
   | 'allStudios'
-  | 'openStudio'
-  | 'profile';
+  | 'openStudio';
 
 export interface NavItem extends SidebarNavItem {
   id: NavItemId | `series:${string}` | `studio:${string}`;
@@ -219,17 +217,6 @@ const accountNav = (input: BuildNavInput): NavSection[] => {
     ...(input.writer && !input.writer.withOtherRoles
       ? []
       : [{ section: t('navigation.nav.groups.studio'), items: studioItems }]),
-    {
-      section: t('navigation.nav.groups.account'),
-      items: [
-        {
-          id: 'profile',
-          icon: UserCircle,
-          label: t('navigation.nav.items.profile'),
-          href: '/profile',
-        },
-      ],
-    },
   ];
 };
 

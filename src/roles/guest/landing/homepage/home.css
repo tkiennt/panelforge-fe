@@ -1,0 +1,1154 @@
+.pf-home,
+.pf-home * {
+  box-sizing: border-box;
+}
+.pf-home {
+  color-scheme: light;
+  --orange: #f97316;
+  --action: #c84b11;
+  --action-hover: #b03e0b;
+  --control-ink: #1a1a1a;
+  --orange-text: #b23a0a;
+  --tint: #fff4ec;
+  --line: #fbd5b8;
+  --ink: #20130a;
+  --soft: #65493a;
+  --bar: 72px;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  font:
+    16px/1.65 'Be Vietnam Pro',
+    Arial,
+    sans-serif;
+  color: var(--ink);
+  background: #fff;
+  overflow-x: clip;
+}
+.pf-home :is(h1, h2, h3, p, dl, dd, ol, ul, figure, blockquote) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf-home img {
+  display: block;
+  max-width: none;
+}
+.pf-home :is(button, a, select, input) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: none;
+}
+.pf-home :is(button, a, select) {
+  cursor: pointer;
+  font-weight: 600;
+  transition:
+    color 0.16s var(--ease),
+    background-color 0.16s var(--ease),
+    transform 0.16s var(--ease);
+}
+.pf-home :is(a, button, select, input):focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+.pf-home ::selection {
+  background: var(--orange);
+  color: var(--ink);
+}
+.pf-home svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+.pf-home .wrap {
+  width: min(89%, 1360px);
+  margin-inline: auto;
+}
+.pf-home h1,
+.pf-home h2 {
+  font-weight: 800;
+  letter-spacing: -0.018em;
+  word-spacing: 0.06em;
+  text-wrap: balance;
+}
+.pf-home h2 {
+  font-size: clamp(30px, 3.5vw, 54px);
+  line-height: 1.16;
+}
+.pf-home h3 {
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.pf-home p {
+  color: var(--soft);
+  max-width: 58ch;
+  text-wrap: pretty;
+}
+
+/* Thanh trên */
+.pf-home > header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.pf-home :where(.bar, .bar a, .bar button, nav, form, .actions, .filters) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.pf-home .bar {
+  height: var(--bar);
+  gap: 14px;
+  font-size: 15px;
+  white-space: nowrap;
+  color: var(--control-ink);
+}
+.pf-home .bar :is(a, button) {
+  min-height: 44px;
+}
+.pf-home .brand {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  gap: 5px;
+}
+.pf-home .brand svg {
+  width: 34px;
+  height: 34px;
+}
+.pf-home .brand-mark {
+  fill: var(--orange);
+}
+.pf-home nav {
+  gap: 26px;
+  margin-left: 12px;
+}
+.pf-home :is(.bar a:not(.btn), .bar button, .filters a):hover,
+.pf-home :is(.active, .filters a) {
+  color: var(--orange-text);
+}
+/* Hình vẽ tay nằm dưới nội dung và co giãn theo phần tử chứa nó. */
+.pf-home svg.ink-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.pf-home .ink-art path {
+  transition: fill 200ms;
+}
+.pf-home .ink-art .flame {
+  fill: var(--action);
+}
+.pf-home .ink-art .pen {
+  fill: var(--control-ink);
+}
+.pf-home .ink-art .paper {
+  fill: #fff;
+}
+.pf-home :is(form, .lang-ink, .btn, .read, .login, .filters label, .langs-pick button) {
+  position: relative;
+  isolation: isolate;
+}
+.pf-home :is(form, .lang-ink):focus-within .pen,
+.pf-home :is(.lang-ink, .btn, .read, .filters label, .langs-pick button):hover .pen,
+.pf-home .filters label:focus-within .pen {
+  fill: var(--action);
+  stroke: var(--action);
+  stroke-width: 0.7px;
+}
+.pf-home form {
+  margin-left: auto;
+  width: min(21vw, 300px);
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 18px;
+  color: #57504c;
+}
+.pf-home input {
+  width: 100%;
+  min-width: 0;
+  outline: none;
+  color: var(--ink);
+}
+.pf-home input::placeholder {
+  color: #57504c;
+  opacity: 1;
+}
+.pf-home form input:focus-visible {
+  outline: none;
+}
+.pf-home input::-webkit-search-cancel-button {
+  display: none;
+}
+.pf-home .matches {
+  display: none;
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  padding: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: #fff;
+  border: 1.5px solid var(--control-ink);
+  border-radius: 14px 5px 12px 6px / 6px 13px 5px 12px;
+}
+.pf-home form:focus-within .matches {
+  display: block;
+}
+.pf-home .matches a {
+  padding: 9px 10px;
+  border-radius: 4px;
+}
+.pf-home .matches a:hover {
+  background: var(--tint);
+}
+.pf-home .pf-reader-language-picker {
+  min-width: 52px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--control-ink);
+}
+.pf-home .pf-reader-language-picker:focus-within {
+  outline: none;
+}
+.pf-home .lang-ink:has(:focus-visible) {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+.pf-home :is(.btn, .read, .filters select, .langs-pick button) {
+  color: var(--control-ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pf-home :is(.btn, .read) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 200ms;
+}
+.pf-home :is(.btn, .read) .lucide {
+  width: 18px;
+  height: 18px;
+}
+.pf-home .btn {
+  height: 56px;
+  padding: 0 46px 0 26px;
+}
+.pf-home .btn.framed {
+  padding: 0 26px;
+}
+.pf-home .btn.small {
+  height: 46px;
+  padding: 0 32px 0 18px;
+  font-size: 14px;
+}
+.pf-home :is(.btn.flame, .btn.ink, .langs-pick [aria-pressed='true']) {
+  color: #fff;
+}
+.pf-home :is(.btn, .read):hover {
+  transform: scale(1.03);
+}
+.pf-home :is(.btn, .read):active {
+  transform: scale(0.98);
+}
+.pf-home .btn:hover .flame {
+  fill: var(--action-hover);
+}
+/* Gạch chân cọ mực của liên kết đăng nhập */
+.pf-home svg.ink-line {
+  position: absolute;
+  inset: auto 12px 3px;
+  width: calc(100% - 24px);
+  height: 8px;
+  fill: var(--action);
+  clip-path: inset(-2px 100% -2px 0);
+  transition: clip-path 250ms var(--ease);
+}
+.pf-home .login:is(:hover, :focus-visible) .ink-line {
+  clip-path: inset(-2px 0);
+}
+.pf-home .bar > a:is(.later, .profile, [href$='notifications']),
+.pf-home .bar > button {
+  flex: 0 0 44px;
+  justify-content: center;
+}
+.pf-home .login {
+  padding: 0 18px;
+}
+.pf-home .actions {
+  gap: 20px;
+  margin-top: 30px;
+}
+
+/* Từ ngòi bút đến trang truyện */
+.pf-home .hero {
+  --p: 0;
+  --draw: clamp(0, var(--p) / 0.58, 1);
+  --pass: clamp(0, (var(--p) - 0.08) / 0.39, 1);
+  --turn: clamp(0, (var(--p) - 0.36) / 0.48, 1);
+  --land: clamp(0, (var(--p) - 0.54) / 0.46, 1);
+  margin-top: calc(-1 * var(--bar) - 1px);
+}
+.pf-home.moves .hero {
+  height: 254vh;
+}
+.pf-home .hero-stage {
+  height: 100svh;
+  padding-top: calc(var(--bar) + 1px);
+  position: relative;
+}
+.pf-home.moves .hero-stage {
+  position: sticky;
+  top: 0;
+}
+.pf-home .hero-frame {
+  height: 100%;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  align-items: center;
+  container-type: size;
+}
+.pf-home .hero-frame > :not(.intro) {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+.pf-home .hero .intro {
+  position: relative;
+  z-index: 2;
+}
+.pf-home .hero .intro > * {
+  width: 51%;
+}
+.pf-home .hero h1 {
+  --hide: clamp(0, (var(--pass) - 0.65) / 0.35, 1);
+  font:
+    400 min(6.45vw, 13cqh, 97px)/1.36 'Bangers',
+    Impact,
+    sans-serif;
+  letter-spacing: 0.012em;
+  word-spacing: 0.025em;
+  margin-bottom: 16px;
+  transform-origin: left center;
+  transform: translate(calc(42vw * var(--pass) + 20vw * var(--hide)), calc(-6cqh * var(--pass)))
+    rotate(-2deg) scale(calc(1 - 0.36 * var(--pass) - 0.32 * var(--hide)));
+  clip-path: inset(-12% -6% -12% calc(-6% + 112% * var(--hide)));
+}
+.pf-home .hero h1 em {
+  position: relative;
+  font-style: normal;
+}
+.pf-home .hero h1 em::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -0.025em 50%;
+  height: 0.1em;
+  background: var(--orange);
+  clip-path: polygon(0 80%, 28% 23%, 76% 0, 100% 40%, 82% 48%, 96% 75%, 50% 65%, 4% 100%);
+}
+.pf-home .hero p {
+  font-size: clamp(16px, 1.3vw, 19px);
+  max-width: 32em;
+}
+.pf-home .hero :is(p, .actions) {
+  --leave: clamp(0, (var(--p) - 0.05) / 0.14, 1);
+  transform: translateX(calc((-100% - 51vw) * var(--leave) * var(--leave)));
+}
+.pf-home .distant {
+  width: min(29vw, 65cqh);
+  right: -4%;
+  top: -8%;
+  opacity: calc(0.13 * (1 - var(--turn)));
+  transform: translateY(calc(-16% * var(--p))) rotate(17deg);
+}
+.pf-home .hero-frame > .drawing {
+  inset: 4% max(3%, (100% - 1480px) / 2) 4% 52%;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  z-index: 3;
+}
+.pf-home .pen {
+  position: relative;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  transform-origin: 1.4% 94.9%;
+  transform: translate(calc(-16% * var(--draw) + 65vw * var(--turn)), calc(-8% * var(--draw)))
+    scale(calc(1 + 0.04 * var(--draw) + 0.45 * var(--turn) * var(--turn)));
+  opacity: clamp(0, (1 - var(--turn)) * 2, 1);
+}
+.pf-home .pen img {
+  width: 100%;
+}
+/* Ngòi bút và nét mực dùng chung hệ tọa độ. */
+.pf-home .pen svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  z-index: -1;
+  stroke: var(--orange);
+  stroke-width: 12;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - clamp(0, (var(--p) - 0.06) / 0.52, 1));
+}
+.pf-home .flyby {
+  z-index: 5;
+  width: min(23vw, 46cqh);
+  right: -7%;
+  bottom: -24%;
+  transform: translate(calc(-20vw * var(--p) + 75vw * var(--turn)), calc(-95cqh * var(--p)))
+    rotate(calc(-24deg + 60deg * var(--p))) scale(calc(1 + 2 * var(--p)));
+  opacity: clamp(0, (1 - var(--turn)) * 2, 1);
+}
+.pf-home .manuscript {
+  left: 50%;
+  top: 50%;
+  width: min(82vw, 56cqh);
+  aspect-ratio: 2 / 3;
+  background: white;
+  border: 1px solid #20130a50;
+  box-shadow: 0 15px 40px -16px #20130a38;
+  padding: min(2vw, 1.5cqh);
+}
+.pf-home .manuscript::before {
+  content: '';
+  position: absolute;
+  inset: 2% 3%;
+  border: 1px solid #20130a50;
+  background: linear-gradient(
+    transparent 29%,
+    #20130a50 29% 29.3%,
+    transparent 29.3% 63%,
+    #20130a50 63% 63.3%,
+    transparent 63.3%
+  );
+}
+.pf-home .manuscript img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  clip-path: inset(0 0 calc(100% * (1 - var(--fill))) 0);
+}
+.pf-home .proof {
+  --fill: clamp(0, (var(--p) - 0.22) / 0.29, 1);
+  z-index: 4;
+  opacity: min(clamp(0, (var(--p) - 0.25) / 0.1, 1), (1 - var(--turn)) * 3);
+  transform: translate(
+      calc(-50% - 24vw - 85vw * var(--turn)),
+      calc(-50% + 13cqh - 29cqh * var(--turn))
+    )
+    rotate(calc(-14deg - 24deg * var(--turn))) scale(calc(0.48 + 1.6 * var(--turn)));
+}
+.pf-home .final-page {
+  --fill: clamp(0, (var(--p) - 0.4) / 0.54, 1);
+  opacity: calc(0.45 + 0.55 * var(--turn));
+  z-index: 1;
+  transform: translate(
+      calc(-50% + 14vw * (1 - var(--turn))),
+      calc(-50% - 22cqh * (1 - var(--turn)))
+    )
+    rotate(calc(-13deg * (1 - var(--turn))))
+    scale(calc(0.55 + 0.53 * var(--turn) - 0.08 * var(--land)));
+}
+
+/* Khi dùng bàn phím, giữ liên kết đang chọn trong tầm nhìn. */
+.pf-home .hero:has(.actions :focus-visible) {
+  --p: 0 !important;
+}
+@media (max-width: 860px) {
+  .pf-home.moves .hero {
+    height: 240vh;
+    --pass: clamp(0, (var(--p) - 0.17) / 0.3, 1);
+    --draw: clamp(0, (var(--p) - 0.12) / 0.46, 1);
+  }
+  .pf-home .hero-stage {
+    padding-bottom: 62px;
+  }
+  .pf-home .hero-frame {
+    grid-template-rows: auto minmax(0, 1fr);
+    justify-items: center;
+  }
+  .pf-home .hero .intro {
+    padding-top: min(5cqh, 48px);
+    text-align: center;
+  }
+  .pf-home .hero .intro > * {
+    width: 100%;
+    margin-inline: auto;
+  }
+  .pf-home .hero h1 {
+    font-size: min(12.1vw, 8.8cqh);
+    margin-bottom: 10px;
+    --hide: clamp(0, (var(--pass) - 0.35) / 0.35, 1);
+    transform-origin: center;
+    clip-path: inset(calc(-12% + 124% * var(--hide)) -6% -12%);
+    transform: translateY(calc(52cqh * var(--pass))) rotate(-2deg)
+      scale(calc(1 - 0.3 * var(--pass)));
+  }
+  .pf-home .hero p {
+    font-size: clamp(14px, 3.9vw, 17px);
+    line-height: 1.5;
+  }
+  .pf-home .hero .actions {
+    margin-top: 16px;
+    gap: 6px;
+    justify-content: center;
+  }
+  .pf-home .actions .btn {
+    height: 52px;
+    font-size: clamp(13px, 3.6vw, 16px);
+    gap: 6px;
+    padding: 0 36px 0 14px;
+  }
+  .pf-home .hero-frame > .drawing {
+    position: relative;
+    inset: auto;
+    width: 91%;
+    height: 90%;
+  }
+  .pf-home .pen {
+    transform: translate(
+        calc(4% + 45vw * var(--turn)),
+        calc(-52% * var(--draw) + 40% * var(--turn))
+      )
+      scale(calc(1 + 0.12 * var(--draw) + 0.5 * var(--turn)));
+  }
+  .pf-home .pen svg {
+    transform-origin: 1.4% 94.9%;
+    transform: scaleX(-0.88) scaleY(1.2);
+  }
+  .pf-home .proof {
+    transform: translate(
+        calc(-50% - 24vw - 153vw * var(--turn)),
+        calc(-50% + 13cqh - 29cqh * var(--turn))
+      )
+      rotate(calc(-14deg - 24deg * var(--turn))) scale(calc(0.42 + 1.1 * var(--turn)));
+  }
+  .pf-home .distant {
+    width: 46%;
+    top: 53%;
+    left: -10%;
+  }
+  .pf-home .flyby {
+    width: 38%;
+    bottom: -10%;
+    right: -13%;
+  }
+  .pf-home .final-page {
+    transform: translate(
+        calc(-50% + 35vw * (1 - var(--turn))),
+        calc(-50% + 15cqh * (1 - var(--turn)))
+      )
+      rotate(calc(15deg * (1 - var(--turn))))
+      scale(calc(0.35 + 0.73 * var(--turn) - 0.08 * var(--land)));
+  }
+}
+
+/* Kệ truyện thật */
+.pf-home .shelf {
+  padding-block: clamp(64px, 8vw, 120px);
+}
+.pf-home .toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 34px;
+}
+.pf-home .filters {
+  gap: 24px;
+}
+.pf-home .filters a {
+  white-space: nowrap;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pf-home .filters label {
+  position: relative;
+}
+.pf-home .filters select {
+  appearance: none;
+  padding: 9px 40px 9px 18px;
+}
+.pf-home .filters label .lucide {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.pf-home .shelf p button {
+  color: var(--orange-text);
+  text-decoration: underline;
+}
+.pf-home .shelf-body {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: clamp(28px, 5vw, 76px);
+  align-items: stretch;
+}
+.pf-home .solo {
+  grid-template-columns: 1fr;
+}
+.pf-home .spot {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: start;
+  gap: 40px;
+  min-height: 400px;
+  padding: 34px;
+  border-radius: 12px;
+  color: var(--ink);
+  background: #fffcf9;
+  border: 1px solid var(--line);
+}
+.pf-home .spot span svg {
+  color: var(--orange);
+  fill: currentColor;
+}
+.pf-home .spot span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pf-home .spot strong {
+  display: block;
+  margin: 16px 0;
+  font-size: clamp(34px, 3.8vw, 60px);
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.pf-home .spot p {
+  color: var(--soft);
+  font-weight: 400;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pf-home .read {
+  padding: 9px 16px;
+}
+.pf-home article {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.pf-home article:first-child {
+  border-top: 1px solid var(--line);
+}
+.pf-home article > a:first-child {
+  padding: 17px 0;
+  min-width: 0;
+}
+.pf-home article strong {
+  display: block;
+  font-size: 21px;
+  line-height: 1.35;
+  transition: transform 0.2s var(--ease);
+}
+.pf-home small {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--soft);
+}
+.pf-home article > a:first-child:hover strong {
+  color: var(--orange-text);
+  transform: translateX(8px);
+}
+.pf-home .save {
+  padding: 12px;
+  color: var(--control-ink);
+}
+.pf-home .save:hover {
+  color: var(--orange-text);
+}
+.pf-home .save:disabled {
+  opacity: 0.5;
+}
+.pf-home .recent {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  padding-bottom: 16px;
+}
+.pf-home .recent a {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 9px 0;
+}
+.pf-home .recent svg {
+  margin-left: auto;
+  color: var(--orange-text);
+}
+
+/* Kịch bản và Series Bible */
+.pf-home .world {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: clamp(32px, 6vw, 96px);
+  align-items: start;
+  padding-bottom: clamp(80px, 11vw, 170px);
+}
+.pf-home .world figure {
+  position: sticky;
+  top: calc(var(--bar) + 7vh);
+}
+.pf-home .world figure img {
+  width: 100%;
+  height: auto;
+  border: 2px solid var(--ink);
+}
+.pf-home figcaption {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.pf-home .world-copy > div {
+  margin-top: clamp(48px, 11vh, 110px);
+}
+.pf-home .world-copy h3 {
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+.pf-home blockquote {
+  margin-top: 22px;
+  padding: 20px 22px;
+  background: var(--tint);
+  border-radius: 12px;
+}
+.pf-home blockquote > * {
+  display: block;
+}
+.pf-home blockquote q {
+  margin-top: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--orange-text);
+}
+
+/* Một trang truyện ra đời: đoạn ghim, cuộn để hoàn thiện */
+.pf-home .forge {
+  --p: 1;
+  background: var(--tint);
+  /* k của từng bước: 0 trước mốc, 1 khi xong */
+  --ink-k: clamp(0, (var(--p) - 0.14) / 0.15, 1);
+  --tone-k: clamp(0, (var(--p) - 0.32) / 0.15, 1);
+  --word-k: clamp(0, (var(--p) - 0.51) / 0.04, 1);
+  --word2-k: clamp(0, (var(--p) - 0.56) / 0.04, 1);
+  --ok-k: clamp(0, (var(--p) - 0.66) / 0.04, 1);
+  --out-k: clamp(0, (var(--p) - 0.79) / 0.13, 1);
+}
+.pf-home .forge-stage {
+  padding-block: 80px;
+}
+
+.pf-home.moves .forge {
+  height: 620vh;
+}
+.pf-home.moves .forge-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding: calc(var(--bar) + 3vh) 0 3vh;
+}
+.pf-home .forge-grid {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: clamp(28px, 5vw, 80px);
+  align-items: center;
+}
+.pf-home .forge ol {
+  margin-top: 26px;
+}
+.pf-home .forge li button {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 20px;
+  color: var(--soft);
+  text-align: left;
+}
+.pf-home .forge li button:hover {
+  color: var(--orange-text);
+}
+.pf-home.moves .forge li p {
+  display: none;
+}
+.pf-home .forge li.done button {
+  color: var(--orange-text);
+}
+.pf-home .forge li.on button {
+  color: var(--ink);
+  font-size: 30px;
+  font-weight: 800;
+}
+.pf-home .forge li.on p {
+  display: block;
+  padding-bottom: 12px;
+}
+.pf-home .forge-art {
+  --h: min(82svh, 760px);
+  position: relative;
+  height: var(--h);
+  display: grid;
+  place-items: center;
+}
+.pf-home .sheet {
+  position: relative;
+  height: var(--h);
+  aspect-ratio: 4 / 5;
+  background: #fff;
+  box-shadow: 0 30px 60px -30px #b23a0a66;
+  container-type: inline-size;
+  /* thu vừa bề ngang màn hình điện thoại */
+  transform: scale(calc(1 - 0.46 * var(--out-k)));
+}
+.pf-home .sheet img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pf-home .sheet .ink {
+  clip-path: inset(0 0 calc(100% - 100% * var(--ink-k)) 0);
+}
+.pf-home .sheet .tone {
+  clip-path: inset(0 0 calc(100% - 100% * var(--tone-k)) 0);
+}
+.pf-home .balloon {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0.7em 1.2em;
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+.pf-home .sheet .balloon {
+  font-size: 3cqw;
+}
+.pf-home .balloon.one {
+  left: 5%;
+  top: 4.5%;
+  width: 37%;
+  opacity: var(--word-k);
+  transform: scale(calc(0.9 + 0.1 * var(--word-k)));
+}
+.pf-home .balloon.two {
+  right: 7%;
+  bottom: 18%;
+  opacity: var(--word2-k);
+  transform: scale(calc(0.9 + 0.1 * var(--word2-k)));
+}
+.pf-home .stamp {
+  position: absolute;
+  right: 7%;
+  bottom: 5%;
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.35em 0.7em;
+  font-size: 5cqw;
+  font-weight: 800;
+  color: #fff;
+  background: var(--action);
+  border-radius: 8px;
+  opacity: calc(var(--ok-k) - var(--out-k) * 2);
+  transform: rotate(-7deg) scale(calc(1.5 - 0.5 * var(--ok-k)));
+}
+.pf-home .stamp svg {
+  width: 1em;
+  height: 1em;
+}
+.pf-home .phone {
+  position: absolute;
+  height: var(--h);
+  aspect-ratio: 9 / 18.5;
+  padding: 26px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  background: #fff;
+  border: 11px solid var(--orange);
+  border-radius: 46px;
+  box-shadow: 0 40px 70px -34px #b23a0a88;
+  opacity: clamp(0, var(--out-k) * 2 - 0.6, 1);
+}
+
+/* Đội ngũ */
+.pf-home .team {
+  --p: 0.5;
+  padding-top: clamp(64px, 9vw, 130px);
+}
+.pf-home .team > img {
+  width: min(100%, 1500px);
+  height: auto;
+  margin: auto;
+}
+.pf-home.moves .team > img {
+  clip-path: inset(0 calc(46% * (1 - clamp(0, (var(--p) - 0.06) / 0.24, 1))));
+}
+.pf-home .team h2 {
+  margin-top: clamp(36px, 5vw, 72px);
+}
+.pf-home .team dl {
+  margin-top: 40px;
+  columns: 2;
+  column-gap: clamp(32px, 6vw, 96px);
+}
+.pf-home .team dl > div {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  gap: 16px;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+  break-inside: avoid;
+}
+.pf-home dt {
+  font-weight: 700;
+  color: var(--orange-text);
+}
+.pf-home dd {
+  color: var(--soft);
+}
+
+/* Ngôn ngữ */
+.pf-home .langs {
+  display: grid;
+  grid-template-columns: 4fr 8fr;
+  gap: clamp(28px, 5vw, 80px);
+  align-items: center;
+  padding-block: clamp(80px, 11vw, 170px);
+}
+.pf-home .langs p {
+  margin: 18px 0 26px;
+}
+.pf-home .langs-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pf-home .langs-pick button {
+  padding: 9px 22px 9px 14px;
+}
+.pf-home .langs-panel {
+  position: relative;
+  aspect-ratio: 2.1;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.pf-home .langs-panel img {
+  width: 100%;
+  height: auto;
+}
+.pf-home .langs-panel .balloon {
+  left: 6%;
+  top: 11%;
+  width: 33%;
+  font-size: 2.6cqw;
+}
+
+/* Toàn bộ chức năng */
+.pf-home .index {
+  background: #fff;
+  color: var(--ink);
+  border-block: 1px solid var(--orange);
+  padding-block: clamp(72px, 9vw, 140px);
+}
+.pf-home .index-groups {
+  margin-top: 52px;
+  columns: 3;
+  column-gap: clamp(28px, 5vw, 80px);
+}
+.pf-home .index-groups > div {
+  break-inside: avoid;
+  padding-bottom: 42px;
+}
+.pf-home .index h3 {
+  font-size: 24px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--orange);
+}
+.pf-home .index li {
+  padding: 5px 0;
+}
+
+/* Kết */
+.pf-home .close {
+  padding-block: clamp(90px, 13vw, 200px);
+}
+.pf-home .close h2 {
+  font-size: clamp(38px, 6.4vw, 104px);
+  margin-bottom: 20px;
+}
+.pf-home .close p {
+  font-size: 18px;
+}
+.pf-home .mobile {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .pf-home nav {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .pf-home .actions .btn.framed {
+    padding: 0 18px;
+  }
+  .pf-home {
+    --bar: 62px;
+    padding-bottom: 62px;
+  }
+  .pf-home .bar {
+    gap: 10px;
+  }
+  .pf-home .login {
+    padding: 0 4px;
+  }
+  .pf-home .bar > :is(.later, .btn, .profile, a[href$='notifications']) {
+    display: none;
+  }
+  .pf-home .bar .brand {
+    font-size: 0;
+  }
+  .pf-home form {
+    flex: 1;
+    width: auto;
+    margin: 0;
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  .pf-home .toolbar {
+    flex-direction: column;
+    align-items: start;
+  }
+  .pf-home .filters select {
+    max-width: 42vw;
+    text-overflow: ellipsis;
+  }
+  .pf-home :is(.shelf-body, .world, .langs) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-home .spot {
+    min-height: 300px;
+    padding: 26px;
+  }
+  .pf-home .world figure {
+    position: static;
+  }
+  .pf-home .world-copy > div {
+    margin-top: 36px;
+  }
+  .pf-home .forge-grid {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 14px;
+  }
+  .pf-home.moves .forge-stage {
+    padding: calc(var(--bar) + 18px) 0 74px;
+  }
+  .pf-home .forge h2 {
+    font-size: 25px;
+  }
+  .pf-home .forge ol {
+    margin-top: 6px;
+  }
+  .pf-home.moves .forge ol {
+    height: 122px;
+  }
+  .pf-home.moves .forge li:not(.on) {
+    display: none;
+  }
+  .pf-home .forge li.on button {
+    font-size: 21px;
+  }
+  .pf-home .forge li p {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .pf-home .forge-art {
+    --h: min(calc(100svh - var(--bar) - 270px), 108vw);
+  }
+  .pf-home .phone {
+    border-width: 7px;
+    border-radius: 30px;
+    padding: 12px 8px;
+    font-size: 12px;
+  }
+  .pf-home :is(.team dl, .index-groups) {
+    columns: 1;
+  }
+  .pf-home .team dl > div {
+    grid-template-columns: 7.5em 1fr;
+  }
+  .pf-home .mobile {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: flex;
+    height: 62px;
+    background: #fff;
+    border-top: 1px solid var(--line);
+  }
+  .pf-home .mobile a {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .pf-home .filters {
+    gap: 10px;
+  }
+  .pf-home .actions .btn .lucide {
+    display: none;
+  }
+  .pf-home .actions .btn {
+    padding: 0 31px 0 14px;
+  }
+  .pf-home .langs-pick button {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-home :is(.btn, .read, .ink-line, .ink-art path) {
+    transition: none;
+  }
+}

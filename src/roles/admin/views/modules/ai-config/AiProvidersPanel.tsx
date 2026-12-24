@@ -11,7 +11,15 @@ import {
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import {
-  Alert, Badge, Button, Card, ConfirmDialog, Field, Modal, TableStateRow } from '@/shared/ui';
+  Alert,
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  Field,
+  Modal,
+  TableStateRow,
+} from '@/shared/ui';
 import { adminFieldClass, adminFocusRing, adminTable } from '../../components/adminUiStyles';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
@@ -460,9 +468,7 @@ export const AiProvidersPanel: React.FC<{
           }
         >
           <form id='ai-provider-form' onSubmit={handleSubmitModal} noValidate className='space-y-4'>
-            {submitError && (
-              <Alert tone='danger'>{submitError}</Alert>
-            )}
+            {submitError && <Alert tone='danger'>{submitError}</Alert>}
 
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
               <Field

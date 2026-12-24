@@ -166,6 +166,9 @@ test.describe('E2E: Kịch Bản Phân Cảnh & Trải Nghiệm Soạn Thảo (S
         if (p.includes('/working-copy')) {
           return respond(null);
         }
+        if (p.endsWith('/story/outline')) {
+          return respond({ seriesId, arcs: [], chapters: [] });
+        }
         if (p.includes('/cast')) {
           return respond({ chapterId, items: [] });
         }

@@ -75,9 +75,7 @@ export const StudioInvitationList: React.FC<StudioInvitationListProps> = ({
           >
             <Mail className='w-4 h-4 text-studio-accent-hover' aria-hidden='true' />
             {t('workspace.reader.invitations.title')}
-            <CountChip className='font-mono tabular-nums'>
-              {invitations.length}
-            </CountChip>
+            <CountChip className='font-mono tabular-nums'>{invitations.length}</CountChip>
           </h2>
           <p className='mt-1 text-sm text-studio-ink-muted'>
             {t('workspace.reader.invitations.subtitle')}

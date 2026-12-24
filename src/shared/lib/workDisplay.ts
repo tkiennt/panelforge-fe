@@ -115,12 +115,33 @@ const localizeUtcStamps = (text: string, lang?: string) =>
     return `${formatWorkDeadlineTime(iso, lang)} ${formatWorkDeadline(iso, lang)}`;
   });
 
+const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+
+/** UUID đầu tiên nằm trong nội dung thông báo (mã lô việc). */
+export const notificationRefId = (message: string) => message.match(UUID)?.[0];
+
+/** Mã rút gọn để hiện cho người dùng: "9c5e5d1d-..." thành "#9C5E". */
+export const shortRefId = (id: string) => `#${id.slice(0, 4).toUpperCase()}`;
+
+/** Thông báo ô chậm tiến độ. BE giữ nguyên câu gốc vì dùng nó để chống báo trùng. */
+export const STALE_CELLS_TITLE = /^Chương (.+): có ô bị ngâm$/u;
+
 export const workNotificationCopy = (
   notification: Pick<NotificationDto, 'type' | 'title' | 'message'>,
   lang?: 'vi' | 'en',
 ) => {
   const title = trimNotificationChapterNumber(notification.title);
-  const message = trimNotificationChapterNumber(notification.message);
+  const message = trimNotificationChapterNumber(notification.message).replace(UUID, shortRefId);
+  const stale = STALE_CELLS_TITLE.exec(title);
+  if (stale) {
+    const hours = /quá (\d+) giờ/u.exec(message)?.[1];
+    return {
+      title: translate('collaboration.notifications.cellsStale', { chapter: stale[1] }, lang),
+      message: hours
+        ? translate('collaboration.notifications.cellsStaleMessage', { hours }, lang)
+        : message,
+    };
+  }
   if (notification.type === 'AssignmentApproved' && title === 'Ô việc của bạn đã được duyệt') {
     const pageApproval = /^Trang (\d+) · (.+) đã duyệt$/u.exec(message);
     if (pageApproval) {

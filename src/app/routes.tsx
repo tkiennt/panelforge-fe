@@ -282,7 +282,7 @@ const NotificationCenterView = lazy(() =>
     default: m.NotificationCenterView,
   })),
 );
-const HomePage = lazy(() => import('@/roles/guest/landing/home/HomePage'));
+const HomePage = lazy(() => import('@/roles/guest/landing/homepage/HomePage'));
 const PublicCatalogView = lazy(() =>
   import('@/roles/reader/views/PublicCatalogView').then((m) => ({ default: m.PublicCatalogView })),
 );
@@ -564,7 +564,7 @@ import {
 /** Khung studio tải theo nhu cầu: người đọc truyện không phải tải sidebar/header studio. */
 const AppShell = lazy(() => import('./AppShell').then((m) => ({ default: m.AppShell })));
 const FocusWorkspaceLayout = lazy(() => import('./FocusWorkspaceLayout'));
-/** Hộp đăng nhập kéo theo cả trang landing: chỉ tải khi mở /login, /register. */
+/** Hộp đăng nhập kèm tranh nền riêng: chỉ tải khi mở /login, /register. */
 const AuthLayout = lazy(() =>
   import('@/roles/guest/views/AuthLayout').then((m) => ({ default: m.AuthLayout })),
 );
@@ -847,55 +847,35 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
 
         <Route path='/terms' element={<TermsPage />} />
 
-        {/* Hộp đăng nhập nằm trên trang chủ đọc truyện, để khách thấy đúng trang mình sẽ đọc. */}
-        <Route path='/login' element={readerLayoutElement}>
-          <Route
-            index
-            element={
-              !isAuthenticated ? (
-                <>
-                  <PublicCatalogView />
-                  {/* Suspense riêng: trang truyện phía sau vẫn hiện trong lúc tải hộp đăng nhập. */}
-                  <Suspense fallback={null}>
-                    <AuthLayout
-                      mode='login'
-                      backdrop={null}
-                      onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
-                      onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
-                    />
-                  </Suspense>
-                </>
-              ) : (
-                <Navigate to={redirectAfterAuth} replace />
-              )
-            }
-          />
-        </Route>
+        <Route
+          path='/login'
+          element={
+            !isAuthenticated ? (
+              <AuthLayout
+                mode='login'
+                onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
+                onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
+              />
+            ) : (
+              <Navigate to={redirectAfterAuth} replace />
+            )
+          }
+        />
 
-        {/* Hộp đăng nhập nằm trên trang chủ đọc truyện, để khách thấy đúng trang mình sẽ đọc. */}
-        <Route path='/register' element={readerLayoutElement}>
-          <Route
-            index
-            element={
-              !isAuthenticated ? (
-                <>
-                  <PublicCatalogView />
-                  {/* Suspense riêng: trang truyện phía sau vẫn hiện trong lúc tải hộp đăng nhập. */}
-                  <Suspense fallback={null}>
-                    <AuthLayout
-                      mode='register'
-                      backdrop={null}
-                      onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
-                      onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
-                    />
-                  </Suspense>
-                </>
-              ) : (
-                <Navigate to={redirectAfterAuth} replace />
-              )
-            }
-          />
-        </Route>
+        <Route
+          path='/register'
+          element={
+            !isAuthenticated ? (
+              <AuthLayout
+                mode='register'
+                onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
+                onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
+              />
+            ) : (
+              <Navigate to={redirectAfterAuth} replace />
+            )
+          }
+        />
 
         {/* CF5: Public Preview Link Route (No Auth Guard, No Bearer Header) */}
         <Route path='/review/invite/:token' element={<PublicPreviewView />} />
@@ -924,7 +904,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             path='profile'
             element={
               <PrivateRoute isAuthenticated={isAuthenticated}>
-                <main className='w-full flex-1'>
+                <main className='pf-page pf-reader-main pf-reader-frame w-full flex-1'>
                   <UserProfileView
                     user={firebaseUser}
                     onLogout={handleLogout}

@@ -37,7 +37,7 @@ describe('ReaderLibraryView', () => {
     } as never);
   });
 
-  it('shows an empty list as one line with a browse button, without a card frame', async () => {
+  it('shows an empty list with a hint and a browse button', async () => {
     vi.mocked(readerLibraryService.get).mockResolvedValue({
       readLater: [],
       following: [],
@@ -47,7 +47,6 @@ describe('ReaderLibraryView', () => {
     renderView();
 
     const empty = await screen.findByTestId('library-empty');
-    expect(empty.tagName).toBe('P');
     expect(empty).toHaveTextContent('Theo dõi');
     expect(screen.getByRole('link', { name: 'Xem truyện' })).toHaveAttribute('href', '/catalog');
   });

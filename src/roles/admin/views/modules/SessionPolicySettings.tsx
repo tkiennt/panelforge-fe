@@ -231,7 +231,6 @@ export const SessionPolicySettings: React.FC<{
 
   return (
     <>
-
       <PageHeader
         accentRule={false}
         title={t('admin.sessionPolicy.title')}

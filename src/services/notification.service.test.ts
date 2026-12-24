@@ -47,6 +47,13 @@ describe('notificationService', () => {
     expect(result).toBe(1);
   });
 
+  it('markAsUnread gọi POST /notifications/{id}/unread', async () => {
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: { changed: 1 } });
+
+    await notificationService.markAsUnread('noti-1');
+    expect(axiosClient.post).toHaveBeenCalledWith('/notifications/noti-1/unread');
+  });
+
   it('markAllAsRead gọi POST /notifications/read-all', async () => {
     vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: { marked: 5 } });
 

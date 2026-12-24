@@ -233,58 +233,33 @@ test('Quay lại từ chi tiết bộ truyện trở về tab danh mục sau khi
   await expect(page).toHaveURL(/\/catalog$/);
 });
 
-test('Thanh bộ lọc vẫn thấy rõ bên dưới header khi cuộn', async ({ page }, testInfo) => {
+test('Ô chọn thể loại nằm trên lưới truyện và header một hàng khi màn rộng', async ({
+  page,
+}, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 740 });
   await page.goto('/catalog?tab=browse');
-  const filters = page.getByRole('navigation', { name: /thể loại/i });
+  const filter = page.getByRole('combobox', { name: /thể loại/i });
   const cards = page.getByRole('main').getByRole('article');
   await expect(cards).toHaveCount(7);
+  await expect(filter).toHaveValue('');
   const header = page.getByRole('banner');
-  const expectPinnedBelowHeader = () =>
-    expect
-      .poll(async () => {
-        const head = (await header.boundingBox())!;
-        return Math.round((await filters.boundingBox())!.y - head.y - head.height);
-      })
-      .toBe(22);
-  const allGenres = filters.getByRole('button', { name: 'Tất cả' });
-  await expect(filters).toHaveCSS('background-color', 'rgb(18, 17, 19)');
-  await expect(allGenres).toHaveAttribute('aria-pressed', 'true');
-  const firstGenre = filters.getByRole('button', { name: 'Drama / Strategy' });
-  expect((await allGenres.boundingBox())!.x).toBeLessThan((await firstGenre.boundingBox())!.x);
-
-  const firstCard = cards.first();
-  const lastCard = cards.last();
-  const filterBox = (await filters.boundingBox())!;
-  const firstBox = (await firstCard.boundingBox())!;
-  const lastBox = (await lastCard.boundingBox())!;
-  expect(filterBox.y + filterBox.height).toBeLessThan(firstBox.y);
-  expect(lastBox.y).toBeGreaterThan(firstBox.y);
-  await page.evaluate(() => window.scrollTo(0, 250));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  await expectPinnedBelowHeader();
+  expect((await header.boundingBox())!.height).toBeLessThan(80);
+  const filterBox = (await filter.boundingBox())!;
+  expect(filterBox.y + filterBox.height).toBeLessThan((await cards.first().boundingBox())!.y);
   await page.screenshot({
     path: testInfo.outputPath('catalog-desktop.png'),
     animations: 'disabled',
   });
 
-  await page.evaluate(() => window.scrollTo(0, 0));
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   // Điện thoại xếp thẻ thành hai cột vừa khung 390 px
-  await expect.poll(async () => (await firstCard.boundingBox())!.width).toBeLessThan(195);
-  const beforeScroll = (await filters.boundingBox())!.y;
-  const search = (await page.getByRole('searchbox').boundingBox())!;
-  expect(beforeScroll).toBeGreaterThanOrEqual(search.y + search.height);
-  await page.evaluate(() => window.scrollTo(0, 400));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
-  await expectPinnedBelowHeader();
+  await expect.poll(async () => (await cards.first().boundingBox())!.width).toBeLessThan(195);
   await page.screenshot({
     path: testInfo.outputPath('catalog-mobile.png'),
     animations: 'disabled',
   });
-  const fantasy = filters.getByRole('button', { name: 'Fantasy' });
-  await fantasy.click();
-  await expect(fantasy).toHaveAttribute('aria-pressed', 'true');
+  await filter.selectOption('Fantasy');
+  await expect(filter).toHaveValue('Fantasy');
   await expect(page.getByRole('main').getByRole('heading', { name: 'Fantasy' })).toBeVisible();
 });

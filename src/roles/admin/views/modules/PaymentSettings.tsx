@@ -120,7 +120,6 @@ export const PaymentSettings: React.FC = () => {
 
   return (
     <>
-
       <PageHeader
         accentRule={false}
         title={t('admin.nav.items.bank')}

@@ -88,7 +88,8 @@ export const AIConfigurationView: React.FC<{
 
   return (
     <>
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={
           onView
             ? t(

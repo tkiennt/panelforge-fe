@@ -7,8 +7,7 @@ import {
 } from '@/services/quota.service';
 import { formatBytes } from '@/shared/views/studio-overview/formatters';
 import { useTranslation } from '@/lib/i18n';
-import {
-  Alert, Badge, Button, Card, ConfirmDialog, TableStateRow } from '@/shared/ui';
+import { Alert, Badge, Button, Card, ConfirmDialog, TableStateRow } from '@/shared/ui';
 import { adminTable } from '../components/adminUiStyles';
 
 const COLS = 6;
@@ -269,7 +268,9 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
         }}
         onCancel={() => setConfirming(false)}
       >
-        <p className='text-sm text-studio-ink-subtle'>{t('admin.resources.reconcile.confirmNote')}</p>
+        <p className='text-sm text-studio-ink-subtle'>
+          {t('admin.resources.reconcile.confirmNote')}
+        </p>
       </ConfirmDialog>
       <ConfirmDialog
         isOpen={confirmingDelete}

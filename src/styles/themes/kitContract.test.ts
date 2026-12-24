@@ -11,7 +11,9 @@ import { DEFAULT_KIT, parseRules, readKits, THEMES_DIR } from './kitTokens';
 const kits = readKits();
 const reference = kits.find((k) => k.name === DEFAULT_KIT)!;
 const lightNames = Object.keys(reference.light).sort();
-const darkOverrides = Object.keys(reference.dark).filter((n) => reference.dark[n] !== reference.light[n]);
+const darkOverrides = Object.keys(reference.dark).filter(
+  (n) => reference.dark[n] !== reference.light[n],
+);
 
 const cssFilesOutsideThemes = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -26,18 +28,26 @@ describe('UI kit contract', () => {
     expect([...UI_KITS].sort()).toEqual(kits.map((k) => k.name).sort());
   });
 
-  it.each(kits.map((k) => [k.name, k] as const))('%s defines every semantic token in light and dark', (_n, kit) => {
-    expect(Object.keys(kit.light).sort()).toEqual(lightNames);
-    for (const name of darkOverrides) expect(kit.dark, `${kit.name} dark ${name}`).toHaveProperty(name);
-  });
+  it.each(kits.map((k) => [k.name, k] as const))(
+    '%s defines every semantic token in light and dark',
+    (_n, kit) => {
+      expect(Object.keys(kit.light).sort()).toEqual(lightNames);
+      for (const name of darkOverrides)
+        expect(kit.dark, `${kit.name} dark ${name}`).toHaveProperty(name);
+    },
+  );
 
-  it.each(kits.map((k) => [k.name, k] as const))('%s only references tokens that exist', (_n, kit) => {
-    for (const theme of [kit.light, kit.dark]) {
-      for (const value of Object.values(theme)) {
-        for (const m of value.matchAll(/var\((--studio-[\w-]+)/g)) expect(theme).toHaveProperty(m[1]);
+  it.each(kits.map((k) => [k.name, k] as const))(
+    '%s only references tokens that exist',
+    (_n, kit) => {
+      for (const theme of [kit.light, kit.dark]) {
+        for (const value of Object.values(theme)) {
+          for (const m of value.matchAll(/var\((--studio-[\w-]+)/g))
+            expect(theme).toHaveProperty(m[1]);
+        }
       }
-    }
-  });
+    },
+  );
 
   it('keeps literal --studio-* values inside styles/themes only', () => {
     const src = resolve(process.cwd(), 'src');

@@ -4,8 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthLayout } from './AuthLayout';
 
-vi.mock('./LandingPageView', () => ({ LandingPageView: () => <div data-testid='landing' /> }));
-
 const Where = () => <div data-testid='where'>{useLocation().pathname + useLocation().search}</div>;
 
 const renderAt = (entries: string[]) =>
@@ -46,20 +44,5 @@ describe('AuthLayout đóng dialog', () => {
     renderAt(['/login?redirect=%2Fcatalog%2Flibrary']);
     await userEvent.keyboard('{Escape}');
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
-  });
-
-  it('backdrop={null} chỉ vẽ hộp đăng nhập, không kèm landing page (trang nền do route vẽ)', () => {
-    render(
-      <MemoryRouter initialEntries={['/login']}>
-        <AuthLayout mode='login' backdrop={null} />
-      </MemoryRouter>,
-    );
-    expect(screen.getByTestId('auth-gate-modal')).toBeInTheDocument();
-    expect(screen.queryByTestId('landing')).not.toBeInTheDocument();
-  });
-
-  it('mặc định vẫn vẽ landing page phía sau', () => {
-    renderAt(['/login']);
-    expect(screen.getByTestId('landing')).toBeInTheDocument();
   });
 });

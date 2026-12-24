@@ -11,8 +11,6 @@ import {
   Eye,
   Lock,
   Play,
-  RefreshCw,
-  Search,
   Star,
   Unlock,
 } from 'lucide-react';
@@ -29,14 +27,21 @@ import {
 } from '@/services/readerLibrary.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { SeriesCover } from '@/shared/components/SeriesCover';
-import { Alert, Badge, EmptyState, Pagination, Skeleton, useClientPagination } from '@/shared/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  ButtonLink,
+  EmptyState,
+  Pagination,
+  Skeleton,
+  useClientPagination,
+} from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
+import { formatGenre } from '../genreLabel';
 import { useReaderContext } from '../layout/readerContext';
 import { catalogBackPath, catalogReadPath } from '../readerPaths';
 import { readReaderLanguage, saveReaderLanguage } from '../readerLanguage';
-import '../components/catalog-banner.css';
-import '../components/reader-redesign.css';
-import { formatGenre } from '../genreLabel';
 
 type ChapterOrder = 'newest' | 'oldest';
 
@@ -52,7 +57,6 @@ export const SeriesDetailView: React.FC = () => {
   const [series, setSeries] = useState<PublicSeriesDetailDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notFound, setNotFound] = useState(false);
   const contentLang = searchParams.get('lang')?.trim().toLowerCase() || readReaderLanguage();
   const [library, setLibrary] = useState<ReaderLibraryDto | null>(null);
   const [libraryError, setLibraryError] = useState<string | null>(null);
@@ -76,14 +80,12 @@ export const SeriesDetailView: React.FC = () => {
     const seq = ++loadSeq.current;
     setLoading(true);
     setError(null);
-    setNotFound(false);
     try {
       const detail = await catalogService.getPublicSeriesDetail(seriesId, contentLang);
       if (seq === loadSeq.current) setSeries(detail);
     } catch (err: any) {
-      if (seq !== loadSeq.current) return;
-      if (err?.status === 404) setNotFound(true);
-      else setError(err?.message || tRef.current('workspace.reader.catalog.detailLoadError'));
+      if (seq === loadSeq.current)
+        setError(err?.message || tRef.current('workspace.reader.catalog.detailLoadError'));
     } finally {
       if (seq === loadSeq.current) setLoading(false);
     }
@@ -97,17 +99,14 @@ export const SeriesDetailView: React.FC = () => {
     window.scrollTo({ top: 0 });
   }, [seriesId]);
 
-  // Đang tải hoặc không tìm thấy: dùng tiêu đề chung của khu đọc truyện, không để "PanelForge Studio".
-  const pageTitle = series?.title
-    ? `${series.title} · PanelForge`
-    : t('workspace.reader.layout.homeTitle');
   useEffect(() => {
+    if (!series?.title) return;
     const previousTitle = document.title;
-    document.title = pageTitle;
+    document.title = `${series.title} · PanelForge`;
     return () => {
       document.title = previousTitle;
     };
-  }, [pageTitle]);
+  }, [series?.title]);
 
   useEffect(() => {
     if (!isSignedIn) return;
@@ -220,8 +219,8 @@ export const SeriesDetailView: React.FC = () => {
         : t('workspace.reader.seriesPage.directionLtr');
 
   const backLink = (
-    <Link to={catalogBackTo} replace className='pf-rd-series-backlink'>
-      <ArrowLeft className='w-4 h-4' aria-hidden='true' />
+    <Link to={catalogBackTo} replace className='pf-page-link'>
+      <ArrowLeft size={18} aria-hidden='true' />
       {t('workspace.reader.seriesPage.back')}
     </Link>
   );
@@ -229,216 +228,259 @@ export const SeriesDetailView: React.FC = () => {
   // ─── Trạng thái tải / lỗi ───────────────────────────────────────────────
   if (!series) {
     return (
-      <main className='w-full flex-1'>
-        <div className='bg-[#141518] text-white'>
-          <div className='mx-auto max-w-6xl px-4 py-6 sm:px-6'>
-            {backLink}
-            {loading ? (
-              <div className='mt-6 flex flex-col gap-6 sm:flex-row'>
-                <Skeleton className='aspect-[3/4] w-40 rounded-xl sm:w-52' />
-                <div className='flex-1 space-y-3'>
-                  <Skeleton height={32} className='w-2/3' />
-                  <Skeleton height={14} className='w-1/3' />
-                  <Skeleton height={60} className='w-full' />
-                </div>
-              </div>
-            ) : (
-              <div className='py-12'>
-                {notFound ? (
-                  <EmptyState
-                    icon={<BookOpen />}
-                    title={t('workspace.reader.seriesPage.missingTitle')}
-                    description={t('workspace.reader.seriesPage.missingDesc')}
-                    action={
-                      <Link
-                        to='/catalog?tab=browse'
-                        className='btn-cta-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold'
-                      >
-                        {t('workspace.reader.seriesPage.missingAction')}
-                      </Link>
-                    }
-                  />
-                ) : (
-                  <EmptyState
-                    icon={<BookOpen />}
-                    title={t('workspace.reader.seriesPage.notFoundTitle')}
-                    description={error || t('workspace.reader.catalog.detailLoadError')}
-                    action={
-                      <button
-                        type='button'
-                        onClick={() => void load()}
-                        className='btn-cta-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold'
-                      >
-                        <RefreshCw className='w-3.5 h-3.5' aria-hidden='true' />
-                        {t('workspace.reader.catalog.retry')}
-                      </button>
-                    }
-                  />
-                )}
-              </div>
-            )}
+      <main className='pf-page pf-reader-main pf-reader-frame flex-1'>
+        {backLink}
+        {loading ? (
+          <div className='pf-series-hero'>
+            <Skeleton className='aspect-[3/4] w-full rounded-sm' />
+            <div className='space-y-3'>
+              <Skeleton height={48} className='w-2/3' />
+              <Skeleton height={14} className='w-1/3' />
+              <Skeleton height={48} className='w-1/2' />
+            </div>
           </div>
-        </div>
+        ) : (
+          <EmptyState
+            icon={<BookOpen />}
+            title={t('workspace.reader.seriesPage.notFoundTitle')}
+            description={error || t('workspace.reader.catalog.detailLoadError')}
+            action={
+              <Button variant='primary' onClick={() => void load()}>
+                {t('workspace.reader.catalog.retry')}
+              </Button>
+            }
+          />
+        )}
       </main>
     );
   }
 
   const synopsis = series.synopsis || '';
   const longSynopsis = synopsis.length > 280;
+  const readTarget = progress?.chapterId ?? firstChapter?.id;
 
   return (
-    <main className='w-full flex-1'>
-      <section aria-label={series.title} className='pf-rd-series-hero'>
-        {series.coverUrl && (
-          <img
-            src={resolveCatalogImageUrl(series.coverUrl)}
-            alt=''
-            aria-hidden='true'
-            fetchPriority='high'
-            className='pf-rd-series-backdrop'
-          />
-        )}
-        <div className='pf-rd-series-scrim' aria-hidden='true' />
-        <div className='pf-rd-series-back'>{backLink}</div>
-        <div className='pf-rd-series-heading'>
-          <span className='pf-rd-series-genre'>
-            {[formatGenre(series.genre, lang), directionLabel(series)].filter(Boolean).join(' · ')}
-          </span>
-          <h1>{series.title}</h1>
-          <p className='pf-rd-series-studio'>
-            {series.studioName}
-            {series.originAuthorName && (
-              <span data-testid='catalog-origin-author'>
-                {' · '}
-                {t('navigation.seriesHeader.originAuthor', { name: series.originAuthorName })}
-              </span>
-            )}
-            <span className='pf-rd-series-status' data-done={series.isCompleted}>
-              {series.isCompleted
-                ? t('workspace.reader.catalog.statusCompleted')
-                : t('workspace.reader.catalog.statusOngoing')}
-            </span>
-          </p>
-        </div>
-      </section>
-
-      <div className='pf-rd-series-wrap'>
-        <div className='pf-rd-series-card'>
-          <section aria-labelledby='series-chapters-title' className='pf-rd-series-chapters'>
-            <div className='pf-rd-series-toolbar'>
-              <div className='pf-rd-series-toolbar-start'>
-                <h2 id='series-chapters-title'>
-                  {t('workspace.reader.catalog.publishedChaptersHeading', {
-                    count: series.chapters.length,
-                  })}
-                  {loading && <Spinner tone='brand' />}
-                </h2>
-                {publishedLanguages.length > 1 && (
-                  <div
-                    className='pf-rd-series-langs'
-                    role='group'
-                    aria-label={t('workspace.reader.catalog.contentLanguage')}
-                  >
-                    <span aria-hidden='true'>{t('workspace.reader.seriesPage.readIn')}</span>
-                    {publishedLanguages.map((code) => (
-                      <button
-                        key={code}
-                        type='button'
-                        disabled={loading}
-                        aria-pressed={currentLanguage === code}
-                        onClick={() => selectLanguage(code)}
-                      >
-                        {formatContentLanguageName(code, lang)}
-                      </button>
-                    ))}
-                  </div>
+    <main className='pf-page pf-reader-main pf-reader-frame flex-1'>
+      {backLink}
+      <header className='pf-series-hero'>
+        <SeriesCover
+          title={series.title}
+          coverUrl={series.coverUrl}
+          priority
+          className='pf-series-cover'
+        />
+        <div className='pf-series-copy'>
+          <div className='pf-series-meta'>
+            <h1>{series.title}</h1>
+            <p className='pf-series-by'>
+              {series.studioName}
+              {series.originAuthorName && (
+                <span data-testid='catalog-origin-author'>
+                  {t('navigation.seriesHeader.originAuthor', { name: series.originAuthorName })}
+                </span>
+              )}
+            </p>
+            <p className='pf-series-stats'>
+              <span>
+                {t(
+                  series.isCompleted
+                    ? 'workspace.reader.catalog.statusCompleted'
+                    : 'workspace.reader.catalog.statusOngoing',
                 )}
-              </div>
-              {series.chapters.length > 1 && (
-                <div className='pf-rd-series-tools'>
-                  <div
-                    className='pf-rd-series-sort'
-                    role='group'
-                    aria-label={t('workspace.reader.seriesPage.sortLabel')}
+              </span>
+              <span>
+                <BookOpen size={15} aria-hidden='true' />
+                {t('workspace.reader.catalog.publishedChaptersCount', {
+                  count: series.chapters.length,
+                })}
+              </span>
+              {(series.viewCount ?? 0) > 0 && (
+                <span>
+                  <Eye size={15} aria-hidden='true' />
+                  {t('workspace.reader.catalog.viewsCount', {
+                    count: numberFormat.format(series.viewCount ?? 0),
+                  })}
+                </span>
+              )}
+              {(series.ratingCount ?? 0) > 0 && (
+                <span>
+                  <Star size={15} aria-hidden='true' />
+                  {t('workspace.reader.catalog.ratingSummary', {
+                    average: (series.ratingAverage ?? 0).toFixed(1),
+                    count: numberFormat.format(series.ratingCount ?? 0),
+                  })}
+                </span>
+              )}
+            </p>
+          </div>
+
+          {firstChapter && readTarget && (
+            <div className='pf-series-actions'>
+              <ButtonLink
+                variant='primary'
+                to={readPath(readTarget, progress?.lastPageNumber)}
+                state={{ catalogBackTo }}
+                leadingIcon={<Play aria-hidden='true' />}
+              >
+                {progress
+                  ? t('workspace.reader.seriesPage.continueReading', {
+                      chapter: progress.chapterNumber,
+                      page: progress.lastPageNumber,
+                    })
+                  : t('workspace.reader.catalog.readFirst')}
+              </ButtonLink>
+              {latestChapter && latestChapter.id !== readTarget && (
+                <Link
+                  to={readPath(latestChapter.id)}
+                  state={{ catalogBackTo }}
+                  className='pf-page-link'
+                >
+                  {t('workspace.reader.catalog.readLatest', {
+                    number: latestChapter.chapterNumber,
+                  })}
+                </Link>
+              )}
+              {isSignedIn && library && (
+                <>
+                  <Button
+                    variant='ghost'
+                    className='pf-page-link'
+                    aria-pressed={following}
+                    leadingIcon={
+                      following ? <BellRing aria-hidden='true' /> : <BellPlus aria-hidden='true' />
+                    }
+                    onClick={() => void toggleLibrary('following', !following)}
                   >
-                    <button
-                      type='button'
-                      aria-pressed={order === 'newest'}
-                      onClick={() => setOrder('newest')}
-                    >
-                      {t('workspace.reader.catalog.sortNewest')}
-                    </button>
-                    <span aria-hidden='true'>|</span>
-                    <button
-                      type='button'
-                      aria-pressed={order === 'oldest'}
-                      onClick={() => setOrder('oldest')}
-                    >
-                      {t('workspace.reader.catalog.sortOldest')}
-                    </button>
-                  </div>
-                  <label className='pf-rd-series-search'>
-                    <span className='sr-only'>
-                      {t('workspace.reader.seriesPage.searchChapters')}
-                    </span>
-                    <Search aria-hidden='true' />
-                    <input
-                      type='search'
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder={t('workspace.reader.seriesPage.searchChapters')}
-                    />
-                  </label>
-                </div>
+                    {t(
+                      following
+                        ? 'workspace.reader.catalog.following'
+                        : 'workspace.reader.catalog.follow',
+                    )}
+                  </Button>
+                  <Button
+                    variant='ghost'
+                    className='pf-page-link'
+                    aria-pressed={readLater}
+                    leadingIcon={
+                      readLater ? (
+                        <BookmarkCheck aria-hidden='true' />
+                      ) : (
+                        <Bookmark aria-hidden='true' />
+                      )
+                    }
+                    onClick={() => void toggleLibrary('read-later', !readLater)}
+                  >
+                    {t(
+                      readLater
+                        ? 'workspace.reader.catalog.inReadLater'
+                        : 'workspace.reader.catalog.readLater',
+                    )}
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </header>
+
+      <div className='pf-series-columns'>
+        <div className='min-w-0'>
+          {synopsis && (
+            <section aria-labelledby='series-synopsis-title'>
+              <h2 id='series-synopsis-title'>{t('workspace.reader.seriesPage.synopsis')}</h2>
+              <p
+                className={`pf-series-synopsis ${longSynopsis && !synopsisOpen ? 'line-clamp-4' : ''}`}
+              >
+                {synopsis}
+              </p>
+              {longSynopsis && (
+                <Button
+                  variant='ghost'
+                  className='pf-page-link'
+                  onClick={() => setSynopsisOpen((v) => !v)}
+                >
+                  {t(
+                    synopsisOpen
+                      ? 'workspace.reader.seriesPage.showLess'
+                      : 'workspace.reader.seriesPage.showMore',
+                  )}
+                </Button>
+              )}
+            </section>
+          )}
+
+          {(error || libraryError) && <Alert tone='danger'>{error || libraryError}</Alert>}
+
+          <section aria-labelledby='series-chapters-title' className='pf-series-chapters'>
+            <div className='pf-series-tools'>
+              <h2 id='series-chapters-title'>
+                {t('workspace.reader.catalog.publishedChaptersHeading', {
+                  count: series.chapters.length,
+                })}
+                {loading && <Spinner tone='brand' />}
+              </h2>
+              {series.chapters.length > 1 && (
+                <>
+                  <input
+                    type='search'
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t('workspace.reader.seriesPage.searchChapters')}
+                    aria-label={t('workspace.reader.seriesPage.searchChapters')}
+                  />
+                  <select
+                    className='pf-select'
+                    aria-label={t('workspace.reader.catalog.updatesPage.sort')}
+                    value={order}
+                    onChange={(e) => setOrder(e.target.value === 'oldest' ? 'oldest' : 'newest')}
+                  >
+                    <option value='newest'>{t('workspace.reader.catalog.sortNewest')}</option>
+                    <option value='oldest'>{t('workspace.reader.catalog.sortOldest')}</option>
+                  </select>
+                </>
               )}
             </div>
 
-            {(error || libraryError) && (
-              <Alert tone='danger'>{error || libraryError}</Alert>
-            )}
-
-            {series.chapters.length === 0 ? (
-              <p className='pf-rd-series-empty'>{t('workspace.reader.catalog.noChaptersReady')}</p>
-            ) : visibleChapters.length === 0 ? (
-              <p className='pf-rd-series-empty'>
-                {t('workspace.reader.seriesPage.noChapterMatch')}
+            {visibleChapters.length === 0 ? (
+              <p className='pf-series-none'>
+                {t(
+                  series.chapters.length === 0
+                    ? 'workspace.reader.catalog.noChaptersReady'
+                    : 'workspace.reader.seriesPage.noChapterMatch',
+                )}
               </p>
             ) : (
               <>
-                <ul className='pf-rd-series-list'>
+                <ul>
                   {chapterPage.pageItems.map((chap) => {
                     const isCurrent = progress?.chapterId === chap.id;
-                    const percent = isCurrent
-                      ? Math.min(
-                          100,
-                          Math.round(
-                            (progress.lastPageNumber / Math.max(1, progress.totalPages)) * 100,
-                          ),
-                        )
-                      : 0;
                     return (
                       <li key={chap.id}>
                         <Link
                           to={readPath(chap.id, isCurrent ? progress.lastPageNumber : undefined)}
                           state={{ catalogBackTo }}
-                          className='pf-rd-series-row group'
-                          data-current={isCurrent}
+                          className='pf-series-row'
+                          data-current={isCurrent || undefined}
                         >
-                          <SeriesCover
-                            title={t('workspace.reader.catalog.chapterLabel', {
-                              number: chap.chapterNumber,
-                            })}
-                            coverUrl={chap.coverUrl || series.coverUrl}
-                            className='pf-rd-series-thumb'
-                          />
-                          <div className='min-w-0 flex-1'>
-                            <div className='pf-rd-series-row-title'>
+                          {chap.coverUrl ? (
+                            <img
+                              src={resolveCatalogImageUrl(chap.coverUrl)}
+                              alt=''
+                              width={48}
+                              height={64}
+                              loading='lazy'
+                            />
+                          ) : (
+                            <span aria-hidden='true'>{chap.chapterNumber}</span>
+                          )}
+                          <div className='min-w-0'>
+                            <h3>
                               {t('workspace.reader.catalog.chapterLabel', {
                                 number: chap.chapterNumber,
                               })}{' '}
                               <span>{chap.title || t('workspace.reader.catalog.untitled')}</span>
-                            </div>
-                            <div className='pf-rd-series-row-meta'>
+                            </h3>
+                            <p>
                               {accessBadge(chap)}
                               {chap.publishedAt && (
                                 <time dateTime={chap.publishedAt}>
@@ -446,17 +488,23 @@ export const SeriesDetailView: React.FC = () => {
                                 </time>
                               )}
                               {isCurrent && (
-                                <span className='pf-rd-series-reading'>
+                                <>
                                   {t('workspace.reader.seriesPage.readingNow')}
-                                  <span className='pf-rd-series-progress'>
-                                    <span style={{ width: `${percent}%` }} />
-                                  </span>
-                                </span>
+                                  <progress
+                                    aria-label={t('workspace.reader.seriesPage.readingNow')}
+                                    value={progress.lastPageNumber}
+                                    max={Math.max(1, progress.totalPages)}
+                                  />
+                                </>
                               )}
-                            </div>
+                            </p>
                           </div>
-                          <span className='pf-rd-series-num' aria-hidden='true'>
-                            #{chap.chapterNumber}
+                          <span>
+                            {t(
+                              isCurrent
+                                ? 'workspace.reader.catalog.continueAction'
+                                : 'workspace.reader.catalog.readBtn',
+                            )}
                           </span>
                         </Link>
                       </li>
@@ -477,142 +525,44 @@ export const SeriesDetailView: React.FC = () => {
               </>
             )}
           </section>
-
-          <aside className='pf-rd-series-aside'>
-            {firstChapter &&
-              (progress ? (
-                <Link
-                  to={readPath(progress.chapterId, progress.lastPageNumber)}
-                  state={{ catalogBackTo }}
-                  className='pf-rd-btn pf-rd-btn-primary pf-rd-btn-lg'
-                >
-                  <Play className='w-4 h-4' aria-hidden='true' />
-                  {t('workspace.reader.seriesPage.continueReading', {
-                    chapter: progress.chapterNumber,
-                    page: progress.lastPageNumber,
-                  })}
-                </Link>
-              ) : (
-                <Link
-                  to={readPath(firstChapter.id)}
-                  state={{ catalogBackTo }}
-                  className='pf-rd-btn pf-rd-btn-primary pf-rd-btn-lg'
-                >
-                  <Play className='w-4 h-4' aria-hidden='true' />
-                  {t('workspace.reader.catalog.readFirst')}
-                </Link>
-              ))}
-            {latestChapter &&
-              firstChapter &&
-              latestChapter.id !== (progress?.chapterId ?? firstChapter.id) && (
-                <Link
-                  to={readPath(latestChapter.id)}
-                  state={{ catalogBackTo }}
-                  className='pf-rd-btn pf-rd-btn-ink'
-                >
-                  {t('workspace.reader.catalog.readLatest', {
-                    number: latestChapter.chapterNumber,
-                  })}
-                </Link>
-              )}
-            {isSignedIn && library && (
-              <div className='pf-rd-series-actions'>
-                <button
-                  type='button'
-                  aria-pressed={following}
-                  onClick={() => void toggleLibrary('following', !following)}
-                  className='pf-rd-btn pf-rd-btn-outline'
-                >
-                  {following ? (
-                    <BellRing className='w-4 h-4' aria-hidden='true' />
-                  ) : (
-                    <BellPlus className='w-4 h-4' aria-hidden='true' />
-                  )}
-                  {following
-                    ? t('workspace.reader.catalog.following')
-                    : t('workspace.reader.catalog.follow')}
-                </button>
-                <button
-                  type='button'
-                  aria-pressed={readLater}
-                  onClick={() => void toggleLibrary('read-later', !readLater)}
-                  className='pf-rd-btn pf-rd-btn-outline'
-                >
-                  {readLater ? (
-                    <BookmarkCheck className='w-4 h-4' aria-hidden='true' />
-                  ) : (
-                    <Bookmark className='w-4 h-4' aria-hidden='true' />
-                  )}
-                  {readLater
-                    ? t('workspace.reader.catalog.inReadLater')
-                    : t('workspace.reader.catalog.readLater')}
-                </button>
-              </div>
-            )}
-
-            <div className='pf-rd-series-stats'>
-              <span>
-                <BookOpen aria-hidden='true' />
-                {t('workspace.reader.catalog.publishedChaptersCount', {
-                  count: series.chapters.length,
-                })}
-              </span>
-              {(series.viewCount ?? 0) > 0 && (
-                <span>
-                  <Eye aria-hidden='true' />
-                  {t('workspace.reader.catalog.viewsCount', {
-                    count: numberFormat.format(series.viewCount ?? 0),
-                  })}
-                </span>
-              )}
-              {(series.ratingCount ?? 0) > 0 && (
-                <span>
-                  <Star aria-hidden='true' />
-                  {t('workspace.reader.catalog.ratingSummary', {
-                    average: (series.ratingAverage ?? 0).toFixed(1),
-                    count: numberFormat.format(series.ratingCount ?? 0),
-                  })}
-                </span>
-              )}
-            </div>
-
-            {synopsis && (
-              <section aria-labelledby='series-synopsis-title' className='pf-rd-series-synopsis'>
-                <h2 id='series-synopsis-title'>{t('workspace.reader.seriesPage.synopsis')}</h2>
-                <p className={longSynopsis && !synopsisOpen ? 'line-clamp-4' : ''}>{synopsis}</p>
-                {longSynopsis && (
-                  <button
-                    type='button'
-                    onClick={() => setSynopsisOpen((v) => !v)}
-                    className='pf-rd-btn pf-rd-btn-outline pf-rd-btn-sm'
-                  >
-                    {synopsisOpen
-                      ? t('workspace.reader.seriesPage.showLess')
-                      : t('workspace.reader.seriesPage.showMore')}
-                  </button>
-                )}
-              </section>
-            )}
-
-            <dl className='pf-rd-series-facts'>
-              {[
-                [t('workspace.reader.seriesPage.studio'), series.studioName],
-                [t('workspace.reader.seriesPage.genre'), formatGenre(series.genre, lang)],
-                [t('workspace.reader.seriesPage.format'), series.format],
-                [t('workspace.reader.seriesPage.direction'), directionLabel(series)],
-                [
-                  t('workspace.reader.seriesPage.lastUpdated'),
-                  latestPublishedAt ? dateFormat.format(new Date(latestPublishedAt)) : '—',
-                ],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value || '—'}</dd>
-                </div>
-              ))}
-            </dl>
-          </aside>
         </div>
+
+        <aside>
+          {publishedLanguages.length > 1 && (
+            <label>
+              {t('workspace.reader.catalog.contentLanguage')}
+              <select
+                className='pf-select'
+                disabled={loading}
+                value={currentLanguage}
+                onChange={(e) => selectLanguage(e.target.value)}
+              >
+                {publishedLanguages.map((code) => (
+                  <option key={code} value={code}>
+                    {formatContentLanguageName(code, lang)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <dl className='pf-series-facts'>
+            {[
+              [t('workspace.reader.seriesPage.studio'), series.studioName],
+              [t('workspace.reader.seriesPage.genre'), formatGenre(series.genre, lang)],
+              [t('workspace.reader.seriesPage.format'), series.format],
+              [t('workspace.reader.seriesPage.direction'), directionLabel(series)],
+              [
+                t('workspace.reader.seriesPage.lastUpdated'),
+                latestPublishedAt ? dateFormat.format(new Date(latestPublishedAt)) : '—',
+              ],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value || '—'}</dd>
+              </div>
+            ))}
+          </dl>
+        </aside>
       </div>
     </main>
   );

@@ -1,0 +1,260 @@
+/* Trang Bảng giá: dùng màu, chữ và nút của danh mục (catalog-theme.css). */
+[data-catalog='true'] .pf-pricing {
+  .pf-price-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(180px, 22vw, 300px);
+    align-items: end;
+    gap: 32px;
+  }
+  .pf-price-copy {
+    padding-block: 12px 32px;
+  }
+  .pf-price-copy > p {
+    max-width: 58ch;
+    margin-top: 8px;
+    font-size: 17px;
+    color: var(--soft);
+  }
+  .pf-price-head img {
+    width: 100%;
+    height: auto;
+    margin-bottom: -26px;
+  }
+  .pf-price-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 28px;
+    margin-top: 14px;
+    font-size: 15px;
+  }
+  .pf-price-links > * {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+  }
+  .pf-price-links strong {
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-price-links button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 0 4px;
+    background: none;
+    border-radius: 0;
+    color: var(--action);
+    font: 700 15px var(--reader-body);
+  }
+  .pf-price-links button:hover {
+    text-decoration: underline 2px;
+    text-underline-offset: 4px;
+  }
+
+  /* Mỗi gói là một khung truyện. */
+  .pf-plans {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 18px;
+  }
+  .pf-plans > li {
+    display: flex;
+    flex-direction: column;
+    max-width: 760px;
+    padding: clamp(20px, 2.4vw, 34px);
+    border: 2px solid var(--pen);
+    background: white;
+    scroll-margin-top: calc(var(--reader-header-height) + 16px);
+  }
+  .pf-plans > li[data-highlighted] {
+    background: var(--tint);
+    box-shadow: 0 6px var(--orange);
+  }
+  .pf-plan-name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .pf-plan-name h3 {
+    font-size: 21px;
+    font-weight: 800;
+  }
+  .pf-plan-name span {
+    flex: none;
+    padding: 3px 9px;
+    border: 1px solid var(--pen);
+    border-radius: 3px;
+    background: var(--orange);
+    color: var(--pen);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .pf-plan-price {
+    margin-top: 6px;
+    font-size: clamp(34px, 3.6vw, 52px);
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-plan-note {
+    font-size: 14px;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-plan-note b {
+    color: var(--accent);
+  }
+  .pf-plan-list {
+    margin: 20px 0 26px;
+    border-top: 1px solid var(--line);
+    font-weight: 600;
+  }
+  .pf-plan-list li {
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .pf-plan-action {
+    margin-top: auto;
+  }
+  .pf-plan-action p {
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: var(--soft);
+  }
+  .pf-plan-action button {
+    width: 100%;
+    min-height: 50px;
+    font-size: 16px;
+  }
+  .pf-price-promise {
+    max-width: 90ch;
+    margin-top: 22px;
+    font-size: 14px;
+    color: var(--soft);
+  }
+  .pf-price-empty {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    padding: 32px;
+    border: 2px solid var(--pen);
+  }
+
+  .pf-price-steps ol {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px clamp(20px, 3vw, 44px);
+    margin-top: 20px;
+  }
+  .pf-price-steps li {
+    padding-top: 12px;
+    border-top: 2px solid var(--pen);
+  }
+  .pf-price-steps b {
+    font:
+      400 40px/1.2 Bangers,
+      Impact,
+      sans-serif;
+    color: var(--action);
+  }
+  .pf-price-steps h3,
+  .pf-price-team h3 {
+    font-size: 17px;
+    font-weight: 800;
+  }
+  .pf-price-steps p,
+  .pf-price-team p {
+    font-size: 15px;
+    color: var(--soft);
+  }
+  .pf-price-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px clamp(32px, 5vw, 80px);
+  }
+  .pf-price-team ul,
+  .pf-price-faq > div {
+    margin-top: 16px;
+    border-top: 2px solid var(--pen);
+  }
+  .pf-price-team li {
+    padding-block: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .pf-price-team h3 span {
+    margin-left: 8px;
+    font-size: 13px;
+    color: var(--accent);
+  }
+  .pf-price-faq[data-wide] {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 16px 40px;
+  }
+  .pf-price-faq[data-wide] > div {
+    margin-top: 0;
+  }
+  .pf-price-faq details {
+    border-bottom: 1px solid var(--line);
+  }
+  .pf-price-faq summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 54px;
+    padding-block: 8px;
+    font-weight: 700;
+    list-style: none;
+  }
+  .pf-price-faq summary::-webkit-details-marker {
+    display: none;
+  }
+  .pf-price-faq summary:hover {
+    color: var(--accent);
+  }
+  .pf-price-faq summary svg {
+    flex: none;
+    color: var(--action);
+  }
+  .pf-price-faq [open] summary svg {
+    transform: rotate(180deg);
+  }
+  .pf-price-faq p {
+    max-width: 68ch;
+    padding-bottom: 16px;
+    font-size: 15px;
+    color: var(--soft);
+  }
+  @media (max-width: 860px) {
+    .pf-price-split,
+    .pf-price-faq[data-wide] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 680px) {
+    .pf-price-head {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-price-head img {
+      display: none;
+    }
+    .pf-price-copy {
+      padding-block: 4px 22px;
+    }
+    .pf-price-copy > p {
+      font-size: 15px;
+    }
+    .pf-price-steps ol {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

@@ -20,8 +20,8 @@ import {
 import { SeriesCover } from '@/shared/components/SeriesCover';
 import { EmptyState, Skeleton } from '@/shared/ui';
 import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
+import { FilterTabs } from './FilterTabs';
 import './catalog-updates.css';
-import { formatGenre } from '../genreLabel';
 
 const RELEASE_LIMIT = 50;
 const PAGE_SIZE = 12;
@@ -44,6 +44,7 @@ function ReleaseCard({
   synopsis,
   backTo,
   tr,
+  originAuthorLabel,
   number,
   formatTime,
   onSave,
@@ -55,10 +56,10 @@ function ReleaseCard({
   synopsis?: string | null;
   backTo: string;
   tr: Copy;
+  originAuthorLabel: (name: string) => string;
   number: (value: number) => string;
   formatTime: (date: Date) => string;
 }) {
-  const { lang } = useTranslation();
   const { latestChapter: chapter } = release;
   const cover = release.seriesCoverUrl ?? release.latestChapterCoverUrl;
   const seriesPath = catalogSeriesPath(release.seriesId);
@@ -76,12 +77,7 @@ function ReleaseCard({
           state={state}
           aria-label={release.seriesTitle}
         >
-          <SeriesCover
-            title={release.seriesTitle}
-            coverUrl={cover}
-            priority={featured}
-            className='border-0'
-          />
+          <SeriesCover title={release.seriesTitle} coverUrl={cover} priority={featured} />
         </Link>
       </div>
       <div className='pf-updates-card-content'>
@@ -91,10 +87,13 @@ function ReleaseCard({
             {release.seriesTitle}
           </Link>
         </Heading>
+        {release.originAuthorName?.trim() && (
+          <p className='pf-updates-meta text-xs'>
+            {originAuthorLabel(release.originAuthorName.trim())}
+          </p>
+        )}
         <p className='pf-updates-meta'>
-          {[release.studioName, ...release.genres.map((g) => formatGenre(g, lang))]
-            .filter(Boolean)
-            .join(' · ')}
+          {[release.studioName, ...release.genres].filter(Boolean).join(' · ')}
         </p>
         <p className='pf-updates-chapter'>
           <span>{chapterLabel}</span>
@@ -143,11 +142,13 @@ function ReleaseCard({
 export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { saveError?: string }) {
   const { t, lang } = useTranslation();
   const tr: Copy = (key, values) => t('workspace.reader.catalog.updatesPage.' + key, values);
+  const originAuthorLabel = (name: string) => t('navigation.seriesHeader.originAuthor', { name });
   const [params, setParams] = useSearchParams();
   const genre = params.get('updateGenre') ?? '';
   const period = PERIODS.find((item) => item === params.get('updatePeriod')) ?? 'all';
   const sort = params.get('updateSort') === 'oldest' ? 'oldest' : 'latest';
   const view = params.get('updateView') === 'grid' ? 'grid' : 'list';
+  const otherView = view === 'list' ? 'grid' : 'list';
   const filterKey = JSON.stringify([genre, period, sort]);
   const [pagination, setPagination] = useState({ key: filterKey, visible: PAGE_SIZE });
   if (pagination.key !== filterKey) setPagination({ key: filterKey, visible: PAGE_SIZE });
@@ -274,6 +275,7 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
             synopsis={featuredDetails.data}
             backTo={backTo}
             tr={tr}
+            originAuthorLabel={originAuthorLabel}
             number={number}
             formatTime={time}
             {...bookmarks}
@@ -299,38 +301,34 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
       )}
 
       <div className='pf-updates-toolbar' role='group' aria-label={tr('filters')}>
-        <div className='pf-updates-segments' role='group' aria-label={tr('period')}>
-          {PERIODS.map((item) => (
-            <button
-              key={item}
-              type='button'
-              aria-pressed={period === item}
-              onClick={() => changeParam('updatePeriod', item, 'all')}
-            >
-              {tr(item)}
-            </button>
-          ))}
-        </div>
-        <label className='pf-updates-select'>
+        <FilterTabs
+          label={tr('period')}
+          items={PERIODS.map((id) => ({ id, label: tr(id) }))}
+          value={period}
+          onChange={(id) => changeParam('updatePeriod', id, 'all')}
+        />
+        <label>
           <span className='sr-only'>{tr('genre')}</span>
           <select
+            className='pf-select'
             value={genre}
             onChange={(event) => changeParam('updateGenre', event.target.value)}
           >
             <option value=''>{tr('allGenres')}</option>
             {genres.data?.map((option) => (
               <option key={option.id} value={option.id}>
-                {formatGenre(option.name, lang)}
+                {option.name}
               </option>
             ))}
             {genre && !genres.data?.some((option) => option.id === genre) && (
-              <option value={genre}>{formatGenre(genre, lang)}</option>
+              <option value={genre}>{genre}</option>
             )}
           </select>
         </label>
-        <label className='pf-updates-select'>
+        <label>
           <span className='sr-only'>{tr('sort')}</span>
           <select
+            className='pf-select'
             value={sort}
             onChange={(event) => changeParam('updateSort', event.target.value, 'latest')}
           >
@@ -338,46 +336,15 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
             <option value='oldest'>{tr('sortOldest')}</option>
           </select>
         </label>
-        {groups.size > 1 && (
-          <label className='pf-updates-select pf-updates-jump'>
-            <span className='sr-only'>{tr('jump')}</span>
-            <select
-              value=''
-              onChange={(event) =>
-                document
-                  .getElementById('updates-day-' + event.target.value)
-                  ?.scrollIntoView({ block: 'start' })
-              }
-            >
-              <option value=''>{tr('jump')}</option>
-              {Array.from(groups, ([key, group]) => (
-                <option key={key} value={key}>
-                  {group.published ? date(new Date(group.published)) : tr('dateUnknown')}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <div className='pf-updates-views' role='group' aria-label={tr('view')}>
-          <button
-            type='button'
-            aria-pressed={view === 'list'}
-            aria-label={tr('list')}
-            title={tr('list')}
-            onClick={() => changeParam('updateView', 'list', 'list')}
-          >
-            <List size={19} aria-hidden='true' />
-          </button>
-          <button
-            type='button'
-            aria-pressed={view === 'grid'}
-            aria-label={tr('grid')}
-            title={tr('grid')}
-            onClick={() => changeParam('updateView', 'grid', 'list')}
-          >
-            <LayoutGrid size={18} aria-hidden='true' />
-          </button>
-        </div>
+        <button
+          type='button'
+          className='pf-updates-view'
+          aria-label={tr('view') + ': ' + tr(otherView)}
+          title={tr(otherView)}
+          onClick={() => changeParam('updateView', otherView, 'list')}
+        >
+          {otherView === 'grid' ? <LayoutGrid aria-hidden='true' /> : <List aria-hidden='true' />}
+        </button>
         {genres.isError && !genres.data && (
           <button type='button' className='pf-updates-button' onClick={() => void genres.refetch()}>
             {tr('retryGenres')}
@@ -471,6 +438,7 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
                         release={release}
                         backTo={backTo}
                         tr={tr}
+                        originAuthorLabel={originAuthorLabel}
                         number={number}
                         formatTime={hour}
                         {...bookmarks}

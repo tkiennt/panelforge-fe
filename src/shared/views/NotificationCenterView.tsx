@@ -1,6 +1,6 @@
 import { workNotificationCopy } from '@/shared/lib/workDisplay';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Alert, Pagination } from '@/shared/ui';
+import { Alert, Button, Pagination } from '@/shared/ui';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -27,6 +27,9 @@ import { seriesService } from '@/services/series.service';
 import {
   PRIORITY_ORDER,
   buildNotificationWorkIndex,
+  findLotStageName,
+  findStuckCells,
+  stuckKind,
   prioritizeNotifications,
   type NotificationPriority,
   type PrioritizedNotification,
@@ -339,6 +342,19 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
     }
   };
 
+  const handleMarkUnread = async (n: NotificationDto) => {
+    setActionError(null);
+    try {
+      await notificationService.markAsUnread(n.id);
+      setNotifications((prev) =>
+        prev.map((item) => (item.id === n.id ? { ...item, readAt: null } : item)),
+      );
+      setUnreadCount((prev) => prev + 1);
+    } catch {
+      setActionError(t('notifications.center.markUnreadError'));
+    }
+  };
+
   // Thùng rác: xoá mềm phía BE, khôi phục được. Bỏ khỏi danh sách đang xem ngay khi API thành công.
   const [trashBusyId, setTrashBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -490,6 +506,36 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
   );
   const selected = prioritized.find((p) => p.notification.id === selectedId);
 
+  // Producer cần biết ngay ô nào kẹt và ai phụ trách: chỉ tra lưới của thông báo đang mở.
+  const selectedChapterId = selected?.notification.chapterId ?? '';
+  const selectedKind = selected && !selected.completed ? stuckKind(selected.notification) : null;
+  const gridQuery = useQuery({
+    queryKey: ['task-grid', selectedChapterId, 'notificationContext'],
+    queryFn: () => assignmentService.getTaskGrid(selectedChapterId),
+    enabled: selectedKind !== null,
+    staleTime: 30 * 1000,
+    retry: false,
+  });
+  const selectedSeriesId =
+    selected?.notification.seriesId || chapterById.get(selectedChapterId)?.seriesId;
+  const selectedWorkspaceId =
+    selected?.work?.workspaceId ||
+    (selectedSeriesId ? seriesById.get(selectedSeriesId)?.workspaceId : undefined) ||
+    '';
+  const membersQuery = useQuery({
+    queryKey: ['workspace', selectedWorkspaceId, 'members'],
+    queryFn: () => workspaceService.getMembers(selectedWorkspaceId),
+    enabled: selectedKind !== null && selectedWorkspaceId !== '',
+    staleTime: 5 * 60 * 1000,
+  });
+  const stuckCells =
+    selected && selectedKind && gridQuery.data
+      ? findStuckCells(selected.notification, gridQuery.data).map((group) => {
+          const member = membersQuery.data?.find((m) => m.userId === group.assigneeUserId);
+          return { ...group, assigneeName: member?.fullName || member?.email };
+        })
+      : [];
+
   // Lời mời vào Studio: BE chưa sinh Notification cho lời mời nên lấy từ pending-invitations.
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
   const [inviteBusyId, setInviteBusyId] = useState<string | null>(null);
@@ -605,11 +651,6 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
                 <h1 className='text-2xl font-serif font-bold text-studio-ink tracking-tight v3:text-3xl'>
                   {t('notifications.title')}
                 </h1>
-                {unreadCount > 0 && (
-                  <CountChip className='tabular-nums'>
-                    {t('notifications.unread', { count: unreadCount })}
-                  </CountChip>
-                )}
               </div>
             </div>
           </div>
@@ -617,25 +658,28 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
 
         {/* Action Buttons */}
         <div className='flex items-center gap-2 self-start sm:self-auto'>
-          <button
-            type='button'
+          <Button
+            size='icon'
+            radius='xl'
+            variant='ghost'
+            className='rounded-[6px]'
             onClick={() => void fetchNotifications()}
             disabled={loading}
             title={t('notifications.refreshTooltip')}
-            className='px-3 py-2 rounded-lg v3:rounded-full v3:border-studio-line-control v3:text-studio-ink border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-studio-ink-muted hover:text-studio-ink text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50'
+            aria-label={t('notifications.refresh')}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span className='hidden sm:inline'>{t('notifications.refresh')}</span>
-          </button>
-          <button
-            type='button'
+            <RefreshCw className={loading ? 'animate-spin' : undefined} aria-hidden='true' />
+          </Button>
+          <Button
+            size='sm'
+            radius='xl'
+            className='min-h-9 rounded-[6px]'
             onClick={() => void handleMarkAllAsRead()}
             disabled={unreadCount === 0 || markingAll}
-            className='px-3.5 py-2 rounded-lg v3:rounded-full v3:bg-studio-action v3:hover:bg-studio-action-hover v3:text-studio-accent-ink bg-[#1C1917] hover:bg-black text-[#FCFBF8] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs'
+            leadingIcon={<CheckCheck aria-hidden='true' />}
           >
-            <CheckCheck className='w-3.5 h-3.5' />
-            <span>{t('notifications.markAllAsRead')}</span>
-          </button>
+            {t('notifications.markAllAsRead')}
+          </Button>
           {onClose && (
             <button
               type='button'
@@ -650,14 +694,18 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
       </div>
 
       {/* Filter Tabs */}
-      <div className='flex items-center gap-2 border-b border-[#E7E2D9] v3:border-studio-line pb-1 text-xs'>
+      <div
+        data-filter-tabs
+        className='flex items-center gap-2 border-b border-[#E7E2D9] v3:border-studio-line pb-1 text-xs'
+      >
         <button
           type='button'
+          aria-pressed={filter === 'all'}
           onClick={() => {
             changeFilter('all');
             setPriorityFilter('all');
           }}
-          className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
+          className={`px-3 py-1.5 rounded-[6px] font-medium transition-colors cursor-pointer ${
             filter === 'all'
               ? 'bg-[#1C1917] text-[#FCFBF8] v3:bg-studio-accent-soft v3:text-studio-accent-text'
               : 'text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
@@ -667,8 +715,9 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
         </button>
         <button
           type='button'
+          aria-pressed={filter === 'unread'}
           onClick={() => changeFilter('unread')}
-          className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+          className={`px-3 py-1.5 rounded-[6px] font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
             filter === 'unread'
               ? 'bg-[#1C1917] text-[#FCFBF8] v3:bg-studio-accent-soft v3:text-studio-accent-text'
               : 'text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
@@ -683,8 +732,9 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
             changeFilter('trash');
             setSelectedId(null);
           }}
+          aria-pressed={filter === 'trash'}
           data-testid='notification-tab-trash'
-          className={`ml-auto px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+          className={`ml-auto px-3 py-1.5 rounded-[6px] font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
             filter === 'trash'
               ? 'bg-[#1C1917] text-[#FCFBF8] v3:bg-studio-accent-soft v3:text-studio-accent-text'
               : 'text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
@@ -732,12 +782,12 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
                 aria-pressed={active}
                 data-testid={`notification-priority-${priority}`}
                 onClick={() => setPriorityFilter(active ? 'all' : priority)}
-                className={`focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? 'border-orange-400 bg-orange-50 ring-1 ring-orange-200'
+                    ? 'border-studio-ink bg-studio-hover'
                     : priority === 'urgent' && priorityCounts.urgent.total > 0
                       ? 'border-rose-200 bg-rose-50/60 hover:border-rose-300'
-                      : 'border-studio-line bg-studio-paper-card hover:border-studio-accent-border'
+                      : 'border-studio-line bg-studio-paper-card hover:bg-studio-hover'
                 }`}
               >
                 <TileIcon className={`size-3.5 ${PRIORITY_TILE[priority].tone}`} />
@@ -762,10 +812,10 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
             aria-pressed={priorityFilter === 'completed'}
             data-testid='notification-priority-completed'
             onClick={() => setPriorityFilter(priorityFilter === 'completed' ? 'all' : 'completed')}
-            className={`focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 py-1.5 text-xs font-semibold transition-colors ${
               priorityFilter === 'completed'
-                ? 'border-emerald-400 bg-emerald-50 ring-1 ring-emerald-200'
-                : 'border-studio-line bg-studio-paper-card hover:border-studio-accent-border'
+                ? 'border-studio-ink bg-studio-hover'
+                : 'border-studio-line bg-studio-paper-card hover:bg-studio-hover'
             }`}
           >
             <CheckCircle2 className='size-3.5 text-emerald-700' />
@@ -799,7 +849,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
           </div>
         </div>
       ) : (
-        <div className='grid items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]'>
+        <div className='grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]'>
           <div className={selected ? 'max-lg:hidden' : undefined}>
             {visibleGroups.map((group) => (
               <section key={group.key} aria-labelledby={`notif-group-${group.key}`}>
@@ -856,10 +906,14 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
                 typeStyle={typeStyleFor(selected.notification)}
                 context={contextFor(selected)}
                 contextLoading={contextLoading}
+                stuckCells={stuckCells}
+                stuckKind={selectedKind}
+                lotStage={gridQuery.data && findLotStageName(selected.notification, gridQuery.data)}
                 completed={selected.completed}
                 trashed={filter === 'trash'}
                 busy={trashBusyId === selected.notification.id}
                 onOpen={() => void handleItemClick(selected.notification)}
+                onMarkUnread={() => void handleMarkUnread(selected.notification)}
                 onTrash={() => void handleTrash(selected.notification, false)}
                 onRestore={() => void handleTrash(selected.notification, true)}
                 onBack={() => setSelectedId(null)}

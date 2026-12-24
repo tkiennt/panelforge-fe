@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, PenTool } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { walletService } from '@/services/wallet.service';
 import { useTranslation } from '@/lib/i18n';
-import './reader-redesign.css';
+import team from '@/roles/guest/landing/homepage/art/team.webp';
 
 /** Lời mời mở Studio ở trang chủ đọc truyện, kèm giá gói rẻ nhất đang bán (spec D13). */
 export const CreatorPlansBanner: React.FC = () => {
@@ -40,27 +40,20 @@ export const CreatorPlansBanner: React.FC = () => {
   );
 
   return (
-    <section aria-labelledby='creator-plans-title' className='pf-rd-creator'>
-      <div className='flex items-start gap-4'>
-        <span className='pf-rd-creator-icon'>
-          <PenTool className='w-4 h-4' aria-hidden='true' />
-        </span>
-        <div>
-          <h2 id='creator-plans-title'>{t('workspace.reader.catalog.creatorTitle')}</h2>
-          <p>
-            {priceText
-              ? t('workspace.reader.catalog.creatorDescFrom', { price: priceText })
-              : t('workspace.reader.catalog.creatorDesc')}
-          </p>
-        </div>
+    <section aria-labelledby='creator-plans-title' className='pf-creator'>
+      <div>
+        <h2 id='creator-plans-title'>{t('workspace.reader.catalog.creatorTitle')}</h2>
+        <p>
+          {priceText
+            ? t('workspace.reader.catalog.creatorDescFrom', { price: priceText })
+            : t('workspace.reader.catalog.creatorDesc')}
+        </p>
+        <Link to='/catalog/pricing'>
+          {t('workspace.reader.catalog.creatorCta')}
+          <ArrowRight size={18} aria-hidden='true' />
+        </Link>
       </div>
-      <Link
-        to='/catalog/pricing'
-        className='btn-cta-primary inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold'
-      >
-        {t('workspace.reader.catalog.creatorCta')}
-        <ArrowRight className='w-4 h-4' aria-hidden='true' />
-      </Link>
+      <img src={team} alt='' width={1672} height={941} loading='lazy' />
     </section>
   );
 };

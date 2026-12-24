@@ -1025,10 +1025,9 @@ describe('AppShell Component', () => {
           'href',
           '#/notifications',
         );
-        expect(within(sidebar).getByRole('link', { name: 'Hồ sơ' })).toHaveAttribute(
-          'href',
-          '#/profile',
-        );
+        expect(within(sidebar).queryByRole('link', { name: 'Hồ sơ' })).toBeNull();
+        expect(within(sidebar).getByText('TÀI KHOẢN')).toBeInTheDocument();
+        expect(within(sidebar).getByTestId('sidebar-user-profile-btn')).toBeInTheDocument();
         expect(await within(sidebar).findByRole('link', { name: /KomaForge/ })).toHaveAttribute(
           'href',
           '#/workspaces/ws-1',

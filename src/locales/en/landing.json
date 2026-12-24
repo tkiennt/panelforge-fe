@@ -32,11 +32,161 @@
     "error": "Could not load comics.",
     "retry": "Retry",
     "more": "Search the entire catalog",
-    "art": "Lâm Dư holding a lantern in Vân Khê Valley",
+    "art": "Comic artist leaping with a giant pen and a ribbon of orange ink",
     "sketch": "Sketch",
     "ink": "Inked page",
     "color": "Finished artwork",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "worldTitle": "Every series has its own world",
+    "bibleAlt": "Model sheet of the courier girl from the front, side and back",
+    "bibleCaption": "A character entry in the Series Bible",
+    "world": {
+      "script": {
+        "name": "Scripts tied to every panel",
+        "body": "Writers add dialogue, directions and sound effects page by page and panel by panel. Every save is a version you can revisit."
+      },
+      "ai": {
+        "name": "AI suggests, the writer decides",
+        "body": "AI can suggest a script, the next line or another way to phrase dialogue. Nothing is used until you accept it."
+      },
+      "bible": {
+        "name": "The Series Bible keeps it consistent",
+        "body": "Characters, places, props, terms, style rules and plot facts live in one place. Editors lock the canon the whole team draws from."
+      }
+    },
+    "scriptHead": "Page 1, panel 1",
+    "scriptScene": "Wide shot. The courier flies over tiled roofs at sunset.",
+    "steps": {
+      "sketch": {
+        "name": "Sketch",
+        "who": "Artist",
+        "body": "Split the panels, set the reading order and block the layout. The editor approves the sketch before work moves on."
+      },
+      "ink": {
+        "name": "Ink",
+        "who": "Artist",
+        "body": "Ink replaces pencil. The earlier version stays untouched in the history."
+      },
+      "color": {
+        "name": "Color",
+        "who": "Artist",
+        "body": "Color every page, only the opening pages, or stay black and white, depending on the series."
+      },
+      "letter": {
+        "name": "Letter",
+        "who": "Letterer",
+        "body": "Balloons, captions and sound effects sit on their own layer, made alongside the artwork."
+      },
+      "review": {
+        "name": "Review",
+        "who": "Editor",
+        "body": "The reviewer is never the person who drew it. Fixes are marked right on the page."
+      },
+      "publish": {
+        "name": "Publish",
+        "who": "Publisher",
+        "body": "The producer signs off the chapter, the publisher sets price and schedule, and the page reaches readers."
+      }
+    },
+    "pageAlt": "Four-panel comic page about a courier flying over an old town",
+    "phoneNext": "Next chapter",
+    "approved": "Approved",
+    "teamTitle": "One manuscript, the whole team",
+    "teamAlt": "Five studio members finishing one giant comic page together",
+    "roles": {
+      "writer": {
+        "name": "Writer",
+        "body": "Writes the script and starts the Series Bible."
+      },
+      "artist": {
+        "name": "Artist",
+        "body": "Sketches, inks, colors and designs characters."
+      },
+      "letterer": {
+        "name": "Letterer",
+        "body": "Places balloons and sound effects, and makes translations."
+      },
+      "editor": {
+        "name": "Editor",
+        "body": "Reviews pages, requests fixes and locks the canon."
+      },
+      "producer": {
+        "name": "Producer",
+        "body": "Builds the team, assigns work, tracks progress and signs off chapters."
+      },
+      "publisher": {
+        "name": "Publisher",
+        "body": "Sets prices, schedules releases and follows revenue."
+      },
+      "reader": {
+        "name": "Reader",
+        "body": "Discovers, reads and saves comics on web or phone."
+      },
+      "admin": {
+        "name": "Administrator",
+        "body": "Manages accounts, Studio plans, payments and AI settings."
+      }
+    },
+    "langTitle": "One story, many languages",
+    "langBody": "The artwork stays the same while the lettering changes. Each translation has its own review, price and release schedule.",
+    "panelAlt": "The courier flying over tiled roofs at sunset",
+    "indexTitle": "Everything a comic studio needs",
+    "features": {
+      "create": {
+        "title": "Create",
+        "script": "Scripts by page and panel",
+        "bible": "Series Bible in six groups",
+        "aiScript": "AI script and dialogue suggestions",
+        "desk": "Drawing desk and reading order",
+        "split": "Automatic panel splitting",
+        "aiImage": "AI draft images for artists"
+      },
+      "letter": {
+        "title": "Lettering and translation",
+        "balloons": "Balloons and sound effects",
+        "shorten": "AI trims dialogue to fit",
+        "editions": "Vietnamese, English and Japanese editions",
+        "machine": "Vietnamese and English machine translation"
+      },
+      "manage": {
+        "title": "Production",
+        "grid": "Task grid by page and stage",
+        "lots": "Batch assignment",
+        "parallel": "Art and lettering in parallel",
+        "live": "Real-time progress updates"
+      },
+      "review": {
+        "title": "Review",
+        "gates": "Approval gates at each phase",
+        "fourEyes": "Reviewers never review their own work",
+        "tickets": "Change requests marked on the art",
+        "consistency": "Character design checks",
+        "versions": "Version history that never overwrites",
+        "provenance": "A record of where AI took part"
+      },
+      "publish": {
+        "title": "Publish",
+        "price": "Free or paid chapters",
+        "schedule": "Release now or on schedule",
+        "export": "Export to PDF, CBZ, images, Webtoon and JSON",
+        "preview": "Watermarked preview links",
+        "stats": "Readership and revenue reports"
+      },
+      "read": {
+        "title": "Read and operate",
+        "catalog": "Catalog, search and rankings",
+        "modes": "Paged or vertical reading",
+        "library": "Personal library",
+        "wallet": "Wallet top-up with VietQR",
+        "mobile": "Mobile app",
+        "admin": "System administration"
+      }
+    },
+    "closeTitle": "The next page is yours",
+    "closeBody": "Open a Studio, invite your team and start the first chapter.",
+    "footRead": "Read",
+    "footCreate": "Create",
+    "footAccount": "Account"
   },
   "pageTitle": "PanelForge — read comics and open your own Studio",
   "pageMetaDesc": "Preview manga and webtoons for free on PanelForge. Unlock chapters with your Wallet, or open a Studio to produce and publish your own series.",
@@ -166,8 +316,8 @@
       "footnote": "Previews are always free, no account needed.",
       "default": {
         "title": "Sign in to PanelForge",
-        "lead": "Sign in to keep your library and continue reading on any device.",
-        "body": "Follow your favourite series, get new-chapter notifications and keep your reading history."
+        "lead": "Forge every panel. Keep every version.",
+        "body": "Where teams write, draw, review and publish comics with AI, and readers pick up on any device."
       },
       "chapter": {
         "title": "Sign in to unlock this chapter",

@@ -301,13 +301,10 @@ describe('ReaderChapterView', () => {
       </I18nProvider>,
     );
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Ngôn ngữ giao diện' }), {
-      target: { value: 'en' },
-    });
-    expect(screen.getByRole('combobox', { name: 'Interface language' })).toHaveValue('en');
+    fireEvent.click(screen.getByRole('button', { name: 'Tài khoản độc giả' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'English' }));
     fireEvent.click(screen.getByRole('link', { name: 'Mở chương' }));
     expect(await screen.findByAltText('Page 2')).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'Interface language' })).not.toBeInTheDocument();
     expect(catalogService.getPublicChapter).toHaveBeenCalledExactlyOnceWith('chap-1', 'vi');
   });
 

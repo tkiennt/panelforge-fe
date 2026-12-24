@@ -76,52 +76,5 @@
       "token": "--studio-legacy-tangerine-burnt",
       "mode": "both"
     }
-  ],
-  "src/styles/modules/auth.css": [
-    {
-      "original": "#fcfbf8",
-      "token": "--studio-surface-ink-text",
-      "mode": "both"
-    },
-    {
-      "original": "#ffffff",
-      "token": "--studio-legacy-paper-canvas",
-      "mode": "both"
-    },
-    {
-      "original": "#292524",
-      "token": "--studio-legacy-ink-primary",
-      "mode": "both"
-    },
-    {
-      "original": "#57534e",
-      "token": "--studio-legacy-landing-ink-muted",
-      "mode": "both"
-    },
-    {
-      "original": "#f97316",
-      "token": "--studio-legacy-tangerine",
-      "mode": "both"
-    },
-    {
-      "original": "#ea580c",
-      "token": "--studio-legacy-tangerine-hover",
-      "mode": "both"
-    },
-    {
-      "original": "#d6d3d1",
-      "token": "--studio-legacy-hairline-strong",
-      "mode": "both"
-    },
-    {
-      "original": "#fff",
-      "token": "--studio-legacy-paper-canvas",
-      "mode": "both"
-    },
-    {
-      "original": "#a8a29e",
-      "token": "--studio-legacy-muted-soft",
-      "mode": "both"
-    }
   ]
 }

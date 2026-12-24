@@ -145,9 +145,7 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
           {field('reference')}
           {field('cover')}
         </div>
-        {serverError && (
-          <Alert tone='danger'>{serverError}</Alert>
-        )}
+        {serverError && <Alert tone='danger'>{serverError}</Alert>}
         <div className='flex flex-wrap items-center gap-3'>
           <Button
             radius='xl'

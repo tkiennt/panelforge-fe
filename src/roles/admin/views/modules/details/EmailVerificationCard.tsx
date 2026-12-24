@@ -3,8 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MailCheck, Send } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { adminDetailService, type AdminUserDetailDto } from '@/services/adminDetail.service';
-import {
-  Button, Card, ConfirmDialog, Field } from '@/shared/ui';
+import { Button, Card, ConfirmDialog, Field } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../../components/adminUiStyles';
 
 const REASON_MAX = 500;
@@ -41,7 +40,6 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
     onError: (err: Error) => showToast(err.message, 'error'),
   });
 
-
   const busy = resend.isPending || confirm.isPending;
   const hint = user.isPendingInvitation
     ? t('admin.details.user.emailUnverifiedInvitationHint')
@@ -51,7 +49,8 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
 
   return (
     <>
-      <Card radius='2xl'
+      <Card
+        radius='2xl'
         title={t('admin.details.user.emailUnverifiedTitle')}
         className='border-studio-warning-line bg-studio-warning-soft'
         actions={
@@ -101,7 +100,8 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
         }}
         onCancel={() => setConfirmOpen(false)}
       >
-        <Field labelSize='sm'
+        <Field
+          labelSize='sm'
           label={t('admin.details.user.confirmEmailReason')}
           htmlFor='admin-confirm-email-reason'
           required

@@ -1375,7 +1375,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         await screen.findByText('Ảnh panel 2 lệch tỉ lệ khung (khung 1.5, ảnh 1). Vẫn giữ ảnh?'),
       ).toBeInTheDocument();
       expect(screen.queryByAltText('panel2-new.png')).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Vẫn giữ ảnh' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Vẫn giữ ảnh' }));
 
       expect(await screen.findByAltText('panel2-new.png')).toBeInTheDocument();
       expect(

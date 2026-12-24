@@ -65,6 +65,11 @@ export const notificationService = {
     }
   },
 
+  /** Đưa một thông báo về chưa đọc (POST /api/notifications/{id}/unread). Ném lỗi để màn hình báo cho người dùng. */
+  markAsUnread: async (notificationId: string): Promise<void> => {
+    await axiosClient.post(`/notifications/${notificationId}/unread`);
+  },
+
   /** Bỏ thông báo vào thùng rác (DELETE /api/notifications/{id}). Ném lỗi để màn hình báo cho người dùng. */
   moveToTrash: async (notificationId: string): Promise<void> => {
     await axiosClient.delete(`/notifications/${notificationId}`);

@@ -14,9 +14,11 @@ import {
 import {
   Alert,
   Button,
+  ButtonLink,
   Card,
   CardBody,
   CardHeader,
+  PageHeader,
   Pagination,
   Skeleton,
   Spinner,
@@ -33,7 +35,6 @@ import {
 } from '@/services/wallet.service';
 import { useTranslation } from '@/lib/i18n';
 import { catalogBackPath, catalogReadPath } from '../readerPaths';
-import { ReaderStage } from '../components/ReaderStage';
 
 const PRESETS = [20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000];
 const POLL_MS = 3000;
@@ -361,27 +362,27 @@ export const ReaderWalletView: React.FC = () => {
     ) : null;
 
   return (
-    <ReaderStage
-      title={t('workspace.reader.wallet.title')}
-      actions={
-        <>
-          <div className='pf-rd-stage-stat'>
-            <span>{t('workspace.reader.wallet.balance')}</span>
-            <strong data-testid='wallet-balance'>
-              {wallet ? money.format(wallet.balanceVnd) : '…'}
-            </strong>
-          </div>
-          <button
-            type='button'
-            className='pf-rd-btn pf-rd-btn-primary pf-rd-btn-lg'
-            onClick={goToTopup}
-          >
-            <QrCode className='w-4 h-4' aria-hidden='true' />
-            {t('workspace.reader.wallet.topupNow')}
-          </button>
-        </>
-      }
-    >
+    <main className='pf-wallet pf-page pf-reader-main pf-reader-frame flex-1 space-y-6'>
+      <PageHeader
+        title={t('workspace.reader.wallet.title')}
+        accentRule={false}
+        actions={
+          <>
+            <div className='mr-2 sm:text-right'>
+              <p className='text-xs text-studio-ink-subtle'>
+                {t('workspace.reader.wallet.balance')}
+              </p>
+              <p className='pf-page-balance' data-testid='wallet-balance'>
+                {wallet ? money.format(wallet.balanceVnd) : '…'}
+              </p>
+            </div>
+            <Button variant='secondary' onClick={goToTopup}>
+              {t('workspace.reader.wallet.topupNow')}
+            </Button>
+          </>
+        }
+      />
+
       {monthSummary && (
         <SummaryBand
           variant='tinted'
@@ -443,7 +444,6 @@ export const ReaderWalletView: React.FC = () => {
       <RevealGrid className='grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start'>
         <Card ref={topupCardRef} as='section' className='scroll-mt-20' data-testid='wallet-topup'>
           <CardHeader
-            icon={<QrCode className='w-4 h-4' aria-hidden='true' />}
             title={t('workspace.reader.wallet.topupTitle')}
             subtitle={t('workspace.reader.wallet.stepOf', {
               step: order ? 2 : 1,
@@ -455,18 +455,13 @@ export const ReaderWalletView: React.FC = () => {
           <CardBody>
             {!order ? (
               <form onSubmit={(e) => void createOrder(e)} className='space-y-4'>
-                <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
+                <div className='pf-presets grid grid-cols-2 gap-3 sm:grid-cols-3'>
                   {PRESETS.map((value) => (
                     <button
                       key={value}
                       type='button'
                       aria-pressed={amountVnd === value}
                       onClick={() => setAmount(String(value))}
-                      className={`rounded-xl border px-4 py-3 text-base font-bold tabular-nums ${
-                        amountVnd === value
-                          ? 'border-accent bg-accent-soft text-accent-dark'
-                          : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm'
-                      }`}
                     >
                       {money.format(value)}
                     </button>
@@ -486,7 +481,7 @@ export const ReaderWalletView: React.FC = () => {
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     aria-describedby='wallet-amount-hint'
-                    className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-4 py-3 font-mono text-lg tabular-nums focus:border-accent focus:outline-none'
+                    className='w-full px-4 py-3 text-lg tabular-nums'
                   />
                   <span
                     id='wallet-amount-hint'
@@ -539,24 +534,24 @@ export const ReaderWalletView: React.FC = () => {
                 </p>
                 <div className='flex flex-wrap justify-center gap-2'>
                   {planLink && !chapterLink && (
-                    <Link
+                    <ButtonLink
+                      variant='primary'
                       to={planLink}
                       replace
-                      className='btn-cta-primary rounded-full px-4 py-2 text-sm font-semibold'
                       data-testid='wallet-back-to-plan'
                     >
                       {t('workspace.reader.wallet.backToPlan')}
-                    </Link>
+                    </ButtonLink>
                   )}
                   {chapterLink && (
-                    <Link
+                    <ButtonLink
+                      variant='primary'
                       to={chapterLink}
                       replace
                       state={{ catalogBackTo }}
-                      className='btn-cta-primary rounded-full px-4 py-2 text-sm font-semibold'
                     >
                       {t('workspace.reader.wallet.backToChapter')}
-                    </Link>
+                    </ButtonLink>
                   )}
                   <Button variant='secondary' onClick={startOver}>
                     {t('workspace.reader.wallet.topupMore')}
@@ -738,6 +733,6 @@ export const ReaderWalletView: React.FC = () => {
           )}
         </Card>
       </RevealGrid>
-    </ReaderStage>
+    </main>
   );
 };

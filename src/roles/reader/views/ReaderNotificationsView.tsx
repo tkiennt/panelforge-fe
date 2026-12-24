@@ -5,7 +5,6 @@ import { NotificationCenterView } from '@/shared/views/NotificationCenterView';
 import type { PendingInvitation } from '@/shared/views/WorkspaceShelfSections';
 import { useTranslation } from '@/lib/i18n';
 import { StudioInvitationList } from '../components/StudioInvitationList';
-import '../components/reader-redesign.css';
 
 interface ReaderNotificationsViewProps {
   /** Độc giả vừa nhận lời mời: tài khoản thành thành viên Studio, sang màn chào theo vai trò. */
@@ -81,22 +80,22 @@ export const ReaderNotificationsView: React.FC<ReaderNotificationsViewProps> = (
   };
 
   return (
-    <main className='pf-rd-notif flex-1'>
-      {invitations.length > 0 && (
-        <div className='pf-rd-notif-invites'>
-          <StudioInvitationList
-            invitations={invitations}
-            busyId={busyId}
-            error={error}
-            timeAgo={timeAgo}
-            onAccept={(inv) => void accept(inv)}
-            onReject={(inv) => void reject(inv)}
-          />
-        </div>
-      )}
-      <div className='pf-rd-notif-center'>
-        <NotificationCenterView />
-      </div>
+    <main className='pf-notifications pf-page pf-reader-main pf-reader-frame flex-1'>
+      {/* Lời mời nằm trong Trung tâm thông báo, thay khối lời mời chung để không hiện hai lần. */}
+      <NotificationCenterView
+        invitationsSlot={
+          invitations.length > 0 || error ? (
+            <StudioInvitationList
+              invitations={invitations}
+              busyId={busyId}
+              error={error}
+              timeAgo={timeAgo}
+              onAccept={(inv) => void accept(inv)}
+              onReject={(inv) => void reject(inv)}
+            />
+          ) : null
+        }
+      />
     </main>
   );
 };
