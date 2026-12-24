@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
@@ -18,6 +18,7 @@ import {
 import { catalogService, PublicChapterDto, PublicSeriesDto } from '@/services/catalog.service';
 import { useQuery } from '@tanstack/react-query';
 import { catalogRankingService } from '@/services/catalogRanking.service';
+
 import '../components/catalog-theme.css';
 import { CatalogHero, GenreRibbon } from '../components/CatalogHero';
 import { CatalogUpdates } from '../components/CatalogUpdates';
@@ -334,7 +335,7 @@ export const PublicCatalogView: React.FC = () => {
     const newest = chapterInfo[item.id]?.recent[0];
     return (
       <article key={item.id} className='pf-comic'>
-        <button className='group' type='button' onClick={() => openDetail(item.id)}>
+        <button title={item.title} type='button' onClick={() => openDetail(item.id)}>
           <SeriesCover title={item.title} coverUrl={item.coverUrl} priority={priority}>
             {item.isCompleted ? (
               <span className='pf-comic-tag'>{t('workspace.reader.catalog.statusCompleted')}</span>
@@ -406,26 +407,12 @@ export const PublicCatalogView: React.FC = () => {
   );
 
   const browseGridClass = 'pf-comic-grid';
-  const browseGrid = (items: PublicSeriesDto[]) => (
-    <RevealGrid className={browseGridClass}>{items.map((item) => seriesCard(item))}</RevealGrid>
-  );
-
-  const sectionHeader = (title: string, onSeeAll?: () => void, meta?: string) => (
-    <div className='mb-4 flex items-end justify-between gap-3 border-b border-studio-line-soft/80 pb-2'>
+  const sectionHeader = (title: string, meta?: string) => (
+    <div className='pf-results-head'>
       <div className='min-w-0'>
-        <h2 className='font-serif text-xl font-bold text-studio-ink'>{title}</h2>
+        {title && <h2 className='font-serif text-xl font-bold text-studio-ink'>{title}</h2>}
         {meta && <p className='mt-0.5 text-xs text-studio-ink-subtle'>{meta}</p>}
       </div>
-      {onSeeAll && (
-        <button
-          type='button'
-          onClick={onSeeAll}
-          className='inline-flex shrink-0 items-center gap-1 rounded text-xs font-semibold text-studio-accent-hover hover:underline active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
-        >
-          {t('workspace.reader.catalog.seeAll')}
-          <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
-        </button>
-      )}
     </div>
   );
 
@@ -450,11 +437,7 @@ export const PublicCatalogView: React.FC = () => {
       description={homeError ? undefined : t('workspace.reader.catalog.emptyDesc')}
       action={
         homeError ? (
-          <button
-            type='button'
-            onClick={loadHome}
-            className='btn-cta-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold'
-          >
+          <button type='button' onClick={loadHome} className='pf-retry'>
             <RefreshCw className='w-3.5 h-3.5' aria-hidden='true' />
             {t('workspace.reader.catalog.retry')}
           </button>
@@ -570,6 +553,20 @@ export const PublicCatalogView: React.FC = () => {
       )}
     </section>
   );
+  const heroShown = tab === 'home' && !homeLoading && heroItems.length > 0;
+  const resumeRow = heroShown && isSignedIn && resume && resumeSeries && (
+    <div className='pf-resume'>
+      <ContinueReadingRow
+        progress={resume}
+        series={resumeSeries}
+        onContinue={(h) =>
+          navigate(catalogReadPath(h.chapterId, { lang: h.language, page: h.lastPageNumber }), {
+            state: { catalogBackTo },
+          })
+        }
+      />
+    </div>
+  );
   const homeTab = () => {
     if (homeLoading) {
       return (
@@ -584,6 +581,7 @@ export const PublicCatalogView: React.FC = () => {
     return (
       <div className='space-y-8'>
         {withRanking(latestSection)}
+        {resumeRow}
 
         {recommendations.length > 0 && (
           <section>
@@ -657,13 +655,13 @@ export const PublicCatalogView: React.FC = () => {
     <div className='space-y-4'>
       {withRanking(
         <div className='space-y-4'>
-          {sectionHeader(
-            selectedGenre || t('workspace.reader.catalog.tabBrowse'),
-            undefined,
-            browseLoading || !!selectedSearch || browseResult?.failed
-              ? undefined
-              : t('workspace.reader.catalog.seriesCount', { count: browseTotal }),
-          )}
+          {(selectedGenre || (!browseLoading && !selectedSearch && !browseResult?.failed)) &&
+            sectionHeader(
+              selectedGenre,
+              browseLoading || !!selectedSearch || browseResult?.failed
+                ? undefined
+                : t('workspace.reader.catalog.seriesCount', { count: browseTotal }),
+            )}
           {selectedSearch && !browseResult?.failed && !browseLoading && (
             <p className='text-xs text-studio-ink-muted'>
               {t('workspace.reader.catalog.searchResult', {
@@ -733,7 +731,7 @@ export const PublicCatalogView: React.FC = () => {
               shown={browseResult?.items.length}
               total={browseResult?.total}
               unit={t('workspace.reader.catalog.seriesUnit')}
-              className='border-t-0'
+              className='pf-pagination border-t-0'
             />
           )}
           {!browseResult?.failed && suggestions.length > 0 && (
@@ -743,7 +741,7 @@ export const PublicCatalogView: React.FC = () => {
               inert={browseLoading}
             >
               {sectionHeader(t('workspace.reader.catalog.youMayLike'))}
-              {browseGrid(suggestions)}
+              {coverGrid(suggestions)}
             </section>
           )}
         </div>,
@@ -758,7 +756,6 @@ export const PublicCatalogView: React.FC = () => {
       document.title = prev;
     };
   }, [t]);
-  const heroShown = tab === 'home' && !homeLoading && heroItems.length > 0;
 
   const catalogControls = (
     <div className='pf-reader-controls'>
@@ -768,22 +765,24 @@ export const PublicCatalogView: React.FC = () => {
         value={tab}
         onChange={(id) => setTab(id as CatalogTab)}
         aria-label={t('workspace.reader.catalog.tabsLabel')}
-        className='pf-reader-tabs pf-reader-selection border-b-0'
+        className='pf-reader-tabs border-b-0'
       />
     </div>
   );
 
   return (
-    <div
-      className={`pf-reader-catalog ${heroShown ? 'pf-reader-home' : ''} ${tab === 'ranking' ? 'pf-reader-catalog-ranking' : ''} ${tab === 'updates' ? 'pf-reader-catalog-updates' : ''}`}
-    >
+    <div className='pf-reader-catalog'>
       {catalogControls}
+      {tab === 'browse' && (
+        <h1 className='pf-reader-frame pf-browse-title'>
+          {t('workspace.reader.catalog.tabBrowse')}
+        </h1>
+      )}
       {heroShown && (
         <CatalogHero
           items={heroItems}
           onOpen={openDetail}
           onRead={readFeatured}
-
           onSave={!isSignedIn || library ? (id) => void toggleReadLater(id) : undefined}
           savedIds={library?.readLater}
           savingId={savingId}
@@ -800,19 +799,6 @@ export const PublicCatalogView: React.FC = () => {
         </p>
       )}
 
-      {heroShown && isSignedIn && resume && resumeSeries && (
-        <div className='pf-reader-frame pf-resume'>
-          <ContinueReadingRow
-            progress={resume}
-            series={resumeSeries}
-            onContinue={(h) =>
-              navigate(catalogReadPath(h.chapterId, { lang: h.language, page: h.lastPageNumber }), {
-                state: { catalogBackTo },
-              })
-            }
-          />
-        </div>
-      )}
       {(heroShown || tab === 'browse') && genres.length > 1 && (
         <div className='pf-reader-frame pf-genre-ribbon-outer'>
           <GenreRibbon
@@ -837,12 +823,8 @@ export const PublicCatalogView: React.FC = () => {
           )}
           {tab === 'ranking' && <RankingBoard />}
           {showBrowseResults && browseTab()}
+          {showBrowseResults && resumeRow}
         </div>
-        <footer className='pf-catalog-footer'>
-          <Link to='/'>PanelForge</Link>
-          <Link to='/catalog/pricing'>{t('landing.home.pricing')}</Link>
-          <Link to='/terms'>{t('landing.home.terms')}</Link>
-        </footer>
       </main>
     </div>
   );

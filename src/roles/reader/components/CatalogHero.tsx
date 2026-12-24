@@ -11,10 +11,10 @@ import {
   Pause,
   Play,
 } from 'lucide-react';
-import { resolveCatalogImageUrl, type PublicSeriesDto } from '@/services/catalog.service';
+import type { PublicSeriesDto } from '@/services/catalog.service';
 import { useTranslation } from '@/lib/i18n';
 import { SeriesCover } from '@/shared/components/SeriesCover';
-import './catalog-banner.css';
+import reading from './art/reading.webp';
 
 interface CatalogHeroProps {
   items: PublicSeriesDto[];
@@ -89,24 +89,8 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
       }}
     >
-      <div className='pf-banner-stage'>
-        {items.map(
-          (item, i) =>
-            item.coverUrl && (
-              <img
-                key={item.id}
-                src={resolveCatalogImageUrl(item.coverUrl)}
-                alt=''
-                aria-hidden='true'
-                className='pf-banner-backdrop'
-                data-current={i === index}
-                onError={(event) => {
-                  event.currentTarget.hidden = true;
-                }}
-              />
-            ),
-        )}
-        <div className='pf-banner-scrim' aria-hidden='true' />
+      <div className='pf-feature'>
+        <img className='pf-reading-art' src={reading} alt='' />
         <div className='pf-banner-inner' aria-live={rotating ? 'off' : 'polite'}>
           <div className='pf-banner-copy'>
             <div className='pf-banner-stories'>
@@ -119,13 +103,16 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
                     key={item.id}
                     className='pf-banner-story'
                     data-current={active}
+                    data-long={item.title.length > 22}
                     aria-hidden={!active}
                   >
                     <span className='pf-banner-rank'>
                       <Flame size={16} aria-hidden='true' />
                       {featuredLabel}
                     </span>
-                    <Heading className='pf-banner-title'>{item.title}</Heading>
+                    <Heading className='pf-banner-title' title={item.title}>
+                      {item.title}
+                    </Heading>
                     <div className='pf-byline'>
                       {item.studioName}
                       {item.isCompleted && ' · ' + t('workspace.reader.catalog.statusCompleted')}
@@ -198,7 +185,12 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
               )}
             </div>
           </div>
-          <div className='pf-banner-cover'>
+          <button
+            type='button'
+            className='pf-banner-cover'
+            onClick={() => onOpen(current.id)}
+            aria-label={current.title}
+          >
             {items.map((item, i) => (
               <div
                 key={item.id}
@@ -209,7 +201,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
                 <SeriesCover title={item.title} coverUrl={item.coverUrl} priority={i === 0} />
               </div>
             ))}
-          </div>
+          </button>
         </div>
 
         {count > 1 && (

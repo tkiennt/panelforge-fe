@@ -41,7 +41,7 @@ export const CreatorPlansBanner: React.FC = () => {
   return (
     <section
       aria-labelledby='creator-plans-title'
-      className='flex flex-col gap-4 rounded-2xl border border-studio-line-soft bg-studio-paper-pure p-6 text-studio-ink sm:flex-row sm:items-center sm:justify-between sm:p-8'
+      className='pf-creator flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'
     >
       <div className='flex items-start gap-4'>
         <span className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-studio-accent-soft text-studio-accent-text'>
@@ -58,10 +58,7 @@ export const CreatorPlansBanner: React.FC = () => {
           </p>
         </div>
       </div>
-      <Link
-        to='/catalog/pricing'
-        className='btn-cta-primary inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold'
-      >
+      <Link to='/catalog/pricing' className='shrink-0'>
         {t('workspace.reader.catalog.creatorCta')}
         <ArrowRight className='w-4 h-4' aria-hidden='true' />
       </Link>

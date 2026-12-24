@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
-import { resolveCatalogImageUrl } from '@/services/catalog.service';
 import {
   catalogRankingService,
   type RankingEntryDto,
@@ -151,14 +150,6 @@ function Entry({
     return (
       <li className='pf-rank-feature' data-place={entry.rank}>
         <div className='pf-rank-feature-art'>
-          {cover && (
-            <img
-              className='pf-rank-backdrop'
-              alt=''
-              aria-hidden='true'
-              src={resolveCatalogImageUrl(cover)}
-            />
-          )}
           <Link
             className='pf-rank-cover-link group'
             to={target}
@@ -382,7 +373,6 @@ export function RankingBoard() {
 
       <header className='pf-rank-header'>
         <div>
-          <p className='pf-rank-eyebrow'>PanelForge Leaderboard</p>
           <h1>{tr('title')}</h1>
           <p className='pf-rank-intro'>{tr('description')}</p>
           <p className='pf-rank-secondary'>{tr('support')}</p>
