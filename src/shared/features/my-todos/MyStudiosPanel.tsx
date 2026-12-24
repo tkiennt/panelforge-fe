@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { AlertCircle, ArrowRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Button, Panel } from '@/shared/ui';
@@ -53,8 +53,13 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
           (() => {
             const due = describeTodoDeadline(s.nextDueDate);
             return due.kind === 'overdue' ? (
-              <span className='font-semibold text-studio-danger'>
-                {t('workspace.myWorkHub.overdue')} ({formatWorkDeadline(s.nextDueDate, lang)})
+              <span
+                className='inline-flex items-center gap-1 font-semibold text-studio-danger'
+                title={t('workspace.myWorkHub.overdue')}
+              >
+                <AlertCircle className='size-3.5' aria-hidden='true' />
+                <span className='sr-only'>{t('workspace.myWorkHub.overdue')} </span>
+                {formatWorkDeadline(s.nextDueDate, lang)}
               </span>
             ) : (
               <span>

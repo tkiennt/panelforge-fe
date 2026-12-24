@@ -221,7 +221,7 @@ describe('Trang chi tiết Admin (OPS-30..32)', () => {
     expect(await screen.findByText('Không kết nối được.')).toBeInTheDocument();
     expect(screen.getAllByText('Không hoạt động').length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mở màn xử lý' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Mở màn xử lý: / }));
     expect(screen.getByTestId('location')).toHaveTextContent('/admin/transactions');
   });
 });

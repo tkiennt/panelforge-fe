@@ -42,7 +42,7 @@ export interface StudioTodoItem {
   kind: TodoKind;
   severity: TodoSeverity;
   title: string;
-  description: string;
+  description?: string;
   buttonText: string;
   targetUrl?: string;
   action?: 'resend-invite';
@@ -241,11 +241,6 @@ export function buildStudioTodos(params: BuildTodosParams): StudioTodoItem[] {
       kind: 'overdue',
       severity: 'bad',
       title: overdueTitle,
-      description: t(
-        'producerStudioOverview.todos.overdueDesc',
-        undefined,
-        'Có công đoạn trễ hạn hoàn thành',
-      ),
       buttonText: t('producerStudioOverview.todos.overdueBtn', undefined, 'Xem nhân sự'),
       targetUrl: buildStudioBoardUrl(workspaceId, { flags: 'overdue' }),
     });

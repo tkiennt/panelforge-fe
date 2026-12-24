@@ -269,14 +269,9 @@ export const EmailTemplatesCard: React.FC<{
               {template.hasCode && (
                 <div className='flex items-center gap-2.5 px-3 py-2 rounded-xl border border-dashed border-studio-line bg-studio-hover'>
                   <KeyRound className='w-4 h-4 text-studio-ink-subtle shrink-0' aria-hidden />
-                  <div className='min-w-0'>
-                    <span className='text-xs font-semibold text-studio-ink-muted'>
-                      {t('admin.emailSettings.templates.codeBox')}
-                    </span>{' '}
-                    <span className='text-xs text-studio-ink-subtle'>
-                      {t('admin.emailSettings.templates.codeBoxHint')}
-                    </span>
-                  </div>
+                  <span className='text-xs font-semibold text-studio-ink-muted'>
+                    {t('admin.emailSettings.templates.codeBox')}
+                  </span>
                 </div>
               )}
               <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>

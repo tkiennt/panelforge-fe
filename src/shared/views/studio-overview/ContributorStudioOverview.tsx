@@ -123,6 +123,8 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
         ? 'text-studio-warning font-semibold'
         : 'text-studio-ink-subtle';
   };
+  // Cùng một vai ở mọi series thì nêu vai một lần cạnh tiêu đề khối.
+  const sameRole = new Set(mySeries.map((s) => s.myRole.toUpperCase())).size === 1;
   const reviewCount = todos.filter((i) => i.kind === 'review').length;
   // Q3: người có vai Editor ở series nào đó trong studio có thêm khối "Chờ bạn duyệt".
   const isEditorSomewhere =
@@ -223,6 +225,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
           )}
           <Panel
             title={t('workspace.contributorOverview.mySeries')}
+            note={sameRole ? workRoleLabel(mySeries[0].myRole, lang) : undefined}
             icon={BookOpen}
             count={seriesQuery.isLoading || seriesQuery.isError ? undefined : mySeries.length}
             loading={seriesQuery.isLoading}
@@ -295,7 +298,9 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                           <p className='truncate text-sm font-bold text-studio-ink'>{row.title}</p>
                           <div className='mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
                             <span
-                              className='font-semibold text-studio-ink-muted'
+                              className={
+                                sameRole ? 'sr-only' : 'font-semibold text-studio-ink-muted'
+                              }
                               data-testid={`studio-series-role-${row.seriesId}`}
                             >
                               {workRoleLabel(row.myRole, lang)}

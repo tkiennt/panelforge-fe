@@ -4,7 +4,7 @@ import { Badge } from '@/shared/ui';
 import { workRoleLabel } from '@/shared/lib/workDisplay';
 import type { RoleCount } from './mySeriesSummary';
 
-/** Chip vai gộp: "Artist ×2", "Letterer ×1". */
+/** Chip vai gộp: "Artist ×2" (hai series), "Letterer" (một series). */
 export const RoleCountChips: React.FC<{ roles: readonly RoleCount[]; testId?: string }> = ({
   roles,
   testId,
@@ -20,7 +20,8 @@ export const RoleCountChips: React.FC<{ roles: readonly RoleCount[]; testId?: st
           size='sm'
           title={`${workRoleLabel(r.role, lang)}: ${r.count} series`}
         >
-          {workRoleLabel(r.role, lang)} ({r.count} series)
+          {workRoleLabel(r.role, lang)}
+          {r.count > 1 && ` ×${r.count}`}
         </Badge>
       ))}
     </span>

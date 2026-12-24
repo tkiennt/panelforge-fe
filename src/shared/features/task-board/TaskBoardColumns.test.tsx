@@ -112,9 +112,7 @@ describe('TaskBoardColumns', () => {
     expect(screen.getByTestId('task-board-count-review')).toHaveTextContent('1');
     expect(screen.getByTestId('task-board-count-translate')).toHaveTextContent('1');
     expect(
-      within(screen.getByTestId('task-card-t-3'))
-        .getByText('Translate · EN')
-        .closest('[data-stage-kind]'),
+      within(screen.getByTestId('task-card-t-3')).getByText('EN').closest('[data-stage-kind]'),
     ).toHaveAttribute('data-stage-kind', 'translate');
   });
 

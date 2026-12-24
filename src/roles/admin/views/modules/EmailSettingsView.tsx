@@ -8,8 +8,7 @@ import {
   type UpdateEmailSettingsRequest,
 } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import {
-  Alert, Badge, Button, Card, Field, PageHeader } from '@/shared/ui';
+import { Alert, Badge, Button, Card, Field, PageHeader } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../components/adminUiStyles';
 import { EMAIL_SETTINGS_HISTORY_KEY, EmailSettingsHistoryCard } from './EmailSettingsHistoryCard';
 import { EmailTemplatesCard } from './EmailTemplatesCard';
@@ -118,7 +117,8 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
 
   return (
     <div className='space-y-6'>
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={t('admin.emailSettings.title')}
         actions={
           <Button
@@ -179,12 +179,12 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
               label={t('admin.emailSettings.server')}
               htmlFor='email-smtp-server'
               required
-              hint={t('admin.emailSettings.serverHint')}
               error={err('smtpServer')}
             >
               <input
                 id='email-smtp-server'
                 value={form.smtpServer}
+                placeholder='smtp.gmail.com'
                 onChange={set('smtpServer')}
                 autoComplete='off'
                 spellCheck={false}
@@ -197,7 +197,6 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
               label={t('admin.emailSettings.port')}
               htmlFor='email-smtp-port'
               required
-              hint={t('admin.emailSettings.portHint')}
               error={err('smtpPort')}
             >
               <input
@@ -207,6 +206,7 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
                 min={1}
                 max={65535}
                 value={form.smtpPort}
+                placeholder='587'
                 onChange={set('smtpPort')}
                 disabled={isLoading}
                 className={adminFieldClass}

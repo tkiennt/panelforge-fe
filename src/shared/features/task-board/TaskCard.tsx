@@ -1,6 +1,8 @@
 import React from 'react';
 import { Clock, GitPullRequestArrow, Hourglass, RefreshCcw } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import { Badge } from '@/shared/ui';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
@@ -73,6 +75,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   hideStage = false,
 }) => {
   const { t, cellLabel, statusLabel, formatDayMonth } = useBoardFormat();
+  const { lang } = useTranslation();
+  const awaitingStage = workStageLabel(task.awaitingStageName ?? '', lang);
   const isWaiting =
     Boolean(task.awaitingStageName) && (task.status === 'Unassigned' || task.status === 'Assigned');
   const hasRework =
@@ -88,6 +92,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         : t(`myTodos.bible.kind.${task.bibleCell.kind}`)
     : null;
   const resolvedStatus = bibleStatus ?? statusLabel(task.status);
+  // "Đã giao" là trạng thái thường gặp nhất: chỉ giữ chấm màu, chữ dành cho trình đọc màn hình.
+  const plainStatus = !bibleStatus && task.status === 'Assigned';
 
   const card = (
     <button
@@ -130,14 +136,19 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             className={cn('size-1.5 shrink-0 rounded-full', statusStyle.dot)}
             aria-hidden='true'
           />
-          <span>{resolvedStatus}</span>
+          <span className={plainStatus ? 'sr-only' : undefined}>{resolvedStatus}</span>
         </span>
       </span>
       {showMetaRow && (
         <span className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
           {!hideStage && (
             <StageBadge
-              stageName={task.stageName}
+              // Cột Dịch đã nói công đoạn, thẻ chỉ cần ngôn ngữ đích.
+              stageName={
+                task.columnId === 'translate' && task.languageCode
+                  ? task.languageCode.toUpperCase()
+                  : task.stageName
+              }
               kind={task.bibleCell ? 'bible' : task.languageCode ? 'translate' : undefined}
               variant='inline'
             />
@@ -171,14 +182,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             // Cột hẹp: chỉ hiện đồng hồ cát + tên công đoạn đang chờ; câu đầy đủ ở title và cho trình đọc màn hình.
             <span
               className='inline-flex max-w-full items-center gap-1 text-xs text-studio-ink-muted'
-              title={t('taskBoard.cell.awaiting', { stage: task.awaitingStageName ?? '' })}
+              title={t('taskBoard.cell.awaiting', { stage: awaitingStage })}
             >
               <Hourglass className='size-3 shrink-0' aria-hidden='true' />
               <span className='min-w-0 truncate' aria-hidden='true'>
-                {task.awaitingStageName}
+                {awaitingStage}
               </span>
               <span className='sr-only'>
-                {t('taskBoard.cell.awaiting', { stage: task.awaitingStageName ?? '' })}
+                {t('taskBoard.cell.awaiting', { stage: awaitingStage })}
               </span>
             </span>
           )}

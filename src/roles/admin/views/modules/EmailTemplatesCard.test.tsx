@@ -58,7 +58,7 @@ describe('EmailTemplatesCard', () => {
     renderCard();
     await screen.findByDisplayValue(reset.content.subject);
 
-    expect(screen.getByText('Mã OTP sẽ hiện ở đây')).toBeTruthy();
+    expect(screen.getByText('Mã OTP tự chèn ở đây')).toBeTruthy();
     expect(screen.getByText('Gửi khi người dùng bấm Quên mật khẩu.')).toBeTruthy();
     expect(screen.queryByLabelText(/HTML/)).toBeNull();
     const frame = (await screen.findByTitle('Xem trước email')) as HTMLIFrameElement;

@@ -121,13 +121,17 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
             </div>
           </td>
           <td className={adminTable.td}>
-            <span className={admin ? 'font-medium text-studio-ink' : 'text-studio-ink-muted'}>
-              {admin
-                ? t('admin.users.roles.admin')
-                : user.canCreateStudio
-                  ? t('admin.users.roles.producer')
-                  : t('admin.users.roles.user')}
-            </span>
+            {admin || user.canCreateStudio ? (
+              <span className={admin ? 'font-medium text-studio-ink' : 'text-studio-ink-muted'}>
+                {t(`admin.users.roles.${admin ? 'admin' : 'producer'}`)}
+              </span>
+            ) : (
+              // Người dùng thường là vai mặc định, chỉ nêu vai khác.
+              <>
+                <span aria-hidden='true'>—</span>
+                <span className='sr-only'>{t('admin.users.roles.user')}</span>
+              </>
+            )}
           </td>
           <td className={adminTable.td}>
             {!user.isActive ? (

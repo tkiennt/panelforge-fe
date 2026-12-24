@@ -1009,9 +1009,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         <section className='min-w-0 space-y-3' aria-labelledby='studio-series-heading'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <h2 id='studio-series-heading' className='text-lg font-semibold text-studio-ink'>
-              {t('producerStudioOverview.series.heading', {
-                count: numberFmt.format(seriesList.length),
-              })}
+              {t('producerStudioOverview.series.heading')}
             </h2>
             {canCreateSeries && (
               <Button variant='primary' onClick={onCreateSeries} data-testid='btn-create-series'>
@@ -1138,6 +1136,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                 retry: retryLabel,
               }}
               emphasis
+              primaryRowAction
               limit={3}
               testIds={{
                 panel: 'panel-todos',

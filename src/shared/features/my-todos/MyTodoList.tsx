@@ -780,7 +780,6 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
               {t(briefOpen ? 'workspace.myTodos.notes.hide' : 'workspace.myTodos.notes.show')}
             </Button>
           )}
-          {todos.length > 1 && t('workspace.myTodos.taskCount', { count: todos.length })}
         </span>
       </div>
       {feedback.map((x) => (
@@ -789,7 +788,10 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
           className='mx-4 mb-1.5 rounded-r-lg border-l-2 border-studio-danger/30 bg-studio-danger-soft px-2.5 py-1 text-xs text-studio-danger'
           data-testid={`my-todo-feedback-${x.key}`}
         >
-          <span className='font-semibold'>{workStageLabel(x.stageName, lang)}:</span> {x.note}
+          {todos.length > 1 && (
+            <span className='font-semibold'>{workStageLabel(x.stageName, lang)}: </span>
+          )}
+          {x.note}
         </p>
       ))}
       {briefOpen &&

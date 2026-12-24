@@ -90,6 +90,11 @@ export const PublisherSeriesInsightsView: React.FC = () => {
     };
   }, [seriesId, language, t]);
 
+  const chapterUrl = (chapterId: string) =>
+    `${publisherPaths.chapter(workspaceId, seriesId, chapterId)}${
+      language ? `?section=editions&lang=${language}` : ''
+    }`;
+
   return (
     <div className='w-full space-y-6 px-8 py-8'>
       <PageHeader
@@ -293,16 +298,14 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                       <tr
                         key={c.chapterId}
                         className='cursor-pointer'
-                        onClick={() =>
-                          navigate(
-                            `${publisherPaths.chapter(workspaceId, seriesId, c.chapterId)}${
-                              language ? `?section=editions&lang=${language}` : ''
-                            }`,
-                          )
-                        }
+                        onClick={() => navigate(chapterUrl(c.chapterId))}
                       >
                         <td className='px-4 py-2.5'>
-                          <div className='font-semibold text-studio-ink'>
+                          <Link
+                            to={chapterUrl(c.chapterId)}
+                            onClick={(e) => e.stopPropagation()}
+                            className='focus-ring rounded-sm font-semibold text-studio-ink'
+                          >
                             {t('insights.chapterLabel', { number: c.chapterNumber })}
                             {c.title && (
                               <span className='font-normal text-studio-ink-muted'>
@@ -310,7 +313,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                                 · {c.title}
                               </span>
                             )}
-                          </div>
+                          </Link>
                           <div className='flex gap-1.5 mt-0.5 text-xs'>
                             {c.isLocked && (
                               <Badge size='sm' tone='brand'>
@@ -343,10 +346,10 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                           {vnd(c.stats.revenueVnd)}
                         </td>
                         <td className='px-4 py-2.5 text-right'>
-                          <span className='inline-flex items-center gap-1 text-xs font-medium text-studio-accent-text'>
-                            {t('insights.manage')}
-                            <ChevronRight className='w-3.5 h-3.5' />
-                          </span>
+                          <ChevronRight
+                            className='ml-auto size-4 text-studio-accent-text'
+                            aria-hidden='true'
+                          />
                         </td>
                       </tr>
                     ))}

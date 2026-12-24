@@ -503,7 +503,16 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
                           </Badge>
                         </td>
                         <td className={adminTable.td}>
-                          <div className='font-medium'>{formatEntityLabel(item.entityName)}</div>
+                          {/* Hành động đăng nhập/đăng xuất đã nói rõ đối tượng là phiên. */}
+                          <div
+                            className={
+                              item.entityName === 'Session' && /^LOG(IN|OUT)$/i.test(item.action)
+                                ? 'sr-only'
+                                : 'font-medium'
+                            }
+                          >
+                            {formatEntityLabel(item.entityName)}
+                          </div>
                           <div
                             className='text-xs text-studio-ink-subtle font-mono truncate max-w-[160px]'
                             title={item.entityId}

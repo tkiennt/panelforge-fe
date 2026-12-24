@@ -220,7 +220,6 @@ describe('MyWorkHubView', () => {
     expect(within(card).getByTestId('my-todo-lot-a')).toHaveTextContent('Đang làm');
     expect(within(card).getByTestId('my-todo-open-lot-a')).toHaveTextContent('Làm tiếp');
     expect(within(card).getByTestId('my-todo-open-lot-b')).toHaveTextContent('Sửa');
-    expect(card).toHaveTextContent('2 việc');
   });
 
   it('CTR-03: shows work once and my studios with merged roles; notifications stay in the bell', async () => {
@@ -286,10 +285,10 @@ describe('MyWorkHubView', () => {
     expect(screen.queryByTestId('unread-notification-n1')).not.toBeInTheDocument();
     const gg = await screen.findByTestId('my-studio-w1');
     expect(gg).toHaveTextContent('GG');
-    // Artist (1 series) · Editor (1 series): one chip per role held in that studio
-    expect(gg.textContent?.match(/\(1 series\)/g)).toHaveLength(2);
-    expect(gg).toHaveTextContent('3 việc chưa xong');
-    expect(screen.getByTestId('my-studio-w2')).toHaveTextContent('1 việc chưa xong');
+    // One chip per role held in that studio; the count shows only above one series
+    expect(gg).not.toHaveTextContent('×1');
+    expect(gg).toHaveTextContent('3 việc');
+    expect(screen.getByTestId('my-studio-w2')).toHaveTextContent('1 việc');
   });
 
   it('names the filtered studio, hides the studio list and links back to all studios', async () => {

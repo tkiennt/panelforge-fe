@@ -125,7 +125,6 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
           {
             label: t('admin.resources.stats.storageUsed'),
             value: statValue(overview && formatBytes(overview.totalStorageUsedBytes, locale)),
-            hint: t('admin.resources.stats.storageHint'),
             icon: <HardDrive className='w-5 h-5' />,
           },
           {
@@ -390,13 +389,13 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                               warningPercent={warn}
                               label={t('admin.resources.allocation.requestsAria', { name: s.name })}
                             />
-                            <div className='mt-1 text-xs text-studio-ink-subtle tabular-nums'>
-                              {s.requestsPerMinuteLimit
-                                ? t('admin.resources.allocation.perMinute', {
-                                    count: s.requestsPerMinuteLimit,
-                                  })
-                                : t('admin.resources.allocation.perMinuteUnlimited')}
-                            </div>
+                            {!!s.requestsPerMinuteLimit && (
+                              <div className='mt-1 text-xs text-studio-ink-subtle tabular-nums'>
+                                {t('admin.resources.allocation.perMinute', {
+                                  count: s.requestsPerMinuteLimit,
+                                })}
+                              </div>
+                            )}
                           </>
                         ) : (
                           <span className='text-studio-ink-subtle text-sm'>—</span>

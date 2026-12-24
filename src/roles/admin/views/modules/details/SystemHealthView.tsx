@@ -218,7 +218,8 @@ export const SystemHealthView: React.FC<{
                             )}
                           >
                             <Clock3 className='w-3.5 h-3.5' aria-hidden />
-                            {t('admin.health.latency')}: {d.latencyMs.toLocaleString(locale)} ms
+                            <span className='sr-only'>{t('admin.health.latency')}: </span>
+                            {d.latencyMs.toLocaleString(locale)} ms
                           </span>
                         )}
                         {d.queueDepth != null && (
@@ -297,10 +298,11 @@ export const SystemHealthView: React.FC<{
                             density='comfortable'
                             size='sm'
                             variant='secondary'
+                            aria-label={`${t('admin.health.open')}: ${t(`admin.health.signal.${s.key}.label`)}`}
+                            title={t('admin.health.open')}
                             onClick={() => onNavigate(target)}
-                            leadingIcon={<ChevronRight className='w-4 h-4' />}
                           >
-                            {t('admin.health.open')}
+                            <ChevronRight className='w-4 h-4' aria-hidden />
                           </Button>
                         )}
                       </li>

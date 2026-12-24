@@ -68,8 +68,8 @@ const FilterSelect: React.FC<{
 }> = ({ label, allLabel, value, options, disabled, testId, onChange }) => {
   const id = useId();
   return (
-    <div className='flex min-w-0 flex-col gap-1'>
-      <label htmlFor={id} className='text-xs font-medium text-studio-ink-muted'>
+    <div className='min-w-0'>
+      <label htmlFor={id} className='sr-only'>
         {label}
       </label>
       <select
@@ -114,23 +114,18 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
 
   return (
     <div role='search' aria-label={t('taskBoard.filters.aria')} className='flex flex-col gap-3'>
-      <div className='flex flex-wrap items-end gap-3'>
+      <div className='flex flex-wrap items-center gap-3'>
         {creator && (
-          <div className='flex min-w-0 flex-col gap-1'>
-            <span className='text-xs font-medium text-studio-ink-muted'>
-              {t('taskBoard.filters.who')}
-            </span>
-            <SegTabs
-              aria-label={t('taskBoard.filters.who')}
-              value={filters.who}
-              onChange={(id) => creator.onWho(id as WhoFilter)}
-              items={WHO_FILTERS.map((who) => ({
-                id: who,
-                label: t(`taskBoard.who.${who}`),
-                testId: `task-board-who-${who}`,
-              }))}
-            />
-          </div>
+          <SegTabs
+            aria-label={t('taskBoard.filters.who')}
+            value={filters.who}
+            onChange={(id) => creator.onWho(id as WhoFilter)}
+            items={WHO_FILTERS.map((who) => ({
+              id: who,
+              label: t(`taskBoard.who.${who}`),
+              testId: `task-board-who-${who}`,
+            }))}
+          />
         )}
         {scope === 'studio' && (
           <FilterSelect
@@ -175,8 +170,8 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
           testId='task-board-filter-assignee'
           onChange={(value) => onChange({ assignee: value })}
         />
-        <div className='flex min-w-0 flex-col gap-1'>
-          <label htmlFor={searchId} className='text-xs font-medium text-studio-ink-muted'>
+        <div className='min-w-0'>
+          <label htmlFor={searchId} className='sr-only'>
             {t('taskBoard.filters.search')}
           </label>
           <SearchInput
@@ -208,9 +203,6 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
           aria-label={t('taskBoard.filters.statusAria')}
           className='flex flex-wrap items-center gap-1.5'
         >
-          <span className='mr-1 text-xs font-medium text-studio-ink-muted'>
-            {t('taskBoard.filters.status')}
-          </span>
           {STATUS_LANES.map((lane) => {
             const pressed = filters.statuses.includes(lane);
             // Bộ lọc không có ô nào thì ẩn, trừ khi đang chọn.

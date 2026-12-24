@@ -174,7 +174,9 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
     [seriesQuery.data, allTodos, personalWorkspaceId],
   );
   // Tổng quan xuyên studio: mỗi việc ghi rõ studio nguồn, trừ khi đang lọc một studio.
-  const showStudio = accountLevel && !studioFilter;
+  // Mọi việc cùng một studio thì tên studio không giúp phân biệt.
+  const showStudio =
+    accountLevel && !studioFilter && new Set(allTodos.map((x) => x.workspaceId)).size > 1;
   const selectedStudio = studioSummaries.find((s) => s.workspaceId === studioFilter);
   const selectedStudioName = selectedStudio?.workspaceName;
   const onlyRole = selectedStudio?.roles.length === 1 ? selectedStudio.roles[0] : null;
