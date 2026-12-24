@@ -1,15 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import {
-  Eye,
-  EyeOff,
-  Check,
-  X,
-  ArrowLeft,
-  MailCheck,
-  RotateCw,
-} from 'lucide-react';
+import { Eye, EyeOff, Check, X, ArrowLeft, MailCheck, RotateCw } from 'lucide-react';
 import { signInWithPopup, auth, googleProvider } from '@/config/firebase';
 import { authService } from '@/services/auth.service';
 import { AuthResponse, SystemRole, normalizeSystemRole } from '@/types';

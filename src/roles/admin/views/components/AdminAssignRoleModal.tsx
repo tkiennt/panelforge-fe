@@ -49,7 +49,9 @@ export const AdminAssignRoleModal: React.FC<AdminAssignRoleModalProps> = ({
         : t('admin.users.roles.user');
 
   return (
-    <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
+    <Modal
+      isOpen={true}
+      className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
       title={t('admin.users.assignModal.title')}
       description={
         <span className='break-all'>
@@ -63,7 +65,9 @@ export const AdminAssignRoleModal: React.FC<AdminAssignRoleModalProps> = ({
           <Button radius='xl' density='comfortable' onClick={onClose} disabled={isSubmitting}>
             {t('admin.users.assignModal.cancel')}
           </Button>
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             type='submit'
             form='admin-assign-role-form'
             variant='primary'
@@ -100,16 +104,16 @@ export const AdminAssignRoleModal: React.FC<AdminAssignRoleModalProps> = ({
                   onChange={() => setSelectedNewRoles([r.key])}
                 />
                 <span>
-                  <span className='block text-sm font-semibold text-studio-ink'>
-                    {r.label}
-                  </span>
+                  <span className='block text-sm font-semibold text-studio-ink'>{r.label}</span>
                   <span className='block text-sm text-studio-ink-subtle'>{r.desc}</span>
                 </span>
               </label>
             );
           })}
         </fieldset>
-        <p className='text-xs text-studio-ink-subtle'>{t('admin.users.assignModal.projectRolesNote')}</p>
+        <p className='text-xs text-studio-ink-subtle'>
+          {t('admin.users.assignModal.projectRolesNote')}
+        </p>
       </form>
     </Modal>
   );

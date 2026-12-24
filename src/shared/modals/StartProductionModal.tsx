@@ -630,7 +630,10 @@ function BlockerList({ blockers }: { blockers: ChapterCastBlockerDto[] }) {
   return (
     <ul className='mt-2 space-y-1.5'>
       {blockers.map((b, idx) => (
-        <li key={b.bibleEntryId || idx} className='flex flex-wrap items-center justify-between gap-2'>
+        <li
+          key={b.bibleEntryId || idx}
+          className='flex flex-wrap items-center justify-between gap-2'
+        >
           <span>
             <span className='font-semibold'>{b.entryName}</span>: {b.reason}
             {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}

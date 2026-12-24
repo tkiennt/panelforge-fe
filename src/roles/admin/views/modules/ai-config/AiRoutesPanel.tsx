@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  adminService, AiRouteSaveError, type AiCapability, type AiProviderCredentialDto, type AiRouteDto, } from '@/services/admin.service';
+  adminService,
+  AiRouteSaveError,
+  type AiCapability,
+  type AiProviderCredentialDto,
+  type AiRouteDto,
+} from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
 import { Alert, Badge, Button, Card, Field } from '@/shared/ui';
 import { adminFieldClass } from '../../components/adminUiStyles';
@@ -140,10 +145,14 @@ const RouteRow: React.FC<{
           {t(`admin.aiConfig.routes.capability.${capability}`)}
         </h3>
         {!route.primary && (
-          <Badge radius='md' wrap tone='warning'>{t('admin.aiConfig.routes.notConfigured')}</Badge>
+          <Badge radius='md' wrap tone='warning'>
+            {t('admin.aiConfig.routes.notConfigured')}
+          </Badge>
         )}
         {route.primary && !enabled && (
-          <Badge radius='md' wrap tone='danger'>{t('admin.aiConfig.routes.disabledBadge')}</Badge>
+          <Badge radius='md' wrap tone='danger'>
+            {t('admin.aiConfig.routes.disabledBadge')}
+          </Badge>
         )}
       </div>
       <p className='mt-0.5 text-sm text-studio-ink-subtle'>
@@ -171,7 +180,8 @@ const RouteRow: React.FC<{
       )}
 
       <div className='mt-3 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-4 items-end'>
-        <Field labelSize='sm'
+        <Field
+          labelSize='sm'
           label={t('admin.aiConfig.routes.primaryLabel')}
           htmlFor={primarySelectId}
           required
@@ -192,7 +202,11 @@ const RouteRow: React.FC<{
             ))}
           </select>
         </Field>
-        <Field labelSize='sm' label={t('admin.aiConfig.routes.fallbackLabel')} htmlFor={fallbackSelectId}>
+        <Field
+          labelSize='sm'
+          label={t('admin.aiConfig.routes.fallbackLabel')}
+          htmlFor={fallbackSelectId}
+        >
           <select
             id={fallbackSelectId}
             value={fallbackId}
@@ -211,7 +225,14 @@ const RouteRow: React.FC<{
               ))}
           </select>
         </Field>
-        <Button radius='xl' density='comfortable' variant='primary' onClick={handleSave} loading={saving} disabled={!dirty}>
+        <Button
+          radius='xl'
+          density='comfortable'
+          variant='primary'
+          onClick={handleSave}
+          loading={saving}
+          disabled={!dirty}
+        >
           {t('admin.aiConfig.routes.save')}
         </Button>
       </div>

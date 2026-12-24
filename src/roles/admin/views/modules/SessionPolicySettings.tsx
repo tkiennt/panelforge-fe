@@ -2,7 +2,10 @@ import { quotaService } from '@/services/quota.service';
 import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
-  adminService, WorkspaceSessionPolicyDto, UpdateWorkspaceSessionPolicyRequest, } from '@/services/admin.service';
+  adminService,
+  WorkspaceSessionPolicyDto,
+  UpdateWorkspaceSessionPolicyRequest,
+} from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { Button, Card, PageHeader } from '@/shared/ui';
@@ -100,7 +103,9 @@ const PolicyRow: React.FC<{
             {extra}
           </>
         ) : (
-          <p className='text-sm text-studio-ink-subtle pt-0.5'>{t('admin.sessionPolicy.unlimited')}</p>
+          <p className='text-sm text-studio-ink-subtle pt-0.5'>
+            {t('admin.sessionPolicy.unlimited')}
+          </p>
         )}
       </div>
     </div>
@@ -222,11 +227,13 @@ export const SessionPolicySettings: React.FC<{
 
   return (
     <>
-
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={t('admin.sessionPolicy.title')}
         actions={
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             onClick={() => selectedWorkspaceId && fetchPolicy(selectedWorkspaceId)}
             loading={loadingPolicy}
             disabled={!selectedWorkspaceId}
@@ -248,7 +255,8 @@ export const SessionPolicySettings: React.FC<{
         </Card>
       ) : (
         <form onSubmit={handleSave} noValidate className='space-y-4'>
-          <Card radius='2xl'
+          <Card
+            radius='2xl'
             title={t('admin.sessionPolicy.cardTitle')}
             actions={
               <select
@@ -279,7 +287,12 @@ export const SessionPolicySettings: React.FC<{
             ) : policyError ? (
               <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-red-700'>
                 {t('admin.sessionPolicy.loadPolicyError')}
-                <Button radius='xl' density='comfortable' size='sm' onClick={() => fetchPolicy(selectedWorkspaceId)}>
+                <Button
+                  radius='xl'
+                  density='comfortable'
+                  size='sm'
+                  onClick={() => fetchPolicy(selectedWorkspaceId)}
+                >
                   {t('admin.sessionPolicy.retry')}
                 </Button>
               </div>
@@ -360,13 +373,17 @@ export const SessionPolicySettings: React.FC<{
           <p className='text-sm text-studio-ink-subtle'>{t('admin.sessionPolicy.strictestNote')}</p>
 
           <div className='flex justify-end gap-2'>
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               onClick={() => fetchPolicy(selectedWorkspaceId)}
               disabled={savingPolicy || loadingPolicy || !selectedWorkspaceId}
             >
               {t('admin.sessionPolicy.reset')}
             </Button>
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               type='submit'
               variant='primary'
               loading={savingPolicy}

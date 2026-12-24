@@ -390,12 +390,7 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     await user.click(await screen.findByRole('button', { name: 'Duyệt bản nộp' }));
 
     await waitFor(() =>
-      expect(assignmentService.approveStageTask).toHaveBeenCalledWith(
-        'c1',
-        'a1',
-        's2',
-        undefined,
-      ),
+      expect(assignmentService.approveStageTask).toHaveBeenCalledWith('c1', 'a1', 's2', undefined),
     );
     expect(await screen.findByText('Editor queue')).toBeInTheDocument();
   });
@@ -648,12 +643,7 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     await user.click(await screen.findByRole('button', { name: 'Duyệt bản nộp' }));
 
     await waitFor(() => {
-      expect(assignmentService.approveStageTask).toHaveBeenCalledWith(
-        'c1',
-        'a1',
-        's2',
-        undefined,
-      );
+      expect(assignmentService.approveStageTask).toHaveBeenCalledWith('c1', 'a1', 's2', undefined);
     });
     expect(await screen.findByText('Editor queue')).toBeInTheDocument();
     expect(assignmentService.releaseStageTaskReview).not.toHaveBeenCalled();

@@ -8,9 +8,7 @@ export const EmailLogsView: React.FC<{ failed?: boolean }> = ({ failed }) => {
   const { t } = useTranslation();
   return (
     <div className='space-y-6'>
-      <PageHeader accentRule={false}
-        title={t('admin.emailLogs.pageTitle')}
-      />
+      <PageHeader accentRule={false} title={t('admin.emailLogs.pageTitle')} />
       <EmailDeliveryLogCard failed={failed} />
     </div>
   );

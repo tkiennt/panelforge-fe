@@ -148,11 +148,7 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
           </div>
         )}
 
-        {error && (
-          <Alert tone='danger'>
-            {error}
-          </Alert>
-        )}
+        {error && <Alert tone='danger'>{error}</Alert>}
 
         {!loading && !error && reviews.length === 0 && (
           <EmptyState

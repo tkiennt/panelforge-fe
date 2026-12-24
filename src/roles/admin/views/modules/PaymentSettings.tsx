@@ -2,7 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { RefreshCw } from 'lucide-react';
 import {
-  paymentService, POPULAR_VIETNAM_BANKS, PlatformBankAccountResponseDto, } from '@/services/payment.service';
+  paymentService,
+  POPULAR_VIETNAM_BANKS,
+  PlatformBankAccountResponseDto,
+} from '@/services/payment.service';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
@@ -117,11 +120,13 @@ export const PaymentSettings: React.FC = () => {
 
   return (
     <>
-
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={t('admin.nav.items.bank')}
         actions={
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             onClick={fetchAccount}
             loading={loading}
             leadingIcon={<RefreshCw className='w-4 h-4' />}
@@ -239,10 +244,22 @@ export const PaymentSettings: React.FC = () => {
                 </div>
               </div>
               <div className='flex justify-end gap-2 mt-5'>
-                <Button radius='xl' density='comfortable' onClick={fetchAccount} disabled={saving || loading}>
+                <Button
+                  radius='xl'
+                  density='comfortable'
+                  onClick={fetchAccount}
+                  disabled={saving || loading}
+                >
                   {t('admin.payments.reset')}
                 </Button>
-                <Button radius='xl' density='comfortable' type='submit' variant='primary' loading={saving} disabled={loading}>
+                <Button
+                  radius='xl'
+                  density='comfortable'
+                  type='submit'
+                  variant='primary'
+                  loading={saving}
+                  disabled={loading}
+                >
                   {t('admin.payments.save')}
                 </Button>
               </div>

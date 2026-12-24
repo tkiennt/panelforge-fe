@@ -1,13 +1,26 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  AlertTriangle, CheckCircle2, ChevronRight, Clock3, Cpu, Database, HardDrive, Mail, RefreshCw, XCircle, } from 'lucide-react';
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
+  Clock3,
+  Cpu,
+  Database,
+  HardDrive,
+  Mail,
+  RefreshCw,
+  XCircle,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import {
-  adminDetailService, DependencyKey, HealthStatus, SignalKey, } from '@/services/adminDetail.service';
-import {
-  Badge, Button, Card, PageHeader, TableStateRow } from '@/shared/ui';
+  adminDetailService,
+  DependencyKey,
+  HealthStatus,
+  SignalKey,
+} from '@/services/adminDetail.service';
+import { Badge, Button, Card, PageHeader, TableStateRow } from '@/shared/ui';
 import { useLocale } from '../resources/resourceFormat';
 import { formatDateTime } from './detailFormat';
 
@@ -95,10 +108,13 @@ export const SystemHealthView: React.FC<{
 
   return (
     <div className='space-y-6'>
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={t('admin.health.title')}
         actions={
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             onClick={() => refetch()}
             loading={isFetching}
             leadingIcon={<RefreshCw className='w-4 h-4' />}
@@ -111,7 +127,8 @@ export const SystemHealthView: React.FC<{
       {isLoading || error || !data ? (
         <table className='w-full'>
           <tbody>
-            <TableStateRow emptyTestId='admin-table-empty'
+            <TableStateRow
+              emptyTestId='admin-table-empty'
               colSpan={1}
               kind={isLoading ? 'loading' : 'error'}
               message={isLoading ? t('admin.details.loading') : (error as Error)?.message}
@@ -127,7 +144,8 @@ export const SystemHealthView: React.FC<{
         </table>
       ) : (
         <>
-          <Card radius='2xl'
+          <Card
+            radius='2xl'
             title={
               <span className={cn('flex items-center gap-3', STATUS_STYLE[data.status].text)}>
                 <span className='size-3 shrink-0 rounded-full bg-current' aria-hidden />
@@ -211,7 +229,9 @@ export const SystemHealthView: React.FC<{
                       </div>
                       <HealthStatusBadge status={d.status} />
                       {d.key === 'email' && d.status !== 'Healthy' && (
-                        <Button radius='xl' density='comfortable'
+                        <Button
+                          radius='xl'
+                          density='comfortable'
                           size='sm'
                           variant='secondary'
                           onClick={() => onNavigate({ tab: 'email-settings' })}
@@ -272,7 +292,9 @@ export const SystemHealthView: React.FC<{
                           </span>
                         )}
                         {target && s.count > 0 && (
-                          <Button radius='xl' density='comfortable'
+                          <Button
+                            radius='xl'
+                            density='comfortable'
                             size='sm'
                             variant='secondary'
                             onClick={() => onNavigate(target)}

@@ -4,11 +4,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, BulletBar } from '@/shared/ui';
 import { formatAmount, useLocale } from './resourceFormat';
-import {
-  QuotaResourceType,
-  ResourceHealth,
-  UsageMeter,
-} from '@/services/quota.service';
+import { QuotaResourceType, ResourceHealth, UsageMeter } from '@/services/quota.service';
 
 /** Usage bar: used / limit, % and threshold color. Includes % and label (not color-only). */
 export const UsageBar: React.FC<{

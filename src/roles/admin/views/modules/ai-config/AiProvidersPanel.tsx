@@ -1,11 +1,25 @@
 import React, { useState, useMemo } from 'react';
 import { FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
-  adminService, type AiCapability, type AiKeyDataUse, type AiProviderCredentialDto, type AiProviderType, type CreateAiProviderCredentialRequest, } from '@/services/admin.service';
+  adminService,
+  type AiCapability,
+  type AiKeyDataUse,
+  type AiProviderCredentialDto,
+  type AiProviderType,
+  type CreateAiProviderCredentialRequest,
+} from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import {
-  Alert, Badge, Button, Card, ConfirmDialog, Field, Modal, TableStateRow } from '@/shared/ui';
+  Alert,
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  Field,
+  Modal,
+  TableStateRow,
+} from '@/shared/ui';
 import { adminFieldClass, adminFocusRing, adminTable } from '../../components/adminUiStyles';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
@@ -234,11 +248,14 @@ export const AiProvidersPanel: React.FC<{
 
   return (
     <>
-      <Card radius='2xl'
+      <Card
+        radius='2xl'
         title={t('admin.aiConfig.providers.cardTitle')}
         bodyClassName='p-0'
         actions={
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             variant='primary'
             size='sm'
             leadingIcon={<Plus className='w-4 h-4' />}
@@ -271,13 +288,15 @@ export const AiProvidersPanel: React.FC<{
             </thead>
             <tbody className={adminTable.tbody}>
               {loading ? (
-                <TableStateRow emptyTestId='admin-table-empty'
+                <TableStateRow
+                  emptyTestId='admin-table-empty'
                   colSpan={COLS}
                   kind='loading'
                   message={t('admin.aiConfig.providers.loading')}
                 />
               ) : error ? (
-                <TableStateRow emptyTestId='admin-table-empty'
+                <TableStateRow
+                  emptyTestId='admin-table-empty'
                   colSpan={COLS}
                   kind='error'
                   message={t('admin.aiConfig.providers.loadError')}
@@ -288,7 +307,8 @@ export const AiProvidersPanel: React.FC<{
                   }
                 />
               ) : providers.length === 0 ? (
-                <TableStateRow emptyTestId='admin-table-empty'
+                <TableStateRow
+                  emptyTestId='admin-table-empty'
                   colSpan={COLS}
                   kind='empty'
                   message={t('admin.aiConfig.providers.empty')}
@@ -303,7 +323,9 @@ export const AiProvidersPanel: React.FC<{
                     </td>
                     <td className={adminTable.td}>
                       {isLegacyProvider(p) ? (
-                        <Badge radius='md' wrap tone='warning'>{p.providerType}</Badge>
+                        <Badge radius='md' wrap tone='warning'>
+                          {p.providerType}
+                        </Badge>
                       ) : (
                         <span className='text-studio-ink-muted'>{p.providerType}</span>
                       )}
@@ -352,7 +374,11 @@ export const AiProvidersPanel: React.FC<{
                           {t('admin.aiConfig.providers.statusKeyBroken')}
                         </Badge>
                       ) : (
-                        <span className={p.isEnabled ? 'text-studio-ink-muted' : 'text-studio-ink-subtle'}>
+                        <span
+                          className={
+                            p.isEnabled ? 'text-studio-ink-muted' : 'text-studio-ink-subtle'
+                          }
+                        >
                           {p.isEnabled
                             ? t('admin.aiConfig.providers.statusEnabled')
                             : t('admin.aiConfig.providers.statusDisabled')}
@@ -361,7 +387,9 @@ export const AiProvidersPanel: React.FC<{
                     </td>
                     <td className={`${adminTable.td} text-right whitespace-nowrap`}>
                       <div className='inline-flex items-center justify-end gap-1.5'>
-                        <Button radius='xl' density='comfortable'
+                        <Button
+                          radius='xl'
+                          density='comfortable'
                           size='sm'
                           leadingIcon={<FlaskConical className='w-3.5 h-3.5' />}
                           loading={testingId === p.id}
@@ -370,14 +398,18 @@ export const AiProvidersPanel: React.FC<{
                         >
                           {t('admin.aiConfig.providers.testButton')}
                         </Button>
-                        <Button radius='xl' density='comfortable'
+                        <Button
+                          radius='xl'
+                          density='comfortable'
                           size='sm'
                           leadingIcon={<Pencil className='w-3.5 h-3.5' />}
                           onClick={() => openEdit(p)}
                         >
                           {t('admin.aiConfig.providers.editButton')}
                         </Button>
-                        <Button radius='xl' density='comfortable'
+                        <Button
+                          radius='xl'
+                          density='comfortable'
                           size='sm'
                           variant='danger'
                           leadingIcon={<Trash2 className='w-3.5 h-3.5' />}
@@ -402,7 +434,9 @@ export const AiProvidersPanel: React.FC<{
       </Card>
 
       {modal && (
-        <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
+        <Modal
+          isOpen={true}
+          className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
           title={
             modal.kind === 'add'
               ? t('admin.aiConfig.providers.modalAddTitle')
@@ -412,10 +446,17 @@ export const AiProvidersPanel: React.FC<{
           onClose={() => !submitting && setModal(null)}
           footer={
             <>
-              <Button radius='xl' density='comfortable' onClick={() => setModal(null)} disabled={submitting}>
+              <Button
+                radius='xl'
+                density='comfortable'
+                onClick={() => setModal(null)}
+                disabled={submitting}
+              >
                 {t('admin.aiConfig.providers.cancel')}
               </Button>
-              <Button radius='xl' density='comfortable'
+              <Button
+                radius='xl'
+                density='comfortable'
                 type='submit'
                 form='ai-provider-form'
                 variant='primary'
@@ -427,12 +468,11 @@ export const AiProvidersPanel: React.FC<{
           }
         >
           <form id='ai-provider-form' onSubmit={handleSubmitModal} noValidate className='space-y-4'>
-            {submitError && (
-              <Alert tone='danger'>{submitError}</Alert>
-            )}
+            {submitError && <Alert tone='danger'>{submitError}</Alert>}
 
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-              <Field labelSize='sm'
+              <Field
+                labelSize='sm'
                 label={t('admin.aiConfig.providers.fieldName')}
                 htmlFor='aip-name'
                 required
@@ -449,7 +489,8 @@ export const AiProvidersPanel: React.FC<{
                 />
               </Field>
 
-              <Field labelSize='sm'
+              <Field
+                labelSize='sm'
                 label={t('admin.aiConfig.providers.fieldType')}
                 htmlFor='aip-type'
                 required
@@ -470,7 +511,8 @@ export const AiProvidersPanel: React.FC<{
               </Field>
             </div>
 
-            <Field labelSize='sm'
+            <Field
+              labelSize='sm'
               label={t('admin.aiConfig.providers.fieldApiKey')}
               htmlFor='aip-api-key'
               required={modal.kind === 'add'}
@@ -497,7 +539,8 @@ export const AiProvidersPanel: React.FC<{
             </Field>
 
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-              <Field labelSize='sm'
+              <Field
+                labelSize='sm'
                 label={t(
                   AI_IMAGE_UI_ENABLED
                     ? 'admin.aiConfig.providers.fieldTextModel'
@@ -540,7 +583,8 @@ export const AiProvidersPanel: React.FC<{
               </Field>
 
               {AI_IMAGE_UI_ENABLED && (
-                <Field labelSize='sm'
+                <Field
+                  labelSize='sm'
                   label={t('admin.aiConfig.providers.fieldImageModel')}
                   htmlFor='aip-image-model'
                   required={modal.kind === 'edit' && usesRoute(modal.item, 'Image')}
@@ -568,7 +612,8 @@ export const AiProvidersPanel: React.FC<{
               )}
             >
               {AI_IMAGE_UI_ENABLED && (
-                <Field labelSize='sm'
+                <Field
+                  labelSize='sm'
                   label={t('admin.aiConfig.providers.fieldImageFallbackModel')}
                   htmlFor='aip-image-fallback-model'
                   hint={t('admin.aiConfig.providers.fieldImageFallbackModelHint')}
@@ -586,7 +631,8 @@ export const AiProvidersPanel: React.FC<{
                 </Field>
               )}
 
-              <Field labelSize='sm'
+              <Field
+                labelSize='sm'
                 label={t('admin.aiConfig.providers.fieldDataUse')}
                 htmlFor='aip-data-use'
                 hint={t('admin.aiConfig.providers.fieldDataUseHint')}
@@ -608,7 +654,8 @@ export const AiProvidersPanel: React.FC<{
                 </select>
               </Field>
 
-              <Field labelSize='sm'
+              <Field
+                labelSize='sm'
                 label={t('admin.aiConfig.providers.fieldLogRetentionDays')}
                 htmlFor='aip-log-retention-days'
                 hint={t('admin.aiConfig.providers.fieldLogRetentionDaysHint')}

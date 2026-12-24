@@ -1,9 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowDownLeft, CheckCircle2, ChevronRight, Cpu, HardDrive, Package, RefreshCw, Wallet, } from 'lucide-react';
+  AlertTriangle,
+  ArrowDownLeft,
+  CheckCircle2,
+  ChevronRight,
+  Cpu,
+  HardDrive,
+  Package,
+  RefreshCw,
+  Wallet,
+} from 'lucide-react';
 import {
-  adminService, type PlatformMonthlyRevenueDto, type StorageUsageDto, } from '@/services/admin.service';
+  adminService,
+  type PlatformMonthlyRevenueDto,
+  type StorageUsageDto,
+} from '@/services/admin.service';
 import { adminDetailService, type SystemHealthDto } from '@/services/adminDetail.service';
 import { paymentService, type PaymentTransactionDto } from '@/services/payment.service';
 import { quotaService, type AdminResourceOverviewDto } from '@/services/quota.service';
@@ -207,10 +219,13 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
 
   return (
     <div className='space-y-6'>
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={title}
         actions={
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             variant='secondary'
             size='sm'
             onClick={() => void load()}
@@ -223,7 +238,8 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
       />
 
       <div className='grid grid-cols-1 lg:grid-cols-12 gap-5 items-start'>
-        <Card radius='2xl'
+        <Card
+          radius='2xl'
           title={t('admin.home.needsTitle')}
           actions={
             <button type='button' onClick={() => navigate('/admin/health')} className={linkClass}>
@@ -281,7 +297,8 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           )}
         </Card>
 
-        <Card radius='2xl'
+        <Card
+          radius='2xl'
           title={t('admin.home.nearTitle')}
           actions={
             <button type='button' onClick={() => navigate('/admin/studios')} className={linkClass}>
@@ -388,7 +405,8 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           <SalesInflowCard className='h-full' />
         </div>
 
-        <Card radius='2xl'
+        <Card
+          radius='2xl'
           title={t('admin.home.txTitle')}
           actions={
             <button

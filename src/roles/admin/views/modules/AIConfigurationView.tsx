@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
-  adminService, type AiCapability, type AiProviderCredentialDto, } from '@/services/admin.service';
+  adminService,
+  type AiCapability,
+  type AiProviderCredentialDto,
+} from '@/services/admin.service';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { useTranslation } from '@/lib/i18n';
 import { SegTabs } from '@/shared/ui';
@@ -85,7 +88,8 @@ export const AIConfigurationView: React.FC<{
 
   return (
     <>
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={
           onView
             ? t(
@@ -98,7 +102,9 @@ export const AIConfigurationView: React.FC<{
             : t('admin.aiConfig.title')
         }
         actions={
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             onClick={() => setReloadKey((k) => k + 1)}
             leadingIcon={<RefreshCw className='w-4 h-4' />}
           >

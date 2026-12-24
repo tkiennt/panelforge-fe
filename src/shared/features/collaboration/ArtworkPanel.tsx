@@ -631,11 +631,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
       const msg = errorMessage(err, t('artworkPanel.uploadError'));
       setError(msg);
       onToast?.(t('artworkPanel.uploadFailedToast'), msg);
-      if (
-        err?.status === 409 ||
-        err?.response?.status === 409 ||
-        isPageAwaitingReviewError(err)
-      ) {
+      if (err?.status === 409 || err?.response?.status === 409 || isPageAwaitingReviewError(err)) {
         onChanged();
       }
     } finally {

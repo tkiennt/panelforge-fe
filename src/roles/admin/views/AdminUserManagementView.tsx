@@ -7,8 +7,7 @@ import { useTranslation } from '@/lib/i18n';
 import { AdminUserTable } from './components/AdminUserTable';
 import { AdminAssignRoleModal } from './components/AdminAssignRoleModal';
 import { AdminCreateUserModal } from './components/AdminCreateUserModal';
-import {
-  SummaryBand, Badge, Button, Card, PageHeader } from '@/shared/ui';
+import { SummaryBand, Badge, Button, Card, PageHeader } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { adminFieldClass, adminFocusRing, useAdminToast } from './components/adminUiStyles';
 import { SegTabs } from '@/shared/ui';
@@ -142,19 +141,23 @@ export const AdminUserManagementView: React.FC<{
 
   return (
     <>
-
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={t('admin.users.title')}
         actions={
           <>
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               onClick={() => refetch()}
               loading={isFetching}
               leadingIcon={<RefreshCw className='w-4 h-4' />}
             >
               {t('admin.users.refresh')}
             </Button>
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               variant='primary'
               onClick={() => setCreatingUser(true)}
               leadingIcon={<UserPlus className='w-4 h-4' />}
@@ -232,7 +235,8 @@ export const AdminUserManagementView: React.FC<{
       />
 
       {userGrowthBars.length > 0 && (
-        <Card radius='2xl'
+        <Card
+          radius='2xl'
           title={t('admin.users.growth.title')}
           description={t('admin.users.growth.description', { count: totalNewUsers })}
         >

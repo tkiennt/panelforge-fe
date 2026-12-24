@@ -1,7 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RevealGrid } from '../components/Reveal';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, ChevronDown, QrCode, ShieldCheck, ShoppingBag, UserPlus, Wallet } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronDown,
+  QrCode,
+  ShieldCheck,
+  ShoppingBag,
+  UserPlus,
+  Wallet,
+} from 'lucide-react';
 import { Alert, Badge, Button, Modal, PageHeader, Skeleton } from '@/shared/ui';
 import {
   PurchaseStudioPlanResponseDto,

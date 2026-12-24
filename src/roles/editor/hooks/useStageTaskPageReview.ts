@@ -995,7 +995,9 @@ export function useStageTaskPageReview({
     const initialPageNumber = currentPageRef.current;
     const taskId = letteringApprovableTask.id;
     const submissionId =
-      pendingSubmissionsMap[taskId]?.submissionId ?? letteringApprovableTask.currentSubmissionId ?? null;
+      pendingSubmissionsMap[taskId]?.submissionId ??
+      letteringApprovableTask.currentSubmissionId ??
+      null;
     if (!submissionId) {
       const missingMsg = t(
         'production.review.missingSubmissionId',
@@ -1300,12 +1302,7 @@ export function useStageTaskPageReview({
       const targetId = prompt.taskId;
       submittingSession?.markDecisionInFlight([targetId]);
       try {
-        await assignmentService.approveStageTask(
-          chapterId,
-          targetId,
-          prompt.submissionId,
-          true,
-        );
+        await assignmentService.approveStageTask(chapterId, targetId, prompt.submissionId, true);
         setCanvasChangedPrompt(null);
         submittingSession?.untrackTask(targetId);
         submittingSession?.unmarkDecisionInFlight([targetId]);
@@ -1332,7 +1329,12 @@ export function useStageTaskPageReview({
           queryClient.invalidateQueries({ queryKey: ['task-grid-review-queue'] }),
           queryClient.invalidateQueries({ queryKey: ['stage-task-submissions', chapterId] }),
         ]);
-        if (!prompt.isLettering && currentPageRef.current === initialPageNumber && onPageChange && allPages.length > 0) {
+        if (
+          !prompt.isLettering &&
+          currentPageRef.current === initialPageNumber &&
+          onPageChange &&
+          allPages.length > 0
+        ) {
           const freshGrid = queryClient.getQueryData<TaskGridDto>(['task-grid', chapterId]);
           const freshCrs = queryClient.getQueryData<ChangeRequestDto[]>([
             'chapters',

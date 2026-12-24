@@ -46,12 +46,24 @@ export const EmailHealthAlert: React.FC<EmailHealthAlertProps> = ({
         (onOpenSettings || (!notConfigured && onOpenLogs)) && (
           <div className='flex flex-wrap gap-2'>
             {!notConfigured && onOpenLogs && (
-              <Button radius='xl' density='comfortable' size='sm' variant='secondary' onClick={onOpenLogs}>
+              <Button
+                radius='xl'
+                density='comfortable'
+                size='sm'
+                variant='secondary'
+                onClick={onOpenLogs}
+              >
                 {t('admin.emailHealth.openLogs')}
               </Button>
             )}
             {onOpenSettings && (
-              <Button radius='xl' density='comfortable' size='sm' variant='primary' onClick={onOpenSettings}>
+              <Button
+                radius='xl'
+                density='comfortable'
+                size='sm'
+                variant='primary'
+                onClick={onOpenSettings}
+              >
                 {t('admin.emailHealth.openSettings')}
               </Button>
             )}

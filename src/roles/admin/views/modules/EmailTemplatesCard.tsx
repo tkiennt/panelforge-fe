@@ -2,7 +2,10 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound } from 'lucide-react';
 import {
-  adminService, type AdminEmailTemplateDto, type EmailTemplateContent, } from '@/services/admin.service';
+  adminService,
+  type AdminEmailTemplateDto,
+  type EmailTemplateContent,
+} from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useDebounce } from '@/hooks/common/useDebounce';
@@ -152,7 +155,8 @@ export const EmailTemplatesCard: React.FC<{
       className: cn(adminFieldClass, field.multiline && 'min-h-16 py-2 leading-relaxed'),
     };
     return (
-      <Field labelSize='sm'
+      <Field
+        labelSize='sm'
         key={field.key}
         label={t(`admin.emailSettings.templates.${field.key}`)}
         htmlFor={id}
@@ -183,11 +187,11 @@ export const EmailTemplatesCard: React.FC<{
   };
 
   return (
-    <Card radius='2xl'
-      title={t('admin.emailSettings.templates.title')}
-    >
+    <Card radius='2xl' title={t('admin.emailSettings.templates.title')}>
       {isLoading ? (
-        <p className='text-sm text-studio-ink-subtle'>{t('admin.emailSettings.templates.loading')}</p>
+        <p className='text-sm text-studio-ink-subtle'>
+          {t('admin.emailSettings.templates.loading')}
+        </p>
       ) : isError || !template || !draft || !errors ? (
         <div className='flex flex-wrap items-center gap-3' role='alert'>
           <p className='text-sm text-red-700'>{(error as Error | null)?.message}</p>
@@ -283,7 +287,9 @@ export const EmailTemplatesCard: React.FC<{
                 </p>
                 <div className='flex flex-wrap gap-2'>
                   {template.placeholders.map((p) => (
-                    <Button radius='xl' density='comfortable'
+                    <Button
+                      radius='xl'
+                      density='comfortable'
                       key={p}
                       size='sm'
                       onMouseDown={(e) => e.preventDefault()}
@@ -303,13 +309,17 @@ export const EmailTemplatesCard: React.FC<{
               </div>
 
               <div className='flex flex-wrap justify-end gap-2 pt-2'>
-                <Button radius='xl' density='comfortable'
+                <Button
+                  radius='xl'
+                  density='comfortable'
                   onClick={() => setDraft(template.defaultContent)}
                   disabled={save.isPending}
                 >
                   {t('admin.emailSettings.templates.useDefault')}
                 </Button>
-                <Button radius='xl' density='comfortable'
+                <Button
+                  radius='xl'
+                  density='comfortable'
                   onClick={() =>
                     guard(() => sendTest.mutate({ key: template.key, content: draft }))
                   }
@@ -317,7 +327,13 @@ export const EmailTemplatesCard: React.FC<{
                 >
                   {t('admin.emailSettings.templates.sendTest')}
                 </Button>
-                <Button radius='xl' density='comfortable' type='submit' variant='primary' loading={save.isPending}>
+                <Button
+                  radius='xl'
+                  density='comfortable'
+                  type='submit'
+                  variant='primary'
+                  loading={save.isPending}
+                >
                   {t('admin.emailSettings.templates.save')}
                 </Button>
               </div>

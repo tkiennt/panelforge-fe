@@ -24,7 +24,7 @@ import {
   Input,
   PageHeader,
   TableStateRow,
-  } from '@/shared/ui';
+} from '@/shared/ui';
 import { adminTable, useAdminToast } from '../../components/adminUiStyles';
 import { useLocale } from '../resources/resourceFormat';
 import { BackButton, InfoRow } from '@/shared/ui';

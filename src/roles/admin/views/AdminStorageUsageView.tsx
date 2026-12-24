@@ -4,8 +4,7 @@ import { adminService, type StorageUsageDto } from '@/services/admin.service';
 import { quotaService } from '@/services/quota.service';
 import { Alert, ConfirmDialog, EmptyState, Pagination, useClientPagination } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
-import {
-  SummaryBand, Button, Card, PageHeader } from '@/shared/ui';
+import { SummaryBand, Button, Card, PageHeader } from '@/shared/ui';
 import { adminTable, useAdminToast } from './components/adminUiStyles';
 import { useTranslation } from '@/lib/i18n';
 
@@ -91,12 +90,15 @@ export const AdminStorageUsageView: React.FC = () => {
 
   return (
     <div className='space-y-6'>
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={t('admin.storageUsage.title')}
         actions={
           <div className='flex items-center gap-2'>
             {(data?.orphanBytes ?? 0) > 0 && (
-              <Button radius='xl' density='comfortable'
+              <Button
+                radius='xl'
+                density='comfortable'
                 variant='danger'
                 size='sm'
                 onClick={() => setConfirmOrphanOpen(true)}
@@ -106,7 +108,9 @@ export const AdminStorageUsageView: React.FC = () => {
                 {t('admin.storageUsage.actions.deleteOrphans')}
               </Button>
             )}
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               variant='primary'
               size='sm'
               onClick={handleRefresh}
