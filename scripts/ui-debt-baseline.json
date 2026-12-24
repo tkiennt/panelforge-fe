@@ -606,6 +606,30 @@
       "hex": 1,
       "rawElement": 6
     },
+    "src/roles/guest/landing/homepage/home.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 30,
+      "rawElement": 0
+    },
+    "src/roles/guest/landing/homepage/HomePage.tsx": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 0,
+      "rawElement": 5
+    },
+    "src/roles/guest/landing/homepage/HomeStory.tsx": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 0,
+      "rawElement": 2
+    },
+    "src/roles/guest/landing/homepage/Ink.tsx": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 0,
+      "rawElement": 1
+    },
     "src/roles/guest/landing/LandingNav.tsx": {
       "palette": 0,
       "arbitrary": 0,
@@ -1114,7 +1138,7 @@
       "palette": 8,
       "arbitrary": 0,
       "hex": 1,
-      "rawElement": 5
+      "rawElement": 8
     },
     "src/roles/reader/views/PublicCatalogView.tsx": {
       "palette": 1,
@@ -1325,6 +1349,18 @@
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 3
+    },
+    "src/shared/components/site-footer.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 6,
+      "rawElement": 0
+    },
+    "src/shared/components/SiteFooter.tsx": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 0,
+      "rawElement": 1
     },
     "src/shared/components/StudioCoverFallback.tsx": {
       "palette": 0,
