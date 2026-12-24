@@ -115,6 +115,7 @@
   outline: 2px solid var(--sb-accent);
   outline-offset: 1px;
 }
+.pf-sb-surface:has(> [data-testid='sidebar-user-profile-btn'][aria-current='page']),
 .pf-sb-item[aria-current='page'] {
   background-color: var(--sb-active-bg);
   color: var(--sb-text);

@@ -844,6 +844,11 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
 
         {/* Footer: User Card + Unified Popover Settings Menu */}
         <div className='pf-sb-chrome p-3 border-t shrink-0'>
+          {level === 'account' && showFullContent && (
+            <div className='pf-sb-muted px-2 pb-2 text-xs uppercase tracking-wider font-bold truncate'>
+              {t('navigation.nav.groups.account')}
+            </div>
+          )}
           {showFullContent ? (
             <div className='pf-sb-surface flex items-center justify-between gap-1 p-1.5 rounded-xl'>
               <button
