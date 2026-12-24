@@ -11,7 +11,16 @@ export default defineConfig({
   testIgnore: runningAudit
     ? ['**/visual/**']
     : process.env.CI
-      ? ['**/06-real-db-collaboration.spec.ts', '**/audit/**', '**/visual/**']
+      ? [
+          // Cần API + Postgres thật, CI không có
+          '**/06-real-db-collaboration.spec.ts',
+          '**/11-v3-p0-flow.spec.ts',
+          '**/12-col-flow1-personal.spec.ts',
+          '**/13-col-flow2-collab.spec.ts',
+          '**/14-writer-v3-flow.spec.ts',
+          '**/audit/**',
+          '**/visual/**',
+        ]
       : ['**/audit/**', '**/visual/**'],
   timeout: 30000,
   expect: {
