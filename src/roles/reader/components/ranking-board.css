@@ -1,20 +1,4 @@
 ﻿[data-catalog='true'] .pf-rank {
-  .pf-rank-field {
-    min-width: 0;
-    max-width: 100%;
-  }
-  label.pf-rank-field {
-    flex: 1 1 180px;
-  }
-  legend,
-  .pf-rank-field > span:first-child {
-    display: block;
-    color: var(--soft);
-    font-size: 13px;
-    font-weight: 600;
-    margin-bottom: 8px;
-  }
-  .pf-rank-metric span:last-child,
   .pf-rank-movement,
   .pf-rank-value span,
   .pf-rank-feature-score,
@@ -25,11 +9,6 @@
     display: flex;
     align-items: center;
     gap: 7px;
-  }
-  .pf-rank-metric span:last-child {
-    height: 44px;
-    font-size: 14px;
-    font-weight: 700;
   }
   .pf-rank-section-title {
     margin-bottom: 18px;
@@ -234,9 +213,6 @@
   .pf-rank-side-copy span {
     display: block;
   }
-  .pf-rank-tags button {
-    max-width: 100%;
-  }
   @media (max-width: 1120px) {
     .pf-rank-feature {
       display: flex;
@@ -300,9 +276,6 @@
     .pf-rank-value strong,
     .pf-rank-position strong {
       font-size: 18px;
-    }
-    .pf-rank-segments button {
-      padding-inline: 8px;
     }
   }
 }

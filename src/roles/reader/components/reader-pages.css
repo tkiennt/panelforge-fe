@@ -1,0 +1,461 @@
+/*
+ * Ví, Thư viện, Thông báo, Hồ sơ, Chi tiết truyện và màn chào: cùng kiểu với danh mục.
+ * Vài trang dùng chung với Studio, nên đổi màu và bo góc ở đây thay vì sửa component chung.
+ */
+[data-catalog='true'] .pf-page {
+  --studio-line: var(--line);
+  --studio-line-soft: var(--line);
+  --studio-ink: var(--ink);
+  --studio-ink-muted: var(--soft);
+  --studio-canvas: white;
+  --studio-surface-0: white;
+  --studio-surface-1: white;
+  --studio-surface-2: white;
+  --studio-radius-sm: 4px;
+  --studio-radius-md: 6px;
+  --studio-radius-lg: 6px;
+  --color-studio-ink: var(--ink);
+  --color-studio-line: var(--line);
+  --color-studio-line-soft: var(--line);
+  --color-studio-line-card: var(--line);
+  --color-head-line: transparent;
+  --color-studio-paper-warm: var(--tint);
+  --color-studio-paper-card: white;
+  --color-studio-hover: var(--tint);
+
+  :is([data-variant='secondary'], [data-variant='danger']) {
+    border-radius: 6px;
+    border-color: var(--edge);
+    font-size: 14px;
+  }
+  [data-variant='secondary']:hover:not(:disabled) {
+    border-color: var(--pen);
+  }
+  button[data-variant] {
+    min-height: 40px;
+  }
+  [role='tablist'] {
+    gap: clamp(18px, 2vw, 30px);
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+  [data-testid='segtabs-thumb'] {
+    display: none;
+  }
+  .pf-page-balance {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-page-link,
+  a.pf-page-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--action);
+    font: 700 15px var(--reader-body);
+  }
+  .pf-page-link:hover {
+    text-decoration: underline 2px;
+    text-underline-offset: 4px;
+  }
+
+  /* Ví */
+  &.pf-wallet .truncate.font-bold {
+    font-size: 20px;
+    font-weight: 800;
+  }
+  .pf-presets button {
+    min-height: 52px;
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    background: white;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-presets button:hover {
+    border-color: var(--pen);
+  }
+  .pf-presets [aria-pressed='true'] {
+    border: 2px solid var(--action);
+    background: var(--tint);
+    color: var(--accent);
+  }
+  form input {
+    min-height: 48px;
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    background: white;
+  }
+
+  /* Thư viện */
+  .pf-library-empty {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(180px, 26vw, 360px);
+    align-items: center;
+    gap: 32px;
+    border-bottom: 2px solid var(--pen);
+  }
+  .pf-library-empty p {
+    max-width: 44ch;
+    margin-bottom: 18px;
+    font-size: 17px;
+    color: var(--soft);
+  }
+  .pf-library-empty img {
+    width: 100%;
+    height: auto;
+  }
+
+  /* Thông báo: phần chung với Studio tự có khung riêng, ở đây dùng khung của trang. */
+  &.pf-notifications > div {
+    max-width: none;
+    padding: 0;
+  }
+  &.pf-notifications > div > div:first-child {
+    padding-bottom: 0;
+    border: 0;
+  }
+  &.pf-notifications div:has(> svg.lucide-bell):first-child {
+    display: none;
+  }
+  [data-filter-tabs] {
+    gap: clamp(18px, 2vw, 30px);
+    padding: 0;
+    border-color: var(--line);
+  }
+  [data-filter-tabs] button {
+    min-height: 44px;
+    padding: 6px 2px;
+    border-radius: 0;
+    background: none;
+    color: var(--soft);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  [data-filter-tabs] button:hover {
+    color: var(--accent);
+  }
+  [data-filter-tabs] [aria-pressed='true'] {
+    color: var(--pen);
+    font-weight: 800;
+    box-shadow: inset 0 -3px var(--orange);
+  }
+  [data-testid^='notification-priority-'] {
+    min-height: 40px;
+    border-color: var(--edge);
+    background: white;
+  }
+  [data-testid^='notification-priority-'][aria-pressed='true'] {
+    border-color: var(--pen);
+    background: var(--tint);
+  }
+
+  &.pf-notifications h2 {
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+  &.pf-notifications .border-dashed {
+    border-radius: 4px;
+  }
+
+  /* Hồ sơ */
+  .profile-card .profile-card-header,
+  .profile-card > :last-child {
+    padding-inline: 0;
+  }
+  .profile-settings,
+  .member-profile-grid {
+    column-gap: clamp(20px, 3vw, 48px);
+  }
+  .profile-cover-option img {
+    height: 40px;
+  }
+  .profile-page {
+    padding: 0;
+  }
+  .profile-heading {
+    min-height: 0;
+  }
+  .profile-heading::before,
+  .profile-heading-icon,
+  .profile-settings > :first-child::after,
+  .member-profile-role-panel::after {
+    display: none;
+  }
+  h1.font-serif,
+  .profile-heading h1 {
+    font:
+      400 clamp(44px, 4.4vw, 68px)/1.23 Bangers,
+      Impact,
+      sans-serif;
+    letter-spacing: 0.012em;
+  }
+  .profile-identity {
+    border: 2px solid var(--pen);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .profile-identity h2 {
+    font-size: clamp(24px, 3cqi, 34px);
+  }
+  .profile-security-row button {
+    min-height: 40px;
+  }
+
+  /* Chi tiết truyện */
+  .pf-series-hero {
+    display: grid;
+    grid-template-columns: clamp(130px, 17vw, 230px) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(18px, 4vw, 56px);
+    margin-top: 6px;
+    padding: 18px 10px 30px;
+    border-block: 2px solid var(--pen);
+    background:
+      linear-gradient(100deg, white 60%, transparent 98%),
+      radial-gradient(circle, var(--dot) 1px, transparent 1.2px) right / 5px 5px;
+  }
+  .pf-series-cover {
+    transform: rotate(-2deg);
+    box-shadow:
+      3px 3px white,
+      5px 5px var(--pen),
+      8px 8px var(--orange);
+  }
+  .pf-series-copy p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 16px;
+    font-size: 15px;
+    color: var(--soft);
+  }
+  .pf-series-copy p > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .pf-series-copy .pf-series-by {
+    margin-bottom: 6px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .pf-series-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+    margin-top: 20px;
+  }
+  .pf-series-actions a[data-variant='primary'] {
+    min-height: 48px;
+    padding-inline: 22px;
+    font-size: 16px;
+  }
+  .pf-series-actions button {
+    color: var(--ink);
+  }
+  .pf-series-actions [aria-pressed='true'] {
+    color: var(--action);
+  }
+  .pf-series-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 24%);
+    gap: 36px clamp(32px, 5vw, 72px);
+    margin-top: 32px;
+  }
+  .pf-series-synopsis {
+    max-width: 72ch;
+    white-space: pre-line;
+    color: var(--soft);
+  }
+  .pf-series-chapters {
+    margin-top: 34px;
+  }
+  .pf-series-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--pen);
+  }
+  .pf-series-tools h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: auto;
+  }
+  .pf-series-tools input {
+    min-height: 44px;
+    width: 200px;
+    padding-inline: 12px;
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    background: white;
+    font-size: 15px;
+  }
+  .pf-series-row {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .pf-series-row:hover,
+  .pf-series-row[data-current] {
+    background: var(--tint);
+  }
+  .pf-series-row > :first-child {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 64px;
+    border: 1px solid var(--pen);
+    border-radius: 3px;
+    object-fit: cover;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .pf-series-row h3 {
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .pf-series-row h3 span {
+    font-weight: 500;
+  }
+  .pf-series-row p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-top: 3px;
+    font-size: 14px;
+    color: var(--soft);
+  }
+  .pf-series-row p progress {
+    width: 64px;
+    margin: 0;
+  }
+  .pf-series-row > :last-child {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--action);
+  }
+  .pf-series-none {
+    padding-block: 32px;
+    color: var(--soft);
+  }
+  .pf-series-facts {
+    border-top: 2px solid var(--pen);
+    font-size: 15px;
+  }
+  .pf-series-facts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .pf-series-facts dt {
+    color: var(--soft);
+  }
+  .pf-series-facts dd {
+    text-align: right;
+    font-weight: 700;
+  }
+  .pf-series-columns aside .pf-select {
+    width: 100%;
+    max-width: none;
+    margin: 6px 0 24px;
+  }
+
+  /* Màn chào Studio */
+  > p + h1 {
+    margin-top: 14px;
+  }
+  .pf-welcome-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 18px clamp(20px, 3vw, 44px);
+    margin: 16px 0 28px;
+  }
+  .pf-welcome-steps li {
+    padding-top: 10px;
+    border-top: 2px solid var(--pen);
+  }
+  .pf-welcome-steps b {
+    display: block;
+    font:
+      400 40px/1.2 Bangers,
+      Impact,
+      sans-serif;
+    color: var(--action);
+  }
+  @media (max-width: 860px) {
+    .pf-series-columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 680px) {
+    [data-filter-tabs] {
+      flex-wrap: wrap;
+      gap: 0 14px;
+    }
+    [data-filter-tabs] button {
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .pf-series-hero {
+      align-items: start;
+      padding-inline: 4px;
+      background: none;
+    }
+    .pf-series-hero h1 {
+      font-size: clamp(26px, 7.6vw, 38px);
+    }
+    .pf-series-copy {
+      display: contents;
+    }
+    .pf-series-meta {
+      min-width: 0;
+      align-self: center;
+    }
+    .pf-series-actions {
+      grid-column: 1/-1;
+      margin-top: 0;
+    }
+    .pf-series-actions a[data-variant='primary'] {
+      flex: 1 0 100%;
+    }
+    .pf-series-tools h2 {
+      flex: 1 0 100%;
+    }
+    .pf-series-tools :is(input, .pf-select) {
+      flex: 1 1 0;
+      width: 100%;
+      min-width: 0;
+    }
+    .pf-series-tools label {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .pf-library-empty {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-library-empty img {
+      max-width: 240px;
+    }
+  }
+}

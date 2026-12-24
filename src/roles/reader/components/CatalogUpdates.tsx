@@ -20,6 +20,7 @@ import {
 import { SeriesCover } from '@/shared/components/SeriesCover';
 import { EmptyState, Skeleton } from '@/shared/ui';
 import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
+import { FilterTabs } from './FilterTabs';
 import './catalog-updates.css';
 
 const RELEASE_LIMIT = 50;
@@ -147,6 +148,7 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
   const period = PERIODS.find((item) => item === params.get('updatePeriod')) ?? 'all';
   const sort = params.get('updateSort') === 'oldest' ? 'oldest' : 'latest';
   const view = params.get('updateView') === 'grid' ? 'grid' : 'list';
+  const otherView = view === 'list' ? 'grid' : 'list';
   const filterKey = JSON.stringify([genre, period, sort]);
   const [pagination, setPagination] = useState({ key: filterKey, visible: PAGE_SIZE });
   if (pagination.key !== filterKey) setPagination({ key: filterKey, visible: PAGE_SIZE });
@@ -299,21 +301,16 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
       )}
 
       <div className='pf-updates-toolbar' role='group' aria-label={tr('filters')}>
-        <div className='pf-updates-segments' role='group' aria-label={tr('period')}>
-          {PERIODS.map((item) => (
-            <button
-              key={item}
-              type='button'
-              aria-pressed={period === item}
-              onClick={() => changeParam('updatePeriod', item, 'all')}
-            >
-              {tr(item)}
-            </button>
-          ))}
-        </div>
-        <label className='pf-updates-select'>
+        <FilterTabs
+          label={tr('period')}
+          items={PERIODS.map((id) => ({ id, label: tr(id) }))}
+          value={period}
+          onChange={(id) => changeParam('updatePeriod', id, 'all')}
+        />
+        <label>
           <span className='sr-only'>{tr('genre')}</span>
           <select
+            className='pf-select'
             value={genre}
             onChange={(event) => changeParam('updateGenre', event.target.value)}
           >
@@ -328,9 +325,10 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
             )}
           </select>
         </label>
-        <label className='pf-updates-select'>
+        <label>
           <span className='sr-only'>{tr('sort')}</span>
           <select
+            className='pf-select'
             value={sort}
             onChange={(event) => changeParam('updateSort', event.target.value, 'latest')}
           >
@@ -338,46 +336,15 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
             <option value='oldest'>{tr('sortOldest')}</option>
           </select>
         </label>
-        {groups.size > 1 && (
-          <label className='pf-updates-select pf-updates-jump'>
-            <span className='sr-only'>{tr('jump')}</span>
-            <select
-              value=''
-              onChange={(event) =>
-                document
-                  .getElementById('updates-day-' + event.target.value)
-                  ?.scrollIntoView({ block: 'start' })
-              }
-            >
-              <option value=''>{tr('jump')}</option>
-              {Array.from(groups, ([key, group]) => (
-                <option key={key} value={key}>
-                  {group.published ? date(new Date(group.published)) : tr('dateUnknown')}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <div className='pf-updates-views' role='group' aria-label={tr('view')}>
-          <button
-            type='button'
-            aria-pressed={view === 'list'}
-            aria-label={tr('list')}
-            title={tr('list')}
-            onClick={() => changeParam('updateView', 'list', 'list')}
-          >
-            <List size={19} aria-hidden='true' />
-          </button>
-          <button
-            type='button'
-            aria-pressed={view === 'grid'}
-            aria-label={tr('grid')}
-            title={tr('grid')}
-            onClick={() => changeParam('updateView', 'grid', 'list')}
-          >
-            <LayoutGrid size={18} aria-hidden='true' />
-          </button>
-        </div>
+        <button
+          type='button'
+          className='pf-updates-view'
+          aria-label={tr('view') + ': ' + tr(otherView)}
+          title={tr(otherView)}
+          onClick={() => changeParam('updateView', otherView, 'list')}
+        >
+          {otherView === 'grid' ? <LayoutGrid aria-hidden='true' /> : <List aria-hidden='true' />}
+        </button>
         {genres.isError && !genres.data && (
           <button type='button' className='pf-updates-button' onClick={() => void genres.refetch()}>
             {tr('retryGenres')}

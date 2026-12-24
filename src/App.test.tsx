@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
+import { render, screen, waitFor, within, fireEvent, act } from '@testing-library/react';
 import App from './App';
 import { workspaceService } from './services/workspace.service';
 import { authService } from './services/auth.service';
@@ -673,7 +673,7 @@ describe('App Integration Smoke Test', () => {
     await waitFor(
       () => {
         expect(screen.getByRole('navigation', { name: 'Điều hướng độc giả' })).toBeInTheDocument();
-        expect(screen.getByText('Về Studio')).toBeInTheDocument();
+        expect(within(screen.getByRole('banner')).getByText('Về Studio')).toBeInTheDocument();
       },
       { timeout: 5000 },
     );

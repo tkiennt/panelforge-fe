@@ -8,6 +8,7 @@ import {
   Clock,
   FileText,
   Layers,
+  MailOpen,
   MessageSquareWarning,
   RotateCcw,
   StickyNote,
@@ -15,11 +16,16 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { Alert } from '@/shared/ui';
+import { Alert, Button } from '@/shared/ui';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { formatRelativeTime } from '@/shared/features/collaboration/collaborationRules';
 import type { NotificationDto } from '@/types';
-import { daysUntil, type NotificationPriority } from '@/shared/lib/notificationDetails';
+import {
+  daysUntil,
+  type NotificationPriority,
+  type StuckCellGroup,
+} from '@/shared/lib/notificationDetails';
+import { notificationRefId, shortRefId, workStageLabel } from '@/shared/lib/workDisplay';
 
 /** Mọi thông tin bối cảnh có thể gom được cho một thông báo (việc của tôi, chương, series, studio). */
 export interface NotificationContext {
@@ -76,6 +82,10 @@ const chapterLabel = (context: NotificationContext | undefined, c: Translate) =>
   context?.chapterNumber != null
     ? `${c('chapterNo', { number: context.chapterNumber })}${context.chapterTitle ? ` · ${context.chapterTitle}` : ''}`
     : null;
+
+/** Loại đã nói rõ "quá hạn": một badge đỏ là đủ, không kèm chip mức ưu tiên. */
+const OVERDUE_TYPES = new Set(['AssignmentOverdue', 'ChangeRequestOverdue']);
+const MAX_STUCK_GROUPS = 3;
 
 const COMPLETED_RAIL = 'border-l-emerald-400';
 
@@ -204,8 +214,14 @@ interface PaneProps {
   trashed?: boolean;
   /** Đang gọi API xoá/khôi phục. */
   busy?: boolean;
+  /** Ô đang kẹt và người phụ trách, tra từ lưới giao việc của chương. */
+  stuckCells?: (StuckCellGroup & { assigneeName?: string | null })[];
+  stuckKind?: 'lot' | 'stale' | null;
+  /** Công đoạn của lô nhắc trong nội dung thông báo. */
+  lotStage?: string;
   /** Mở màn làm việc của thông báo. */
   onOpen: () => void;
+  onMarkUnread: () => void;
   onTrash: () => void;
   onRestore: () => void;
   /** Màn hẹp: quay về danh sách. */
@@ -223,22 +239,37 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
   completed = false,
   trashed = false,
   busy = false,
+  stuckCells = [],
+  stuckKind,
+  lotStage,
   onOpen,
+  onMarkUnread,
   onTrash,
   onRestore,
   onBack,
 }) => {
-  const { t } = useTranslation('notifications');
+  const { t, lang } = useTranslation('notifications');
   const c: Translate = (key, params) => t(`center.${key}`, params);
   const Icon = typeStyle.icon;
   const dueInfo = describeDue(context, c);
   const chapterText = chapterLabel(context, c);
+  const overdueType = OVERDUE_TYPES.has(String(n.type));
+
+  // Mã lô: hiện tên công đoạn (hoặc mã rút gọn khi chưa tra được), UUID đầy đủ nằm ở tooltip.
+  const refId = notificationRefId(n.message);
+  const [beforeRef, afterRef] = refId ? copy.message.split(`lô ${shortRefId(refId)}`) : [];
+  const lotName =
+    refId && lotStage
+      ? `${c('lotCells', { stage: workStageLabel(lotStage, lang) })} ${shortRefId(refId)}`
+      : refId && `lô ${shortRefId(refId)}`;
 
   const fields: {
     key: string;
     icon: React.ComponentType<{ className?: string }>;
     label: string;
     value: React.ReactNode;
+    /** Chiếm cả hàng. */
+    wide?: boolean;
   }[] = [];
   if (context?.workspaceName)
     fields.push({
@@ -295,6 +326,39 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
       value: formatDateTime(context.submittedAt),
     });
 
+  if (stuckCells.length > 0)
+    fields.push({
+      key: 'stuck',
+      icon: Layers,
+      label: c(stuckKind === 'stale' ? 'fields.notStarted' : 'fields.stuck'),
+      wide: true,
+      value: (
+        <ul data-testid={`notification-stuck-${n.id}`}>
+          {stuckCells.slice(0, MAX_STUCK_GROUPS).map((group) => {
+            const stage = workStageLabel(group.stageName, lang);
+            return (
+              <li key={`${group.stageName}-${group.assigneeUserId}-${group.pageNumbers[0] ?? 0}`}>
+                {group.pageNumbers.length > 0
+                  ? c('stuckCells', { pages: group.pageNumbers.join(', '), stage })
+                  : c('stuckChapterCell', { stage })}
+                {group.assigneeName && (
+                  <span className='text-studio-ink-muted'>
+                    {' · '}
+                    {c('assignee', { name: group.assigneeName })}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+          {stuckCells.length > MAX_STUCK_GROUPS && (
+            <li className='text-studio-ink-subtle'>
+              {c('moreStuck', { count: stuckCells.length - MAX_STUCK_GROUPS })}
+            </li>
+          )}
+        </ul>
+      ),
+    });
+
   return (
     <article
       aria-labelledby={`notification-pane-title-${n.id}`}
@@ -327,19 +391,22 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
           {/* Việc đã hoàn thành: bỏ chip mức ưu tiên và trạng thái cũ (vd. "Chờ xét duyệt"). */}
           {!completed && (
             <div className='flex flex-wrap items-center gap-1.5'>
+              {!overdueType && (
+                <span
+                  className={cn(
+                    'rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide',
+                    PRIORITY_STYLE[priority].chip,
+                  )}
+                >
+                  {c(`priority.${priority}`)}
+                </span>
+              )}
               <span
                 className={cn(
-                  'rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide',
-                  PRIORITY_STYLE[priority].chip,
-                )}
-              >
-                {c(`priority.${priority}`)}
-              </span>
-              <span
-                className={cn(
-                  'rounded border px-2 py-0.5 font-mono text-xs font-semibold',
-                  typeStyle.bg,
-                  typeStyle.color,
+                  'rounded px-2 py-0.5 text-xs font-semibold',
+                  overdueType
+                    ? PRIORITY_STYLE.urgent.chip
+                    : ['border', typeStyle.bg, typeStyle.color],
                 )}
               >
                 {typeStyle.label}
@@ -357,11 +424,35 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
             {formatDateTime(n.createdAt)} · {formatRelativeTime(n.createdAt)}
           </p>
         </div>
+        {n.readAt && !trashed && (
+          <Button
+            size='icon'
+            radius='xl'
+            variant='ghost'
+            className='rounded-[6px]'
+            onClick={onMarkUnread}
+            title={c('markUnread')}
+            aria-label={c('markUnread')}
+            data-testid={`notification-unread-${n.id}`}
+          >
+            <MailOpen aria-hidden='true' />
+          </Button>
+        )}
       </header>
 
       {copy.message && (
         <p className='whitespace-pre-line text-sm leading-relaxed text-studio-ink'>
-          {copy.message}
+          {afterRef === undefined ? (
+            copy.message
+          ) : (
+            <>
+              {beforeRef}
+              <span title={refId} className='cursor-help underline decoration-dotted'>
+                {lotName}
+              </span>
+              {afterRef}
+            </>
+          )}
         </p>
       )}
 
@@ -373,7 +464,10 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
           {fields.map((f) => {
             const FieldIcon = f.icon;
             return (
-              <div key={f.key} className='flex min-w-0 items-start gap-2'>
+              <div
+                key={f.key}
+                className={cn('flex min-w-0 items-start gap-2', f.wide && 'sm:col-span-2')}
+              >
                 <FieldIcon
                   className='mt-0.5 size-4 shrink-0 text-studio-ink-subtle'
                   aria-hidden='true'
@@ -404,39 +498,38 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
       )}
 
       <div className='flex flex-wrap items-center gap-2'>
-        <button
-          type='button'
+        <Button
+          variant='primary'
+          radius='xl'
+          className='rounded-[6px]'
           onClick={onOpen}
-          className='focus-ring group inline-flex items-center gap-1.5 rounded-lg bg-studio-accent px-4 py-2 text-sm font-semibold text-studio-accent-ink transition-colors hover:bg-studio-accent-hover'
+          trailingIcon={<ArrowRight aria-hidden='true' />}
         >
           {t('viewTaskDetail')}
-          <ArrowRight
-            className='size-4 transition-transform group-hover:translate-x-0.5'
-            aria-hidden='true'
-          />
-        </button>
+        </Button>
         {trashed ? (
-          <button
-            type='button'
+          <Button
+            radius='xl'
+            className='rounded-[6px]'
             onClick={onRestore}
             disabled={busy}
             data-testid={`notification-restore-${n.id}`}
-            className='focus-ring inline-flex items-center gap-1.5 rounded-lg border border-studio-line bg-studio-paper-card px-3 py-2 text-sm font-semibold text-studio-ink transition-colors hover:bg-studio-hover disabled:opacity-50'
+            leadingIcon={<RotateCcw aria-hidden='true' />}
           >
-            <RotateCcw className='size-4' aria-hidden='true' />
             {c('restore')}
-          </button>
+          </Button>
         ) : (
-          <button
-            type='button'
+          <Button
+            radius='xl'
+            variant='ghost'
+            className='rounded-[6px]'
             onClick={onTrash}
             disabled={busy}
             data-testid={`notification-trash-${n.id}`}
-            className='focus-ring inline-flex items-center gap-1.5 rounded-lg border border-studio-line bg-studio-paper-card px-3 py-2 text-sm font-semibold text-studio-ink-muted transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50'
+            leadingIcon={<Trash2 aria-hidden='true' />}
           >
-            <Trash2 className='size-4' aria-hidden='true' />
             {c('moveToTrash')}
-          </button>
+          </Button>
         )}
       </div>
     </article>

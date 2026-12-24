@@ -892,7 +892,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             path='profile'
             element={
               <PrivateRoute isAuthenticated={isAuthenticated}>
-                <main className='w-full flex-1'>
+                <main className='pf-page pf-reader-main pf-reader-frame w-full flex-1'>
                   <UserProfileView
                     user={firebaseUser}
                     onLogout={handleLogout}

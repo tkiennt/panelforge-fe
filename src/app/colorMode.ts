@@ -31,8 +31,21 @@ export const prefersDarkQuery = () =>
 export const resolveColorMode = (mode: ColorMode, prefersDark: boolean): ResolvedColorMode =>
   mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
 
+let lightOnly = false;
+
 export const applyResolvedColorMode = (resolved: ResolvedColorMode) => {
   const root = document.documentElement;
-  root.dataset.theme = resolved;
-  root.style.colorScheme = resolved;
+  const shown = lightOnly ? 'light' : resolved;
+  root.dataset.theme = shown;
+  root.style.colorScheme = shown;
+};
+
+/** Khu độc giả chỉ có giao diện sáng. Trả về hàm khôi phục chế độ màu người dùng đã chọn. */
+export const holdLightMode = () => {
+  lightOnly = true;
+  applyResolvedColorMode('light');
+  return () => {
+    lightOnly = false;
+    applyResolvedColorMode(resolveColorMode(readColorMode(), prefersDarkQuery()?.matches ?? false));
+  };
 };

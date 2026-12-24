@@ -127,7 +127,7 @@
   gap: 26px;
   margin-left: 12px;
 }
-.pf-home :is(.bar a:not(.btn), .bar button, footer a, .filters a):hover,
+.pf-home :is(.bar a:not(.btn), .bar button, .filters a):hover,
 .pf-home :is(.active, .filters a) {
   color: var(--orange-text);
 }
@@ -147,10 +147,7 @@
 .pf-home .ink-art .flame {
   fill: var(--action);
 }
-.pf-home .ink-art .under {
-  transform: translate(5px, 6px);
-}
-.pf-home .ink-art :is(.black, .pen) {
+.pf-home .ink-art .pen {
   fill: var(--control-ink);
 }
 .pf-home .ink-art .paper {
@@ -1018,78 +1015,6 @@
 .pf-home .close p {
   font-size: 18px;
 }
-/* Chân trang với chữ mờ cỡ lớn */
-.pf-home footer {
-  background: var(--tint);
-  padding-top: clamp(56px, 6vw, 96px);
-  overflow: clip;
-}
-.pf-home .foot-top {
-  display: grid;
-  grid-template-columns: 1.7fr repeat(3, 1fr);
-  gap: 40px 32px;
-}
-.pf-home footer .brand {
-  display: flex;
-  align-items: center;
-  margin-bottom: 14px;
-}
-.pf-home .foot-top p {
-  max-width: 26em;
-}
-.pf-home .foot-top h3 {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--soft);
-  margin-bottom: 10px;
-}
-.pf-home .foot-top li a {
-  display: inline-block;
-  padding: 6px 0;
-  font-size: 17px;
-}
-.pf-home .foot-end {
-  display: flex;
-  justify-content: space-between;
-  margin-top: clamp(48px, 6vw, 96px);
-  font-size: 15px;
-  color: var(--soft);
-}
-.pf-home .giant {
-  --p: 1;
-  height: 0.74em;
-  margin-top: 0.08em;
-  font-size: 37vw;
-  text-indent: -0.03em;
-  font-weight: 800;
-  line-height: 0.98;
-  letter-spacing: -0.045em;
-  text-align: center;
-  white-space: nowrap;
-  color: color-mix(in srgb, var(--line) 48%, var(--tint));
-  user-select: none;
-  pointer-events: none;
-}
-/* Từng chữ cái tự bật lên nối nhau khi cuộn tới. */
-.pf-home .giant span {
-  --i: 0;
-  display: inline-block;
-  text-indent: 0;
-  transform: translateY(calc(105% * (1 - var(--p))));
-  transition: transform 0.7s cubic-bezier(0.3, 1.45, 0.5, 1) calc(var(--i) * 90ms);
-}
-.pf-home .giant span:nth-child(2) {
-  --i: 1;
-}
-.pf-home .giant span:nth-child(3) {
-  --i: 2;
-}
-.pf-home .giant span:nth-child(4) {
-  --i: 3;
-}
-.pf-home .giant span:nth-child(5) {
-  --i: 4;
-}
 .pf-home .mobile {
   display: none;
 }
@@ -1102,12 +1027,6 @@
 @media (max-width: 860px) {
   .pf-home .actions .btn.framed {
     padding: 0 18px;
-  }
-  .pf-home .foot-top {
-    grid-template-columns: 1fr 1fr;
-  }
-  .pf-home .foot-top > :first-child {
-    grid-column: 1 / -1;
   }
   .pf-home {
     --bar: 62px;

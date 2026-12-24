@@ -78,20 +78,8 @@ test.describe('E2E: Public Catalog & Manga Reader (CF5, BR-14, BR-24)', () => {
   });
 
   test('TC-CATALOG-02: Lọc danh mục theo thể loại', async ({ page }) => {
-    // Chọn thể loại "Fantasy / Isekai" trên dải thể loại
-    const fantasyChip = page
-      .locator('nav.pf-genre-ribbon button.pf-genre-btn', {
-        hasText: 'Fantasy / Isekai',
-      })
-      .first();
-    await expect(fantasyChip).toBeVisible();
-    await fantasyChip.click();
-
-    // Đảm bảo chuyển sang tab lọc và nút thể loại được đánh dấu đang chọn (aria-pressed="true")
-    const activeChip = page
-      .locator('nav.pf-genre-ribbon button.pf-genre-btn', { hasText: 'Fantasy / Isekai' })
-      .first();
-    await expect(activeChip).toHaveAttribute('aria-pressed', 'true');
+    await catalogPage.selectGenre('Fantasy / Isekai');
+    await expect(catalogPage.genreSelect).toHaveValue('Fantasy / Isekai');
     await expect(page.getByRole('heading', { level: 2, name: 'Fantasy / Isekai' })).toBeVisible();
     await expect(page.getByText('1 bộ truyện')).toBeVisible();
     await expect(page.locator('text=Lantern of the Tide').first()).toBeVisible();
@@ -99,7 +87,7 @@ test.describe('E2E: Public Catalog & Manga Reader (CF5, BR-14, BR-24)', () => {
 
   test('TC-CATALOG-03: Xem chi tiết bộ truyện và danh sách chương', async ({ page }) => {
     // Mở chi tiết truyện "Lantern of the Tide" từ thẻ truyện ở tab Tất cả truyện
-    await page.getByRole('tab', { name: 'Tất cả truyện' }).click();
+    await catalogPage.title.click();
     await page
       .getByRole('article')
       .getByRole('button', { name: /^Lantern of the Tide/ })

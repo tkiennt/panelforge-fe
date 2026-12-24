@@ -189,6 +189,8 @@
   "notifications": {
     "taskGridApproved": "Ô việc của bạn đã được duyệt",
     "taskGridPageApproved": "Trang {page} · Đã duyệt {stage}",
+    "cellsStale": "Chương {chapter}: có ô chậm tiến độ",
+    "cellsStaleMessage": "Có ô đã giao, đủ điều kiện làm nhưng chưa bắt đầu sau {hours} giờ. Mở lưới giao việc để nhắc hoặc giao lại.",
     "taskGridAssigned": "Đã giao {count} ô · {stage}",
     "taskGridAssignedWithDeadline": "{description} · Hạn {date}",
     "types": {

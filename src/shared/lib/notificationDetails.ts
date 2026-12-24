@@ -1,4 +1,5 @@
-import type { MyWorkStudioDto, NotificationDto } from '@/types';
+import type { MyWorkStudioDto, NotificationDto, TaskGridDto } from '@/types';
+import { notificationRefId, STALE_CELLS_TITLE } from './workDisplay';
 
 /** Mức ưu tiên hiển thị ở Trung tâm thông báo: việc phải xử lý ngay lên trước, tin cập nhật xuống cuối. */
 export type NotificationPriority = 'urgent' | 'action' | 'info';
@@ -196,4 +197,59 @@ export function prioritizeNotifications(
         dueTime(a) - dueTime(b) ||
         Date.parse(b.notification.createdAt) - Date.parse(a.notification.createdAt),
     );
+}
+
+/** Nhóm ô đang kẹt của cùng một công đoạn và một người phụ trách. */
+export interface StuckCellGroup {
+  stageName: string;
+  /** Rỗng = ô của cả chương. */
+  pageNumbers: number[];
+  assigneeUserId?: string | null;
+}
+
+/** Thông báo cần tra lưới giao việc: lô trễ hạn (nội dung có mã lô) hoặc chương có ô chậm tiến độ. */
+export function stuckKind(n: NotificationDto): 'lot' | 'stale' | null {
+  if (!n.chapterId) return null;
+  if (STALE_CELLS_TITLE.test(n.title)) return 'stale';
+  return notificationRefId(n.message) ? 'lot' : null;
+}
+
+/** Công đoạn của lô nhắc trong thông báo; vẫn có khi mọi ô của lô đã xong. */
+export function findLotStageName(n: NotificationDto, grid: TaskGridDto): string | undefined {
+  const lotId = notificationRefId(n.message)?.toLowerCase();
+  const lot = grid.lots.find((l) => l.id.toLowerCase() === lotId);
+  return grid.stages.find((s) => s.id === lot?.pipelineStageId)?.name;
+}
+
+/** Các ô còn kẹt theo lưới hiện tại, gom theo công đoạn và người phụ trách. */
+export function findStuckCells(n: NotificationDto, grid: TaskGridDto): StuckCellGroup[] {
+  const kind = stuckKind(n);
+  if (!kind) return [];
+  const lotId = notificationRefId(n.message)?.toLowerCase();
+  const pageNumber = new Map(grid.pages.map((p) => [p.id, p.pageNumber]));
+  const stageName = new Map(grid.stages.map((s) => [s.id, s.name]));
+  const lotAssignee = new Map(grid.lots.map((l) => [l.id, l.assigneeUserId]));
+  const groups = new Map<string, StuckCellGroup>();
+  for (const task of grid.tasks) {
+    const stuck =
+      kind === 'lot'
+        ? task.lotId?.toLowerCase() === lotId &&
+          task.status !== 'Approved' &&
+          task.status !== 'Cancelled'
+        : Boolean(task.lotId) &&
+          (task.status === 'ReworkRequired' || (task.status === 'Assigned' && task.isStartable));
+    if (!stuck) continue;
+    const assignee = task.assigneeUserId ?? (task.lotId ? lotAssignee.get(task.lotId) : null);
+    const key = `${task.pipelineStageId}|${assignee ?? ''}|${task.pageId ? 'page' : 'chapter'}`;
+    const group = groups.get(key) ?? {
+      stageName: stageName.get(task.pipelineStageId) ?? '',
+      pageNumbers: [],
+      assigneeUserId: assignee,
+    };
+    const page = task.pageId ? pageNumber.get(task.pageId) : undefined;
+    if (page !== undefined) group.pageNumbers.push(page);
+    groups.set(key, group);
+  }
+  for (const group of groups.values()) group.pageNumbers.sort((a, b) => a - b);
+  return [...groups.values()];
 }

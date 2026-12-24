@@ -1,16 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RevealGrid } from '../components/Reveal';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  ArrowRight,
-  ChevronDown,
-  QrCode,
-  ShieldCheck,
-  ShoppingBag,
-  UserPlus,
-  Wallet,
-} from 'lucide-react';
-import { Alert, Badge, Button, Modal, PageHeader, Skeleton } from '@/shared/ui';
+import { ArrowRight, ChevronDown } from 'lucide-react';
+import { Alert, Button, Modal, Skeleton } from '@/shared/ui';
 import {
   PurchaseStudioPlanResponseDto,
   StudioPlanDto,
@@ -19,7 +10,8 @@ import {
 } from '@/services/wallet.service';
 import { GB, formatBytes } from '@/services/quota.service';
 import { useTranslation } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
+import art from '@/roles/guest/landing/homepage/art/artist.webp';
+import '../components/reader-pricing.css';
 import { useReaderContext } from '../layout/readerContext';
 import { STUDIO_ROLES } from '../components/studioRoles';
 
@@ -30,11 +22,7 @@ interface ReaderPricingViewProps {
   onStudioUnlocked: () => Promise<void> | void;
 }
 
-const STEPS = [
-  { key: 'stepTopup', Icon: QrCode },
-  { key: 'stepBuy', Icon: ShoppingBag },
-  { key: 'stepCreate', Icon: UserPlus },
-] as const;
+const STEPS = ['stepTopup', 'stepBuy', 'stepCreate'] as const;
 
 const FAQ_KEYS = [
   'faqPay',
@@ -187,26 +175,23 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
   }, [plans]);
 
   const planAction = (plan: StudioPlanDto) => {
-    const primary = plan.isHighlighted;
+    const look = {
+      variant: plan.isHighlighted ? 'primary' : 'secondary',
+      className: 'pf-boxed',
+    } as const;
     if (!isSignedIn) {
       return (
-        <Button
-          variant={primary ? 'primary' : 'secondary'}
-          className='w-full'
-          onClick={requestLogin}
-        >
+        <Button {...look} onClick={requestLogin}>
           {t('workspace.reader.pricing.loginToBuy')}
         </Button>
       );
     }
-    if (balance === null) return <Skeleton className='h-9 w-full rounded-full' />;
+    if (balance === null) return <Skeleton className='h-12 w-full rounded-sm' />;
     const shortfall = Math.max(0, plan.priceVnd - balance);
     if (shortfall > 0) {
       return (
         <Button
-          variant={primary ? 'primary' : 'secondary'}
-          className='w-full'
-          leadingIcon={<Wallet className='w-4 h-4' />}
+          {...look}
           onClick={() =>
             navigate(`/catalog/wallet?amount=${shortfall}&plan=${encodeURIComponent(plan.id)}`)
           }
@@ -216,81 +201,60 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
       );
     }
     return (
-      <Button
-        variant={primary ? 'primary' : 'secondary'}
-        className='w-full'
-        leadingIcon={<Wallet className='w-4 h-4' />}
-        onClick={() => openConfirm(plan)}
-      >
+      <Button {...look} onClick={() => openConfirm(plan)}>
         {t(canCreateStudio ? 'workspace.reader.pricing.buyMore' : 'workspace.reader.pricing.buy')}
       </Button>
     );
   };
 
   return (
-    <main className='w-full flex-1'>
-      <div className='mx-auto max-w-6xl px-4 pt-8 sm:px-6'>
-        {/* Producer đã có quyền tạo Studio: trang là nơi mua thêm tài nguyên, không phải "mở Studio" */}
-        <PageHeader
-          title={t(
-            canCreateStudio
-              ? 'workspace.reader.pricing.titleOwned'
-              : 'workspace.reader.pricing.title',
-          )}
-          description={
-            <>
-              {t(
-                canCreateStudio
-                  ? 'workspace.reader.pricing.subtitleOwned'
-                  : 'workspace.reader.pricing.subtitle',
-              )}
-              {canCreateStudio && (
-                <span
-                  className='mt-1 flex flex-wrap items-center gap-x-2'
-                  data-testid='pricing-owned-chip'
-                >
-                  {t('workspace.reader.pricing.ownedChip')}
-                  <button
-                    type='button'
-                    onClick={() => void onStudioUnlocked()}
-                    className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded font-semibold text-accent-dark hover:underline'
-                  >
-                    {t('workspace.reader.pricing.goStudio')}
-                    <ArrowRight className='w-4 h-4' aria-hidden='true' />
-                  </button>
-                </span>
-              )}
-            </>
-          }
-          actions={
-            isSignedIn && balance !== null ? (
-              <>
-                <p className='mr-2 text-sm text-studio-ink-muted sm:text-right'>
-                  <span className='block text-xs text-studio-ink-subtle'>
-                    {t('workspace.reader.wallet.balance')}
-                  </span>
-                  <span
-                    className='font-mono text-xl font-bold tabular-nums text-studio-ink'
-                    data-testid='pricing-balance'
-                  >
-                    {money.format(balance)}
-                  </span>
-                </p>
+    <main className='pf-pricing pf-reader-main pf-reader-frame flex-1'>
+      <header className='pf-price-head'>
+        <div className='pf-price-copy'>
+          {/* Producer đã có quyền tạo Studio: trang là nơi mua thêm tài nguyên, không phải "mở Studio" */}
+          <h1>
+            {t(
+              canCreateStudio
+                ? 'workspace.reader.pricing.titleOwned'
+                : 'workspace.reader.pricing.title',
+            )}
+          </h1>
+          <p>
+            {t(
+              canCreateStudio
+                ? 'workspace.reader.pricing.subtitleOwned'
+                : 'workspace.reader.pricing.subtitle',
+            )}
+          </p>
+          <div className='pf-price-links'>
+            {isSignedIn && balance !== null && (
+              <span>
+                {t('workspace.reader.wallet.balance')}
+                <strong data-testid='pricing-balance'>{money.format(balance)}</strong>
                 <Button
-                  variant='secondary'
-                  leadingIcon={<QrCode className='w-4 h-4' />}
+                  variant='ghost'
                   onClick={() => navigate('/catalog/wallet')}
                   data-testid='pricing-topup-btn'
                 >
                   {t('workspace.reader.pricing.topupWallet')}
                 </Button>
-              </>
-            ) : undefined
-          }
-        />
-      </div>
+              </span>
+            )}
+            {canCreateStudio && (
+              <span data-testid='pricing-owned-chip'>
+                {t('workspace.reader.pricing.ownedChip')}
+                <button type='button' onClick={() => void onStudioUnlocked()}>
+                  {t('workspace.reader.pricing.goStudio')}
+                  <ArrowRight size={16} aria-hidden='true' />
+                </button>
+              </span>
+            )}
+          </div>
+        </div>
+        <img src={art} alt='' width={1200} height={1200} />
+      </header>
 
-      <div className='mx-auto max-w-6xl space-y-12 px-4 pb-10 pt-6 sm:px-6'>
+      <div className='space-y-14'>
         {loadError && (
           <Alert tone='danger' className='text-sm'>
             {loadError}
@@ -307,96 +271,51 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
           </Alert>
         )}
 
-        <section
-          aria-labelledby='pricing-plans'
-          id='pricing-plans-section'
-          className='scroll-mt-20'
-        >
+        <section aria-labelledby='pricing-plans'>
           <h2 id='pricing-plans' className='sr-only'>
             {t('workspace.reader.pricing.plansTitle')}
           </h2>
           {plans === null ? (
-            <RevealGrid className='grid gap-5 md:grid-cols-3'>
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className='h-80 rounded-2xl' />
+            <div className='pf-plans'>
+              {[0, 1].map((i) => (
+                <Skeleton key={i} className='h-96 rounded-none' />
               ))}
-            </RevealGrid>
+            </div>
           ) : plans.length === 0 ? (
-            <div
-              className='flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-head-line bg-head-wash/50 px-6 py-10 text-center'
-              data-testid='pricing-empty'
-            >
-              <span className='grid size-12 place-items-center rounded-xl bg-studio-paper-pure text-accent-dark shadow-xs'>
-                <ShoppingBag className='w-5 h-5' aria-hidden='true' />
-              </span>
-              <h3 className='font-serif text-xl font-bold text-studio-ink'>
-                {t('workspace.reader.pricing.emptyTitle')}
-              </h3>
-              <p className='max-w-md text-sm leading-relaxed text-studio-ink-muted'>
+            <div className='pf-price-empty' data-testid='pricing-empty'>
+              <h3>{t('workspace.reader.pricing.emptyTitle')}</h3>
+              <p>
                 {t('workspace.reader.pricing.notOnSale')}{' '}
                 {isSignedIn && t('workspace.reader.pricing.emptyHint')}
               </p>
               {isSignedIn && (
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  leadingIcon={<QrCode className='w-4 h-4' />}
-                  onClick={() => navigate('/catalog/wallet')}
-                >
+                <Button className='pf-boxed' onClick={() => navigate('/catalog/wallet')}>
                   {t('workspace.reader.pricing.topupWallet')}
                 </Button>
               )}
             </div>
           ) : (
-            <ul
-              className={cn(
-                'grid items-stretch gap-5',
-                plans.length === 1 ? 'mx-auto max-w-sm' : 'sm:grid-cols-2',
-                plans.length >= 3 && 'lg:grid-cols-3',
-              )}
-            >
+            <ul className='pf-plans'>
               {plans.map((plan) => (
                 <li
                   key={plan.id}
                   id={`studio-plan-${plan.id}`}
-                  className={cn(
-                    'relative flex flex-col rounded-2xl border bg-studio-paper-pure p-6 shadow-xs',
-                    plan.isHighlighted
-                      ? 'border-accent ring-1 ring-accent md:-translate-y-2'
-                      : 'border-studio-line-soft/80',
-                  )}
+                  data-highlighted={plan.isHighlighted || undefined}
                 >
-                  <div className='flex items-start justify-between gap-3'>
-                    <h3 className='font-serif text-2xl font-bold text-studio-ink'>{plan.name}</h3>
-                    {plan.isHighlighted && (
-                      <Badge tone='brand'>{t('workspace.reader.pricing.popular')}</Badge>
-                    )}
+                  <div className='pf-plan-name'>
+                    <h3>{plan.name}</h3>
+                    {plan.isHighlighted && <span>{t('workspace.reader.pricing.popular')}</span>}
                   </div>
-                  <p className='mt-2 font-serif text-3xl font-bold tabular-nums text-accent-dark'>
-                    {money.format(plan.priceVnd)}
-                  </p>
-                  <p className='text-xs text-studio-ink-subtle'>
-                    {t('workspace.reader.pricing.oneTime')}
-                  </p>
+                  <p className='pf-plan-price'>{money.format(plan.priceVnd)}</p>
+                  <p className='pf-plan-note'>{t('workspace.reader.pricing.oneTime')}</p>
                   {comparing && unitPrice(plan) && (
-                    <p
-                      className='mt-2 flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted tabular-nums'
-                      data-testid={`plan-unit-${plan.id}`}
-                    >
-                      {unitPrice(plan)}
-                      {bestValueId === plan.id && (
-                        <span className='font-semibold text-emerald-700'>
-                          {t('workspace.reader.pricing.bestValue')}
-                        </span>
-                      )}
+                    <p className='pf-plan-note' data-testid={`plan-unit-${plan.id}`}>
+                      {unitPrice(plan)}{' '}
+                      {bestValueId === plan.id && <b>{t('workspace.reader.pricing.bestValue')}</b>}
                     </p>
                   )}
-                  {plan.description && (
-                    <p className='mt-4 text-sm leading-relaxed text-studio-ink-muted'>
-                      {plan.description}
-                    </p>
-                  )}
-                  <ul className='mt-5 space-y-2 border-t border-studio-line-soft/80 pt-5 text-sm text-studio-ink'>
+                  {plan.description && <p className='mt-4'>{plan.description}</p>}
+                  <ul className='pf-plan-list'>
                     {plan.maxStudios != null && (
                       <li>
                         {t('workspace.reader.pricing.maxStudios', { count: plan.maxStudios })}
@@ -420,21 +339,11 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                       <li>{t('workspace.reader.pricing.studioRight')}</li>
                     )}
                   </ul>
-                  <div className='mt-auto space-y-2 pt-6'>
-                    {isSignedIn && balance !== null && (
-                      <p
-                        className={cn(
-                          'flex items-center justify-center gap-1.5 text-xs font-semibold tabular-nums',
-                          balance >= plan.priceVnd ? 'text-emerald-700' : 'text-amber-700',
-                        )}
-                        data-testid={`plan-wallet-${plan.id}`}
-                      >
-                        <Wallet className='w-3.5 h-3.5' aria-hidden='true' />
-                        {balance >= plan.priceVnd
-                          ? t('workspace.reader.pricing.walletEnough')
-                          : t('workspace.reader.pricing.walletShort', {
-                              amount: money.format(plan.priceVnd - balance),
-                            })}
+                  <div className='pf-plan-action'>
+                    {/* Ví thiếu thì nút nạp đã ghi đúng số còn thiếu, không nhắc lại. */}
+                    {isSignedIn && balance !== null && balance >= plan.priceVnd && (
+                      <p data-testid={`plan-wallet-${plan.id}`}>
+                        {t('workspace.reader.pricing.walletEnough')}
                       </p>
                     )}
                     {planAction(plan)}
@@ -443,68 +352,38 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
               ))}
             </ul>
           )}
-          <p className='mt-4 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
-            <ShieldCheck className='w-4 h-4 shrink-0 text-emerald-600' aria-hidden='true' />
-            {t('workspace.reader.pricing.guarantee')}
-          </p>
+          <p className='pf-price-promise'>{t('workspace.reader.pricing.guarantee')}</p>
         </section>
 
         {/* Ba bước và giới thiệu đội ngũ dành cho người chưa có Studio */}
         {!canCreateStudio && (
-          <section aria-labelledby='pricing-steps'>
-            <h2 id='pricing-steps' className='font-serif text-2xl font-bold text-studio-ink'>
-              {t('workspace.reader.pricing.stepsTitle')}
-            </h2>
-            <ol className='mt-6 grid gap-6 md:grid-cols-3 md:gap-0'>
-              {STEPS.map(({ key, Icon }, i) => (
-                <li key={key} className='relative flex gap-4 md:flex-col md:gap-3 md:pr-8'>
-                  {i < STEPS.length - 1 && (
-                    <span
-                      aria-hidden='true'
-                      className='absolute left-5 top-12 bottom-[-1.5rem] w-px bg-studio-line md:left-12 md:right-0 md:top-5 md:bottom-auto md:h-px md:w-auto'
-                    />
-                  )}
-                  <span className='relative z-10 grid size-10 shrink-0 place-items-center rounded-full border border-accent/40 bg-studio-paper-pure font-serif text-lg font-bold tabular-nums text-accent-dark'>
-                    {i + 1}
-                  </span>
-                  <div className='min-w-0'>
-                    <p className='flex items-center gap-2 text-sm font-semibold text-studio-ink'>
-                      <Icon className='w-4 h-4 shrink-0 text-accent-dark' aria-hidden='true' />
-                      {t(`workspace.reader.pricing.${key}`)}
-                    </p>
-                    <p className='mt-1 max-w-xs text-sm leading-relaxed text-studio-ink-muted'>
-                      {t(`workspace.reader.pricing.${key}Desc`)}
-                    </p>
-                  </div>
+          <section aria-labelledby='pricing-steps' className='pf-price-steps'>
+            <h2 id='pricing-steps'>{t('workspace.reader.pricing.stepsTitle')}</h2>
+            <ol>
+              {STEPS.map((key, i) => (
+                <li key={key}>
+                  <b aria-hidden='true'>{i + 1}</b>
+                  <h3>{t(`workspace.reader.pricing.${key}`)}</h3>
+                  <p>{t(`workspace.reader.pricing.${key}Desc`)}</p>
                 </li>
               ))}
             </ol>
           </section>
         )}
 
-        <div className={cn('grid gap-10', !canCreateStudio && 'lg:grid-cols-[1fr_1fr]')}>
+        <div className='pf-price-split'>
           {!canCreateStudio && (
-            <section aria-labelledby='pricing-team'>
-              <h2 id='pricing-team' className='font-serif text-2xl font-bold text-studio-ink'>
-                {t('workspace.reader.pricing.teamTitle')}
-              </h2>
-              <p className='mt-1 text-sm text-studio-ink-muted'>
-                {t('workspace.reader.pricing.teamSubtitle')}
-              </p>
-              <ul className='mt-4 divide-y divide-studio-line-soft/80'>
+            <section aria-labelledby='pricing-team' className='pf-price-team'>
+              <h2 id='pricing-team'>{t('workspace.reader.pricing.teamTitle')}</h2>
+              <p>{t('workspace.reader.pricing.teamSubtitle')}</p>
+              <ul>
                 {STUDIO_ROLES.map(({ id }) => (
-                  <li key={id} className='py-3' data-testid={`pricing-role-${id}`}>
-                    <p className='flex flex-wrap items-baseline gap-x-2 text-sm font-bold text-studio-ink'>
+                  <li key={id} data-testid={`pricing-role-${id}`}>
+                    <h3>
                       {t(`workspace.shelf.role.${id}`)}
-                      {id === 'producer' && (
-                        <span className='text-xs font-semibold text-accent-dark'>
-                          {t('workspace.reader.pricing.youBecome')}
-                        </span>
-                      )}
-                    </p>
-                    <p className='mt-0.5 text-xs leading-relaxed text-studio-ink-muted'>
-                      {t(`workspace.reader.studioRoles.${id}.summary`)}
-                    </p>
+                      {id === 'producer' && <span>{t('workspace.reader.pricing.youBecome')}</span>}
+                    </h3>
+                    <p>{t(`workspace.reader.studioRoles.${id}.summary`)}</p>
                   </li>
                 ))}
               </ul>
@@ -513,33 +392,22 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
 
           <section
             aria-labelledby='pricing-faq'
-            className={cn(canCreateStudio && 'mx-auto w-full max-w-3xl')}
+            className='pf-price-faq'
+            data-wide={canCreateStudio || undefined}
           >
-            <h2 id='pricing-faq' className='font-serif text-2xl font-bold text-studio-ink'>
-              {t('workspace.reader.pricing.faqTitle')}
-            </h2>
-            <div className='mt-4'>
-              <div className='divide-y divide-studio-line-card overflow-hidden rounded-xl border border-studio-line-card bg-studio-raised'>
-                {FAQ_KEYS.map((key) => (
-                  // Same `name` makes the list an exclusive accordion where supported; older browsers
-                  // just allow several answers open at once.
-                  <details key={key} name='pricing-faq' className='group'>
-                    <summary
-                      id={`pricing-faq-q-${key}`}
-                      className='flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 text-sm font-semibold text-studio-ink hover:bg-studio-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-500 [&::-webkit-details-marker]:hidden'
-                    >
-                      <span className='flex-1'>{t(`workspace.reader.pricing.${key}Q`)}</span>
-                      <ChevronDown
-                        className='size-4 shrink-0 text-studio-ink-subtle transition-transform group-open:rotate-180 motion-reduce:transition-none'
-                        aria-hidden='true'
-                      />
-                    </summary>
-                    <p className='px-4 pb-4 text-sm leading-relaxed text-studio-ink-muted'>
-                      {t(`workspace.reader.pricing.${key}A`)}
-                    </p>
-                  </details>
-                ))}
-              </div>
+            <h2 id='pricing-faq'>{t('workspace.reader.pricing.faqTitle')}</h2>
+            <div>
+              {FAQ_KEYS.map((key) => (
+                // Same `name` makes the list an exclusive accordion where supported; older browsers
+                // just allow several answers open at once.
+                <details key={key} name='pricing-faq'>
+                  <summary>
+                    {t(`workspace.reader.pricing.${key}Q`)}
+                    <ChevronDown size={18} aria-hidden='true' />
+                  </summary>
+                  <p>{t(`workspace.reader.pricing.${key}A`)}</p>
+                </details>
+              ))}
             </div>
           </section>
         </div>

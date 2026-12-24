@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { BRUSH, FRAME, LINE } from './inkPaths';
@@ -10,17 +10,29 @@ const art = {
   focusable: false,
 } as const;
 
-/** Vệt cọ làm nền; `ink` là mực đen chồng lên vệt cam. */
+/** Vệt cọ làm nền; `ink` là mực đen cháy dần sang cam ở đuôi, ló nhẹ vệt cam bên dưới. */
 export function InkBrush({ tone, compact }: { tone: 'flame' | 'ink'; compact?: boolean }) {
+  const burn = `ink-burn-${useId().replace(/\W/g, '')}`;
   return (
     <svg {...art} viewBox='0 0 200 56'>
       {tone === 'flame' ? (
         <path className='flame' d={BRUSH.flame} />
       ) : (
         <>
-          <path className='flame under' d={BRUSH.under} />
+          <defs>
+            <linearGradient id={burn}>
+              <stop offset='65%' stopColor='#141414' />
+              <stop offset='88%' stopColor='#5C220B' />
+              <stop offset='100%' stopColor='#C84B11' />
+            </linearGradient>
+          </defs>
+          <path className='flame' d={BRUSH.under} transform='translate(2.6 3)' opacity='0.85' />
           <path className='flame' d={compact ? BRUSH.dot : BRUSH.drops} />
-          <path className='black' d={BRUSH.ink} />
+          <path d={BRUSH.ink} fill={`url(#${burn})`} />
+          <g fill='none' stroke='#D95B16' strokeLinecap='round' opacity='0.35'>
+            <path d='M62 48.4Q112 46.8 150 45.4T191 40.6' strokeWidth='1.8' />
+            <path d='M128 43.4Q164 41.6 192 33.4' strokeWidth='1.1' />
+          </g>
         </>
       )}
     </svg>

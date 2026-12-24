@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { RevealGrid } from '../components/Reveal';
 import { Link, useSearchParams } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { Alert, PageHeader, Pagination, Skeleton, Tabs, useClientPagination } from '@/shared/ui';
+import { Alert, ButtonLink, Pagination, Skeleton, Tabs, useClientPagination } from '@/shared/ui';
+import readingArt from '../components/art/reading.webp';
 import { catalogService, type PublicSeriesDto } from '@/services/catalog.service';
 import {
   readerLibraryService,
@@ -141,8 +142,8 @@ export const ReaderLibraryView: React.FC = () => {
   };
 
   return (
-    <main className='mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-8 sm:px-6'>
-      <PageHeader title={t('workspace.reader.library.title')} />
+    <main className='pf-page pf-reader-main pf-reader-frame flex-1 space-y-6'>
+      <h1>{t('workspace.reader.library.title')}</h1>
       <Tabs
         items={tabs}
         value={tab}
@@ -161,22 +162,21 @@ export const ReaderLibraryView: React.FC = () => {
           ))}
         </RevealGrid>
       ) : !series ? null : visible.length === 0 ? (
-        <p
-          className='flex flex-wrap items-center gap-x-4 gap-y-2 py-4 text-sm text-studio-ink-muted'
-          data-testid='library-empty'
-        >
-          {t(
-            tab === 'history'
-              ? 'workspace.reader.library.emptyHistory'
-              : 'workspace.reader.library.emptyDesc',
-          )}
-          <Link
-            to='/catalog'
-            className='btn-cta-primary rounded-full px-4 py-2 text-xs font-semibold'
-          >
-            {t('workspace.reader.library.browse')}
-          </Link>
-        </p>
+        <div className='pf-library-empty' data-testid='library-empty'>
+          <div>
+            <p>
+              {t(
+                tab === 'history'
+                  ? 'workspace.reader.library.emptyHistory'
+                  : 'workspace.reader.library.emptyDesc',
+              )}
+            </p>
+            <ButtonLink to='/catalog' variant='primary'>
+              {t('workspace.reader.library.browse')}
+            </ButtonLink>
+          </div>
+          <img src={readingArt} alt='' loading='lazy' />
+        </div>
       ) : (
         <div>
           <ul className='grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6'>

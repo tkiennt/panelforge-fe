@@ -14,6 +14,7 @@ vi.mock('@/services/notification.service', () => ({
   notificationService: {
     getNotifications: vi.fn(),
     markAsRead: vi.fn(),
+    markAsUnread: vi.fn(),
     markAllAsRead: vi.fn(),
     moveToTrash: vi.fn(),
     restore: vi.fn(),
@@ -35,6 +36,7 @@ vi.mock('@/services/series.service', () => ({
 vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
     getMyWork: vi.fn().mockResolvedValue([]),
+    getTaskGrid: vi.fn(),
   },
 }));
 
@@ -42,6 +44,7 @@ vi.mock('@/services/workspace.service', () => ({
   workspaceService: {
     getMyWorkspaces: vi.fn().mockResolvedValue([]),
     getPendingInvitations: vi.fn().mockResolvedValue([]),
+    getMembers: vi.fn().mockResolvedValue([]),
     acceptInvitation: vi.fn().mockResolvedValue({}),
     rejectInvitation: vi.fn().mockResolvedValue(undefined),
   },
@@ -105,7 +108,7 @@ describe('NotificationCenterView Component', () => {
     await waitFor(() => {
       expect(screen.getByText('Phân công công việc mới')).toBeInTheDocument();
       expect(screen.getByText('Tác vụ đã được duyệt')).toBeInTheDocument();
-      expect(screen.getByText(/1 chưa đọc/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Chưa đọc\s*1/ })).toBeInTheDocument();
     });
   });
 
@@ -247,6 +250,72 @@ describe('NotificationCenterView Component', () => {
     expect(screen.getByTestId('notification-pane-notif-1')).toHaveTextContent(
       'Bạn được giao Inking Trang 12',
     );
+  });
+
+  it('lô trễ hạn: một badge Quá hạn, ẩn UUID, nêu ô kẹt và người phụ trách, đánh dấu chưa đọc được', async () => {
+    const lotId = '9c5e5d1d-1f20-4c81-b2d1-ff98bfaa4426';
+    vi.mocked(notificationService.markAsUnread).mockResolvedValue();
+    vi.mocked(notificationService.getNotifications).mockResolvedValue({
+      items: [
+        {
+          id: 'n-lot',
+          type: 'AssignmentOverdue',
+          title: 'Lô việc trễ hạn quá 24 giờ',
+          message: `Hạn 2026-11-25 10:00 UTC · lô ${lotId}. Gia hạn, chia lại hoặc nhắc người làm.`,
+          chapterId: 'chap-1',
+          readAt: '2026-11-26T10:00:00Z',
+          createdAt: '2026-11-26T10:00:00Z',
+        },
+      ],
+      totalCount: 1,
+      unreadCount: 0,
+      pageIndex: 1,
+      pageSize: 20,
+    } as never);
+    vi.mocked(chapterService.getChapterById).mockResolvedValue({
+      id: 'chap-1',
+      seriesId: 'se-1',
+      chapterNumber: 1,
+    } as never);
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 'se-1',
+      title: 'Truyện',
+      workspaceId: 'ws-1',
+    } as never);
+    vi.mocked(workspaceService.getMembers).mockResolvedValue([
+      { userId: 'u-1', fullName: 'Minh Anh' },
+    ] as never);
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      chapterId: 'chap-1',
+      stages: [{ id: 's-1', name: 'Color' }],
+      pages: [
+        { id: 'p-1', pageNumber: 13 },
+        { id: 'p-2', pageNumber: 14 },
+      ],
+      lots: [{ id: lotId, pipelineStageId: 's-1', assigneeUserId: 'u-1' }],
+      tasks: [
+        { id: 't-1', pipelineStageId: 's-1', pageId: 'p-1', lotId, status: 'Approved' },
+        { id: 't-2', pipelineStageId: 's-1', pageId: 'p-2', lotId, status: 'InProgress' },
+      ],
+    } as never);
+    renderWithClient(
+      <MemoryRouter>
+        <NotificationCenterView />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByTestId('notification-center-item-n-lot'));
+    const stuck = await screen.findByTestId('notification-stuck-n-lot');
+    expect(stuck).toHaveTextContent('Ô trang 14');
+    await waitFor(() => expect(stuck).toHaveTextContent('Phụ trách: Minh Anh'));
+    const pane = screen.getByTestId('notification-pane-n-lot');
+    expect(pane).not.toHaveTextContent(lotId);
+    expect(pane).not.toHaveTextContent('Khẩn');
+    expect(screen.getByTitle(lotId)).toHaveTextContent('#9C5E');
+
+    fireEvent.click(screen.getByTestId('notification-unread-n-lot'));
+    await waitFor(() => expect(notificationService.markAsUnread).toHaveBeenCalledWith('n-lot'));
+    await waitFor(() => expect(screen.queryByTestId('notification-unread-n-lot')).toBeNull());
   });
 
   it('thông báo có việc đã hoàn thành được tick "Hoàn thành" và xếp xuống nhóm cuối', async () => {

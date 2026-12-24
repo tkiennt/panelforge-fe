@@ -134,6 +134,22 @@ describe('personal series work', () => {
     );
   });
 
+  it('hides the raw lot id and rewords stale cells', () => {
+    const lot = {
+      type: 'AssignmentOverdue',
+      title: 'Lô việc trễ hạn quá 24 giờ',
+      message: 'lô 9c5e5d1d-1f20-4c81-b2d1-ff98bfaa4426. Gia hạn.',
+    };
+    expect(workNotificationCopy(lot, 'vi').message).toBe('lô #9C5E. Gia hạn.');
+    const stale = {
+      type: 'AssignmentUpdated',
+      title: 'Chương 6: có ô bị ngâm',
+      message: 'Có ô đã giao và đủ điều kiện quá 48 giờ mà chưa bắt đầu.',
+    };
+    expect(workNotificationCopy(stale, 'vi').title).toBe('Chương 6: có ô chậm tiến độ');
+    expect(workNotificationCopy(stale, 'vi').message).toContain('sau 48 giờ');
+  });
+
   it('localizes the stage in a page approval', () => {
     const approval = {
       type: 'AssignmentApproved',

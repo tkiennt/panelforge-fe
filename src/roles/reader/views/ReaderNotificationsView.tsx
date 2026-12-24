@@ -80,7 +80,7 @@ export const ReaderNotificationsView: React.FC<ReaderNotificationsViewProps> = (
   };
 
   return (
-    <main className='w-full flex-1'>
+    <main className='pf-notifications pf-page pf-reader-main pf-reader-frame flex-1'>
       {/* Lời mời nằm trong Trung tâm thông báo, thay khối lời mời chung để không hiện hai lần. */}
       <NotificationCenterView
         invitationsSlot={

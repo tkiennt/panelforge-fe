@@ -60,9 +60,7 @@ describe('Public catalog', () => {
   it('opens a real chapter directly and omits redundant lists in a small catalog', async () => {
     const { container } = mount(['A']);
     await screen.findByText('Cơn mưa');
-    expect(
-      container.querySelector('.pf-genre-ribbon,.pf-mini-ranking,.pf-studio-group'),
-    ).toBeNull();
+    expect(container.querySelector('.pf-genre-select,.pf-mini-ranking,.pf-studio')).toBeNull();
     fireEvent.click(screen.getByText('Cơn mưa'));
     expect(await screen.findByText('Reader opened')).toBeInTheDocument();
   });

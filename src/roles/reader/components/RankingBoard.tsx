@@ -10,7 +10,6 @@ import {
   Flame,
   Info,
   Minus,
-  Tags,
   Trophy,
 } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -23,6 +22,7 @@ import {
 import { SeriesCover } from '@/shared/components/SeriesCover';
 import { EmptyState, Skeleton } from '@/shared/ui';
 import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
+import { FilterTabs } from './FilterTabs';
 import './ranking-board.css';
 
 const PERIODS = ['day', 'week', 'month', 'all'] as const;
@@ -32,36 +32,6 @@ const PAGE_SIZE = 20;
 
 type Copy = (key: string, params?: Record<string, string | number>) => string;
 type FormatNumber = (value: number) => string;
-
-function Segments({
-  label,
-  items,
-  value,
-  onChange,
-}: {
-  label: string;
-  items: { id: string; label: string }[];
-  value: string;
-  onChange: (id: string) => void;
-}) {
-  return (
-    <fieldset className='pf-rank-field'>
-      <legend>{label}</legend>
-      <div className='pf-rank-segments'>
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type='button'
-            aria-pressed={value === item.id}
-            onClick={() => onChange(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 function Movement({
   movement,
@@ -383,21 +353,33 @@ export function RankingBoard() {
       </header>
 
       <div className='pf-rank-toolbar'>
-        <Segments
-          label={tr('typeLabel')}
-          items={TYPES.map((id) => ({ id, label: tr(id === 'chapter' ? 'chapterType' : id) }))}
-          value={type}
-          onChange={(id) => changeFilter('rankType', id, 'series')}
-        />
-        <Segments
+        <FilterTabs
           label={tr('periodLabel')}
           items={PERIODS.map((id) => ({ id, label: tr(id) }))}
           value={period}
           onChange={(id) => changeFilter('rankPeriod', id, 'week')}
         />
-        <label className='pf-rank-field'>
-          <span>{tr('genreLabel')}</span>
-          <select value={genre} onChange={(event) => changeFilter('rankGenre', event.target.value)}>
+        <label>
+          <span className='sr-only'>{tr('typeLabel')}</span>
+          <select
+            className='pf-select'
+            value={type}
+            onChange={(event) => changeFilter('rankType', event.target.value, 'series')}
+          >
+            {TYPES.map((id) => (
+              <option key={id} value={id}>
+                {tr(id === 'chapter' ? 'chapterType' : id)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className='sr-only'>{tr('genreLabel')}</span>
+          <select
+            className='pf-select'
+            value={genre}
+            onChange={(event) => changeFilter('rankGenre', event.target.value)}
+          >
             <option value=''>{tr('allGenres')}</option>
             {genres.data?.map((item) => (
               <option key={item.id} value={item.id}>
@@ -409,13 +391,7 @@ export function RankingBoard() {
             )}
           </select>
         </label>
-        <div className='pf-rank-field pf-rank-metric'>
-          <span>{tr('metricLabel')}</span>
-          <span>
-            <Eye size={17} aria-hidden='true' />
-            {tr('mostRead')}
-          </span>
-        </div>
+        {genres.isError && !genres.data && retry(() => void genres.refetch())}
       </div>
 
       {rankings.isPending && (
@@ -692,31 +668,6 @@ export function RankingBoard() {
               ) : (
                 <p className='pf-rank-note'>{tr('recentEmpty')}</p>
               ))}
-          </SidebarPanel>
-
-          <SidebarPanel title={tr('explore')} icon={<Tags aria-hidden='true' />}>
-            {genres.isPending && <SideSkeleton />}
-            {genres.isError && !genres.data && sideError(() => void genres.refetch())}
-            {genres.data?.length === 0 && <p className='pf-rank-note'>{tr('genresEmpty')}</p>}
-            {Boolean(genres.data?.length || genre) && (
-              <div className='pf-rank-tags'>
-                {genre && (
-                  <button type='button' onClick={() => changeFilter('rankGenre', '')}>
-                    {tr('clearGenre')}
-                  </button>
-                )}
-                {genres.data?.map((item) => (
-                  <button
-                    key={item.id}
-                    type='button'
-                    aria-pressed={genre === item.id}
-                    onClick={() => changeFilter('rankGenre', genre === item.id ? '' : item.id)}
-                  >
-                    {item.name}
-                  </button>
-                ))}
-              </div>
-            )}
           </SidebarPanel>
         </aside>
       </div>

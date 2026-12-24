@@ -627,7 +627,7 @@
     "src/roles/guest/landing/homepage/Ink.tsx": {
       "palette": 0,
       "arbitrary": 0,
-      "hex": 0,
+      "hex": 4,
       "rawElement": 1
     },
     "src/roles/guest/landing/LandingNav.tsx": {

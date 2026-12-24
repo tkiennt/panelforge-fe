@@ -88,13 +88,6 @@
   .pf-updates-time {
     gap: 5px;
   }
-  .pf-updates-views {
-    margin-left: auto;
-  }
-  .pf-updates-select {
-    flex: 1 1 160px;
-    min-width: 0;
-  }
   .pf-updates-marker {
     justify-content: space-between;
     font-size: 13px;
@@ -161,9 +154,6 @@
     .pf-updates-synopsis {
       display: none;
     }
-    .pf-updates-views {
-      margin: 0;
-    }
     .pf-updates-marker time {
       gap: 5px;
       font-size: 13px;
@@ -173,14 +163,6 @@
     }
   }
   @media (max-width: 540px) {
-    .pf-updates-segments {
-      display: grid;
-      width: 100%;
-      grid-template-columns: 1fr 1fr;
-    }
-    .pf-updates-select {
-      flex-basis: 42%;
-    }
     [data-view='grid'] .pf-updates-entries {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 20px 14px;

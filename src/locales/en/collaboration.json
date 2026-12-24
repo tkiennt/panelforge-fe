@@ -189,6 +189,8 @@
   "notifications": {
     "taskGridApproved": "Your page task was approved",
     "taskGridPageApproved": "Page {page} · {stage} approved",
+    "cellsStale": "Chapter {chapter}: tasks behind schedule",
+    "cellsStaleMessage": "Some assigned tasks are ready but have not been started after {hours} hours. Open the task grid to remind or reassign.",
     "taskGridAssigned": "Assigned page tasks: {count} · {stage}",
     "taskGridAssignedWithDeadline": "{description} · Due {date}",
     "types": {

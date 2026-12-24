@@ -1,53 +1,14 @@
 :root {
   --reader-night: #19171c;
-  --reader-stage: #221c25;
-  --reader-rail: #262329;
-  --reader-panel: #fffcfa;
   --reader-paper: #f4efed;
-  --reader-ink: #241e22;
-  --reader-muted: #645961;
   --reader-on-dark: #fff9f6;
   --reader-on-dark-muted: #d5cbd2;
   --reader-edge: #e9dfdc;
   --reader-edge-dark: #484049;
   --reader-control: #312c35;
-  --reader-control-hover: #443a43;
-  --reader-control-selected: #4a2a22;
-  --reader-orange: #ff884c;
-  --reader-primary: #ba3c0a;
-  --reader-primary-hover: #9e2e08;
-  --reader-ribbon: #fffcfa;
-  --reader-ribbon-ink: #241e22;
-  --reader-ribbon-hover: #241e2210;
-  --reader-ribbon-selection: #ba3c0a;
-  --reader-ribbon-selection-ink: #fffcfa;
   --reader-focus: #ed7437;
-  --reader-scrim-dark: #19151df5;
-  --reader-scrim-mid: #211923c9;
-  --reader-scrim-light: #21192345;
   --reader-body: var(--font-sans, Inter, system-ui, sans-serif);
-  --reader-display: var(--font-serif, Georgia, serif);
   --reader-gutter: clamp(0.875rem, 1.6vw, 1.5rem);
-  --reader-gap: 1rem;
-  --reader-rail-width: clamp(15.5rem, 23.5vw, 22rem);
-  --reader-motion-fast: 150ms;
-  --reader-motion-enter: 220ms;
-  --reader-motion-crossfade: 280ms;
-  --reader-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --reader-indicator-duration: 320ms;
-}
-
-/* Text on the paper surfaces uses --studio-ink, which turns light in dark mode,
-   so the paper surfaces must turn to the night ramp with it. */
-:root[data-theme='dark'] {
-  --reader-panel: var(--reader-stage);
-  --reader-paper: var(--reader-night);
-  --reader-ink: var(--reader-on-dark);
-  --reader-muted: var(--reader-on-dark-muted);
-  --reader-edge: var(--reader-edge-dark);
-  --reader-ribbon: var(--reader-control);
-  --reader-ribbon-ink: var(--reader-on-dark);
-  --reader-ribbon-hover: #fff9f610;
 }
 
 .pf-reader-frame {
@@ -66,36 +27,6 @@
   color: var(--reader-on-dark);
   border-bottom: 1px solid var(--reader-edge-dark);
 }
-
-.pf-reader-header-inner,
-.pf-reader-account {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.pf-reader-header-inner {
-  min-height: 4.4rem;
-  gap: clamp(0.4rem, 1vw, 1rem);
-}
-
-.pf-reader-logo {
-  width: 2.35rem;
-  height: 2.35rem;
-  background: var(--reader-primary);
-}
-
-.pf-reader-brand {
-  color: var(--reader-on-dark);
-  font-size: 1.05rem;
-  font-weight: 600;
-  letter-spacing: -0.035em;
-}
-
-.pf-reader-nav {
-  display: flex;
-  gap: 0.15rem;
-}
 .pf-reader-header-search {
   flex: 1 1 12rem;
   max-width: 26rem;
@@ -103,17 +34,6 @@
 }
 .pf-reader-tabbar {
   display: none;
-}
-.pf-reader-account {
-  gap: 0.15rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.pf-reader-account a {
-  justify-content: center;
-}
-.pf-reader-account a:hover {
-  background: var(--reader-control-hover);
 }
 
 .pf-reader-search {
@@ -145,67 +65,12 @@
   opacity: 1;
 }
 
-/* The detail page shares the dark stage, background treatment and scrim. */
-.pf-banner-stage {
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
-  color: var(--reader-on-dark);
-  background: var(--reader-stage);
-}
-
-.pf-banner-backdrop,
-.pf-banner-scrim {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.pf-banner-backdrop {
-  z-index: -2;
-  object-fit: cover;
-  object-position: center 30%;
-  filter: blur(11px);
-  transform: scale(1.08);
-  opacity: 0.58;
-}
-.pf-banner-scrim {
-  z-index: -1;
-  background: linear-gradient(
-    90deg,
-    var(--reader-scrim-dark),
-    var(--reader-scrim-mid) 50%,
-    var(--reader-scrim-light)
-  );
-}
-.pf-banner-backdrop:not([hidden]) + .pf-banner-scrim {
-  background: linear-gradient(
-    90deg,
-    var(--reader-scrim-dark),
-    var(--reader-scrim-mid) 49%,
-    var(--reader-scrim-light)
-  );
-}
-
 .pf-reader-header :is(button, a, input):focus-visible {
   outline: 2px solid var(--reader-focus);
   outline-offset: 2px;
 }
-@media (max-width: 80rem) {
-  .pf-reader-header .pf-reader-brand {
-    display: none;
-  }
-}
 /* Khổ hẹp (≤ 768px): header chỉ giữ logo và ô tìm kiếm; điều hướng chính xuống thanh tab dưới. */
 @media (max-width: 48rem) {
-  .pf-reader-header .pf-reader-wide,
-  .pf-reader-header .pf-reader-language-picker {
-    display: none;
-  }
-  .pf-reader-header-inner {
-    min-height: 3.5rem;
-    gap: 0.5rem;
-  }
   .pf-reader-header-search {
     max-width: none;
     flex-basis: 0;
@@ -235,17 +100,6 @@
   .pf-reader-header-search {
     flex: 1 1 0;
     min-width: 0;
-  }
-  .pf-reader-account a {
-    min-width: 1.75rem;
-    padding-inline: 0.35rem;
-  }
-  .pf-reader-brand {
-    font-size: 0.9rem;
-  }
-  .pf-reader-logo {
-    width: 1.95rem;
-    height: 1.95rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

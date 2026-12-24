@@ -1,16 +1,5 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  BookOpen,
-  Bookmark,
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  Flame,
-  Pause,
-  Play,
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { BookOpen, Bookmark, CalendarDays, Eye, Flame, Pause, Play } from 'lucide-react';
 import type { PublicSeriesDto } from '@/services/catalog.service';
 import { useTranslation } from '@/lib/i18n';
 import { SeriesCover } from '@/shared/components/SeriesCover';
@@ -74,7 +63,6 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
   }, [count, index, rotating]);
 
   if (!current) return null;
-  const go = (delta: number) => setSlide((value) => (value + delta + count) % count);
   const saved = savedIds?.includes(current.id);
 
   return (
@@ -149,19 +137,20 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
                 <Play size={16} aria-hidden='true' />
                 {t('workspace.reader.catalog.readNow')}
               </button>
-              <button
-                type='button'
-                onClick={() => onOpen(current.id)}
-                className='pf-banner-secondary'
-              >
+              <button type='button' onClick={() => onOpen(current.id)} className='pf-banner-link'>
                 {t('workspace.reader.catalog.details')}
               </button>
               {onSave && (
                 <button
                   type='button'
                   onClick={() => onSave(current.id)}
-                  className='pf-banner-secondary'
+                  className='pf-banner-save'
                   aria-label={t(
+                    saved
+                      ? 'workspace.reader.catalog.inReadLater'
+                      : 'workspace.reader.catalog.readLater',
+                  )}
+                  title={t(
                     saved
                       ? 'workspace.reader.catalog.inReadLater'
                       : 'workspace.reader.catalog.readLater',
@@ -169,18 +158,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
                   aria-pressed={Boolean(saved)}
                   disabled={Boolean(savingId)}
                 >
-                  {saved ? (
-                    <Check size={16} aria-hidden='true' />
-                  ) : (
-                    <Bookmark size={16} aria-hidden='true' />
-                  )}
-                  <span>
-                    {t(
-                      saved
-                        ? 'workspace.reader.catalog.inReadLater'
-                        : 'workspace.reader.catalog.readLater',
-                    )}
-                  </span>
+                  <Bookmark aria-hidden='true' />
                 </button>
               )}
             </div>
@@ -206,14 +184,6 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
 
         {count > 1 && (
           <div className='pf-banner-controls'>
-            <button
-              type='button'
-              onClick={() => go(-1)}
-              aria-label={t('workspace.reader.catalog.heroPrev')}
-              className='pf-banner-arrow'
-            >
-              <ChevronLeft size={18} aria-hidden='true' />
-            </button>
             {items.map((item, i) => (
               <button
                 key={item.id}
@@ -224,19 +194,11 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
                 className='pf-banner-dot'
               />
             ))}
-            <button
-              type='button'
-              onClick={() => go(1)}
-              aria-label={t('workspace.reader.catalog.heroNext')}
-              className='pf-banner-arrow'
-            >
-              <ChevronRight size={18} aria-hidden='true' />
-            </button>
             {!reducedMotion && (
               <button
                 type='button'
                 onClick={() => setPaused((value) => !value)}
-                className='pf-banner-arrow'
+                className='pf-banner-pause'
                 aria-label={t(
                   paused
                     ? 'workspace.reader.catalog.resumeCarousel'
@@ -254,100 +216,5 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
         )}
       </div>
     </section>
-  );
-};
-
-interface GenreRibbonProps {
-  genres: string[];
-  active: string;
-  onSelect: (genre: string) => void;
-  onBrowseAll: () => void;
-}
-
-export const GenreRibbon: React.FC<GenreRibbonProps> = ({
-  genres,
-  active,
-  onSelect,
-  onBrowseAll,
-}) => {
-  const { t } = useTranslation();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const selectedRef = useRef<HTMLLIElement>(null);
-  const [edges, setEdges] = useState({ start: false, end: false });
-
-  useLayoutEffect(() => {
-    const viewport = scrollRef.current;
-    const list = listRef.current;
-    if (!viewport || !list) return;
-
-    const updateEdges = () => {
-      const start = viewport.scrollLeft > 1;
-      const end = viewport.scrollLeft + viewport.clientWidth < viewport.scrollWidth - 1;
-      setEdges((previous) =>
-        previous.start === start && previous.end === end ? previous : { start, end },
-      );
-    };
-    const revealSelected = () => {
-      const selected = selectedRef.current;
-      if (selected) {
-        const viewportBounds = viewport.getBoundingClientRect();
-        const bounds = selected.getBoundingClientRect();
-        if (bounds.left < viewportBounds.left - 1) {
-          viewport.scrollLeft += bounds.left - viewportBounds.left;
-        } else if (bounds.right > viewportBounds.right + 1) {
-          viewport.scrollLeft += bounds.right - viewportBounds.right;
-        }
-      }
-      updateEdges();
-    };
-
-    revealSelected();
-    viewport.addEventListener('scroll', updateEdges, { passive: true });
-    const observer = new ResizeObserver(updateEdges);
-    observer.observe(viewport);
-    observer.observe(list);
-    return () => {
-      viewport.removeEventListener('scroll', updateEdges);
-      observer.disconnect();
-    };
-  }, [active, genres]);
-
-  return (
-    <nav className='pf-genre-ribbon' aria-label={t('workspace.reader.catalog.exploreGenres')}>
-      <div className='pf-genre-track' data-more-start={edges.start} data-more-end={edges.end}>
-        <div className='pf-genre-scroll' ref={scrollRef}>
-          <ul className='pf-genre-list' ref={listRef}>
-            {genres.map((genre) => {
-              const selected = active === genre;
-              return (
-                <li key={genre} ref={selected ? selectedRef : undefined}>
-                  <button
-                    type='button'
-                    onClick={() => onSelect(genre)}
-                    className='pf-genre-btn'
-                    data-active={selected}
-                    aria-pressed={selected}
-                  >
-                    <Check size={15} className='pf-genre-check' aria-hidden='true' />
-                    {genre}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </div>
-      <button
-        type='button'
-        onClick={onBrowseAll}
-        className='pf-genre-btn pf-genre-all-btn'
-        data-active={active === ''}
-        aria-pressed={active === ''}
-      >
-        <Check size={15} className='pf-genre-check' aria-hidden='true' />
-        {t('workspace.reader.catalog.genreAll')}
-      </button>
-    </nav>
   );
 };
