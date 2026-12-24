@@ -5,27 +5,14 @@
     "saving": "Saving...",
     "cancel": "Cancel",
     "delete": "Delete",
-    "deleting": "Deleting...",
-    "edit": "Edit",
     "create": "Create",
-    "creating": "Creating...",
     "confirm": "Continue",
     "close": "Close",
     "back": "Back",
     "refresh": "Refresh",
     "search": "Search",
-    "filter": "Filter",
-    "upload": "Upload",
-    "uploading": "Uploading...",
-    "download": "Download",
-    "apply": "Apply",
     "start": "Start",
-    "starting": "Starting...",
     "submit": "Submit",
-    "submitting": "Submitting...",
-    "viewDetails": "View details",
-    "selectAll": "Select all",
-    "deselectAll": "Deselect all",
     "retry": "Try again",
     "writeScript": "Write script",
     "openScript": "Open script",
@@ -51,8 +38,7 @@
   },
   "alert": {
     "dismiss": "Dismiss alert",
-    "details": "Details",
-    "hideDetails": "Hide details"
+    "details": "Details"
   },
   "status": {
     "all": "All",
@@ -100,45 +86,18 @@
     "noWaiting": "None",
     "loading": "Loading…"
   },
-  "messages": {
-    "loading": "Loading data...",
-    "noData": "No data available.",
-    "saveSuccess": "Changes saved.",
-    "saveError": "Save failed. Network error, retry.",
-    "deleteConfirm": "Delete this item? This action cannot be undone.",
-    "networkError": "Network lost. Changes cached locally and safe.",
-    "unauthorized": "Access denied. Insufficient role permissions.",
-    "conflictError": "Data conflict. Reload to get latest version."
-  },
   "time": {
-    "today": "Today",
-    "yesterday": "Yesterday",
     "daysAgo": "{count} days ago",
     "daysAgo_one": "{count} day ago",
-    "daysAgo_other": "{count} days ago",
-    "dueDate": "Due: {date}",
-    "noDueDate": "No due date"
+    "daysAgo_other": "{count} days ago"
   },
   "offline": {
-    "title": "Offline mode:",
-    "noConnection": "No internet connection. Saved locally.",
-    "pendingCount": "{count} actions saved locally. Will auto-sync when back online.",
-    "synced": "Synced. All offline actions saved safely.",
-    "waitingSync": "{count} actions pending sync.",
-    "syncNow": "Sync Now",
-    "syncing": "Syncing..."
+    "title": "Offline mode:"
   },
   "unsaved": {
-    "title": "Unsaved changes",
-    "plural": "{count} unsaved changes",
-    "saved": "Changes saved",
-    "discard": "Discard changes",
-    "save": "Save changes",
-    "saving": "Saving..."
+    "title": "Unsaved changes"
   },
   "dangerZone": {
-    "confirmDeleteTitle": "Delete permanently?",
-    "confirmDeleteDesc": "This cannot be undone. Type the name to delete permanently:",
     "typeInputLabel": "Type name to confirm"
   },
   "auth": {
@@ -156,14 +115,12 @@
     "activate": "Activate account",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "backHome": "Back to home",
     "errEmailRequired": "Email is required.",
     "errEmailInvalid": "Enter a valid email address.",
     "errPasswordRequired": "Password is required.",
     "errLoginFailed": "Sign in failed. Invalid credentials.",
     "twoFactorTitle": "Two-Factor authentication (2FA)",
     "twoFactorDesc": "Enter the 6-digit code from your Authenticator app.",
-    "twoFactorAccountPrompt": "Enter the 6-digit code from Google Authenticator for {email}.",
     "twoFactorCodeLabel": "6-digit authentication code",
     "rememberDevice": "Remember this device for 30 days",
     "twoFactorConfirm": "Enter Studio",
@@ -200,15 +157,11 @@
     "signIn": "Sign in",
     "checkEmailTitle": "Check email to activate",
     "checkEmailDesc": "We sent a 6-digit PIN to {email} to verify your account.",
-    "pinLabel": "Verification PIN (6 digits)",
     "verifyPinSubmit": "Verify",
     "verifyingPin": "Verifying PIN…",
-    "resendPin": "Resend PIN",
-    "resendCooldown": "Resend in {seconds}s",
     "reqMinChars": "At least 6 characters",
     "reqUppercase": "At least 1 uppercase letter (A-Z)",
     "reqSpecial": "At least 1 special character (!@#$...)",
-    "errFullNameRequired": "Enter your full name.",
     "errConfirmPasswordRequired": "Confirm your password.",
     "mangaWorkspaceTagline": "Manga Production Workspace",
     "pinSecurityLabel": "6-digit security PIN",
@@ -221,8 +174,6 @@
     "passwordChecklistTitle": "Password requirements:",
     "confirmPasswordPlaceholder": "Re-enter the password you created",
     "backToRegister": "Back to registration form",
-    "verifyPinTitle": "Verify PIN",
-    "changeEmail": "Use another email",
     "twoFactorUseRecovery": "Lost your phone? Use a recovery code",
     "twoFactorUseAuthenticator": "Use a 6-digit Authenticator code",
     "twoFactorRecoveryLabel": "Recovery code",
@@ -230,12 +181,6 @@
     "errRecoveryCodeFormat": "A recovery code has 10 letters and digits, like ABCDE-FGHJK."
   },
   "modals": {
-    "provenance": {
-      "aiAssistedDesc": "The AI model assisted with analysis and provided suggestions for this asset.",
-      "securityBadge": "Security: Studio Standard",
-      "trainingBadge": "Data Training: Disabled",
-      "auditFootnote": "This creative assistance log is preserved to protect transparency and artwork copyright."
-    },
     "reviewHandoff": {
       "title": "Open in PanelForge mobile app",
       "tokenLabel": "Draft review token",
@@ -280,34 +225,6 @@
         "defaultDesc": "Review action"
       }
     },
-    "autoAssign": {
-      "previewError": "Unable to calculate script assignment preview.",
-      "toastSuccessTitle": "Script assigned",
-      "toastSuccessDesc": "Assigned script lines to {count} panels.",
-      "applyError": "Failed to apply script assignment to panels.",
-      "title": "Auto-Assign script lines",
-      "pageBadge": "Page #{number}",
-      "description": "Group stage directions and following dialogue into clusters, then assign sequentially to panels in reading order",
-      "analyzingTitle": "Analyzing script...",
-      "analyzingDesc": "Reviewing stage directions and dialogue lines to group them optimally for the page.",
-      "assignedPanelsLabel": "Assigned panels",
-      "assignedPanelsCount": "{assigned} / {total} panels",
-      "missingPanelsLabel": "Missing panels",
-      "missingPanelsCount": "{count} panels",
-      "missingWarningPrefix": "Missing {missing} panels. ",
-      "missingWarningBold": "{count} script lines",
-      "missingWarningSuffix": " remain unassigned.",
-      "detailsHeading": "Per-panel assignment details:",
-      "panelLabel": "Panel #{number}",
-      "readingOrder": "(Reading order #{order})",
-      "lineCount": "{count} lines",
-      "dialogueFallback": "Dialogue",
-      "directionBadge": "Direction",
-      "directionFallback": "(Stage direction)",
-      "unassignedHeading": "Unassigned lines",
-      "applying": "Applying...",
-      "applyBtn": "Apply assignment"
-    },
     "commandPalette": {
       "title": "Command palette",
       "searchPlaceholder": "Search series, pages, characters, or navigation...",
@@ -348,7 +265,6 @@
       "notReadyError": "Chapter is not ready or has not reached its scheduled release time yet.",
       "closeReader": "Close reader",
       "title": "Chapter reader",
-      "exitReaderTitle": "Exit reader (esc)",
       "coverAlt": "Cover {name}",
       "loadingSeries": "Loading series...",
       "chapterLabel": "Chapter {number}",
@@ -522,24 +438,10 @@
     "routeFallback": {
       "loading": "Loading interface..."
     },
-    "permission": {
-      "noActionAccess": "You do not have permission to perform this action",
-      "noAreaAccess": "You need permission to access this area"
-    },
     "errorBoundary": {
       "defaultTitle": "Page couldn't load",
       "unknownError": "Unexpected display issue. Reload the page to try again.",
       "reloadPage": "Reload page"
-    },
-    "offlineBanner": {
-      "pendingPrefix": "",
-      "pendingOfflineSuffix": " queued actions saved locally, will auto-sync when online.",
-      "pendingOnlineSuffix": " actions waiting to sync to the server."
-    },
-    "languageSelector": {
-      "originalBadge": "Original",
-      "languageLabel": "Language",
-      "missingCountTooltip": "{count} untranslated speech bubbles"
     },
     "workspaceCoverPicker": {
       "invalidType": "Only PNG, JPEG, or WebP images are accepted.",
@@ -547,110 +449,6 @@
       "saveError": "Failed to save Studio cover image.",
       "previewFallback": "Preview (2:1 ratio)",
       "hasChanges": "Changes pending"
-    },
-    "studioSwitcher": {
-      "switchTitle": "Switch Studio workspace",
-      "headerTitle": "Your Studio workspaces",
-      "loading": "Loading studios...",
-      "empty": "You haven't joined any Studio yet.",
-      "stats": "{seriesCount} Series • {memberCount} members",
-      "createNew": "+ Create New Studio",
-      "viewAll": "View All Studios (/workspaces)"
-    },
-    "gutterRuler": {
-      "defaultLabel": "Panel Gutter Spacing",
-      "rootAria": "Panel gutter spacing ruler (#117)",
-      "mockPanel1": "Panel 1",
-      "mockPanel2": "Panel 2",
-      "sliderAria": "Drag slider to adjust panel gutter",
-      "presetsLabel": "Presets:",
-      "presetSeamless": "No gap (0%)",
-      "presetTight": "Tight (1%)",
-      "presetMedium": "Medium (2%)",
-      "presetWide": "Wide",
-      "liveOutput": "Current panel gutter spacing is {value} {unit}"
-    },
-    "canvasMinimap": {
-      "openTitle": "Open page minimap (#104)",
-      "rootAria": "Comic page minimap",
-      "pageLabel": "Page {number}",
-      "canvasMapLabel": "Canvas Map",
-      "panelCount": "{count} panels",
-      "collapseTitle": "Collapse minimap",
-      "canvasAria": "Panel navigation minimap, click or use arrow keys to select a panel",
-      "selectedOutput": "Selected panel #{panel}",
-      "noneSelectedOutput": "No panel selected"
-    },
-    "passwordMeter": {
-      "defaultPlaceholder": "•••••••• (Minimum 6 characters)",
-      "defaultLabel": "Password",
-      "levelEmpty": "Empty",
-      "levelVeryWeak": "Very weak",
-      "levelMedium": "Medium",
-      "levelGood": "Good",
-      "levelStrong": "Very strong",
-      "hidePassword": "Hide password",
-      "showPassword": "Show password",
-      "strengthLabel": "Password strength",
-      "ruleMinLen": "At least 6 characters",
-      "ruleUpper": "1 uppercase letter (A-Z)",
-      "ruleNumber": "At least 1 digit (0-9)",
-      "ruleSpecial": "1 special character (!@#$)"
-    },
-    "notificationBell": {
-      "defaultTitle": "Notifications",
-      "allLabel": "All",
-      "mentionsLabel": "Mentions",
-      "markAllReadLabel": "Mark all read",
-      "empty": "No notifications",
-      "readStatus": "read",
-      "unreadStatus": "unread",
-      "demoTimeJustNow": "Just now",
-      "demoActionApproved": " approved draft “Chapter 1: Beginning”",
-      "demoTime12m": "12 minutes ago",
-      "demoActionAssigned": " assigned you a new task in Inking & Tone",
-      "demoTime1h": "1 hour ago",
-      "demoActionBibleReport": " Series Bible consistency check report completed",
-      "demoTimeYesterday": "Yesterday"
-    },
-    "teamInvite": {
-      "roleUpdateError": "Unable to update role.",
-      "inviteError": "Couldn't send invitation. Try again in a moment.",
-      "membersTitle": "Members",
-      "membersCountAria": "{count} members",
-      "emailPlaceholder": "Enter email...",
-      "emailAria": "Invite email",
-      "selectRoleTitle": "Select role for invited email",
-      "roleAria": "Invite role",
-      "sendingBtn": "Sending...",
-      "inviteBtn": "Invite",
-      "pendingTitle": "Email not yet confirmed",
-      "pendingBadge": "Pending",
-      "joinedBadge": "Joined",
-      "ownerBadge": "Owner",
-      "memberRoleAria": "Role of {name}",
-      "chooseRoleTitle": "Select role"
-    },
-    "layerStacking": {
-      "types": {
-        "CHARACTER_INSTANCE": "Character",
-        "BACKGROUND": "Background",
-        "PROP": "Prop",
-        "EFFECT": "Effect",
-        "ARTWORK_LAYER": "Artwork layer"
-      },
-      "rootAria": "Layer stacking order manager (#122)",
-      "stageAria": "3D layer stacking preview stage",
-      "chipAria": "Layer {title}, Z-Index: {zIndex}. Click to select and bring to front.",
-      "layerPrefix": "Layer: {title}",
-      "panelBadge": "Panel #{number}",
-      "wholePage": "Whole page",
-      "bringToFront": "Bring to front (#122)",
-      "layerUp": "Move up 1 layer",
-      "layerDown": "Move down 1 layer",
-      "sendToBack": "Send to back (#122)",
-      "rotate": "Rotate +15°",
-      "deleteLayer": "Delete layer"
     }
   },
   "close": "Close",
@@ -660,7 +458,6 @@
   "apply": "Apply",
   "success": "Done",
   "errorOccurred": "Action didn't complete. Try again.",
-  "noOpenSlotForPage": "No open task slot for this page.",
   "noOpenSlotForPageStage": "No open task slot for this stage on the page.",
   "details": "Details",
   "noResults": "No results found",
@@ -670,11 +467,6 @@
   "empty": "No data available",
   "untitled": "Untitled",
   "today": "today",
-  "producer": {
-    "bible": {
-      "pendingReviewBadge": "pending review"
-    }
-  },
   "stageNames": {
     "script": "Script",
     "thumbnail": "Thumbnail",
@@ -686,11 +478,6 @@
     "approved": "Approved"
   },
   "all": "All",
-  "multilingual": {
-    "currencyVnd": "Currency: VND",
-    "sourceLanguage": "Source language",
-    "sourceShort": "Source"
-  },
   "charts": {
     "noData": "No data yet",
     "barAria": "Bar chart",

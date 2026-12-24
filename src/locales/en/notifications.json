@@ -6,7 +6,6 @@
   "emptyTitle": "No new notifications",
   "emptyUnread": "No unread notifications",
   "emptyAll": "No notifications yet",
-  "emptyDesc": "New notifications appear here.",
   "all": "All notifications",
   "allCount": "All notifications ({count})",
   "unread": "{count} unread",
@@ -14,8 +13,6 @@
   "loading": "Loading notifications from system...",
   "viewTask": "View Task",
   "viewTaskDetail": "Open task details",
-  "markRead": "Mark as read",
-  "markReadTooltip": "Mark as read",
   "types": {
     "default": "Notification",
     "AssignmentAssigned": "New Task Assigned",

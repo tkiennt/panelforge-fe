@@ -5,19 +5,7 @@
     "seriesTotals": "{chapters} chương đã bàn giao · {languages} ngôn ngữ phát hành"
   },
   "gate": {
-    "title": "Cổng kiểm định xuất bản (Publishing Gate)",
-    "subtitle": "Kiểm tra chương trước khi phát hành",
-    "ready": "Sẵn sàng phát hành",
-    "notReady": "Chưa đủ điều kiện phát hành",
-    "checklist": "Danh mục kiểm định chất lượng",
-    "publishNow": "Xuất bản ngay",
-    "publishing": "Đang xuất bản..."
-  },
-  "calendar": {
-    "title": "Lịch phát hành (Release Calendar)",
-    "subtitle": "Kế hoạch ra mắt các tập và chương truyện trên các nền tảng",
-    "upcoming": "Sắp phát hành",
-    "scheduled": "Đã lên lịch"
+    "title": "Cổng kiểm định xuất bản (Publishing Gate)"
   },
   "desk": {
     "filters": "Bộ lọc",
@@ -25,11 +13,6 @@
     "scheduleTitle": "Lịch phát hành",
     "title": "Chờ phát hành",
     "subtitle": "Chương của {studio} đã được Producer duyệt hoàn tất sản xuất: lên lịch phát hành hoặc xuất bản tới độc giả.",
-    "waitingApproval": "Chờ duyệt xuất bản",
-    "waitingApprovalDesc": "Producer đã duyệt hoàn tất sản xuất",
-    "publishedAndScheduled": "Đã xuất bản & lên lịch",
-    "allChapters": "Tất cả chương",
-    "enterBoard": "Vào Production Board",
     "studioFilter": "Tất cả Studio",
     "seriesFilter": "Tất cả Bộ truyện (Series)",
     "manageSeries": "Quản Lý Series & Bible",
@@ -38,9 +21,6 @@
     "studioPendingCount": "({count} chờ duyệt)",
     "searchPlaceholder": "Tìm theo tên chương, bộ truyện, studio...",
     "clearFilterTooltip": "Xoá bộ lọc",
-    "publishedAndScheduledDesc": "Sẵn sàng đọc hoặc đang đếm ngược",
-    "totalHandedOff": "Tổng số chương bàn giao",
-    "totalHandedOffDesc": "Tất cả các chương đã được bàn giao",
     "tableTitleApproved": "Danh sách chương chờ Publisher phê duyệt",
     "tableTitlePublished": "Danh Sách Chương Đã Phát Hành & Lên Lịch",
     "tableTitleAll": "Tất cả các chương đã bàn giao",
@@ -78,22 +58,14 @@
     "releaseQueueChapter": "Chương {number} · {title}",
     "backToSeries": "Danh sách bộ truyện",
     "viewBible": "Xem Series Bible",
-    "producer": "Producer",
     "genres": "Thể loại",
-    "status": "Trạng thái",
-    "ongoing": "Đang sản xuất",
-    "completed": "Đã hoàn thành",
-    "ageRating": "Độ tuổi",
     "synopsis": "Tóm tắt phát hành",
-    "logline": "Logline cốt truyện",
-    "chapterQueue": "Danh sách chương cần quản lý",
     "allChapters": "Tất cả chương",
     "waitingApproval": "Chờ duyệt xuất bản",
     "publishedAndScheduled": "Đã phát hành & Lên lịch",
     "readPreview": "Đọc thử",
     "viewManifest": "Bản duyệt",
     "reviewHistory": "Lịch sử",
-    "reject": "Từ chối",
     "publishSchedule": "Xuất bản / Lên lịch",
     "emptyChapters": "Chưa có chương nào ở trạng thái chờ duyệt hoặc đã phát hành.",
     "loadError": "Máy chủ chưa trả chi tiết bộ truyện. Kiểm tra kết nối rồi bấm Thử lại.",
@@ -137,18 +109,7 @@
   },
   "shared": {
     "refresh": "Làm mới",
-    "clearFilter": "Xoá lọc",
-    "serverConnectionError": "Lỗi kết nối máy chủ",
-    "errorTitle": "Lỗi"
-  },
-  "bank": {
-    "accountInfo": "Thông tin tài khoản",
-    "filteredBySeriesClear": "Đang lọc theo 1 bộ truyện · Xem tất cả (gồm Nạp Ví & VIP)"
-  },
-  "revenue": {
-    "topupBreakdown": "Nạp Ví: {topup}",
-    "studioSales": "Bán gói & tài nguyên Studio",
-    "studioSalesBreakdown": "Gói Mở Studio {package} · Tài nguyên {resources}"
+    "clearFilter": "Xoá lọc"
   },
   "scheduleModal": {
     "title": "Xuất bản & lên lịch phát hành",
@@ -210,7 +171,6 @@
     "tabNeedsReview": "Có chương chờ duyệt",
     "tabScheduled": "Đang lên lịch",
     "searchPlaceholder": "Tìm theo tên bộ truyện",
-    "studioOption": "{name} ({count} truyện)",
     "sortLatest": "Mới cập nhật",
     "sortAZ": "Tên A - Z",
     "loading": "Đang tải danh sách bộ truyện...",
@@ -218,7 +178,6 @@
     "emptyStudio": "Studio này chưa có bộ truyện xuất bản.",
     "emptyNeedsReview": "Hiện tại không có bộ truyện nào đang có chương chờ duyệt xuất bản.",
     "emptyScheduled": "Không có bộ truyện nào đang có chương hẹn giờ phát hành.",
-    "emptyAll": "Chưa có bộ truyện nào phù hợp với điều kiện tìm kiếm. Hãy thử xoá bộ lọc.",
     "pendingBadge": "{count} chờ duyệt",
     "finalVersion": "Bản hoàn chỉnh",
     "noChaptersYet": "Chưa có chương nào",

@@ -21,7 +21,6 @@
     "viewChapters": "Xem danh sách chương",
     "switcherLabel": "Studio và truyện nổi bật",
     "show": "Xem {title}",
-    "loading": "Đang tải truyện nổi bật",
     "by": "Bởi",
     "prev": "Truyện trước",
     "next": "Truyện sau",
@@ -72,14 +71,6 @@
     "info": "Thông tin",
     "loginLink": "Đăng nhập",
     "loginNote": "để mở khoá chương, lưu tiến độ đọc và quản lý tủ truyện của bạn."
-  },
-  "reader": {
-    "close": "Đóng trình đọc",
-    "prev": "Trang trước",
-    "next": "Trang sau",
-    "page": "Trang {current}/{total}",
-    "nextChapter": "Chương tiếp",
-    "pageAlt": "Trang {page} của {title}"
   },
   "trending": {
     "topTitle": "Top tuần",

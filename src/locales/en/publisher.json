@@ -5,19 +5,7 @@
     "seriesTotals": "{chapters} handed-off chapters · {languages} release languages"
   },
   "gate": {
-    "title": "Publishing Gate",
-    "subtitle": "Check the chapter before release",
-    "ready": "Ready for Publication",
-    "notReady": "Not Ready for Publication",
-    "checklist": "Quality Assurance Checklist",
-    "publishNow": "Publish Now",
-    "publishing": "Publishing..."
-  },
-  "calendar": {
-    "title": "Release calendar",
-    "subtitle": "Launch schedule across distribution channels and platforms",
-    "upcoming": "Upcoming Releases",
-    "scheduled": "Scheduled"
+    "title": "Publishing Gate"
   },
   "desk": {
     "filters": "Filters",
@@ -25,11 +13,6 @@
     "scheduleTitle": "Release schedule",
     "title": "Awaiting release",
     "subtitle": "Chapters of {studio} that the Producer has approved for production: schedule a release or publish to readers.",
-    "waitingApproval": "Awaiting Publishing Approval",
-    "waitingApprovalDesc": "Producer has approved production",
-    "publishedAndScheduled": "Published & Scheduled",
-    "allChapters": "All Chapters",
-    "enterBoard": "Enter Production Board",
     "studioFilter": "All Studios",
     "seriesFilter": "All Series",
     "manageSeries": "Manage Series & Bible",
@@ -38,9 +21,6 @@
     "studioPendingCount": "({count} pending)",
     "searchPlaceholder": "Search by chapter title, series, studio...",
     "clearFilterTooltip": "Clear filters",
-    "publishedAndScheduledDesc": "Ready to read or counting down",
-    "totalHandedOff": "Total Handed-off Chapters",
-    "totalHandedOffDesc": "All chapters handed off for publishing",
     "tableTitleApproved": "Chapters Awaiting Publisher Approval",
     "tableTitlePublished": "Published & Scheduled Chapters",
     "tableTitleAll": "All Handed-off Chapters",
@@ -78,22 +58,14 @@
     "releaseQueueChapter": "Chapter {number} · {title}",
     "backToSeries": "Series Catalog",
     "viewBible": "View Series Bible",
-    "producer": "Producer",
     "genres": "Genres",
-    "status": "Status",
-    "ongoing": "Ongoing",
-    "completed": "Completed",
-    "ageRating": "Age Rating",
     "synopsis": "Publishing Synopsis",
-    "logline": "Story Logline",
-    "chapterQueue": "Managed Chapters Queue",
     "allChapters": "All Chapters",
     "waitingApproval": "Awaiting Approval",
     "publishedAndScheduled": "Published & Scheduled",
     "readPreview": "Preview",
     "viewManifest": "Manifest",
     "reviewHistory": "History",
-    "reject": "Reject",
     "publishSchedule": "Publish / Schedule",
     "emptyChapters": "No chapters currently waiting for approval or published.",
     "loadError": "The server didn't return this series. Check your connection, then select Retry.",
@@ -137,18 +109,7 @@
   },
   "shared": {
     "refresh": "Refresh",
-    "clearFilter": "Clear filters",
-    "serverConnectionError": "Server connection error",
-    "errorTitle": "Error"
-  },
-  "bank": {
-    "accountInfo": "Account Information",
-    "filteredBySeriesClear": "Filtered by 1 series · View all (incl. Wallet Top-up & VIP)"
-  },
-  "revenue": {
-    "topupBreakdown": "Wallet Top-up: {topup}",
-    "studioSales": "Studio package & resource sales",
-    "studioSalesBreakdown": "Open Studio package {package} · Resources {resources}"
+    "clearFilter": "Clear filters"
   },
   "scheduleModal": {
     "title": "Publish & schedule release",
@@ -210,7 +171,6 @@
     "tabNeedsReview": "Awaiting review",
     "tabScheduled": "Scheduled",
     "searchPlaceholder": "Search by series title",
-    "studioOption": "{name} ({count} series)",
     "sortLatest": "Recently updated",
     "sortAZ": "Name A - Z",
     "loading": "Loading series list...",
@@ -218,7 +178,6 @@
     "emptyStudio": "This studio has no series to publish.",
     "emptyNeedsReview": "There are currently no series with chapters awaiting publishing review.",
     "emptyScheduled": "There are currently no series with scheduled chapters.",
-    "emptyAll": "No series match your search criteria. Try clearing the filters.",
     "pendingBadge": "{count} pending",
     "finalVersion": "Final version",
     "noChaptersYet": "No chapters yet",

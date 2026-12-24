@@ -365,7 +365,6 @@
       "artistPromptsCount": "{count} image prompts",
       "artistPromptsOnlyDraft": "prompts drafted only,",
       "artistPromptsNoImage": "no images generated yet",
-      "artistPromptsRefNote": "References are strictly sourced from the chapter's effective Series Bible (code-verified).",
       "styleSummary": "Style: {style}",
       "pagePanel": "Page {page} · Panel {panel}",
       "referenceBible": "Reference Bible:",
@@ -492,18 +491,6 @@
       "cancel": "Cancel",
       "requestChanges": "Request changes",
       "fallbackUsed": "Answered by the fallback API"
-    },
-    "panelTools": {
-      "title": "AI for selected panel",
-      "imagePrompt": "AI drawing prompt",
-      "thumbnail": "AI thumbnail",
-      "thumbnailRunning": "Generating image…",
-      "hint": "AI only suggests. The thumbnail becomes a new artwork version when you accept it; older artwork is kept.",
-      "promptTitle": "Drawing prompt for panel",
-      "promptBriefLabel": "Notes for the AI (optional)",
-      "promptBriefPlaceholder": "e.g. low camera angle, sunset light, focus on facial expression",
-      "promptRunLabel": "Draft drawing prompt",
-      "decideFailed": "Could not send the decision, please try again."
     },
     "aiImage": {
       "sectionTitle": "Step-by-step AI images",
@@ -643,11 +630,9 @@
       "title": "AI editorial review",
       "briefLabel": "What the AI should focus on (optional)",
       "briefPlaceholder": "e.g. dialogue pacing, forms of address, names against the Bible",
-      "runLabel": "Run review",
-      "hint": "The report is for reference only and does not change the script. Leave comments for the Writer as usual."
+      "runLabel": "Run review"
     },
     "metadata": {
-      "menuLabel": "Suggest release metadata (AI)",
       "title": "Suggest release metadata",
       "description": "Accepting writes the synopsis and genre to the series.",
       "instructionLabel": "Notes for the AI (optional)",
@@ -676,15 +661,12 @@
     },
     "kinds": {
       "Script": {
-        "label": "Script & Dialogue",
         "filterLabel": "Script & Dialogue (Writer)"
       },
       "Layout": {
-        "label": "Panel Layout",
         "filterLabel": "Page Panels (Artist)"
       },
       "ImagePrompt": {
-        "label": "Character Image Prompt",
         "filterLabel": "Art Prompt (Artist)"
       },
       "AiImage": {
@@ -692,15 +674,12 @@
         "filterLabel": "AI Image Drafts (Artist)"
       },
       "Artwork": {
-        "label": "Artwork Version",
         "filterLabel": "Artwork (Artist)"
       },
       "Lettering": {
-        "label": "Lettering & Bubbles",
         "filterLabel": "Lettering (Letterer)"
       },
       "Review": {
-        "label": "Submit / Approve / Return",
         "filterLabel": "Submit & Review (Editor)"
       }
     },
@@ -912,63 +891,9 @@
       "ChapterApproved": "Approved",
       "HandedOffAndPublished": "Handed off & published"
     },
-    "workspace": {
-      "loadChaptersErrorTitle": "Failed to load chapters",
-      "loadChaptersErrorDesc": "Unable to load the chapter list for this series.",
-      "loadingChapter": "Loading chapter...",
-      "draftFallback": "Draft",
-      "restrictedTitle": "Restricted area",
-      "restrictedDesc": "No production access. Return to the series catalog to read published releases.",
-      "goToCatalog": "Back to series list",
-      "breadcrumbAria": "Breadcrumb navigation",
-      "chapterFallback": "Chapter",
-      "chapterNumber": "Chapter {number}",
-      "workflowTitle": "Production pipeline",
-      "chapterLockedNote": "Locked: chapter content is read-only and cannot be edited",
-      "draftChapterTitle": "Chapter {number} draft",
-      "chapterSelectLabel": "Chapter:",
-      "loadingChapters": "Loading chapters...",
-      "refreshAria": "Refresh data",
-      "refresh": "Refresh",
-      "myWorkBtn": "My work"
-    },
     "taskEditor": {
-      "taskNumberTitle": "Task #{id}",
-      "memberFallback": "Member",
-      "loadingLiveApi": "Loading task data from Live API...",
-      "notFound": "Task data not found.",
-      "scriptInEditorNote": "Scripting tasks are completed in the Script Editor.",
-      "openScriptEditor": "Open Script Editor",
-      "letteringInDeskNote": "Lettering tasks are completed in Artist Desk (Lettering).",
-      "openArtistDeskLettering": "Open Artist Desk (Lettering)",
-      "taskInStatusNote": "Task is currently in {stage} status.",
-      "goToReview": "Go to Review screen",
-      "startWorkToastTitle": "Work started",
-      "startWorkToastDesc": "Task moved to In progress.",
-      "startWorkErrorTitle": "Unable to start",
-      "startWorkErrorDesc": "Failed to start task.",
-      "submitBr19Title": "Workflow warning",
-      "submitBr19Desc": "Press \"Start work\" before you submit.",
-      "submittedToastTitle": "Submitted",
-      "submittedToastDesc": "Task has been sent to the Editor for review.",
-      "submitErrorTitle": "Unable to submit",
-      "submitErrorDesc": "Failed to submit task.",
-      "assigneeLabel": "Assignee: {name}",
-      "dueLabel": "Due: {date}",
-      "historyProvenance": "History & Provenance",
-      "startWorkTooltip": "Start work before you submit",
-      "startReworkBtn": "Start rework",
-      "startWorkBtn": "Start work",
-      "saveDraftToastTitle": "Draft saved",
-      "saveDraftToastDesc": "Changes have been saved.",
-      "saveDraftBtn": "Save draft",
-      "submitDisabledTooltip": "Start work before submitting",
-      "submitTooltip": "Submit work for Editorial Review",
-      "submitBtn": "Submit",
-      "editorFeedbackLabel": "Editor revision request:"
-    },
-    "tabBoard": "Production board",
-    "tabCrew": "Crew and workload"
+      "historyProvenance": "History & Provenance"
+    }
   },
   "scriptReview": {
     "generalComment": "General comment",
@@ -987,11 +912,6 @@
     "compareWithPrevious": "Comparing with previous submitted version",
     "firstSubmittedVersion": "First submitted version of this chapter",
     "noSubmittedVersion": "No submitted version available to compare changes.",
-    "consistencyTitle": "Consistency check",
-    "consistencyDesc": "Rules verifying dialogue and Series Bible entity consistency.",
-    "recheckBtn": "Re-check",
-    "noFindings": "No consistency issues found.",
-    "issueFallback": "Issue",
     "comment": {
       "firstDraft": "The writer hasn't submitted a first draft yet",
       "draftBanner": "Showing the latest submitted version (v{n}). The writer is editing a new draft; changes appear after they resubmit.",
@@ -1006,15 +926,12 @@
       "cancel": "Cancel",
       "submit": "Send comment",
       "editorFallback": "Editor",
-      "resolved": "Resolved",
-      "resolve": "Resolve",
       "fixed": "Fixed",
       "kept": "Kept",
       "withdraw": "Withdraw",
       "withdrawn": "Withdrawn",
       "lineDeleted": "Line deleted",
       "replyPlaceholder": "Short reply (optional)...",
-      "confirmClose": "Confirm",
       "replyPrefix": "Reply",
       "previousReplyPrefix": "First reply",
       "targetLine": "Commenting on:",
@@ -1022,13 +939,6 @@
       "more": "Show more",
       "less": "Show less"
     }
-  },
-  "scriptVersions": {
-    "rowPage": "PAGE {n}",
-    "rowPanel": "PANEL {n}",
-    "rowCaption": "NARRATION:",
-    "rowSfx": "SFX:",
-    "rowThought": "(thought)"
   },
   "seriesIdentity": {
     "readImageError": "Unable to read image file for processing.",
@@ -1066,8 +976,6 @@
     "apply": "Apply"
   },
   "tag": "SPECIALIZED TOOL ECOSYSTEM",
-  "titleLine1": "From script concept",
-  "titleLine2": "to print-ready pages",
   "subtitle": "Every role has a dedicated workspace, connected to a single source of truth.",
   "scriptList": {
     "pageTitleBare": "Scripts",

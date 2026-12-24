@@ -181,7 +181,6 @@
   "api": {
     "sessionEnded": "Your session has ended."
   },
-  "serverConnectionError": "Unable to connect to the server.",
   "refresh": "Refresh",
   "clearFilter": "Clear filter",
   "errorTitle": "Error",
@@ -222,10 +221,8 @@
     },
     "stageStack": {
       "noTasks": "No tasks yet",
-      "donePercent": "% done",
       "legendSuffix": "x/y = cells done"
     },
-    "target": "Target {n}",
     "error": {
       "title": "Couldn't load this data",
       "description": "This is usually temporary",
@@ -236,13 +233,6 @@
       "connected": "Reconnected",
       "retryNow": "Retry now",
       "details": "Details"
-    },
-    "wait": {
-      "ago": "waiting {time} ›",
-      "waitingPrefix": "waiting",
-      "minute": "{count} min",
-      "hour": "{count} hr",
-      "day": "{count} days"
     }
   },
   "needsYou": {

@@ -6,7 +6,6 @@
   "emptyTitle": "Không có thông báo mới",
   "emptyUnread": "Không có thông báo chưa đọc nào",
   "emptyAll": "Chưa có thông báo nào",
-  "emptyDesc": "Thông báo mới sẽ hiện tại đây.",
   "all": "Tất cả thông báo",
   "allCount": "Tất cả thông báo ({count})",
   "unread": "{count} chưa đọc",
@@ -14,8 +13,6 @@
   "loading": "Đang tải danh sách thông báo từ hệ thống...",
   "viewTask": "Xem việc",
   "viewTaskDetail": "Mở chi tiết công việc",
-  "markRead": "Đã đọc",
-  "markReadTooltip": "Đánh dấu là đã đọc",
   "types": {
     "default": "Thông báo",
     "AssignmentAssigned": "Công việc mới",

@@ -2,24 +2,6 @@
   "title": "Payments & revenue",
   "subtitle": "Track revenue from Mobile readers, reconcile VietQR bank transfers, and configure the Studio's payout bank account.",
   "refresh": "Refresh",
-  "refreshing": "Loading...",
-  "configBank": "Configure VietQR Account",
-  "kpi": {
-    "totalRevenue": "Total Revenue",
-    "totalRevenueSub": "Approved and reconciled revenue",
-    "unlockRevenue": "Unlock Revenue",
-    "unlockRevenueSub": "Total revenue from chapter edition unlocks",
-    "totalTopups": "Wallet Top-ups",
-    "totalTopupsSub": "Reader wallet deposits (excluded from edition revenue)",
-    "pendingCount": "Pending Approval",
-    "pendingCountSub": "Readers scanned VietQR, awaiting review",
-    "pendingNone": "No transactions are waiting",
-    "needsReview": "Needs review",
-    "unlockedChapters": "Chapter Unlocks",
-    "unlockedChaptersSub": "Total chapters unlocked by readers",
-    "paidTransactions": "Completed Transactions",
-    "paidTransactionsSub": "Top-ups, chapter unlocks & VIP passes"
-  },
   "status": {
     "all": "All",
     "pending": "Pending",
@@ -38,7 +20,6 @@
   "detail": {
     "topup": "Wallet balance top-up",
     "vipSubscription": "VIP subscription (discontinued)",
-    "chapterUnknown": "Chapter unlock (unknown chapter)",
     "refund": "Refund to wallet",
     "studioPackage": "Studio package paid from wallet",
     "studioResources": "Extra storage / AI tokens paid from wallet"
@@ -47,15 +28,11 @@
     "approve": "Confirm received",
     "reject": "Reject",
     "viewQr": "View VietQR",
-    "review": "Go back",
     "cancel": "Cancel",
     "close": "Close"
   },
   "filters": {
-    "series": "Filter by series",
-    "allSeries": "All series",
-    "searchPlaceholder": "Search order PF..., name or email...",
-    "clearSearch": "Clear search"
+    "searchPlaceholder": "Search order PF..., name or email..."
   },
   "table": {
     "orderCode": "Order",
@@ -65,24 +42,8 @@
     "createdAt": "Created",
     "status": "Status",
     "actions": "Actions",
-    "loading": "Loading VietQR transactions...",
     "emptyTitle": "No transactions",
-    "emptyDesc": "No transactions match the current filters. Orders appear here when readers pay in the Mobile app.",
-    "unknownReader": "Reader",
-    "chapterShort": "Ch. {number}",
-    "confirmedAt": "Confirmed: {time}",
-    "confirmedBy": "By {name}",
-    "reason": "Reason: {reason}"
-  },
-  "pagination": {
-    "showing": "Showing {shown} / {total} transactions",
-    "page": "Page {page} / {total}",
-    "prev": "Previous page",
-    "next": "Next page"
-  },
-  "approveConfirm": {
-    "title": "Confirm payment received for order #{orderCode}?",
-    "description": "Reader {reader} transferred {amount}. Once approved, the benefit ({benefit}) is activated for the reader immediately."
+    "unknownReader": "Reader"
   },
   "reject": {
     "title": "Reject transaction #{orderCode}",
@@ -94,32 +55,13 @@
   "qrModal": {
     "title": "Order: #{orderCode}",
     "amount": "Amount:",
-    "transferContent": "Transfer note:",
-    "status": "Status:"
+    "transferContent": "Transfer note:"
   },
   "bank": {
     "notConfigured": "Payout account not configured",
-    "modalTitle": "VietQR bank account",
-    "modalSubtitle": "Receiving bank account for platform payments.",
-    "bankLabel": "Bank",
-    "accountNoLabel": "Account number",
-    "accountNoInvalid": "Account number must be 6–19 digits.",
-    "accountNameLabel": "Account holder (uppercase, no diacritics)",
-    "accountNameHint": "Automatically uppercased without diacritics — shown in the reader's banking app when scanning.",
-    "previewTitle": "VietQR preview",
-    "previewEmpty": "Enter an account number to generate",
-    "previewSample": "Sample: {amount} · note {code}",
-    "save": "Save VietQR settings",
-    "usingDefault": "No platform account saved yet: VietQR codes use the server default account (SePay:DefaultBank). Save the real account linked to SePay.",
-    "historyTitle": "Payout account history",
-    "historyCurrent": "In use",
-    "historyChangedBy": "{name} · {date}",
-    "scopePlatform": "Studio and resource package orders only.",
-    "scopeWorkspace": "Edition purchases in this Studio.",
     "platformPayments": "Payout account & transactions"
   },
   "toast": {
-    "loadErrorTitle": "Failed to load data",
     "loadErrorDesc": "Could not load payment data.",
     "approvedTitle": "Payment confirmed",
     "approvedDesc": "Order #{orderCode} was approved.",
@@ -128,16 +70,10 @@
     "rejectedTitle": "Transaction rejected",
     "rejectedDesc": "Order #{orderCode} was rejected.",
     "rejectErrorTitle": "Rejection failed",
-    "rejectErrorDesc": "Could not reject the transaction.",
-    "bankSavedTitle": "VietQR account saved",
-    "bankSavedDesc": "Saved account {accountNo} - {bankName} to the Studio profile.",
-    "bankErrorTitle": "Failed to save account",
-    "bankErrorDesc": "Could not update the bank account."
+    "rejectErrorDesc": "Could not reject the transaction."
   },
   "chapterPricing": {
-    "priceLabel": "Unlock price (VND):",
     "quickPick": "Quick pick:",
-    "minPrice": "Minimum price is {min}.",
     "free": "Free",
     "notConfigured": "Not priced"
   },
@@ -146,7 +82,6 @@
     "totalViews": "Total reads",
     "uniqueReaders": "Readers",
     "series": "Series",
-    "chapter": "Chapter",
     "views": "Reads",
     "unpublished": "Unpublished",
     "empty": "This Studio has no series yet.",
@@ -182,15 +117,12 @@
     "pending": "Pending VietQR",
     "views": "Reads",
     "searchPlaceholder": "Search series...",
-    "allStudios": "All Studios",
     "series": "Series",
-    "studio": "Studio",
     "unlocks": "Unlocks",
     "readers": "Readers",
     "manage": "Details",
     "empty": "No series yet.",
     "loadError": "Could not load revenue.",
-    "back": "Revenue by series",
     "chapterUnlocksCount": "{count} chapters",
     "inPeriod": "Last {period}",
     "pendingNow": "Waiting right now"
@@ -203,7 +135,6 @@
   },
   "insights": {
     "back": "Series list",
-    "openDashboard": "Dashboard",
     "filterLabel": "Language",
     "views": "Views",
     "viewsSub": "{readers} readers",
@@ -219,7 +150,6 @@
     "chapterLabel": "Chapter {number}",
     "languages": "Editions",
     "paid": "Paid",
-    "free": "Free",
     "unpublished": "Unpublished",
     "manage": "Manage",
     "empty": "This series has no chapters yet.",
@@ -229,11 +159,9 @@
     "readerDashboard": "Reader dashboard 360°",
     "publishingMatrix": "Publishing Matrix",
     "revenueByLanguage": "Revenue by language",
-    "currency": "Currency",
     "statsLabel": "Totals"
   },
   "manage": {
-    "sidebarGeneral": "General",
     "sidebarManage": "Manage",
     "general": "Overview",
     "backToSeries": "Series dashboard",
@@ -242,14 +170,9 @@
     "ratingSeriesOnly": "Ratings are per series: {avg} ({count} ratings).",
     "saved": "Saved",
     "saveError": "Could not save",
-    "edition": "Edition",
     "available": "Released",
     "page": "Page {number}",
     "noImage": "No image",
-    "upload": "Upload {lang} image",
-    "replace": "Replace image",
-    "removeTranslation": "Remove translation",
-    "uploadError": "Could not upload the image",
     "previewBadge": "Preview",
     "lockedBadge": "Locked"
   },
@@ -266,7 +189,6 @@
     "currencyVnd": "Currency: VND",
     "hint": "Each language edition has its own type (Free or Paid), price and number of preview pages. Readers unlock only the language they buy; price changes never affect past buyers.",
     "languageTabs": "Language editions",
-    "noEdition": "No edition yet",
     "notConfigured": "Not priced",
     "typeLabel": "Edition type",
     "free": "Free",
@@ -285,8 +207,6 @@
     "publishBlocked": "Set pricing before publishing.",
     "publishWithChapterHint": "The original edition is released with the chapter: use \"Publish chapter\" on the Publisher desk so it appears in the Catalog.",
     "sourceTag": "(Source)",
-    "activeEditionLabel": "Active Edition:",
-    "localizedPages": "localized pages",
     "confirmPublishQuestion": "Publish Chapter {chapterNumber} — {language} — {price}?",
     "sendBack": {
       "button": "Send back",

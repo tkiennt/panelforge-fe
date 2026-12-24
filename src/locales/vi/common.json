@@ -5,27 +5,14 @@
     "saving": "Đang lưu...",
     "cancel": "Huỷ",
     "delete": "Xoá",
-    "deleting": "Đang xoá...",
-    "edit": "Sửa",
     "create": "Tạo",
-    "creating": "Đang tạo...",
     "confirm": "Tiếp tục",
     "close": "Đóng",
     "back": "Quay lại",
     "refresh": "Làm mới",
     "search": "Tìm kiếm",
-    "filter": "Lọc",
-    "upload": "Tải lên",
-    "uploading": "Đang tải lên...",
-    "download": "Tải về",
-    "apply": "Áp dụng",
     "start": "Bắt đầu",
-    "starting": "Đang bắt đầu...",
     "submit": "Nộp",
-    "submitting": "Đang nộp...",
-    "viewDetails": "Xem chi tiết",
-    "selectAll": "Chọn tất cả",
-    "deselectAll": "Bỏ chọn",
     "retry": "Thử lại",
     "writeScript": "Viết kịch bản",
     "openScript": "Mở kịch bản",
@@ -51,8 +38,7 @@
   },
   "alert": {
     "dismiss": "Đóng thông báo",
-    "details": "Chi tiết",
-    "hideDetails": "Ẩn chi tiết"
+    "details": "Chi tiết"
   },
   "status": {
     "all": "Tất cả",
@@ -100,45 +86,18 @@
     "noWaiting": "Không có",
     "loading": "Đang tải…"
   },
-  "messages": {
-    "loading": "Đang tải dữ liệu...",
-    "noData": "Không có dữ liệu hiển thị.",
-    "saveSuccess": "Đã lưu thay đổi.",
-    "saveError": "Chưa lưu được. Lỗi kết nối, hãy thử lại.",
-    "deleteConfirm": "Xoá mục này? Không hoàn tác được.",
-    "networkError": "Mất kết nối mạng. Đã lưu ngoại tuyến an toàn.",
-    "unauthorized": "Từ chối thao tác. Chưa đủ quyền vai trò trên hệ thống.",
-    "conflictError": "Xung đột dữ liệu. Bản ghi vừa được cập nhật, hãy tải lại."
-  },
   "time": {
-    "today": "Hôm nay",
-    "yesterday": "Hôm qua",
     "daysAgo": "{count} ngày trước",
     "daysAgo_one": "{count} ngày trước",
-    "daysAgo_other": "{count} ngày trước",
-    "dueDate": "Hạn chót: {date}",
-    "noDueDate": "Không có hạn chót"
+    "daysAgo_other": "{count} ngày trước"
   },
   "offline": {
-    "title": "Chế độ ngoại tuyến:",
-    "noConnection": "Mất kết nối mạng. Đã lưu tạm an toàn trên máy.",
-    "pendingCount": "Có {count} thao tác đã lưu tạm, sẽ tự động đồng bộ khi có mạng.",
-    "synced": "Đã đồng bộ. Mọi thao tác đã lưu an toàn.",
-    "waitingSync": "Có {count} thao tác đang chờ đồng bộ.",
-    "syncNow": "Đồng bộ ngay",
-    "syncing": "Đang đồng bộ..."
+    "title": "Chế độ ngoại tuyến:"
   },
   "unsaved": {
-    "title": "Có thay đổi chưa lưu",
-    "plural": "Có {count} thay đổi chưa lưu",
-    "saved": "Đã lưu thay đổi",
-    "discard": "Bỏ thay đổi",
-    "save": "Lưu thay đổi",
-    "saving": "Đang lưu..."
+    "title": "Có thay đổi chưa lưu"
   },
   "dangerZone": {
-    "confirmDeleteTitle": "Xoá vĩnh viễn?",
-    "confirmDeleteDesc": "Không hoàn tác được. Nhập tên để xoá vĩnh viễn:",
     "typeInputLabel": "Nhập tên xác nhận"
   },
   "auth": {
@@ -156,14 +115,12 @@
     "activate": "Kích hoạt tài khoản",
     "showPassword": "Hiện mật khẩu",
     "hidePassword": "Ẩn mật khẩu",
-    "backHome": "Về trang chủ",
     "errEmailRequired": "Email không được trống.",
     "errEmailInvalid": "Email không đúng định dạng.",
     "errPasswordRequired": "Mật khẩu không được trống.",
     "errLoginFailed": "Đăng nhập thất bại. Sai thông tin tài khoản, hãy thử lại.",
     "twoFactorTitle": "Xác thực hai bước (2FA)",
     "twoFactorDesc": "Nhập mã 6 chữ số từ ứng dụng Authenticator của bạn.",
-    "twoFactorAccountPrompt": "Nhập mã 6 chữ số từ ứng dụng Google Authenticator cho tài khoản {email}.",
     "twoFactorCodeLabel": "Mã xác thực 6 chữ số",
     "rememberDevice": "Ghi nhớ thiết bị này trong 30 ngày",
     "twoFactorConfirm": "Vào Studio",
@@ -200,15 +157,11 @@
     "signIn": "Đăng nhập",
     "checkEmailTitle": "Kiểm tra email để kích hoạt",
     "checkEmailDesc": "Chúng tôi đã gửi mã PIN 6 số đến email {email} để xác thực tài khoản của bạn.",
-    "pinLabel": "Mã PIN xác thực (6 số)",
     "verifyPinSubmit": "Xác thực",
     "verifyingPin": "Đang xác thực mã PIN…",
-    "resendPin": "Gửi lại mã PIN",
-    "resendCooldown": "Gửi lại sau {seconds}s",
     "reqMinChars": "Ít nhất 6 ký tự",
     "reqUppercase": "Ít nhất 1 chữ cái viết hoa (A-Z)",
     "reqSpecial": "Ít nhất 1 ký tự đặc biệt (!@#$...)",
-    "errFullNameRequired": "Nhập họ và tên.",
     "errConfirmPasswordRequired": "Xác nhận mật khẩu.",
     "mangaWorkspaceTagline": "Không gian sản xuất truyện tranh",
     "pinSecurityLabel": "Mã PIN bảo mật 6 số",
@@ -221,8 +174,6 @@
     "passwordChecklistTitle": "Yêu cầu mật khẩu:",
     "confirmPasswordPlaceholder": "Nhập lại mật khẩu vừa tạo",
     "backToRegister": "Quay lại form đăng ký",
-    "verifyPinTitle": "Xác thực mã PIN",
-    "changeEmail": "Đổi email khác",
     "twoFactorUseRecovery": "Mất điện thoại? Dùng mã khôi phục",
     "twoFactorUseAuthenticator": "Dùng mã 6 số từ Authenticator",
     "twoFactorRecoveryLabel": "Mã khôi phục",
@@ -230,12 +181,6 @@
     "errRecoveryCodeFormat": "Mã khôi phục gồm 10 ký tự chữ và số, dạng ABCDE-FGHJK."
   },
   "modals": {
-    "provenance": {
-      "aiAssistedDesc": "Mô hình AI đã tham gia hỗ trợ phân tích và đưa ra gợi ý (Suggestions) cho tài sản này.",
-      "securityBadge": "Bảo mật: Tiêu chuẩn Studio",
-      "trainingBadge": "Huấn luyện dữ liệu: Đã tắt",
-      "auditFootnote": "Nhật ký hỗ trợ sáng tác này được lưu vết bảo toàn nhằm bảo vệ tính minh bạch và bản quyền tác phẩm."
-    },
     "reviewHandoff": {
       "title": "Mở trên App PanelForge Mobile",
       "tokenLabel": "Mã token duyệt bản thảo",
@@ -280,34 +225,6 @@
         "defaultDesc": "Thao tác xem xét"
       }
     },
-    "autoAssign": {
-      "previewError": "Không thể tính toán phân bổ kịch bản xem trước.",
-      "toastSuccessTitle": "Đã phân bổ kịch bản",
-      "toastSuccessDesc": "Đã phân bổ kịch bản vào {count} khung tranh.",
-      "applyError": "Lỗi khi áp dụng phân bổ kịch bản vào các khung.",
-      "title": "Tự động phân bổ kịch bản",
-      "pageBadge": "Trang #{number}",
-      "description": "Gom dòng chỉ dẫn & thoại theo sau thành cụm, gán lần lượt vào các khung theo thứ tự đọc",
-      "analyzingTitle": "Đang phân tích kịch bản...",
-      "analyzingDesc": "Hệ thống đang rà soát các dòng chỉ dẫn và thoại để gom cụm tối ưu cho trang.",
-      "assignedPanelsLabel": "Khung được phân bổ",
-      "assignedPanelsCount": "{assigned} / {total} khung",
-      "missingPanelsLabel": "Khung còn thiếu",
-      "missingPanelsCount": "{count} khung",
-      "missingWarningPrefix": "Thiếu {missing} khung tranh. Còn ",
-      "missingWarningBold": "{count} dòng kịch bản",
-      "missingWarningSuffix": " chưa được gán.",
-      "detailsHeading": "Chi tiết phân bổ vào từng khung:",
-      "panelLabel": "Khung #{number}",
-      "readingOrder": "(Thứ tự đọc #{order})",
-      "lineCount": "{count} dòng",
-      "dialogueFallback": "Lời thoại",
-      "directionBadge": "Chỉ dẫn",
-      "directionFallback": "(Chỉ dẫn diễn xuất)",
-      "unassignedHeading": "Dòng chưa thể gán",
-      "applying": "Đang áp dụng...",
-      "applyBtn": "Áp dụng phân bổ"
-    },
     "commandPalette": {
       "title": "Bảng lệnh",
       "searchPlaceholder": "Tìm kiếm Series, trang truyện, nhân vật hoặc điều hướng...",
@@ -348,7 +265,6 @@
       "notReadyError": "Chương chưa sẵn sàng hoặc chưa tới thời điểm phát hành chính thức.",
       "closeReader": "Đóng trình đọc",
       "title": "Trình đọc chương",
-      "exitReaderTitle": "Thoát trình đọc (Esc)",
       "coverAlt": "Bìa {name}",
       "loadingSeries": "Đang tải tác phẩm...",
       "chapterLabel": "Chương {number}",
@@ -522,24 +438,10 @@
     "routeFallback": {
       "loading": "Đang tải giao diện..."
     },
-    "permission": {
-      "noActionAccess": "Bạn không có quyền thực hiện thao tác này",
-      "noAreaAccess": "Bạn cần quyền để thao tác khu vực này"
-    },
     "errorBoundary": {
       "defaultTitle": "Không hiển thị được trang",
       "unknownError": "Lỗi hiển thị bất ngờ. Tải lại trang để thử lại.",
       "reloadPage": "Tải lại trang"
-    },
-    "offlineBanner": {
-      "pendingPrefix": "Có ",
-      "pendingOfflineSuffix": " thao tác đã lưu tạm, sẽ tự động đồng bộ khi có mạng.",
-      "pendingOnlineSuffix": " thao tác đang chờ đồng bộ lên máy chủ."
-    },
-    "languageSelector": {
-      "originalBadge": "Gốc",
-      "languageLabel": "Ngôn ngữ",
-      "missingCountTooltip": "{count} bóng thoại chưa dịch"
     },
     "workspaceCoverPicker": {
       "invalidType": "Chỉ nhận ảnh PNG, JPEG hoặc WebP.",
@@ -547,110 +449,6 @@
       "saveError": "Lỗi khi lưu ảnh bìa Studio.",
       "previewFallback": "Xem trước (Tỷ lệ 2:1)",
       "hasChanges": "Đã có thay đổi"
-    },
-    "studioSwitcher": {
-      "switchTitle": "Chuyển đổi Studio làm việc",
-      "headerTitle": "Không gian Studio của bạn",
-      "loading": "Đang tải danh sách Studio...",
-      "empty": "Bạn chưa tham gia Studio nào.",
-      "stats": "{seriesCount} Series • {memberCount} thành viên",
-      "createNew": "+ Tạo Studio mới",
-      "viewAll": "Xem tất cả Studio (/workspaces)"
-    },
-    "gutterRuler": {
-      "defaultLabel": "Khoảng cách rãnh ô tranh (Gutter)",
-      "rootAria": "Thước đo khoảng cách rãnh ô tranh (#117)",
-      "mockPanel1": "Khung 1",
-      "mockPanel2": "Khung 2",
-      "sliderAria": "Kéo thanh trượt để chỉnh rãnh ô tranh",
-      "presetsLabel": "Mốc chuẩn:",
-      "presetSeamless": "Dính liền (0%)",
-      "presetTight": "Hẹp (1%)",
-      "presetMedium": "Vừa (2%)",
-      "presetWide": "Rộng",
-      "liveOutput": "Khoảng cách rãnh ô tranh hiện tại là {value} {unit}"
-    },
-    "canvasMinimap": {
-      "openTitle": "Mở Minimap trang truyện (#104)",
-      "rootAria": "Bản đồ thu nhỏ trang tranh",
-      "pageLabel": "Trang {number}",
-      "canvasMapLabel": "Bản đồ Canvas",
-      "panelCount": "{count} khung",
-      "collapseTitle": "Thu nhỏ minimap",
-      "canvasAria": "Minimap định vị khung tranh, bấm hoặc dùng phím mũi tên để chọn khung",
-      "selectedOutput": "Đang chọn khung #{panel}",
-      "noneSelectedOutput": "Chưa chọn khung nào"
-    },
-    "passwordMeter": {
-      "defaultPlaceholder": "•••••••• (Tối thiểu 6 ký tự)",
-      "defaultLabel": "Mật khẩu",
-      "levelEmpty": "Chưa nhập",
-      "levelVeryWeak": "Rất yếu",
-      "levelMedium": "Trung bình",
-      "levelGood": "Khá tốt",
-      "levelStrong": "Rất mạnh",
-      "hidePassword": "Ẩn mật khẩu",
-      "showPassword": "Hiện mật khẩu",
-      "strengthLabel": "Độ mạnh mật khẩu",
-      "ruleMinLen": "Tối thiểu 6 ký tự",
-      "ruleUpper": "1 chữ in hoa (A-Z)",
-      "ruleNumber": "Ít nhất 1 chữ số (0-9)",
-      "ruleSpecial": "1 ký tự đặc biệt (!@#$)"
-    },
-    "notificationBell": {
-      "defaultTitle": "Thông báo",
-      "allLabel": "Tất cả",
-      "mentionsLabel": "Đề cập",
-      "markAllReadLabel": "Đọc tất cả",
-      "empty": "Không có thông báo nào",
-      "readStatus": "đã đọc",
-      "unreadStatus": "chưa đọc",
-      "demoTimeJustNow": "Vừa xong",
-      "demoActionApproved": " đã phê duyệt bản thảo “Chương 1: Khởi đầu”",
-      "demoTime12m": "12 phút trước",
-      "demoActionAssigned": " đã giao việc mới cho bạn ở công đoạn Inking & Tone",
-      "demoTime1h": "1 giờ trước",
-      "demoActionBibleReport": " Báo cáo kiểm tra tính nhất quán Series Bible đã hoàn tất",
-      "demoTimeYesterday": "Hôm qua"
-    },
-    "teamInvite": {
-      "roleUpdateError": "Không thể cập nhật vai trò.",
-      "inviteError": "Không thể gửi lời mời. Thử lại sau ít phút.",
-      "membersTitle": "Thành viên",
-      "membersCountAria": "{count} thành viên",
-      "emailPlaceholder": "Nhập email...",
-      "emailAria": "Email mời",
-      "selectRoleTitle": "Chọn vai trò cho email được mời",
-      "roleAria": "Vai trò mời",
-      "sendingBtn": "Đang gửi...",
-      "inviteBtn": "Mời",
-      "pendingTitle": "Chưa xác nhận email",
-      "pendingBadge": "Chờ duyệt",
-      "joinedBadge": "Đã tham gia",
-      "ownerBadge": "Chủ phòng",
-      "memberRoleAria": "Vai trò của {name}",
-      "chooseRoleTitle": "Chọn vai trò"
-    },
-    "layerStacking": {
-      "types": {
-        "CHARACTER_INSTANCE": "Nhân vật",
-        "BACKGROUND": "Bối cảnh",
-        "PROP": "Đạo cụ",
-        "EFFECT": "Hiệu ứng",
-        "ARTWORK_LAYER": "Lớp tranh"
-      },
-      "rootAria": "Quản lý thứ tự lớp layer (#122)",
-      "stageAria": "Khung xem trước thứ tự xếp lớp 3D",
-      "chipAria": "Layer {title}, Z-Index: {zIndex}. Bấm để chọn và đưa lên đầu.",
-      "layerPrefix": "Lớp: {title}",
-      "panelBadge": "Khung #{number}",
-      "wholePage": "Toàn trang",
-      "bringToFront": "Đưa lên trên cùng (#122)",
-      "layerUp": "Lên 1 lớp",
-      "layerDown": "Xuống 1 lớp",
-      "sendToBack": "Hạ xuống đáy cùng (#122)",
-      "rotate": "Xoay +15°",
-      "deleteLayer": "Xoá layer"
     }
   },
   "close": "Đóng",
@@ -660,7 +458,6 @@
   "apply": "Áp dụng",
   "success": "Hoàn tất",
   "errorOccurred": "Thao tác chưa hoàn tất. Thử lại sau.",
-  "noOpenSlotForPage": "Chưa có công việc đang mở cho trang này.",
   "noOpenSlotForPageStage": "Chưa có công việc đang mở cho công đoạn này trên trang.",
   "details": "Chi tiết",
   "noResults": "Không tìm thấy kết quả",
@@ -670,11 +467,6 @@
   "empty": "Không có dữ liệu",
   "untitled": "Chưa đặt tên",
   "today": "hôm nay",
-  "producer": {
-    "bible": {
-      "pendingReviewBadge": "chờ duyệt"
-    }
-  },
   "stageNames": {
     "script": "Kịch bản",
     "thumbnail": "Phân khung",
@@ -686,11 +478,6 @@
     "approved": "Đã duyệt"
   },
   "all": "Tất cả",
-  "multilingual": {
-    "currencyVnd": "Tiền tệ: VND",
-    "sourceLanguage": "Ngôn ngữ gốc",
-    "sourceShort": "Gốc"
-  },
   "charts": {
     "noData": "Chưa có số liệu",
     "barAria": "Biểu đồ cột",

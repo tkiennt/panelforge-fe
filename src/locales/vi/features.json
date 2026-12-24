@@ -365,7 +365,6 @@
       "artistPromptsCount": "{count} prompt ảnh",
       "artistPromptsOnlyDraft": "chỉ soạn prompt,",
       "artistPromptsNoImage": "chưa sinh ảnh",
-      "artistPromptsRefNote": "Reference chỉ lấy từ Series Bible hiệu lực tại chương (code kiểm).",
       "styleSummary": "Phong cách: {style}",
       "pagePanel": "Trang {page} · Panel {panel}",
       "referenceBible": "Reference Bible:",
@@ -492,18 +491,6 @@
       "cancel": "Huỷ",
       "requestChanges": "Yêu cầu sửa",
       "fallbackUsed": "Đã dùng API dự phòng"
-    },
-    "panelTools": {
-      "title": "AI cho Panel đang chọn",
-      "imagePrompt": "Mô tả vẽ bằng AI",
-      "thumbnail": "Thumbnail AI",
-      "thumbnailRunning": "Đang sinh ảnh…",
-      "hint": "AI chỉ đề xuất. Ảnh Thumbnail thành artwork mới khi bạn bấm Chấp nhận; artwork cũ giữ nguyên.",
-      "promptTitle": "Mô tả vẽ cho Panel",
-      "promptBriefLabel": "Ghi chú cho AI (tuỳ chọn)",
-      "promptBriefPlaceholder": "Ví dụ: góc máy thấp, ánh sáng hoàng hôn, nhấn vào biểu cảm nhân vật",
-      "promptRunLabel": "Soạn mô tả vẽ",
-      "decideFailed": "Không gửi được quyết định, hãy thử lại."
     },
     "aiImage": {
       "sectionTitle": "AI sinh ảnh theo bước",
@@ -643,11 +630,9 @@
       "title": "Review biên tập bằng AI",
       "briefLabel": "Điểm cần AI chú ý (tuỳ chọn)",
       "briefPlaceholder": "Ví dụ: kiểm nhịp thoại, xưng hô, tên riêng so với Bible",
-      "runLabel": "Chạy review",
-      "hint": "Báo cáo chỉ để tham khảo, không thay đổi kịch bản. Bạn góp ý cho Writer như bình thường."
+      "runLabel": "Chạy review"
     },
     "metadata": {
-      "menuLabel": "Gợi ý metadata phát hành (AI)",
       "title": "Gợi ý metadata phát hành",
       "description": "Chấp nhận sẽ ghi tóm tắt và thể loại vào Series.",
       "instructionLabel": "Ghi chú cho AI (tuỳ chọn)",
@@ -676,15 +661,12 @@
     },
     "kinds": {
       "Script": {
-        "label": "Kịch bản & Thoại",
         "filterLabel": "Kịch bản & Thoại (Writer)"
       },
       "Layout": {
-        "label": "Bố cục khung (Panels)",
         "filterLabel": "Khung trang (Artist)"
       },
       "ImagePrompt": {
-        "label": "Prompt ảnh nhân vật",
         "filterLabel": "Prompt vẽ (Artist)"
       },
       "AiImage": {
@@ -692,15 +674,12 @@
         "filterLabel": "Nháp ảnh AI (Artist)"
       },
       "Artwork": {
-        "label": "Phiên bản artwork",
         "filterLabel": "Artwork (Artist)"
       },
       "Lettering": {
-        "label": "Chèn chữ & bóng thoại",
         "filterLabel": "Chèn chữ (Letterer)"
       },
       "Review": {
-        "label": "Nộp / duyệt / trả về",
         "filterLabel": "Nộp & duyệt (Editor)"
       }
     },
@@ -912,63 +891,9 @@
       "ChapterApproved": "Đã nghiệm thu",
       "HandedOffAndPublished": "Đã bàn giao & phát hành"
     },
-    "workspace": {
-      "loadChaptersErrorTitle": "Lỗi tải danh mục",
-      "loadChaptersErrorDesc": "Không thể nạp danh sách chương của bộ truyện.",
-      "loadingChapter": "Đang nạp chương...",
-      "draftFallback": "Bản thảo",
-      "restrictedTitle": "Khu vực giới hạn",
-      "restrictedDesc": "Không có quyền truy cập sản xuất. Quay lại danh mục truyện để đọc bản phát hành.",
-      "goToCatalog": "Về danh sách series",
-      "breadcrumbAria": "Đường dẫn ngữ cảnh",
-      "chapterFallback": "Chương",
-      "chapterNumber": "Chương {number}",
-      "workflowTitle": "Quy trình sản xuất",
-      "chapterLockedNote": "Bị khoá: nội dung chương chỉ còn xem, không sửa được",
-      "draftChapterTitle": "Bản thảo Chương {number}",
-      "chapterSelectLabel": "Chương:",
-      "loadingChapters": "Đang nạp danh sách chương...",
-      "refreshAria": "Làm mới dữ liệu",
-      "refresh": "Làm mới",
-      "myWorkBtn": "Việc của tôi"
-    },
     "taskEditor": {
-      "taskNumberTitle": "Nhiệm vụ #{id}",
-      "memberFallback": "Thành viên",
-      "loadingLiveApi": "Đang tải dữ liệu Task từ Live API...",
-      "notFound": "Không tìm thấy dữ liệu Task.",
-      "scriptInEditorNote": "Tác vụ kịch bản được thực hiện trong Script Editor.",
-      "openScriptEditor": "Mở Script Editor",
-      "letteringInDeskNote": "Tác vụ chèn chữ được thực hiện trong Artist Desk (Lettering).",
-      "openArtistDeskLettering": "Mở Artist Desk (Lettering)",
-      "taskInStatusNote": "Task đang ở trạng thái {stage}.",
-      "goToReview": "Chuyển tới màn hình Review",
-      "startWorkToastTitle": "Bắt đầu làm việc",
-      "startWorkToastDesc": "Việc đã chuyển sang Đang làm.",
-      "startWorkErrorTitle": "Không thể bắt đầu",
-      "startWorkErrorDesc": "Lỗi bắt đầu công việc.",
-      "submitBr19Title": "Cảnh báo quy trình",
-      "submitBr19Desc": "Bấm \"Bắt đầu làm\" trước khi nộp bài.",
-      "submittedToastTitle": "Đã nộp bài",
-      "submittedToastDesc": "Nhiệm vụ đã được gửi tới Editor để xét duyệt.",
-      "submitErrorTitle": "Không thể nộp bài",
-      "submitErrorDesc": "Lỗi nộp bài.",
-      "assigneeLabel": "Người làm: {name}",
-      "dueLabel": "Hạn: {date}",
-      "historyProvenance": "Lịch sử & nguồn gốc",
-      "startWorkTooltip": "Bắt đầu làm trước khi nộp bài",
-      "startReworkBtn": "Bắt đầu sửa lại",
-      "startWorkBtn": "Bắt đầu làm",
-      "saveDraftToastTitle": "Lưu bản nháp",
-      "saveDraftToastDesc": "Đã lưu thay đổi.",
-      "saveDraftBtn": "Lưu nháp",
-      "submitDisabledTooltip": "Cần bắt đầu làm trước khi nộp bài",
-      "submitTooltip": "Nộp bài để chuyển sang xét duyệt Review",
-      "submitBtn": "Nộp",
-      "editorFeedbackLabel": "Yêu cầu sửa từ Editor:"
-    },
-    "tabBoard": "Bảng sản xuất",
-    "tabCrew": "Ê-kíp và tải việc"
+      "historyProvenance": "Lịch sử & nguồn gốc"
+    }
   },
   "scriptReview": {
     "generalComment": "Góp ý chung",
@@ -987,11 +912,6 @@
     "compareWithPrevious": "So sánh với bản gửi duyệt trước đó",
     "firstSubmittedVersion": "Bản gửi duyệt đầu tiên của chương",
     "noSubmittedVersion": "Chưa có bản gửi duyệt nào để đối chiếu thay đổi.",
-    "consistencyTitle": "Kiểm tra nhất quán",
-    "consistencyDesc": "Luật kiểm tra tính nhất quán dòng thoại và thực thể Bible.",
-    "recheckBtn": "Kiểm tra lại",
-    "noFindings": "Không phát hiện vấn đề nhất quán nào.",
-    "issueFallback": "Vấn đề",
     "comment": {
       "firstDraft": "Writer chưa gửi bản thảo đầu tiên",
       "draftBanner": "Đang hiển thị bản gửi gần nhất (v{n}). Writer đang sửa bản thảo mới; thay đổi hiện sau khi Writer gửi duyệt lại.",
@@ -1006,15 +926,12 @@
       "cancel": "Huỷ",
       "submit": "Gửi góp ý",
       "editorFallback": "Biên tập viên",
-      "resolved": "Đã giải quyết",
-      "resolve": "Giải quyết",
       "fixed": "Đã sửa",
       "kept": "Giữ nguyên",
       "withdraw": "Rút góp ý",
       "withdrawn": "Đã rút",
       "lineDeleted": "Dòng đã xoá",
       "replyPlaceholder": "Phản hồi ngắn (tùy chọn)...",
-      "confirmClose": "Xác nhận",
       "replyPrefix": "Phản hồi",
       "previousReplyPrefix": "Phản hồi lần 1",
       "targetLine": "Đang góp ý dòng:",
@@ -1022,13 +939,6 @@
       "more": "Xem thêm",
       "less": "Thu gọn"
     }
-  },
-  "scriptVersions": {
-    "rowPage": "TRANG {n}",
-    "rowPanel": "Khung tranh {n}",
-    "rowCaption": "DẪN TRUYỆN:",
-    "rowSfx": "SFX:",
-    "rowThought": "(nghĩ)"
   },
   "seriesIdentity": {
     "readImageError": "Không thể đọc file ảnh để xử lý.",
@@ -1066,8 +976,6 @@
     "apply": "Áp dụng"
   },
   "tag": "HỆ SINH THÁI CÔNG CỤ CHUYÊN BIỆT",
-  "titleLine1": "Từ ý tưởng kịch bản",
-  "titleLine2": "đến trang in hoàn chỉnh",
   "subtitle": "Mỗi vai trò có không gian làm việc riêng, kết nối trên cùng một nguồn dữ liệu.",
   "scriptList": {
     "pageTitleBare": "Kịch bản",

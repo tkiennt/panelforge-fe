@@ -21,7 +21,6 @@
     "viewChapters": "See chapters",
     "switcherLabel": "Studio and featured series",
     "show": "Show {title}",
-    "loading": "Loading featured series",
     "by": "By",
     "prev": "Previous series",
     "next": "Next series",
@@ -72,14 +71,6 @@
     "info": "Details",
     "loginLink": "Sign in",
     "loginNote": "to unlock chapters, save reading progress and manage your library."
-  },
-  "reader": {
-    "close": "Close reader",
-    "prev": "Previous page",
-    "next": "Next page",
-    "page": "Page {current}/{total}",
-    "nextChapter": "Next chapter",
-    "pageAlt": "Page {page} of {title}"
   },
   "trending": {
     "topTitle": "Top this week",
