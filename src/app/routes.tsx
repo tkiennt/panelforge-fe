@@ -285,7 +285,7 @@ const NotificationCenterView = lazy(() =>
     default: m.NotificationCenterView,
   })),
 );
-const HomePage = lazy(() => import('@/roles/guest/landing/home/HomePage'));
+const HomePage = lazy(() => import('@/roles/guest/landing/homepage/HomePage'));
 const PublicCatalogView = lazy(() =>
   import('@/roles/reader/views/PublicCatalogView').then((m) => ({ default: m.PublicCatalogView })),
 );

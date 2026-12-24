@@ -8,7 +8,7 @@ import { AppRoutes, PrivateRoute, SignedOutByUserContext } from './routes';
 // Khách chưa đăng nhập phải xem được catalog, Studio đang bán truyện và bảng giá gói (BR-24);
 // Ví, thư viện, thông báo cần đăng nhập và quay lại đúng trang sau khi đăng nhập.
 
-vi.mock('@/roles/guest/landing/home/HomePage', () => ({
+vi.mock('@/roles/guest/landing/homepage/HomePage', () => ({
   default: () => <div data-testid='screen'>home</div>,
 }));
 vi.mock('@/roles/reader/layout/ReaderLayout', () => ({

@@ -32,11 +32,161 @@
     "error": "Không tải được danh sách truyện.",
     "retry": "Thử lại",
     "more": "Tìm trong toàn bộ danh mục",
-    "art": "Lâm Dư cầm đèn đồng giữa thung lũng Vân Khê",
+    "art": "Nữ họa sĩ truyện tranh bật nhảy cùng cây bút khổng lồ và dải mực cam",
     "sketch": "Bản phác thảo",
     "ink": "Bản đi nét",
     "color": "Tranh hoàn thiện",
-    "notifications": "Thông báo"
+    "notifications": "Thông báo",
+    "worldTitle": "Mỗi bộ truyện có một thế giới riêng",
+    "bibleAlt": "Bảng tạo hình cô đưa thư nhìn từ trước, bên cạnh và phía sau",
+    "bibleCaption": "Hồ sơ nhân vật trong Series Bible",
+    "world": {
+      "script": {
+        "name": "Kịch bản gắn với từng khung",
+        "body": "Writer viết lời thoại, chỉ dẫn và hiệu ứng âm thanh theo từng trang, từng khung. Mỗi lần lưu là một phiên bản có thể xem lại."
+      },
+      "ai": {
+        "name": "AI gợi ý, người viết quyết định",
+        "body": "AI gợi ý kịch bản, dòng tiếp theo và cách viết lại lời thoại. Không gợi ý nào được dùng khi bạn chưa chấp nhận."
+      },
+      "bible": {
+        "name": "Series Bible giữ mọi thứ nhất quán",
+        "body": "Nhân vật, địa điểm, đạo cụ, thuật ngữ, phong cách và sự kiện nằm chung một nơi. Editor khóa bản chuẩn để cả nhóm vẽ theo."
+      }
+    },
+    "scriptHead": "Trang 1, khung 1",
+    "scriptScene": "Toàn cảnh. Cô đưa thư bay trên những mái ngói lúc hoàng hôn.",
+    "steps": {
+      "sketch": {
+        "name": "Phác thảo",
+        "who": "Artist",
+        "body": "Chia khung, sắp thứ tự đọc và dựng bố cục. Editor duyệt bản phác trước khi đi tiếp."
+      },
+      "ink": {
+        "name": "Đi nét",
+        "who": "Artist",
+        "body": "Nét mực thay nét chì. Bản cũ vẫn còn nguyên trong lịch sử phiên bản."
+      },
+      "color": {
+        "name": "Tô màu",
+        "who": "Artist",
+        "body": "Cả bộ, chỉ vài trang đầu hoặc giữ đen trắng, tùy kiểu màu của bộ truyện."
+      },
+      "letter": {
+        "name": "Đặt chữ",
+        "who": "Letterer",
+        "body": "Bóng thoại, hộp dẫn chuyện và hiệu ứng âm thanh nằm trên lớp riêng, làm song song với tranh."
+      },
+      "review": {
+        "name": "Duyệt trang",
+        "who": "Editor",
+        "body": "Người duyệt luôn khác người vẽ. Chỗ cần sửa được khoanh ngay trên trang."
+      },
+      "publish": {
+        "name": "Phát hành",
+        "who": "Publisher",
+        "body": "Producer chốt chương, Publisher đặt giá và lịch đăng. Trang truyện đến tay độc giả."
+      }
+    },
+    "pageAlt": "Trang truyện bốn khung kể chuyện cô đưa thư bay trên phố cổ",
+    "phoneNext": "Chương sau",
+    "approved": "Đã duyệt",
+    "teamTitle": "Cả nhóm làm trên cùng một bản thảo",
+    "teamAlt": "Năm thành viên studio cùng hoàn thiện một trang truyện khổng lồ",
+    "roles": {
+      "writer": {
+        "name": "Writer",
+        "body": "Viết kịch bản và khởi tạo Series Bible."
+      },
+      "artist": {
+        "name": "Artist",
+        "body": "Phác thảo, đi nét, tô màu và thiết kế nhân vật."
+      },
+      "letterer": {
+        "name": "Letterer",
+        "body": "Đặt bóng thoại, hiệu ứng âm thanh và làm bản dịch."
+      },
+      "editor": {
+        "name": "Editor",
+        "body": "Duyệt trang, yêu cầu sửa và khóa bản chuẩn."
+      },
+      "producer": {
+        "name": "Producer",
+        "body": "Lập nhóm, giao việc, theo dõi tiến độ và chốt chương."
+      },
+      "publisher": {
+        "name": "Publisher",
+        "body": "Đặt giá, hẹn giờ đăng và xem doanh thu."
+      },
+      "reader": {
+        "name": "Độc giả",
+        "body": "Khám phá, đọc và lưu truyện trên web hoặc điện thoại."
+      },
+      "admin": {
+        "name": "Quản trị viên",
+        "body": "Quản lý tài khoản, gói Studio, giao dịch và cấu hình AI."
+      }
+    },
+    "langTitle": "Một câu chuyện, nhiều ngôn ngữ",
+    "langBody": "Tranh giữ nguyên, chỉ lớp chữ thay đổi. Mỗi bản dịch có vòng duyệt, giá bán và lịch phát hành riêng.",
+    "panelAlt": "Cô đưa thư bay trên những mái ngói lúc hoàng hôn",
+    "indexTitle": "Mọi thứ studio truyện tranh cần",
+    "features": {
+      "create": {
+        "title": "Sáng tác",
+        "script": "Kịch bản theo trang và khung",
+        "bible": "Series Bible sáu nhóm",
+        "aiScript": "AI gợi ý kịch bản và lời thoại",
+        "desk": "Bàn vẽ và thứ tự đọc",
+        "split": "Tự động tách khung tranh",
+        "aiImage": "AI hỗ trợ ảnh nháp cho Artist"
+      },
+      "letter": {
+        "title": "Chữ và bản dịch",
+        "balloons": "Bóng thoại và hiệu ứng âm thanh",
+        "shorten": "AI rút gọn lời thoại cho vừa khung",
+        "editions": "Bản tiếng Việt, Anh và Nhật",
+        "machine": "Dịch máy Việt và Anh"
+      },
+      "manage": {
+        "title": "Quản lý sản xuất",
+        "grid": "Lưới việc theo trang và công đoạn",
+        "lots": "Giao việc theo lô",
+        "parallel": "Tranh và chữ chạy song song",
+        "live": "Cập nhật tiến độ theo thời gian thực"
+      },
+      "review": {
+        "title": "Kiểm duyệt",
+        "gates": "Cổng duyệt theo từng giai đoạn",
+        "fourEyes": "Người duyệt khác người làm",
+        "tickets": "Phiếu sửa khoanh vùng trên tranh",
+        "consistency": "Kiểm tra tạo hình nhân vật",
+        "versions": "Lịch sử phiên bản không ghi đè",
+        "provenance": "Truy vết phần có AI tham gia"
+      },
+      "publish": {
+        "title": "Xuất bản",
+        "price": "Miễn phí hoặc trả phí theo chương",
+        "schedule": "Đăng ngay hoặc hẹn giờ",
+        "export": "Xuất PDF, CBZ, ảnh, Webtoon và JSON",
+        "preview": "Link xem trước có hình mờ",
+        "stats": "Thống kê lượt đọc và doanh thu"
+      },
+      "read": {
+        "title": "Đọc và vận hành",
+        "catalog": "Danh mục, tìm kiếm và xếp hạng",
+        "modes": "Lật trang hoặc cuộn dọc",
+        "library": "Tủ truyện cá nhân",
+        "wallet": "Ví nạp tiền qua VietQR",
+        "mobile": "Ứng dụng di động",
+        "admin": "Trang quản trị hệ thống"
+      }
+    },
+    "closeTitle": "Trang tiếp theo là của bạn",
+    "closeBody": "Mở Studio, mời nhóm của bạn và bắt đầu chương đầu tiên.",
+    "footRead": "Đọc truyện",
+    "footCreate": "Sáng tác",
+    "footAccount": "Tài khoản"
   },
   "pageTitle": "PanelForge — Đọc truyện tranh và mở Studio của bạn",
   "pageMetaDesc": "Đọc thử manga và webtoon miễn phí trên PanelForge. Mở khoá chương bằng Ví, hoặc mở Studio để sản xuất và phát hành truyện của riêng bạn.",
