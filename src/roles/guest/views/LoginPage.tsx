@@ -1,18 +1,8 @@
-import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useState } from 'react';
-import { BrandMark } from '@/shared/components/BrandMark';
+import { AuthBrand } from '../landing/AuthBrand';
+import { InkBrush, InkFrame } from '../landing/homepage/Ink';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import {
-  Eye,
-  EyeOff,
-  Lock,
-  Mail,
-  ShieldCheck,
-  KeyRound,
-  AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-} from 'lucide-react';
+import { Eye, EyeOff, Mail, KeyRound, AlertCircle, ArrowLeft, ArrowRight } from 'lucide-react';
 import { signInWithPopup, auth, googleProvider } from '@/config/firebase';
 import { authService } from '@/services/auth.service';
 import {
@@ -29,14 +19,6 @@ import { safeRedirectTarget } from '../redirectTarget';
 import { resolveMemberLanding } from '@/app/memberLanding';
 import { workspaceService } from '@/services/workspace.service';
 
-/** Decorative clipped layers (shadow, ink frame, fill) for a cut-corner comic panel. */
-const PanelLayers = () => (
-  <>
-    <span className='pf-panel-layer pf-panel-frame' aria-hidden='true' />
-    <span className='pf-panel-layer pf-panel-fill' aria-hidden='true' />
-  </>
-);
-
 export interface LoginPageProps {
   onLoginSuccess?: (authResponse: AuthResponse) => void;
   /** Dùng trong modal có tab (trang chủ): đổi sang tab Đăng ký thay vì chuyển trang. */
@@ -50,7 +32,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onSwitchMode,
   hideBrand,
 }) => {
-  const colors = useThemeColors();
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
@@ -314,122 +295,56 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   return (
-    <div className='w-full'>
-      {/* Brand Header */}
-      <div className='mb-7'>
-        <div className={hideBrand ? 'hidden' : 'flex items-center gap-2.5 mb-6'}>
-          <BrandMark size={32} className='shrink-0' />
-          <span className='font-serif text-xl font-bold tracking-tight text-studio-ink'>
-            PanelForge
-          </span>
+    <div className='pf-auth'>
+      <div className='auth-heading'>
+        <div className={hideBrand ? 'hidden' : 'mb-4'}>
+          <AuthBrand />
         </div>
 
         {step === 'login' && (
-          <div className='relative'>
-            <h1
-              id='auth-dialog-title'
-              className='relative isolate inline-block text-[26px] sm:text-[28px] leading-tight font-serif font-semibold text-studio-ink tracking-tight'
-            >
-              {t('common.auth.welcomeBack')}
-              <svg
-                className='pf-title-stroke'
-                viewBox='0 0 200 8'
-                preserveAspectRatio='none'
-                aria-hidden='true'
-              >
-                <path
-                  d='M2 5.5 C 40 2.5, 90 6.5, 140 3.5 S 190 4, 198 3'
-                  stroke={colors.decorativeAccent}
-                  strokeWidth='3'
-                  strokeLinecap='round'
-                  fill='none'
-                />
-              </svg>
-            </h1>
-            <p className='text-sm text-studio-ink-muted mt-2.5'>{t('common.auth.loginSubtitle')}</p>
-            {/* Doodles: empty speech bubble + pen strokes, kept in the empty top-right area */}
-            <svg
-              className={`pf-doodle -top-14 right-0 w-[72px] h-[52px] ${hideBrand ? 'hidden' : ''}`}
-              viewBox='0 0 72 52'
-              aria-hidden='true'
-            >
-              <path
-                d='M10 6 H62 a6 6 0 0 1 6 6 V30 a6 6 0 0 1 -6 6 H30 L20 46 L22 36 H10 a6 6 0 0 1 -6 -6 V12 a6 6 0 0 1 6 -6 Z'
-                fill={colors.handleFill}
-                stroke='#44403C'
-                strokeWidth='1.25'
-              />
-              <path
-                d='M18 16 H52 M18 24 H42'
-                stroke={colors.decorativeAccent}
-                strokeWidth='2'
-                strokeLinecap='round'
-                opacity='0.55'
-              />
-            </svg>
+          <div>
+            <h1 id='auth-dialog-title'>{t('common.auth.welcomeBack')}</h1>
+            <p>{t('common.auth.loginSubtitle')}</p>
           </div>
         )}
 
         {step === '2fa' && (
           <div>
             <div className='flex items-center gap-2 mb-1'>
-              <button
-                type='button'
-                onClick={() => setStep('login')}
-                className='text-studio-ink-subtle hover:text-studio-ink transition-colors p-1 -ml-1 rounded-md'
-              >
+              <button type='button' onClick={() => setStep('login')} className='auth-back'>
                 <ArrowLeft className='w-4 h-4' />
               </button>
-              <h1 className='text-2xl font-serif font-bold text-studio-ink tracking-tight'>
-                {t('common.auth.twoFactorTitle', 'Xác thực hai bước (2FA)')}
-              </h1>
+              <h1>{t('common.auth.twoFactorTitle', 'Xác thực hai bước (2FA)')}</h1>
             </div>
-            <p className='text-xs text-studio-ink-subtle mt-1'>{t('common.auth.twoFactorDesc')}</p>
+            <p>{t('common.auth.twoFactorDesc')}</p>
           </div>
         )}
 
         {step === 'forgot' && (
           <div>
             <div className='flex items-center gap-2 mb-1'>
-              <button
-                type='button'
-                onClick={() => setStep('login')}
-                className='text-studio-ink-subtle hover:text-studio-ink transition-colors p-1 -ml-1 rounded-md'
-              >
+              <button type='button' onClick={() => setStep('login')} className='auth-back'>
                 <ArrowLeft className='w-4 h-4' />
               </button>
-              <h1 className='text-2xl font-serif font-bold text-studio-ink tracking-tight'>
-                {t('common.auth.forgotTitle', 'Quên mật khẩu')}
-              </h1>
+              <h1>{t('common.auth.forgotTitle', 'Quên mật khẩu')}</h1>
             </div>
-            <p className='text-xs text-studio-ink-subtle mt-1'>
-              {t('common.auth.forgotDesc', 'Nhập email để nhận mã xác nhận đặt lại mật khẩu.')}
-            </p>
+            <p>{t('common.auth.forgotDesc', 'Nhập email để nhận mã xác nhận đặt lại mật khẩu.')}</p>
           </div>
         )}
 
         {step === 'reset' && (
           <div>
             <div className='flex items-center gap-2 mb-1'>
-              <button
-                type='button'
-                onClick={() => setStep('login')}
-                className='text-studio-ink-subtle hover:text-studio-ink transition-colors p-1 -ml-1 rounded-md'
-              >
+              <button type='button' onClick={() => setStep('login')} className='auth-back'>
                 <ArrowLeft className='w-4 h-4' />
               </button>
-              <h1 className='text-2xl font-serif font-bold text-studio-ink tracking-tight'>
-                {t('common.auth.resetTitle', 'Kích hoạt & Đặt lại mật khẩu')}
-              </h1>
+              <h1>{t('common.auth.resetTitle', 'Kích hoạt & Đặt lại mật khẩu')}</h1>
             </div>
-            <p className='text-xs text-studio-ink-subtle mt-1'>
-              {t('common.auth.resetDesc', 'Nhập mã OTP 6 số và thiết lập mật khẩu mới.')}
-            </p>
+            <p>{t('common.auth.resetDesc', 'Nhập mã OTP 6 số và thiết lập mật khẩu mới.')}</p>
           </div>
         )}
       </div>
 
-      {/* Global Server Alerts */}
       {successNotice && (
         <Alert tone='success' announce className='mb-5'>
           {successNotice}
@@ -442,20 +357,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         </Alert>
       )}
 
-      {/* ================================================================ */}
-      {/* VIEW 1: FORM ĐĂNG NHẬP CHÍNH                                      */}
-      {/* ================================================================ */}
       {step === 'login' && (
-        <form onSubmit={handleLoginSubmit} className='pf-auth space-y-4' noValidate>
-          {/* Email field */}
+        <form onSubmit={handleLoginSubmit} noValidate>
           <div>
-            <label
-              htmlFor='login-email'
-              className='block text-[13px] font-semibold text-studio-ink-muted mb-1.5'
-            >
-              {t('common.auth.email')}
-            </label>
-            <div className='pf-field' data-invalid={!!fieldErrors.email}>
+            <label htmlFor='login-email'>{t('common.auth.email')}</label>
+            <div className='pf-field'>
+              <InkFrame shape='field' />
               <span className='pf-field-icon' aria-hidden='true'>
                 <Mail className='w-4 h-4' />
               </span>
@@ -484,15 +391,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             )}
           </div>
 
-          {/* Password field with Show/Hide toggle */}
           <div>
-            <div className='flex items-center justify-between mb-1.5'>
-              <label
-                htmlFor='login-password'
-                className='block text-[13px] font-semibold text-studio-ink-muted'
-              >
-                {t('common.auth.password')}
-              </label>
+            <div className='auth-label-row'>
+              <label htmlFor='login-password'>{t('common.auth.password')}</label>
               <button
                 type='button'
                 onClick={() => {
@@ -501,12 +402,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   setSuccessNotice(null);
                   setStep('forgot');
                 }}
-                className='pf-link text-xs font-medium text-studio-ink-muted hover:text-studio-accent-hover hover:underline underline-offset-2 cursor-pointer'
+                className='auth-link'
               >
                 {t('common.auth.forgot')}
               </button>
             </div>
-            <div className='pf-field' data-invalid={!!fieldErrors.password}>
+            <div className='pf-field'>
+              <InkFrame shape='field' />
               <span className='pf-field-icon' aria-hidden='true'>
                 <KeyRound className='w-4 h-4' />
               </span>
@@ -547,42 +449,33 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             )}
           </div>
 
-          {/* Submit Button */}
           <button
             id='login-submit-btn'
             type='submit'
             disabled={isLoading}
             aria-busy={isLoading}
-            className='pf-panel pf-btn pf-btn-primary !mt-6'
+            className='pf-btn pf-btn-primary'
           >
-            <PanelLayers />
+            <InkBrush tone='flame' />
+
             <span className='pf-btn-label'>
               {isLoading && <Spinner />}
               {isLoading ? t('common.auth.submitting') : t('common.auth.submit')}
             </span>
-            <span className='pf-btn-arrow' aria-hidden='true'>
-              <ArrowRight className='w-4 h-4' />
-            </span>
+            <ArrowRight size={18} aria-hidden='true' />
           </button>
 
-          {/* Divider */}
-          <div className='flex items-center gap-3 py-0.5' aria-hidden='true'>
-            <div className='flex-1 h-px bg-studio-line' />
-            <span className='inline-flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
-              <span className='w-1.5 h-1.5 rotate-45 bg-studio-accent/70' />
-              {t('common.auth.or')}
-            </span>
-            <div className='flex-1 h-px bg-studio-line' />
+          <div className='auth-divider' aria-hidden='true'>
+            {t('common.auth.or')}
           </div>
-
-          {/* Google OAuth Button */}
           <button
             type='button'
             onClick={handleGoogleSignIn}
             disabled={isLoading}
-            className='pf-panel pf-btn pf-btn-secondary'
+            className='pf-btn pf-btn-secondary'
           >
-            <PanelLayers />
+            <InkFrame shape='field' />
+
             <svg className='w-4 h-4 shrink-0' viewBox='0 0 24 24' aria-hidden='true'>
               <path
                 d='M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z'
@@ -604,24 +497,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <span>{t('common.auth.google')}</span>
           </button>
 
-          {/* Register switch link */}
-          <div className='text-center pt-2 space-y-2'>
-            <p className='text-[13px] text-studio-ink-muted'>
+          <div className='auth-switch'>
+            <p>
               {t('common.auth.noAccount')}{' '}
               {onSwitchMode ? (
-                <button
-                  type='button'
-                  onClick={onSwitchMode}
-                  className='font-semibold text-studio-accent-text hover:text-[#9A3412] hover:underline underline-offset-2'
-                >
+                <button type='button' onClick={onSwitchMode} className='auth-link'>
                   {t('common.auth.createAccount')}
                 </button>
               ) : (
-                <Link
-                  to={`/register${location.search}`}
-                  replace
-                  className='font-semibold text-studio-accent-text hover:text-[#9A3412] hover:underline underline-offset-2'
-                >
+                <Link to={`/register${location.search}`} replace className='auth-link'>
                   {t('common.auth.createAccount')}
                 </Link>
               )}
@@ -634,7 +518,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 setSuccessNotice(null);
                 setStep('reset');
               }}
-              className='pf-link text-xs text-studio-ink-muted hover:text-studio-ink font-medium underline underline-offset-4 cursor-pointer'
+              className='auth-link'
             >
               {t('common.auth.activate')}
             </button>
@@ -642,48 +526,41 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         </form>
       )}
 
-      {/* ================================================================ */}
-      {/* VIEW 2: 2FA TOTP CHALLENGE                                      */}
-      {/* ================================================================ */}
       {step === '2fa' && (
-        <form onSubmit={handleTwoFactorSubmit} className='space-y-4'>
+        <form onSubmit={handleTwoFactorSubmit}>
           <div>
-            <label
-              htmlFor='two-factor-code'
-              className='block text-xs font-semibold text-studio-ink mb-1.5'
-            >
+            <label htmlFor='two-factor-code'>
               {useRecoveryCode
                 ? t('common.auth.twoFactorRecoveryLabel')
                 : t('common.auth.twoFactorCodeLabel', 'Mã xác thực 6 chữ số')}
             </label>
-            <input
-              id='two-factor-code'
-              type='text'
-              inputMode={useRecoveryCode ? 'text' : 'numeric'}
-              autoComplete={useRecoveryCode ? 'off' : 'one-time-code'}
-              autoCapitalize={useRecoveryCode ? 'characters' : undefined}
-              spellCheck={false}
-              value={twoFactorCode}
-              onChange={(e) =>
-                setTwoFactorCode(
-                  useRecoveryCode
-                    ? normalizeRecoveryInput(e.target.value)
-                    : onlyDigits(e.target.value),
-                )
-              }
-              placeholder={useRecoveryCode ? 'ABCDE-FGHJK' : '000000'}
-              aria-describedby={useRecoveryCode ? 'two-factor-recovery-hint' : undefined}
-              autoFocus
-              required
-              disabled={isLoading}
-              className={`w-full text-center text-2xl font-mono font-bold py-3 px-4 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl outline-none transition-all shadow-xs ${
-                useRecoveryCode ? 'tracking-[0.15em]' : 'tracking-[0.4em]'
-              }`}
-            />
+            <div className='pf-field'>
+              <InkFrame shape='field' />
+              <input
+                id='two-factor-code'
+                type='text'
+                inputMode={useRecoveryCode ? 'text' : 'numeric'}
+                autoComplete={useRecoveryCode ? 'off' : 'one-time-code'}
+                autoCapitalize={useRecoveryCode ? 'characters' : undefined}
+                spellCheck={false}
+                value={twoFactorCode}
+                onChange={(e) =>
+                  setTwoFactorCode(
+                    useRecoveryCode
+                      ? normalizeRecoveryInput(e.target.value)
+                      : onlyDigits(e.target.value),
+                  )
+                }
+                placeholder={useRecoveryCode ? 'ABCDE-FGHJK' : '000000'}
+                aria-describedby={useRecoveryCode ? 'two-factor-recovery-hint' : undefined}
+                autoFocus
+                required
+                disabled={isLoading}
+                className='pf-field-input'
+              />
+            </div>
             {useRecoveryCode && (
-              <p id='two-factor-recovery-hint' className='mt-1.5 text-xs text-studio-ink-subtle'>
-                {t('common.auth.twoFactorRecoveryHint')}
-              </p>
+              <p id='two-factor-recovery-hint'>{t('common.auth.twoFactorRecoveryHint')}</p>
             )}
             <button
               type='button'
@@ -692,7 +569,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 setTwoFactorCode('');
                 setServerError(null);
               }}
-              className='mt-2 text-xs font-semibold text-studio-accent-text hover:underline underline-offset-2 cursor-pointer'
+              className='auth-link'
             >
               {useRecoveryCode
                 ? t('common.auth.twoFactorUseAuthenticator')
@@ -706,12 +583,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               type='checkbox'
               checked={rememberDevice}
               onChange={(e) => setRememberDevice(e.target.checked)}
-              className='w-4 h-4 rounded border-studio-line text-studio-accent focus:ring-studio-accent'
             />
-            <label
-              htmlFor='remember-device'
-              className='text-xs text-studio-ink-subtle cursor-pointer'
-            >
+            <label htmlFor='remember-device'>
               {t('common.auth.rememberDevice', 'Ghi nhớ thiết bị này trong 30 ngày')}
             </label>
           </div>
@@ -722,8 +595,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               isLoading ||
               (useRecoveryCode ? !isRecoveryCode(twoFactorCode) : twoFactorCode.trim().length !== 6)
             }
-            className='w-full py-3 px-4 bg-studio-accent hover:bg-studio-accent-hover disabled:bg-stone-300 disabled:cursor-not-allowed text-studio-accent-ink text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer'
+            className='pf-btn pf-btn-primary'
           >
+            <InkBrush tone='flame' />
             {isLoading ? (
               <>
                 <Spinner />
@@ -736,35 +610,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         </form>
       )}
 
-      {/* ================================================================ */}
-      {/* VIEW 3: QUÊN MẬT KHẨU (GỬI OTP)                                 */}
-      {/* ================================================================ */}
       {step === 'forgot' && (
-        <form onSubmit={handleForgotPasswordSubmit} className='space-y-4'>
+        <form onSubmit={handleForgotPasswordSubmit}>
           <div>
-            <label
-              htmlFor='forgot-email'
-              className='block text-xs font-semibold text-studio-ink mb-1.5'
-            >
-              {t('common.auth.accountEmail', 'Email tài khoản')}
-            </label>
-            <input
-              id='forgot-email'
-              type='email'
-              value={forgotEmail}
-              onChange={(e) => setForgotEmail(e.target.value)}
-              placeholder='creator@studio.com'
-              required
-              disabled={isLoading}
-              className='w-full px-3.5 py-2.5 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl text-xs sm:text-sm text-studio-ink placeholder:text-studio-ink-faint outline-none transition-all shadow-xs'
-            />
+            <label htmlFor='forgot-email'>{t('common.auth.accountEmail', 'Email tài khoản')}</label>
+            <div className='pf-field'>
+              <InkFrame shape='field' />
+              <input
+                id='forgot-email'
+                type='email'
+                value={forgotEmail}
+                onChange={(e) => setForgotEmail(e.target.value)}
+                placeholder='creator@studio.com'
+                required
+                disabled={isLoading}
+                className='pf-field-input'
+              />
+            </div>
           </div>
 
-          <button
-            type='submit'
-            disabled={isLoading}
-            className='w-full py-3 px-4 bg-[#171717] hover:bg-black disabled:bg-stone-300 text-white text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer'
-          >
+          <button type='submit' disabled={isLoading} className='pf-btn pf-btn-primary'>
+            <InkBrush tone='flame' />
             {isLoading ? (
               <>
                 <Spinner />
@@ -777,99 +643,93 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         </form>
       )}
 
-      {/* ================================================================ */}
-      {/* VIEW 4: ĐẶT LẠI MẬT KHẨU & KÍCH HOẠT VỚI OTP                   */}
-      {/* ================================================================ */}
       {step === 'reset' && (
-        <form onSubmit={handleResetPasswordSubmit} className='space-y-3.5'>
+        <form onSubmit={handleResetPasswordSubmit}>
           <div>
-            <label
-              htmlFor='reset-email'
-              className='block text-xs font-semibold text-studio-ink mb-1'
-            >
-              {t('common.auth.email', 'Email')}
-            </label>
-            <input
-              id='reset-email'
-              type='email'
-              value={forgotEmail}
-              onChange={(e) => setForgotEmail(e.target.value)}
-              placeholder='creator@studio.com'
-              required
-              disabled={isLoading}
-              className='w-full px-3.5 py-2 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl text-xs text-studio-ink outline-none'
-            />
+            <label htmlFor='reset-email'>{t('common.auth.email', 'Email')}</label>
+            <div className='pf-field'>
+              <InkFrame shape='field' />
+              <input
+                id='reset-email'
+                type='email'
+                value={forgotEmail}
+                onChange={(e) => setForgotEmail(e.target.value)}
+                placeholder='creator@studio.com'
+                required
+                disabled={isLoading}
+                className='pf-field-input'
+              />
+            </div>
           </div>
 
           <div>
-            <label htmlFor='reset-otp' className='block text-xs font-semibold text-studio-ink mb-1'>
-              {t('common.auth.otpLabel', 'Mã OTP (6 số)')}
-            </label>
-            <input
-              id='reset-otp'
-              type='text'
-              maxLength={6}
-              value={resetOtp}
-              onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, ''))}
-              placeholder='123456'
-              required
-              disabled={isLoading}
-              className='w-full px-3.5 py-2 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl text-xs font-mono font-bold tracking-widest text-studio-ink outline-none'
-            />
+            <label htmlFor='reset-otp'>{t('common.auth.otpLabel', 'Mã OTP (6 số)')}</label>
+            <div className='pf-field'>
+              <InkFrame shape='field' />
+              <input
+                id='reset-otp'
+                type='text'
+                maxLength={6}
+                value={resetOtp}
+                onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, ''))}
+                placeholder='123456'
+                required
+                disabled={isLoading}
+                className='pf-field-input'
+              />
+            </div>
           </div>
 
           <div>
-            <label
-              htmlFor='reset-new-password'
-              className='block text-xs font-semibold text-studio-ink mb-1'
-            >
+            <label htmlFor='reset-new-password'>
               {t('common.auth.newPassword', 'Mật khẩu mới')}
             </label>
-            <div className='relative'>
+            <div className='pf-field'>
+              <InkFrame shape='field' />
               <input
                 id='reset-new-password'
                 type={showNewPassword ? 'text' : 'password'}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder={t('common.auth.newPasswordHint')}
                 required
                 disabled={isLoading}
-                className='w-full pl-3.5 pr-10 py-2 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl text-xs text-studio-ink outline-none'
+                className='pf-field-input'
               />
               <button
                 type='button'
                 onClick={() => setShowNewPassword(!showNewPassword)}
-                className='absolute right-2.5 top-1/2 -translate-y-1/2 text-studio-ink-subtle hover:text-studio-ink-muted'
+                className='pf-field-action'
               >
                 {showNewPassword ? <EyeOff className='w-4 h-4' /> : <Eye className='w-4 h-4' />}
               </button>
             </div>
+            <p>{t('common.auth.newPasswordHint')}</p>
           </div>
 
           <div>
-            <label
-              htmlFor='reset-confirm-password'
-              className='block text-xs font-semibold text-studio-ink mb-1'
-            >
+            <label htmlFor='reset-confirm-password'>
               {t('common.auth.confirmNewPassword', 'Xác nhận mật khẩu mới')}
             </label>
-            <input
-              id='reset-confirm-password'
-              type={showNewPassword ? 'text' : 'password'}
-              value={confirmNewPassword}
-              onChange={(e) => setConfirmNewPassword(e.target.value)}
-              placeholder={t('common.auth.confirmNewPasswordPlaceholder', 'Nhập lại mật khẩu mới')}
-              required
-              disabled={isLoading}
-              className='w-full px-3.5 py-2 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl text-xs text-studio-ink outline-none'
-            />
+            <div className='pf-field'>
+              <InkFrame shape='field' />
+              <input
+                id='reset-confirm-password'
+                type={showNewPassword ? 'text' : 'password'}
+                value={confirmNewPassword}
+                onChange={(e) => setConfirmNewPassword(e.target.value)}
+                placeholder={t(
+                  'common.auth.confirmNewPasswordPlaceholder',
+                  'Nhập lại mật khẩu mới',
+                )}
+                required
+                disabled={isLoading}
+                className='pf-field-input'
+              />
+            </div>
           </div>
 
-          <button
-            type='submit'
-            disabled={isLoading}
-            className='w-full py-2.5 px-4 bg-studio-accent hover:bg-studio-accent-hover disabled:bg-stone-300 text-studio-accent-ink text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer mt-2'
-          >
+          <button type='submit' disabled={isLoading} className='pf-btn pf-btn-primary'>
+            <InkBrush tone='flame' />
             {isLoading ? (
               <>
                 <Spinner />
