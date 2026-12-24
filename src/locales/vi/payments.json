@@ -108,7 +108,7 @@
     "byLanguage": "Phân bố theo ấn bản ngôn ngữ",
     "language": "Ngôn ngữ",
     "viewShare": "Tỷ trọng lượt đọc",
-    "ratingNote": "Đánh giá ở dòng bộ truyện là đánh giá bộ truyện; ở dòng chương là đánh giá riêng của chương. Đánh giá không lọc theo kỳ."
+    "ratingNote": "Đánh giá tính từ trước đến nay, không theo kỳ."
   },
   "revenue": {
     "title": "Doanh thu theo bộ truyện",
@@ -156,7 +156,7 @@
     "loadError": "Không tải được dashboard bộ truyện.",
     "transactions": "Giao dịch & VietQR",
     "previewPages": "Trang xem trước",
-    "readerDashboard": "Bảng độc giả 360°",
+    "readerDashboard": "Độc giả",
     "publishingMatrix": "Ma trận xuất bản",
     "revenueByLanguage": "Doanh thu theo ngôn ngữ",
     "statsLabel": "Số liệu tổng"
@@ -187,7 +187,7 @@
     },
     "navLabel": "Ấn bản & giá",
     "currencyVnd": "Tiền tệ: VND",
-    "hint": "Mỗi ấn bản ngôn ngữ có loại Free hoặc Trả phí, giá và số trang đầu xem trước riêng. Độc giả mua ngôn ngữ nào chỉ mở khoá ngôn ngữ đó; đổi giá không ảnh hưởng người đã mua.",
+    "hint": "Mỗi ngôn ngữ bán riêng. Đổi giá không ảnh hưởng người đã mua.",
     "languageTabs": "Ấn bản ngôn ngữ",
     "notConfigured": "Chưa đặt giá",
     "typeLabel": "Loại ấn bản",
@@ -243,7 +243,7 @@
       "90d": "90 ngày",
       "12m": "12 tháng"
     },
-    "trendEmpty": "Chưa có số liệu trong khoảng thời gian này.",
+    "trendEmpty": "Chưa có số liệu kỳ này",
     "trendLoadError": "Không tải được số liệu theo thời gian.",
     "lineAriaLabel": "Biểu đồ đường: {title}",
     "rpmBySeries": "Doanh thu trên 1.000 lượt đọc",
@@ -258,7 +258,7 @@
     "kpiUnlockSub": "{count} giao dịch đã duyệt",
     "kpiPendingMine": "Chờ đối soát",
     "kpiPendingAuto": "Chờ xác nhận tự động",
-    "byLanguageTitle": "Doanh thu theo ngôn ngữ ấn bản",
+    "byLanguageTitle": "Theo ngôn ngữ",
     "unlockCount": "{count} lượt",
     "colAccount": "Tiền về",
     "accountPlatform": "TK nền tảng",

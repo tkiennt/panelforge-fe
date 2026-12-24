@@ -94,7 +94,7 @@
     "profileAndSettings": "Profile & settings",
     "readOnlyBadge": "Read-only",
     "statusBadge": "status",
-    "scriptReadOnlyTooltip": "Script — read-only (view only)",
+    "scriptReadOnlyTooltip": "Script · view only",
     "mainMenuAria": "Main menu"
   },
   "focus": {

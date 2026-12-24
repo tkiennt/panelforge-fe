@@ -88,7 +88,7 @@ describe('EmailSettingsView', () => {
   it('requires a password on first setup and does not submit without it', async () => {
     vi.mocked(adminService.getEmailSettings).mockResolvedValue(notConfigured);
     renderView();
-    await screen.findByText('Chưa cấu hình trong app');
+    await screen.findByText('Chưa cấu hình');
 
     fireEvent.change(screen.getByLabelText(/Email gửi đi/), {
       target: { value: 'noreply@panelforge.vn' },

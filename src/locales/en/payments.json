@@ -108,7 +108,7 @@
     "byLanguage": "By language edition",
     "language": "Language",
     "viewShare": "Share of views",
-    "ratingNote": "Series rows show series ratings; chapter rows show that chapter's own rating. Ratings are not filtered by period."
+    "ratingNote": "Ratings are all-time, not filtered by period."
   },
   "revenue": {
     "title": "Revenue by series",
@@ -156,7 +156,7 @@
     "loadError": "Could not load the series dashboard.",
     "transactions": "Transactions & VietQR",
     "previewPages": "Preview pages",
-    "readerDashboard": "Reader dashboard 360°",
+    "readerDashboard": "Readers",
     "publishingMatrix": "Publishing Matrix",
     "revenueByLanguage": "Revenue by language",
     "statsLabel": "Totals"
@@ -187,7 +187,7 @@
     },
     "navLabel": "Editions & pricing",
     "currencyVnd": "Currency: VND",
-    "hint": "Each language edition has its own type (Free or Paid), price and number of preview pages. Readers unlock only the language they buy; price changes never affect past buyers.",
+    "hint": "Each language is sold separately. Price changes don’t affect past buyers.",
     "languageTabs": "Language editions",
     "notConfigured": "Not priced",
     "typeLabel": "Edition type",
@@ -243,7 +243,7 @@
       "90d": "90 days",
       "12m": "12 months"
     },
-    "trendEmpty": "No data in this time range yet.",
+    "trendEmpty": "No data for this period",
     "trendLoadError": "Could not load the trend data.",
     "lineAriaLabel": "Line chart: {title}",
     "rpmBySeries": "Revenue per 1,000 reads",
@@ -258,7 +258,7 @@
     "kpiUnlockSub": "{count} approved transactions",
     "kpiPendingMine": "Pending review",
     "kpiPendingAuto": "Awaiting automatic confirmation",
-    "byLanguageTitle": "Revenue by edition language",
+    "byLanguageTitle": "By language",
     "unlockCount": "{count} unlocks",
     "colAccount": "Paid to",
     "accountPlatform": "Platform account",

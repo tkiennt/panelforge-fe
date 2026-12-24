@@ -608,7 +608,7 @@ describe('EditorChapterProductionView', () => {
 
     // Không hiện "không có yêu cầu sửa"
     expect(screen.queryByTestId('no-crs')).not.toBeInTheDocument();
-    expect(screen.queryByText('Không có yêu cầu sửa cho trang này.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Chưa có yêu cầu sửa')).not.toBeInTheDocument();
 
     // Chip trạng thái hiển thị "Chưa rõ"
     expect(screen.getAllByText('Chưa rõ').length).toBeGreaterThan(0);
@@ -957,7 +957,7 @@ describe('EditorChapterProductionView', () => {
 
     // Khi lưới đang tải
     expect(screen.queryByText(/0 đang mở/)).not.toBeInTheDocument();
-    expect(screen.queryByText('Không có yêu cầu sửa cho trang này.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Chưa có yêu cầu sửa')).not.toBeInTheDocument();
     expect(screen.queryByText('Duyệt bố cục (phác thảo)')).not.toBeInTheDocument();
 
     // Hoàn thành nạp lưới
@@ -970,7 +970,7 @@ describe('EditorChapterProductionView', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Không có yêu cầu sửa cho trang này.')).toBeInTheDocument();
+      expect(screen.getByText('Chưa có yêu cầu sửa')).toBeInTheDocument();
     });
   });
 

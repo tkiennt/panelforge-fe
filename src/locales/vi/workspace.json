@@ -802,7 +802,7 @@
     "colorFirstPages": "Màu vài trang đầu",
     "colorFirstPagesDesc": "Chỉ {count} trang đầu mỗi chương được tô màu",
     "colorFirstPageCountLabel": "Số trang màu đầu mỗi chương",
-    "colorEditHint": "Đổi kiểu màu sẽ bật hoặc tắt công đoạn Color. Việc Color chưa giao của trang không còn màu bị huỷ ngay; trang mới có màu nhận việc Color ở lần đồng bộ lưới việc sau. Không tắt được màu khi việc Color đã giao.",
+    "colorEditHint": "Đổi kiểu màu sẽ thêm hoặc huỷ việc Lên màu chưa giao. Đã giao thì không tắt màu được.",
     "synopsisLabel": "Tóm tắt cốt truyện (Synopsis)",
     "synopsisPlaceholder": "Mô tả ngắn gọn bối cảnh và cốt truyện chính của dự án...",
     "cancelBtn": "Huỷ",
@@ -1733,20 +1733,20 @@
     }
   },
   "resources": {
-    "back": "Về danh sách Studio",
+    "back": "Danh sách Studio",
     "eyebrow": "Kho tài nguyên",
     "title": "Tài nguyên Studio",
     "subtitle": "Token mua một lần, dùng hết thì mua thêm.",
     "buyMore": "Mua thêm",
     "legacyTitle": "Chưa có kho tài nguyên",
-    "legacyDesc": "Các Studio hiện dùng hạn mức do Administrator đặt riêng. Mua thêm tài nguyên để bắt đầu tự chia cho từng Studio.",
+    "legacyDesc": "Admin đang đặt hạn mức. Mua thêm để tự chia.",
     "storageTitle": "Dung lượng lưu trữ",
     "tokensTitle": "Token AI",
     "remaining": "Còn lại để chia",
     "total": "Đã mua",
     "allocated": "Đã chia cho Studio",
     "studiosTitle": "Chia dung lượng cho từng Studio",
-    "noStudios": "Bạn chưa tạo Studio nào. Tài nguyên sẽ được chia khi tạo Studio mới.",
+    "noStudios": "Chưa có Studio. Bạn chia tài nguyên khi tạo.",
     "usedLine": "Đang dùng {storage} · {tokens}",
     "unlimited": "Chưa đặt giới hạn dung lượng",
     "maxHint": "Tối đa {value}",
@@ -1822,14 +1822,14 @@
     },
     "title": "Bảng việc",
     "columns": {
-      "pencil": "Pencil",
-      "ink": "Ink",
-      "color": "Color",
-      "letter": "Letter",
-      "translate": "Translate",
+      "pencil": "Phác thảo",
+      "ink": "Đi nét",
+      "color": "Lên màu",
+      "letter": "Đặt chữ",
+      "translate": "Dịch",
       "other": "Công đoạn khác",
       "review": "Duyệt trang",
-      "chapterReview": "Duyệt cả chương",
+      "chapterReview": "Duyệt chương",
       "overdue": "{count} quá hạn",
       "bible": "Bible"
     },
@@ -1859,7 +1859,7 @@
       "quickAria": "Lọc nhanh",
       "clear": "Xoá lọc",
       "who": "Việc của",
-      "person": "Người làm cụ thể",
+      "person": "Người làm",
       "status": "Trạng thái",
       "statusAria": "Lọc theo làn trạng thái"
     },
@@ -1868,7 +1868,7 @@
       "dueWeek": "Hạn tuần này",
       "openCr": "Có yêu cầu sửa",
       "outdated": "Đầu vào đã đổi",
-      "waiting": "Đang chờ công đoạn trước"
+      "waiting": "Chờ khâu trước"
     },
     "view": {
       "aria": "Chế độ xem",
@@ -2002,7 +2002,7 @@
       "none": "Không còn việc cần làm ở studio này.",
       "chapter": "Chương {number}"
     },
-    "noWorkHere": "Chưa có việc của bạn",
+    "noWorkHere": "Chưa có việc",
     "readyWaiting": "{ready} việc làm được ngay · {waiting} việc chờ khâu trước"
   },
   "personal": {

@@ -882,6 +882,14 @@
       "noElementDiff": "Không có khác biệt element.",
       "systemActor": "Hệ thống",
       "compareWithCurrent": "So với hiện tại"
+    },
+    "runStatus": {
+      "Queued": "Đang xếp hàng",
+      "Running": "Đang chạy",
+      "WaitingForHuman": "Chờ người duyệt",
+      "Completed": "Hoàn tất",
+      "Failed": "Lỗi",
+      "Interrupted": "Bị ngắt"
     }
   },
   "productionWorkspace": {

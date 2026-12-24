@@ -89,7 +89,7 @@ export const SeriesChapterTable: React.FC<SeriesChapterTableProps> = ({
     if (!ready) return '…';
     if (phase === 'preProduction') {
       const remaining = getBibleRemaining(ready);
-      return remaining > 0 ? k('bibleRemaining', { count: remaining }) : k('bibleReady');
+      return remaining > 0 ? k('bibleRemaining', { count: remaining }) : null;
     }
     const { allDone, totalPages } = getProductionPageProgress(ready);
     return totalPages > 0
@@ -123,9 +123,7 @@ export const SeriesChapterTable: React.FC<SeriesChapterTableProps> = ({
               data-testid={`overview-row-${chapter.id}`}
               className='relative [&>td]:!align-middle'
             >
-              <td className='whitespace-nowrap'>
-                {k('number', { number: chapter.chapterNumber })}
-              </td>
+              <td className='whitespace-nowrap tabular-nums'>{chapter.chapterNumber}</td>
               <td className='min-w-40'>
                 {/* Lớp phủ after: cả hàng là vùng bấm, trình đọc màn hình chỉ thấy một link. */}
                 <Link
@@ -151,7 +149,7 @@ export const SeriesChapterTable: React.FC<SeriesChapterTableProps> = ({
                 )}
               </td>
               <td className='min-w-24 text-studio-ink-muted'>
-                {arcTitles.get(chapter.id)?.join(', ') ?? k('noArc')}
+                {arcTitles.get(chapter.id)?.join(', ') ?? '—'}
               </td>
               <td className='whitespace-nowrap'>
                 {frozen ? (
@@ -165,8 +163,8 @@ export const SeriesChapterTable: React.FC<SeriesChapterTableProps> = ({
               </td>
               <td className='whitespace-nowrap font-mono text-xs tabular-nums'>
                 {chapter.targetPageCount
-                  ? k('pagesOfTarget', { count: c.pageCount, target: chapter.targetPageCount })
-                  : t('producerOverview.table.pagesUnit', { count: c.pageCount })}
+                  ? `${c.pageCount}/${chapter.targetPageCount}`
+                  : c.pageCount}
               </td>
               <td>
                 <Badge tone={PHASE_TONE[c.phase]}>{k(`phase.${c.phase}`)}</Badge>

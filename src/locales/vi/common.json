@@ -196,7 +196,7 @@
       "defaultEntity": "Phần tử",
       "title": "Xung đột phiên bản phần tử",
       "updatedByOther": "{entity} đã được cập nhật bởi một người dùng khác",
-      "description": "Phiên bản trên máy chủ hiện tại đã tăng lên (khác với phiên bản bạn đang giữ trên màn hình). Để tránh vô tình ghi đè hoặc làm mất dữ liệu của đồng đội, thao tác vừa rồi đã được chặn lại.",
+      "description": "Thay đổi của bạn chưa được lưu để tránh ghi đè. Chọn bản muốn giữ.",
       "serverMessage": "Thông báo máy chủ: {message}",
       "chooseResolution": "Chọn cách bạn muốn xử lý xung đột này:",
       "reloadTitle": "Tải lại dữ liệu mới nhất (Khuyên dùng)",

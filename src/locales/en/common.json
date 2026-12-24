@@ -196,7 +196,7 @@
       "defaultEntity": "Element",
       "title": "Element version conflict",
       "updatedByOther": "{entity} was updated by another user",
-      "description": "The server version has incremented (different from the version on your screen). To prevent accidentally overwriting or losing a teammate's work, your last action was blocked.",
+      "description": "Your change wasn’t saved, to avoid overwriting theirs. Choose which version to keep.",
       "serverMessage": "Server message: {message}",
       "chooseResolution": "Choose how you want to resolve this conflict:",
       "reloadTitle": "Reload latest data (recommended)",

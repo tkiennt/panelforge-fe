@@ -387,11 +387,7 @@ export function evaluateChapterPreProductionConditions(
   if (isBeforeGate1) {
     assignChipText = isAssignmentPassed
       ? translate('production.preTab.assignAtGate1', undefined, 'Chia việc khi bắt đầu sản xuất')
-      : translate(
-          'production.preTab.assignSetupMissing',
-          undefined,
-          'Thiếu trang hoặc công đoạn Artist',
-        );
+      : translate('production.preTab.assignSetupMissing', undefined, 'Thiếu trang hoặc công đoạn');
     assignChipTone = isAssignmentPassed ? 'ok' : 'warn';
   } else if (isAssignmentPassed) {
     const stageCount = readiness?.production?.stages?.length || 4;

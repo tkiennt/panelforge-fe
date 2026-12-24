@@ -265,7 +265,7 @@ describe('ChapterReviewView Component', () => {
       expect(screen.getByTestId('page-item-page-1')).toBeInTheDocument();
     });
 
-    const checklistTabBtn = screen.getByRole('button', { name: /Checklist/i });
+    const checklistTabBtn = screen.getByRole('button', { name: /Danh sách kiểm|Checklist/i });
     fireEvent.click(checklistTabBtn);
 
     await waitFor(() => {
@@ -350,7 +350,7 @@ describe('ChapterReviewView Component', () => {
 
     await waitFor(
       () => {
-        expect(screen.getByText(/Trả việc · Trang 1/i)).toBeInTheDocument();
+        expect(screen.getByText(/Yêu cầu sửa trang 1/i)).toBeInTheDocument();
         expect(screen.getByTestId('btn-submit-return-work')).toBeInTheDocument();
       },
       { timeout: 5000 },

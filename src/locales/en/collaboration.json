@@ -108,7 +108,7 @@
     "ChangesRequested": "Rework Required",
     "NotStarted": "Not Started",
     "pageProgressSummary": "{panelCount} panels · {approved}/{total} stages",
-    "unfinishedPageWarning": "Page {page} unfinished: {stages}"
+    "unfinishedPageWarning": "Page {page}: {stages}"
   },
   "rules": {
     "regionDescription": "x {x}, y {y}, w {w}, h {h}",
@@ -197,7 +197,7 @@
     "bellAria": "Notifications",
     "tabAll": "All",
     "tabUnread": "Unread ({count})",
-    "markAllRead": "Mark all as read",
+    "markAllRead": "Mark all read",
     "empty": "No notifications yet.",
     "emptyUnread": "You have read every notification.",
     "invitationTitle": "Invited to {workspace} ({role})",
@@ -322,7 +322,7 @@
     "releaseReviewErrorTitle": "Release lock failed",
     "loadHistoryError": "Failed to load submission history.",
     "attemptNumber": "Attempt #{attempt}",
-    "viewOnGridV3": "Compare on the assignment board",
+    "viewOnGridV3": "Open task board",
     "submitterLabel": "Submitter:",
     "submittedAtLabel": "Submitted:",
     "selfReviewLocked": "Cannot review your own submission",

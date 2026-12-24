@@ -474,7 +474,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     await waitFor(() =>
       expect(screen.getByTestId('overview-row-chap-2')).toHaveTextContent('Phần 1'),
     );
-    expect(published).toHaveTextContent('Ngoài arc');
+    expect(within(published).getByText('—')).toBeInTheDocument();
     expect(screen.getByTestId('panel-phase-counts')).toHaveTextContent('Đang sản xuất1 chương');
   });
 

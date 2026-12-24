@@ -175,7 +175,7 @@ describe('PreProductionTab (P11)', () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByText('Điều kiện bắt đầu sản xuất')).toBeInTheDocument();
+      expect(screen.getByText('Điều kiện')).toBeInTheDocument();
     });
 
     // Nút Bắt đầu sản xuất bị disabled
@@ -185,6 +185,9 @@ describe('PreProductionTab (P11)', () => {
     // Câu liệt kê điều kiện chưa đạt
     expect(screen.getByText(/điều kiện chưa đạt/)).toBeInTheDocument();
     expect(await screen.findByText(/Hãy cập nhật lên v2/)).toBeInTheDocument();
+    expect(screen.getByText('Chờ Writer gửi duyệt')).toBeInTheDocument();
+    // Trước Gate 1 chưa giao ai: hàng Phân công không được báo trang đã sẵn sàng.
+    expect(screen.queryByText(/đã sẵn sàng/)).not.toBeInTheDocument();
     expect(screen.getByText(/Quần chúng được miễn khoá Canon: Dân làng/)).toBeInTheDocument();
     expect(screen.getByText('0/3 đạt')).toBeInTheDocument();
   });
@@ -294,9 +297,7 @@ describe('PreProductionTab (P11)', () => {
     expect(startBtn).toBeEnabled();
 
     expect(
-      screen.getByText(
-        'Mọi điều kiện đã đạt. Bắt đầu sản xuất sẽ khoá kịch bản và tạo việc cho từng trang.',
-      ),
+      screen.getByText('Bắt đầu sẽ khoá kịch bản và tạo việc cho từng trang.'),
     ).toBeInTheDocument();
   });
   it('API chưa cho bắt đầu: nút disabled dù các điều kiện hiển thị đều đạt', async () => {
@@ -412,7 +413,7 @@ describe('PreProductionTab (P11)', () => {
     renderComponent();
 
     expect(await screen.findByText(blockerMessage)).toBeInTheDocument();
-    expect(screen.queryByText(/Mọi điều kiện đã đạt/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Bắt đầu sẽ khoá kịch bản/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Bắt đầu sản xuất' })).toBeDisabled();
   });
 });

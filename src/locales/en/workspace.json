@@ -802,7 +802,7 @@
     "colorFirstPages": "First pages in colour",
     "colorFirstPagesDesc": "Colour only the first {count} pages of each chapter",
     "colorFirstPageCountLabel": "Colour pages at the start of each chapter",
-    "colorEditHint": "Changing the colour mode turns the Color stage on or off. Unassigned Color work on pages that are no longer coloured is cancelled now; newly coloured pages get Color work on the next task grid sync. Colour cannot be turned off while Color work is assigned.",
+    "colorEditHint": "Changing this adds or cancels unassigned Color work. Color can’t be turned off once assigned.",
     "synopsisLabel": "Synopsis",
     "synopsisPlaceholder": "Brief summary of the setting and main storyline...",
     "cancelBtn": "Cancel",
@@ -1733,20 +1733,20 @@
     }
   },
   "resources": {
-    "back": "Back to studios",
+    "back": "Studios",
     "eyebrow": "Resource pool",
     "title": "Studio resources",
     "subtitle": "Tokens are a one-time purchase.",
     "buyMore": "Buy more",
     "legacyTitle": "No resource pool yet",
-    "legacyDesc": "Your studios use limits the administrator set for each one. Buy resources to start splitting them yourself.",
+    "legacyDesc": "Admin sets your quotas. Buy more to allocate them yourself.",
     "storageTitle": "Storage",
     "tokensTitle": "AI tokens",
     "remaining": "Left to allocate",
     "total": "Bought",
     "allocated": "Allocated to studios",
     "studiosTitle": "Split storage per studio",
-    "noStudios": "You haven't created a studio yet. Resources are allocated when you create one.",
+    "noStudios": "No Studios yet. You allocate resources when creating one.",
     "usedLine": "Using {storage} · {tokens}",
     "unlimited": "No storage limit set",
     "maxHint": "Up to {value}",
@@ -1859,7 +1859,7 @@
       "quickAria": "Quick filters",
       "clear": "Clear filters",
       "who": "Tasks of",
-      "person": "Specific person",
+      "person": "Assignee",
       "status": "Status",
       "statusAria": "Filter by status lane"
     },
@@ -1868,7 +1868,7 @@
       "dueWeek": "Due this week",
       "openCr": "Has change requests",
       "outdated": "Input changed",
-      "waiting": "Waiting on earlier stage"
+      "waiting": "Waiting"
     },
     "view": {
       "aria": "View",
@@ -2002,7 +2002,7 @@
       "none": "Nothing left to do in this studio.",
       "chapter": "Chapter {number}"
     },
-    "noWorkHere": "No work for you yet",
+    "noWorkHere": "No tasks yet",
     "readyWaiting": "{ready} ready to work on · {waiting} waiting on an earlier stage"
   },
   "personal": {

@@ -604,7 +604,7 @@
     },
     "stats": {
       "storageUsed": "Storage used",
-      "storageHint": "Actual stored bytes across all Studios",
+      "storageHint": "Total across Studios",
       "tokensMonth": "AI tokens this month",
       "attention": "Studios needing attention",
       "attentionHint": "{near} near limit · {exhausted} exhausted",
@@ -693,7 +693,7 @@
       "deletedFailed": "{count} files failed to delete; run it again.",
       "deleteConfirmTitle": "Delete orphan files from storage?",
       "deleteConfirmDescription": "The report shows {count} orphan files that belong to studios. Deleted files cannot be recovered.",
-      "deleteConfirmNote": "Only files older than 7 days that belong to active studios are deleted. Files with no known studio, thumbnails, exports and all history records are kept. After deleting, select \"Update usage\" if recorded usage still differs.",
+      "deleteConfirmNote": "Deletes only files older than 7 days in active Studios. Published files and history are kept.",
       "deleteConfirm": "Delete permanently"
     },
     "uploadLimits": {
@@ -853,7 +853,7 @@
   },
   "health": {
     "title": "System health",
-    "description": "Probes the database, file storage and AI service, checks the email setup, plus background work that is stuck or failing. Rechecks every minute while open.",
+    "description": "Checks again every minute.",
     "recheck": "Recheck",
     "checkedAt": "Checked {time}",
     "startedAt": "Server up since {time}",
@@ -1000,7 +1000,7 @@
     "saved": "Saved plan {name}.",
     "openStudio": {
       "title": "Open Studio plans",
-      "hint": "Shown on the Pricing page. Buying one grants Studio creation, up to the studio count of the highest plan owned.",
+      "hint": "Shown on Pricing. Studio limit follows the highest plan.",
       "add": "Add open Studio plan",
       "empty": "No open Studio plans yet",
       "emptyHint": "The Pricing page shows 'not on sale' until a plan is active."
@@ -1025,7 +1025,7 @@
     "title": "Email settings",
     "cardTitle": "Mail server (SMTP)",
     "statusConfigured": "In use",
-    "statusFallback": "Not configured in the app",
+    "statusFallback": "Not set up",
     "changed": "Last saved {date} by {name}",
     "server": "SMTP server",
     "serverHint": "Gmail: smtp.gmail.com",
@@ -1034,7 +1034,7 @@
     "senderName": "Sender name",
     "senderEmail": "Sender email",
     "password": "SMTP password",
-    "passwordHint": "For Gmail, use an App Password, not your sign-in password.",
+    "passwordHint": "Gmail: use an App Password.",
     "passwordKeep": "Leave blank to keep the saved password.",
     "save": "Save settings",
     "saved": "Email settings saved.",
@@ -1073,7 +1073,7 @@
       "signature": "Signature",
       "optional": "Can be left empty.",
       "codeBox": "The OTP code appears here",
-      "codeBoxHint": "The system inserts the code and always keeps this part.",
+      "codeBoxHint": "The code is inserted automatically.",
       "insertLabel": "Insert into the field you are editing:",
       "preview": "Preview",
       "previewHint": "Exactly as the email will be sent, with sample data.",
@@ -1304,14 +1304,14 @@
     "needsEmpty": "Nothing needs attention.",
     "last24h": "Last 24 hours",
     "needs": {
-      "paymentExceptions": "Payments not credited to a wallet",
+      "paymentExceptions": "Unmatched payments",
       "aiAuthFailing": "AI APIs failing authentication",
       "aiCallsFailed24h": "Failed AI calls",
       "exports": "Failed or stuck exports",
       "emailsFailed24h": "Failed emails",
       "sepayReconciliationMismatch": "SePay reconciliation mismatches",
       "paymentDisputes": "Reported transaction issues",
-      "aiRoutesMissing": "AI features without a route",
+      "aiRoutesMissing": "AI without an API",
       "aiRunsStuck": "Stuck AI runs",
       "aiFallback24h": "Fallback API used",
       "studiosExhausted": "Studios out of quota"

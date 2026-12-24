@@ -152,7 +152,7 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
       ],
     } as never);
     renderAt('/admin');
-    fireEvent.click(await screen.findByRole('button', { name: /Tiền vào không cộng được Ví/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Tiền chưa vào Ví/ }));
     expect(screen.queryByText('Luồng AI bị kẹt')).not.toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent('/admin/transactions?view=exceptions');
   });

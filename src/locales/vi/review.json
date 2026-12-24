@@ -163,7 +163,7 @@
     },
     "lifecycle": {
       "draftNotice": "Writer chưa gửi duyệt kịch bản này. Bạn vẫn xem được; góp ý mở khi kịch bản ở trạng thái Chờ duyệt.",
-      "frozenNotice": "Kịch bản đã được chốt để sản xuất. Góp ý mới không còn nhận.",
+      "frozenNotice": "Kịch bản đã khoá, không nhận góp ý mới.",
       "inReviewNotice": "Kịch bản đang chờ duyệt. Góp ý theo từng dòng để Writer tham khảo; góp ý không đổi trạng thái kịch bản.",
       "startProduction": "Bắt đầu sản xuất",
       "openCommentsWarning": "Còn {count} góp ý tham khảo; không chặn Gate 1"
@@ -277,7 +277,7 @@
   },
   "chapterReview": {
     "gate2Badge": "Duyệt trang",
-    "gate2Subtitle": "Kiểm tra chất lượng & duyệt trang",
+    "gate2Subtitle": "Duyệt trang",
     "status": {
       "unassigned": "Chưa giao",
       "assigned": "Đã giao",
@@ -295,11 +295,11 @@
     },
     "provenance": "Nguồn gốc",
     "pageCounter": "Trang {current} / {total}",
-    "checklist": "Checklist",
+    "checklist": "Danh sách kiểm",
     "consistency": "Nhất quán",
     "changeRequests": "Yêu cầu sửa",
-    "returnWork": "Gửi yêu cầu sửa (Trả việc)",
-    "gate2GridTitle": "Duyệt Lưới V3 · Tr. {page}",
+    "returnWork": "Yêu cầu sửa",
+    "gate2GridTitle": "Công đoạn trang {page}",
     "gate2GridApproveCell": "Duyệt ô",
     "gate2GridRequestChanges": "Yêu cầu sửa",
     "gate2GridConfirmReturn": "Yêu cầu sửa",
@@ -322,13 +322,13 @@
     "submissionsTitle": "Xem lịch sử nộp bài của Review",
     "historyCount": "Lịch sử ({count})",
     "startReviewBtn": "Bắt đầu duyệt",
-    "approveBlockedTitle": "Còn trang chưa xong công đoạn, chưa thể hoàn tất duyệt trang.",
+    "approveBlockedTitle": "Duyệt hết công đoạn của mọi trang trước.",
     "approveTooltip": "Duyệt hoàn tất kiểm duyệt trang artwork",
     "approveGate2Btn": "Hoàn tất duyệt",
     "missingSubmissionId": "Chưa có mã lần nộp để duyệt.",
     "approvedChapterBadge": "Đã duyệt",
-    "unfinishedBannerPrefix": "Chưa thể hoàn tất Review cho cả chương vì còn trang chưa xong:",
-    "selectedPageLabel": "Đang chọn: P.{page}",
+    "unfinishedBannerPrefix": "Chưa hoàn tất duyệt được. Trang còn dở:",
+    "selectedPageLabel": "Đang chọn: Trang {page}",
     "thumbImage": "Ảnh",
     "thumbNoImage": "Chưa có ảnh",
     "thumbLoading": "Đang tải...",
@@ -397,7 +397,7 @@
       "Stale": "Lỗi thời"
     },
     "form": {
-      "title": "Trả việc · Trang {page}",
+      "title": "Yêu cầu sửa trang {page}",
       "clearRegion": "Xoá vùng vẽ",
       "regionLabel": "Vùng",
       "stageLabel": "Công đoạn cần sửa",
@@ -465,7 +465,8 @@
     "panelOpenCrs": "{count} góp ý sửa",
     "panelDirectionFallback": "Nội dung khung tranh theo kịch bản...",
     "staleVisualBadge": "Ảnh cũ",
-    "pagesTab": "Trang ({count})"
+    "pagesTab": "Trang ({count})",
+    "fit": "Vừa màn"
   },
   "readerView": {
     "chapterLabel": "Chương {number}",
@@ -478,7 +479,7 @@
         "description": "Đối chiếu kịch bản với bản vẽ và theo dõi phản hồi, không can thiệp quy trình duyệt.",
         "title": "Ch.{number}: {title}",
         "back": "Về trình soạn",
-        "readOnlyNotice": "Bạn đang xem với vai trò Writer. Có thể đối chiếu kịch bản và theo dõi trao đổi; quyền duyệt trang, bình luận kiểm định và yêu cầu vẽ lại thuộc Editor hoặc Producer dự phòng."
+        "readOnlyNotice": "Bạn chỉ xem được. Editor duyệt trang và yêu cầu sửa."
       },
       "editor": {
         "eyebrow": "Bàn biên tập",
@@ -689,7 +690,7 @@
     "regionOutsidePanel": "Vùng khoanh phải nằm trong một khung",
     "regionItem": "M{index} · khung {panel}",
     "removeRegion": "Bỏ vùng M{index}",
-    "openBtn": "Mở lại để sửa",
+    "openBtn": "Mở lại",
     "reasonLabel": "Lý do mở lại",
     "reasonPlaceholder": "Nhập lý do bắt buộc khi mở lại trang đã duyệt...",
     "panelsLabel": "Chọn Panel lỗi (tuỳ chọn)",

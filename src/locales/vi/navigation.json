@@ -94,7 +94,7 @@
     "profileAndSettings": "Hồ sơ & cài đặt",
     "readOnlyBadge": "Chỉ đọc",
     "statusBadge": "trạng thái",
-    "scriptReadOnlyTooltip": "Kịch bản — chỉ đọc (chỉ xem, không chỉnh sửa)",
+    "scriptReadOnlyTooltip": "Kịch bản · chỉ xem",
     "mainMenuAria": "Menu chính"
   },
   "focus": {

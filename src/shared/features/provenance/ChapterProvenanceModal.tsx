@@ -1577,7 +1577,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                 : 'info'
                           }
                         >
-                          {r.status}
+                          {t(`provenance.runStatus.${r.status}`, r.status)}
                         </Badge>
                         <span className='text-xs font-semibold text-studio-ink-muted'>
                           {r.workflowType}

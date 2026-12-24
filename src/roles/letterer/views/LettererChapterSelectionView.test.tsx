@@ -68,7 +68,7 @@ describe('LettererChapterSelectionView stage gate', () => {
     await screen.findByText('Chưa chốt');
     const blockedRow = screen.getByTestId('letterer-chapter-row-1');
     expect(blockedRow).toHaveAttribute('aria-disabled', 'true');
-    expect(blockedRow).toHaveAttribute('title', expect.stringMatching(/giai đoạn tiền kỳ/i));
+    expect(blockedRow).toHaveAttribute('title', expect.stringMatching(/Chờ Producer bắt đầu sản xuất/i));
     expect(screen.getByTestId('letterer-open-desk-btn-1')).toBeDisabled();
     fireEvent.click(blockedRow);
     expect(screen.queryByText('desk opened')).not.toBeInTheDocument();

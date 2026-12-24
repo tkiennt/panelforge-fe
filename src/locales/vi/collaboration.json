@@ -108,7 +108,7 @@
     "ChangesRequested": "Cần làm lại",
     "NotStarted": "Chưa làm",
     "pageProgressSummary": "{panelCount} khung · đủ {approved}/{total} công đoạn",
-    "unfinishedPageWarning": "Trang {page} chưa xong: {stages}"
+    "unfinishedPageWarning": "Trang {page}: {stages}"
   },
   "rules": {
     "regionDescription": "x {x}, y {y}, rộng {w}, cao {h}",
@@ -197,7 +197,7 @@
     "bellAria": "Thông báo",
     "tabAll": "Tất cả",
     "tabUnread": "Chưa đọc ({count})",
-    "markAllRead": "Đánh dấu đã đọc tất cả",
+    "markAllRead": "Đọc hết",
     "empty": "Chưa có thông báo nào.",
     "emptyUnread": "Bạn đã đọc hết thông báo.",
     "invitationTitle": "Mời bạn vào {workspace} ({role})",
@@ -322,7 +322,7 @@
     "releaseReviewErrorTitle": "Không thể nhả khoá duyệt",
     "loadHistoryError": "Không thể tải lịch sử nộp.",
     "attemptNumber": "Lần nộp #{attempt}",
-    "viewOnGridV3": "Xem và đối chiếu trên bảng phân công",
+    "viewOnGridV3": "Mở bảng việc",
     "submitterLabel": "Người nộp:",
     "submittedAtLabel": "Nộp lúc:",
     "selfReviewLocked": "Không thể tự duyệt bài của mình",

@@ -34,6 +34,7 @@ import { Drawer } from '@/shared/ui/Drawer';
 import { Alert } from '@/shared/ui/Alert';
 import { Badge } from '@/shared/ui/Badge';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { getStatusTone } from '@/shared/lib/statusTone';
 import { formatWorkDeadline, workDeadlineBucket, workStageLabel } from '@/shared/lib/workDisplay';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import {
@@ -4462,25 +4463,25 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 onRemoveArtwork={handleRemovePanelArtwork}
               >
                 {versionStripSlot !== 'none' && currentChapterId && selectedPage && (
-                    <ArtworkVersionStrip
-                      chapterId={currentChapterId}
-                      versions={currentPageStageArtworks}
-                      selectedPanelId={selectedPanelId}
-                      panels={currentPagePanels}
-                      pageIsCurrent={isPageArtworkCurrent}
-                      canRestore={canUploadCurrentPageArtwork}
-                      isApprovedCell={isCurrentStageCellApproved}
-                      onRestored={async () => {
-                        await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
-                          [selectedPage.id]: currentPagePanels,
-                        });
-                      }}
-                      onPreviewArtwork={setPreviewArtwork}
-                      onToast={(kind, title, desc) =>
-                        kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
-                      }
-                    />
-                  )}
+                  <ArtworkVersionStrip
+                    chapterId={currentChapterId}
+                    versions={currentPageStageArtworks}
+                    selectedPanelId={selectedPanelId}
+                    panels={currentPagePanels}
+                    pageIsCurrent={isPageArtworkCurrent}
+                    canRestore={canUploadCurrentPageArtwork}
+                    isApprovedCell={isCurrentStageCellApproved}
+                    onRestored={async () => {
+                      await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
+                        [selectedPage.id]: currentPagePanels,
+                      });
+                    }}
+                    onPreviewArtwork={setPreviewArtwork}
+                    onToast={(kind, title, desc) =>
+                      kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
+                    }
+                  />
+                )}
                 {!isLetterStage &&
                   activeSidebarTab !== 'lettering' &&
                   currentPageVisualDeviations.length > 0 && (
@@ -4615,7 +4616,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                           : 'neutral'
                     }
                   >
-                    {task.status}
+                    {t(`common.${getStatusTone('assignment', task.status).labelKey}`)}
                   </Badge>
                 </label>
               );

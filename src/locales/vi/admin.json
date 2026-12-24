@@ -604,7 +604,7 @@
     },
     "stats": {
       "storageUsed": "Dung lượng đã dùng",
-      "storageHint": "Tổng dung lượng thực đã lưu của mọi Studio",
+      "storageHint": "Tổng của mọi Studio",
       "tokensMonth": "Token AI tháng này",
       "attention": "Studio cần chú ý",
       "attentionHint": "{near} gần hết · {exhausted} đã hết",
@@ -693,7 +693,7 @@
       "deletedFailed": "{count} file xoá lỗi, hãy chạy lại.",
       "deleteConfirmTitle": "Xoá file mồ côi khỏi kho?",
       "deleteConfirmDescription": "Báo cáo đang có {count} file mồ côi thuộc các Studio. File đã xoá không khôi phục được.",
-      "deleteConfirmNote": "Chỉ xoá file cũ hơn 7 ngày của Studio đang hoạt động. File không rõ Studio, ảnh thu nhỏ, file xuất bản và mọi bản ghi lịch sử được giữ nguyên. Sau khi xoá, bấm \"Cập nhật dung lượng\" nếu số đang ghi còn lệch.",
+      "deleteConfirmNote": "Chỉ xoá file cũ hơn 7 ngày của Studio đang hoạt động. File xuất bản và lịch sử được giữ.",
       "deleteConfirm": "Xoá vĩnh viễn"
     },
     "uploadLimits": {
@@ -853,7 +853,7 @@
   },
   "health": {
     "title": "Tình trạng hệ thống",
-    "description": "Gọi thử cơ sở dữ liệu, kho file, dịch vụ AI và xem cấu hình email, kèm các việc nền đang kẹt hoặc lỗi. Tự kiểm tra lại mỗi phút khi đang mở.",
+    "description": "Tự kiểm tra lại mỗi phút.",
     "recheck": "Kiểm tra lại",
     "checkedAt": "Kiểm tra lúc {time}",
     "startedAt": "Máy chủ chạy từ {time}",
@@ -1000,7 +1000,7 @@
     "saved": "Đã lưu gói {name}.",
     "openStudio": {
       "title": "Gói mở Studio",
-      "hint": "Hiện trên trang Bảng giá. Mua gói được quyền tạo Studio, số Studio tối đa theo gói cao nhất đã có.",
+      "hint": "Hiện ở Bảng giá. Số Studio tính theo gói cao nhất.",
       "add": "Thêm gói mở Studio",
       "empty": "Chưa có gói mở Studio",
       "emptyHint": "Trang Bảng giá báo chưa mở bán cho tới khi có gói đang bán."
@@ -1025,7 +1025,7 @@
     "title": "Cấu hình email",
     "cardTitle": "Máy chủ gửi mail (SMTP)",
     "statusConfigured": "Đang dùng cấu hình này",
-    "statusFallback": "Chưa cấu hình trong app",
+    "statusFallback": "Chưa cấu hình",
     "changed": "Lưu lần cuối {date} bởi {name}",
     "server": "Máy chủ SMTP",
     "serverHint": "Gmail: smtp.gmail.com",
@@ -1034,7 +1034,7 @@
     "senderName": "Tên người gửi",
     "senderEmail": "Email gửi đi",
     "password": "Mật khẩu SMTP",
-    "passwordHint": "Với Gmail, dùng Mật khẩu ứng dụng (App Password), không dùng mật khẩu đăng nhập.",
+    "passwordHint": "Gmail: dùng Mật khẩu ứng dụng.",
     "passwordKeep": "Để trống để giữ mật khẩu đã lưu.",
     "save": "Lưu cấu hình",
     "saved": "Đã lưu cấu hình email.",
@@ -1073,7 +1073,7 @@
       "signature": "Chữ ký",
       "optional": "Có thể để trống.",
       "codeBox": "Mã OTP sẽ hiện ở đây",
-      "codeBoxHint": "Hệ thống tự chèn mã và luôn giữ phần này.",
+      "codeBoxHint": "Mã được chèn tự động.",
       "insertLabel": "Chèn thông tin vào ô đang soạn:",
       "preview": "Xem trước",
       "previewHint": "Đúng như email sẽ gửi, dùng dữ liệu mẫu.",
@@ -1304,14 +1304,14 @@
     "needsEmpty": "Không có việc cần xử lý.",
     "last24h": "24 giờ qua",
     "needs": {
-      "paymentExceptions": "Tiền vào không cộng được Ví",
+      "paymentExceptions": "Tiền chưa vào Ví",
       "aiAuthFailing": "API AI lỗi xác thực",
       "aiCallsFailed24h": "Lượt gọi AI lỗi",
       "exports": "Xuất file lỗi hoặc kẹt",
       "emailsFailed24h": "Email gửi lỗi",
       "sepayReconciliationMismatch": "Lệch đối soát SePay",
       "paymentDisputes": "Báo lỗi giao dịch",
-      "aiRoutesMissing": "Chức năng AI chưa có tuyến",
+      "aiRoutesMissing": "AI chưa gắn API",
       "aiRunsStuck": "Luồng AI bị kẹt",
       "aiFallback24h": "Dùng API dự phòng",
       "studiosExhausted": "Studio hết hạn mức"

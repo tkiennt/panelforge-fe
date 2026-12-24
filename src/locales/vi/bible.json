@@ -855,7 +855,7 @@
       "lockedOn": "Khoá {date}"
     },
     "libraryTitle": "Kho dữ liệu {title}",
-    "lead": "Dữ liệu thống nhất cho toàn ê-kíp. Mục đã khoá Canon không sửa trực tiếp được.",
+    "lead": "Mục đã khoá Canon chỉ xem được.",
     "addEntry": "Thêm mục Bible",
     "noConceptHint": "Artist tải phác thảo lên, Editor khoá Canon.",
     "usedInScript": "Xuất hiện trong kịch bản",

@@ -525,7 +525,7 @@ describe('NotificationBell', () => {
     renderBell();
 
     await user.click(await screen.findByTestId('notification-bell'));
-    await user.click(await screen.findByRole('button', { name: /Đánh dấu đã đọc tất cả/ }));
+    await user.click(await screen.findByRole('button', { name: /Đọc hết/ }));
 
     expect(notificationService.markAllAsRead).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByTestId('notification-badge')).not.toBeInTheDocument());

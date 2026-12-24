@@ -87,7 +87,7 @@ import {
   type PanelCommentDraft,
 } from '@/shared/features/collaboration/panelChangeItems';
 import { getStatusTone } from '@/shared/lib/statusTone';
-import { workRoleLabel } from '@/shared/lib/workDisplay';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import { suggestReworkDue } from '@/shared/lib/handover';
 import { dueInputToIso } from '@/shared/lib/taskGridSelection';
 import { ReasonForm } from '@/shared/components/ReasonForm';
@@ -934,7 +934,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       toast(
         t('chapterReview.toast.cellApprovedTitle'),
         t('chapterReview.toast.cellPageSummary', {
-          stage: st?.name || 'Stage',
+          stage: workStageLabel(st?.name || 'Stage'),
           page: currentPage?.pageNumber ?? '',
         }),
       );
@@ -988,7 +988,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       toast(
         t('chapterReview.toast.cellChangesRequestedTitle'),
         t('chapterReview.toast.cellPageSummary', {
-          stage: st?.name || 'Stage',
+          stage: workStageLabel(st?.name || 'Stage'),
           page: currentPage?.pageNumber ?? '',
         }),
       );
@@ -1017,10 +1017,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         t('chapterReview.releaseReviewToast'),
         currentPage
           ? t('chapterReview.toast.cellPageSummary', {
-              stage: st?.name || 'Stage',
+              stage: workStageLabel(st?.name || 'Stage'),
               page: currentPage.pageNumber,
             })
-          : st?.name || 'Stage',
+          : workStageLabel(st?.name || 'Stage'),
       );
     } catch (err: any) {
       const msg = extractError(err, t('chapterReview.toast.cellReleaseErrorDesc'));
@@ -1431,7 +1431,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     return currentPageTasks.map((as) => {
       const st = stageMap.get(as.pipelineStageId);
       const member = memberMap.get(as.assigneeUserId);
-      const stName = st?.name || as.assignedRole || 'Stage';
+      const stName = workStageLabel(st?.name || as.assignedRole || 'Stage');
       const assigneeName = member?.fullName || member?.email || t('chapterReview.unassigned');
       const stOrder = st?.stageOrder || '';
       return {
@@ -1569,11 +1569,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               )}
             </div>
             <p className='text-xs text-studio-ink-muted font-medium truncate'>
-              {t('chapterReview.roleLabel')}:{' '}
-              <span className='font-semibold text-studio-ink'>
-                {workRoleLabel(effectiveRole || 'EDITOR')}
-              </span>{' '}
-              · {t('chapterReview.finishedPagesCount', { count: pages.length })}
+              {t('chapterReview.finishedPagesCount', { count: pages.length })}
             </p>
           </div>
         </div>
@@ -1926,7 +1922,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                       )}
                       {cached?.baseStageName && (
                         <span className='absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-xs font-bold bg-black/75 text-white font-mono'>
-                          {cached.baseStageName}
+                          {workStageLabel(cached.baseStageName)}
                         </span>
                       )}
                     </div>
@@ -1972,7 +1968,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                           return (
                             <span
                               key={st.id}
-                              title={`${st.stageOrder}. ${st.name}: ${cfg.label}`}
+                              title={`${st.stageOrder}. ${workStageLabel(st.name)}: ${cfg.label}`}
                               className={`w-2.5 h-2.5 rounded-full ${cfg.dotColor} border border-black/10`}
                             />
                           );
@@ -2088,7 +2084,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 className='px-2 py-1 rounded border border-studio-line-soft hover:bg-studio-hover text-xs font-semibold text-studio-ink-muted hover:text-studio-ink cursor-pointer'
                 title={t('chapterReview.resetZoomTitle')}
               >
-                Fit
+                {t('chapterReview.fit')}
               </button>
             </div>
           </div>
@@ -2216,7 +2212,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                         width: `${b.w * 100}%`,
                         height: `${b.h * 100}%`,
                       }}
-                      title={`#${idx + 1}: ${cr.description} (${cr.status})`}
+                      title={`#${idx + 1}: ${cr.description} (${t(`common.${getStatusTone('changeRequest', cr.status).labelKey}`)})`}
                       className={`absolute border-2 transition-all cursor-pointer z-20 flex items-start justify-between p-0.5 ${
                         isOp
                           ? 'border-studio-danger bg-studio-danger/20'
@@ -2366,7 +2362,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             <div className='min-w-0'>
                               <div className='font-bold text-studio-ink'>
                                 {st?.stageOrder ? `${st.stageOrder}. ` : ''}
-                                {st?.name || 'Stage'}
+                                {workStageLabel(st?.name || 'Stage')}
                               </div>
                               <div className='text-xs text-studio-ink-subtle truncate'>
                                 {assigneeLabel}
@@ -2770,7 +2766,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             : 'text-studio-ink-subtle hover:bg-studio-hover'
                         }`}
                       >
-                        {st === 'All' ? t('chapterReview.filterAll') : st}
+                        {st === 'All'
+                          ? t('chapterReview.filterAll')
+                          : t(`common.${getStatusTone('changeRequest', st).labelKey}`)}
                       </button>
                     ))}
                   </div>
@@ -2825,7 +2823,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                         size='sm'
                                       />
                                       <span className='font-bold text-studio-ink'>
-                                        {st?.name || t('chapterReview.defaultStageName')}
+                                        {st?.name
+                                          ? workStageLabel(st.name)
+                                          : t('chapterReview.defaultStageName')}
                                       </span>
                                     </div>
                                     <span className='text-xs text-studio-ink-subtle'>

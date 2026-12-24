@@ -550,7 +550,9 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
       </MemoryRouter>,
     );
 
-    expect(await screen.findByTestId('artist-desk-chapter-blocked')).toHaveTextContent('tiền kỳ');
+    expect(await screen.findByTestId('artist-desk-chapter-blocked')).toHaveTextContent(
+      'Chờ Producer bắt đầu sản xuất',
+    );
     expect(screen.queryByTestId('artist-desk')).not.toBeInTheDocument();
   });
 

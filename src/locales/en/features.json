@@ -882,6 +882,14 @@
       "noElementDiff": "No element differences.",
       "systemActor": "System",
       "compareWithCurrent": "Compare with current"
+    },
+    "runStatus": {
+      "Queued": "Queued",
+      "Running": "Running",
+      "WaitingForHuman": "Waiting for review",
+      "Completed": "Completed",
+      "Failed": "Failed",
+      "Interrupted": "Interrupted"
     }
   },
   "productionWorkspace": {

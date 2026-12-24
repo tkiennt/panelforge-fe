@@ -153,10 +153,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
       mandatory: scriptCond.mandatory,
       passed: scriptCond.passed,
       chip: undefined as { text: string; tone: typeof scriptCond.chipTone } | undefined,
-      description: t(
-        'production.preTab.conditionScriptDesc',
-        'Writer nộp rồi khóa khi bắt đầu sản xuất',
-      ),
+      description: t('production.preTab.conditionScriptDesc', 'Chờ Writer gửi duyệt'),
       actionButton: (
         <button
           type='button'
@@ -195,7 +192,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
       chip: { text: assignCond.chipText, tone: assignCond.chipTone },
       description:
         chapter.status === 'PreProduction'
-          ? t('production.preTab.conditionAssignmentDescGate1')
+          ? undefined
           : t('production.preTab.conditionAssignmentDesc', 'Mỗi công đoạn có người làm và hạn'),
       actionButton: (
         <button
@@ -231,7 +228,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
     <div className='grid grid-cols-1 min-[901px]:grid-cols-[1.6fr_1fr] gap-4 items-start'>
       {/* Cột trái: Điều kiện bắt đầu sản xuất */}
       <Panel
-        title={t('production.preTab.conditionsTitle', 'Điều kiện bắt đầu sản xuất')}
+        title={t('production.preTab.conditionsTitle', 'Điều kiện')}
         note={t(
           'production.preTab.conditionsCountNote',
           { passed: passedCount, total: totalCount },
@@ -270,7 +267,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
             <p className='text-studio-ink-muted leading-relaxed'>
               {t(
                 'production.preTab.allConditionsMet',
-                'Mọi điều kiện đã đạt. Bắt đầu sản xuất sẽ khóa kịch bản và tạo việc cho từng trang.',
+                'Bắt đầu sẽ khoá kịch bản và tạo việc cho từng trang.',
               )}
             </p>
           ) : null}

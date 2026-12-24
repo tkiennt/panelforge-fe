@@ -1,6 +1,7 @@
 // src/shared/features/collaboration/chapterReviewStatus.ts
 // Tính toán trạng thái tiến độ 1 → 7 của từng trang và cảnh báo các trang chưa hoàn tất cho màn Review cấp Chapter.
 
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 import type { ReviewTask } from '@/types';
 import { translate } from '@/lib/i18n';
@@ -209,10 +210,10 @@ export function computeUnfinishedPagesWarning(
   return unfinishedList;
 }
 
-/** Định dạng chuỗi cảnh báo cho UI, vd "Trang 2 chưa xong: Pencil, Ink, Color, Letter". */
+/** Định dạng chuỗi cảnh báo cho UI, vd "Trang 2: Phác thảo, Đi nét". */
 export function formatUnfinishedWarningText(item: UnfinishedPageItem): string {
   return translate('collaboration.stageStatus.unfinishedPageWarning', {
     page: item.pageNumber,
-    stages: item.incompleteStageNames.join(', '),
+    stages: item.incompleteStageNames.map((name) => workStageLabel(name)).join(', '),
   });
 }

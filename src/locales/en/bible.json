@@ -855,7 +855,7 @@
       "lockedOn": "Locked {date}"
     },
     "libraryTitle": "{title} library",
-    "lead": "One shared reference for the whole team. Entries locked as Canon cannot be edited directly.",
+    "lead": "Canon-locked entries are view only.",
     "addEntry": "Add Bible entry",
     "noConceptHint": "The Artist uploads a sketch and an Editor locks it as Canon.",
     "usedInScript": "Appears in the script",

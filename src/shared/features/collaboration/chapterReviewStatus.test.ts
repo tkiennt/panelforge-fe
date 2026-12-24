@@ -173,7 +173,7 @@ describe('chapterReviewStatus', () => {
     expect(warnings[0].pageNumber).toBe(2);
     expect(warnings[0].incompleteStageNames).toEqual(['Pencil', 'Ink', 'Color', 'Letter']);
     expect(formatUnfinishedWarningText(warnings[0])).toBe(
-      'Trang 2 chưa xong: Pencil, Ink, Color, Letter',
+      'Trang 2: Phác thảo, Đi nét, Lên màu, Đặt chữ',
     );
   });
 });

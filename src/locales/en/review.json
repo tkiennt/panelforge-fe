@@ -163,7 +163,7 @@
     },
     "lifecycle": {
       "draftNotice": "Writer hasn't submitted this script yet. Read-only until it enters review.",
-      "frozenNotice": "The script is approved for production. New comments are closed.",
+      "frozenNotice": "Script locked. New comments are closed.",
       "inReviewNotice": "The script is in review. Comment line by line for the Writer; comments do not change the script status.",
       "startProduction": "Start production",
       "openCommentsWarning": "{count} advisory comments remain; they do not block Gate 1"
@@ -277,7 +277,7 @@
   },
   "chapterReview": {
     "gate2Badge": "Page review",
-    "gate2Subtitle": "Quality check & page review",
+    "gate2Subtitle": "Page review",
     "status": {
       "unassigned": "Unassigned",
       "assigned": "Assigned",
@@ -298,8 +298,8 @@
     "checklist": "Checklist",
     "consistency": "Consistency",
     "changeRequests": "Change Requests",
-    "returnWork": "Submit Change Request (Return)",
-    "gate2GridTitle": "Grid V3 · Page {page}",
+    "returnWork": "Request changes",
+    "gate2GridTitle": "Page {page} stages",
     "gate2GridApproveCell": "Approve cell",
     "gate2GridRequestChanges": "Request changes",
     "gate2GridConfirmReturn": "Request changes",
@@ -322,13 +322,13 @@
     "submissionsTitle": "View review submission history",
     "historyCount": "History ({count})",
     "startReviewBtn": "Start review",
-    "approveBlockedTitle": "Some pages have unfinished stages; cannot complete page review yet.",
+    "approveBlockedTitle": "Approve every stage on every page first.",
     "approveTooltip": "Approve artwork page review",
     "approveGate2Btn": "Complete review",
     "missingSubmissionId": "Missing submission ID to approve.",
     "approvedChapterBadge": "Approved",
-    "unfinishedBannerPrefix": "Cannot complete chapter Review because some pages are unfinished:",
-    "selectedPageLabel": "Selected: P.{page}",
+    "unfinishedBannerPrefix": "Can’t finish the review yet. Unfinished pages:",
+    "selectedPageLabel": "Selected: Page {page}",
     "thumbImage": "Image",
     "thumbNoImage": "No image",
     "thumbLoading": "Loading...",
@@ -397,7 +397,7 @@
       "Stale": "Stale"
     },
     "form": {
-      "title": "Return page {page}",
+      "title": "Request changes on page {page}",
       "clearRegion": "Clear area",
       "regionLabel": "Area",
       "stageLabel": "Stage to fix",
@@ -465,7 +465,8 @@
     "panelOpenCrs": "{count} change requests",
     "panelDirectionFallback": "Panel content from the script...",
     "staleVisualBadge": "Stale image",
-    "pagesTab": "Pages ({count})"
+    "pagesTab": "Pages ({count})",
+    "fit": "Fit"
   },
   "readerView": {
     "chapterLabel": "Chapter {number}",
@@ -478,7 +479,7 @@
         "description": "Compare the script with artwork and follow feedback without entering the review workflow.",
         "title": "Ch.{number}: {title}",
         "back": "Back to script editor",
-        "readOnlyNotice": "Viewing as Writer. Compare the script and follow discussions; approval and rework belong to the Editor or Producer."
+        "readOnlyNotice": "View only. The Editor approves pages and requests changes."
       },
       "editor": {
         "eyebrow": "Editor desk",
@@ -689,7 +690,7 @@
     "regionOutsidePanel": "A marked area must sit inside a panel",
     "regionItem": "M{index} · panel {panel}",
     "removeRegion": "Remove area M{index}",
-    "openBtn": "Reopen for edits",
+    "openBtn": "Reopen",
     "reasonLabel": "Reason for reopening",
     "reasonPlaceholder": "Enter required reason for reopening this approved page...",
     "panelsLabel": "Select faulty panels (optional)",

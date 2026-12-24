@@ -82,7 +82,7 @@ describe('artist and letterer chapter stage gates', () => {
 
     await screen.findByText('Chưa chốt');
     const blockedCard = screen
-      .getAllByTitle(/giai đoạn tiền kỳ/i)
+      .getAllByTitle(/Chờ Producer bắt đầu sản xuất/i)
       .find((element) => element.getAttribute('aria-disabled') === 'true');
     expect(blockedCard).toBeDefined();
     expect(blockedCard).toHaveAttribute('aria-disabled', 'true');

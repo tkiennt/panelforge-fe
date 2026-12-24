@@ -99,13 +99,13 @@ describe('TaskBoardColumns', () => {
 
     const headers = screen.getAllByTestId(/^task-board-column-/).map((el) => el.textContent);
     expect(headers.map((h) => h?.replace(/\d+$/, ''))).toEqual([
-      'Pencil',
-      'Ink',
-      'Color',
-      'Letter',
-      'Translate',
+      'Phác thảo',
+      'Đi nét',
+      'Lên màu',
+      'Đặt chữ',
+      'Dịch',
       'Duyệt trang',
-      'Duyệt cả chương',
+      'Duyệt chương',
     ]);
     expect(screen.getByTestId('task-board-count-ink')).toHaveTextContent('1');
     expect(screen.getByTestId('task-board-count-color')).toHaveTextContent('0');
