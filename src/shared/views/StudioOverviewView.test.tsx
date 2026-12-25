@@ -230,7 +230,7 @@ describe('StudioOverviewView Library UX/UI', () => {
       expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
     });
 
-    const searchInput = screen.getByPlaceholderText('Tìm tên Series...');
+    const searchInput = screen.getByPlaceholderText('Tìm tên Series…');
     fireEvent.change(searchInput, { target: { value: 'Hoàng Hôn' } });
 
     await waitFor(() => {

@@ -126,8 +126,8 @@ describe('E05 · EditorSeriesBibleView', () => {
       },
     ]);
     renderView();
-    fireEvent.click(await screen.findByRole('tab', { name: 'Quản lý sản xuất' }));
-    const table = await screen.findByRole('table', { name: 'Quản lý sản xuất' });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Sản xuất' }));
+    const table = await screen.findByRole('table', { name: 'Sản xuất' });
     const expand = within(table).getByRole('button', { name: 'Mở hoặc thu gọn thời kỳ của Kai' });
     expect(expand).toHaveAttribute('aria-expanded', 'true');
     const header = expand.closest('tr')!;
@@ -138,7 +138,7 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(era).toHaveTextContent('Artist A');
     expect(era).toHaveTextContent('Kế thừa từ nhân vật');
     expect(era).toHaveTextContent('Đang vẽ');
-    expect(era).toHaveTextContent('Đã khóa Canon');
+    expect(era).toHaveTextContent('Đã khoá Canon');
     expect(within(era).getByRole('combobox', { name: /Artist.*Trưởng thành/ })).toBeVisible();
     expect(within(era).getByRole('button', { name: 'Lưu' })).toBeDisabled();
     await pickComboboxOption(

@@ -1,8 +1,8 @@
 {
   "ERR_UNAUTHORIZED": "Session expired. Sign in again.",
-  "UNAUTHORIZED": "Unauthorized or session has expired.",
+  "UNAUTHORIZED": "Your session has expired. Sign in again to continue.",
   "ERR_FORBIDDEN": "Action forbidden. Insufficient role permissions.",
-  "FORBIDDEN": "You do not have permission to perform this action.",
+  "FORBIDDEN": "You don't have permission to do this. Ask your studio manager for access.",
   "ERR_NOT_FOUND": "Resource not found. Record does not exist or has been deleted.",
   "NOT_FOUND": "The requested resource was not found.",
   "ERR_SERIES_NOT_FOUND": "Series not found. Target series does not exist or was removed.",
@@ -24,8 +24,8 @@
   "pageAwaitingReview": {
     "title": "Page awaiting review"
   },
-  "ERR_VALIDATION_FAILED": "Validation failed. Check required fields.",
-  "VALIDATION_FAILED": "Validation failed or required information is missing.",
+  "ERR_VALIDATION_FAILED": "Not sent. A required field is empty or in the wrong format. Check the fields.",
+  "VALIDATION_FAILED": "Not sent. A required field is empty or in the wrong format. Check the fields.",
   "ERR_AI_UNAVAILABLE": "AI service busy. Retry in a few minutes.",
   "AI_UNAVAILABLE": "AI service is currently unavailable or not responding.",
   "ERR_AI_DISABLED": "AI disabled. Feature turned off by studio administrator.",
@@ -167,7 +167,7 @@
     "aiAgents": {
       "busy": "AI assistant is busy. Try again in a few minutes or continue manually.",
       "invalidOutput": "AI couldn't generate a valid result. Try again.",
-      "forbidden": "You do not have permission to perform this action.",
+      "forbidden": "You don't have permission to do this. Ask your studio manager for access.",
       "runWorkflowFailed": "Failed to run AI workflow.",
       "runCopilotFailed": "Failed to run AI Copilot.",
       "runNextLineFailed": "Failed to suggest the next script line.",
@@ -295,7 +295,7 @@
       "verifyEmailFailed": "PIN verification failed",
       "resendVerificationFailed": "Failed to resend verification code",
       "enableTwoFactorFailed": "Failed to generate 2FA activation code",
-      "verifyTwoFactorFailed": "Invalid or expired 2FA code",
+      "verifyTwoFactorFailed": "Wrong or expired 2FA code",
       "disableTwoFactorFailed": "Failed to disable 2FA",
       "forgetDeviceFailed": "Failed to remove trusted device",
       "sendChangePasswordOtpFailed": "Failed to send OTP code",

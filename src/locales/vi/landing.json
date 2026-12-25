@@ -3,7 +3,7 @@
     "explore": "Khám phá",
     "rank": "Xếp hạng",
     "pricing": "Bảng giá",
-    "search": "Tìm truyện...",
+    "search": "Tìm truyện…",
     "library": "Thư viện",
     "wallet": "Ví",
     "profile": "Hồ sơ",
@@ -32,7 +32,7 @@
     "error": "Không tải được danh sách truyện.",
     "retry": "Thử lại",
     "more": "Tìm trong toàn bộ danh mục",
-    "art": "Nữ họa sĩ truyện tranh bật nhảy cùng cây bút khổng lồ và dải mực cam",
+    "art": "Nữ hoạ sĩ truyện tranh bật nhảy cùng cây bút khổng lồ và dải mực cam",
     "sketch": "Bản phác thảo",
     "ink": "Bản đi nét",
     "color": "Tranh hoàn thiện",
@@ -51,7 +51,7 @@
       },
       "bible": {
         "name": "Series Bible giữ mọi thứ nhất quán",
-        "body": "Nhân vật, địa điểm, đạo cụ, thuật ngữ, phong cách và sự kiện nằm chung một nơi. Editor khóa bản chuẩn để cả nhóm vẽ theo."
+        "body": "Nhân vật, địa điểm, đạo cụ, thuật ngữ, phong cách và sự kiện nằm chung một nơi. Editor khoá bản chuẩn để cả nhóm vẽ theo."
       }
     },
     "scriptHead": "Trang 1, khung 1",
@@ -108,7 +108,7 @@
       },
       "editor": {
         "name": "Editor",
-        "body": "Duyệt trang, yêu cầu sửa và khóa bản chuẩn."
+        "body": "Duyệt trang, yêu cầu sửa và khoá bản chuẩn."
       },
       "producer": {
         "name": "Producer",
@@ -218,7 +218,7 @@
     "errPasswordRequired": "Mật khẩu là bắt buộc.",
     "errPasswordCriteria": "Mật khẩu chưa đáp ứng đủ 3 tiêu chuẩn bên dưới.",
     "errConfirmPasswordRequired": "Cần xác nhận mật khẩu.",
-    "errPhoneInvalid": "Số điện thoại không hợp lệ.",
+    "errPhoneInvalid": "Số điện thoại chỉ gồm số và + ( ) -, dài 8–16 ký tự.",
     "registerSuccessPinNotice": "Đã đăng ký. Nhập mã PIN 6 số vừa gửi đến email.",
     "errRegisterFailed": "Chưa đăng ký được tài khoản. Thử lại sau.",
     "errPinLength": "Nhập đủ mã PIN gồm 6 chữ số.",
@@ -309,7 +309,7 @@
       "studio": "Mở Studio & Bảng giá",
       "openStudio": "Mở Studio",
       "searchLabel": "Tìm truyện",
-      "searchPlaceholder": "Tìm tên truyện, tác giả, studio..."
+      "searchPlaceholder": "Tìm tên truyện, tác giả, studio…"
     },
     "auth": {
       "tabsAria": "Đăng nhập hoặc tạo tài khoản",

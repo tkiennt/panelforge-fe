@@ -788,7 +788,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Yêu cầu sửa$/ }));
 
     expect(await screen.findByTestId('ai-error')).toHaveTextContent(
-      'Bạn không có quyền thực hiện thao tác này.',
+      'Bạn chưa có quyền làm việc này. Hỏi người quản lý studio để được cấp quyền.',
     );
     expect(screen.getByText('Chờ quyết định')).toBeInTheDocument();
     expect(review).toHaveBeenCalledTimes(2);

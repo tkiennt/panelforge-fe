@@ -1,8 +1,8 @@
 {
   "ERR_UNAUTHORIZED": "Hết phiên đăng nhập. Đăng nhập lại.",
-  "UNAUTHORIZED": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+  "UNAUTHORIZED": "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
   "ERR_FORBIDDEN": "Từ chối thao tác. Chưa đủ quyền vai trò.",
-  "FORBIDDEN": "Bạn không có quyền thực hiện thao tác này.",
+  "FORBIDDEN": "Bạn chưa có quyền làm việc này. Hỏi người quản lý studio để được cấp quyền.",
   "ERR_NOT_FOUND": "Không tìm thấy dữ liệu. Bản ghi không tồn tại hoặc đã bị xoá.",
   "NOT_FOUND": "Tài nguyên yêu cầu không tồn tại.",
   "ERR_SERIES_NOT_FOUND": "Không tìm thấy truyện. Truyện không tồn tại hoặc đã bị gỡ.",
@@ -24,8 +24,8 @@
   "pageAwaitingReview": {
     "title": "Trang đang chờ duyệt"
   },
-  "ERR_VALIDATION_FAILED": "Dữ liệu không hợp lệ. Kiểm tra các trường bắt buộc.",
-  "VALIDATION_FAILED": "Dữ liệu không hợp lệ hoặc thiếu thông tin bắt buộc.",
+  "ERR_VALIDATION_FAILED": "Chưa gửi được. Còn trường bắt buộc bị trống hoặc sai định dạng. Kiểm tra lại các trường.",
+  "VALIDATION_FAILED": "Chưa gửi được. Còn trường bắt buộc bị trống hoặc sai định dạng. Kiểm tra lại các trường.",
   "ERR_AI_UNAVAILABLE": "Dịch vụ AI đang bận. Thử lại sau ít phút.",
   "AI_UNAVAILABLE": "Dịch vụ AI đang bảo trì hoặc tạm thời không phản hồi.",
   "ERR_AI_DISABLED": "AI đang tạm dừng. Tính năng bị vô hiệu hoá bởi Quản trị studio.",
@@ -167,7 +167,7 @@
     "aiAgents": {
       "busy": "Trợ lý AI đang bận hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút, bạn vẫn có thể làm thủ công.",
       "invalidOutput": "AI chưa tạo được kết quả hợp lệ. Hãy thử lại.",
-      "forbidden": "Bạn không có quyền thực hiện thao tác này.",
+      "forbidden": "Bạn chưa có quyền làm việc này. Hỏi người quản lý studio để được cấp quyền.",
       "runWorkflowFailed": "Không thể chạy workflow AI.",
       "runCopilotFailed": "Không thể chạy AI Copilot.",
       "runNextLineFailed": "Không thể gợi ý dòng kịch bản tiếp theo.",

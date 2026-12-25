@@ -190,7 +190,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
 
     // Default 'all' tab placeholder
     const searchInput = screen.getByPlaceholderText(
-      'Tìm tên, mã hoặc mô tả trong Series Bible...',
+      'Tìm tên, mã hoặc mô tả trong Series Bible…',
     ) as HTMLInputElement;
     expect(searchInput).toBeDefined();
 
@@ -199,14 +199,14 @@ describe('SeriesBibleView UX/UI improvements', () => {
     fireEvent.click(charTab);
 
     // Placeholder updates for Character tab
-    expect(screen.getByPlaceholderText('Tìm tên, mã hoặc mô tả nhân vật...')).toBeDefined();
+    expect(screen.getByPlaceholderText('Tìm tên, mã hoặc mô tả nhân vật…')).toBeDefined();
 
     // Click 'Địa điểm & Bối cảnh' tab
     const locTab = screen.getByTestId('tab-category-locations');
     fireEvent.click(locTab);
 
     // Placeholder updates for Location tab
-    expect(screen.getByPlaceholderText('Tìm tên, mã hoặc mô tả địa điểm...')).toBeDefined();
+    expect(screen.getByPlaceholderText('Tìm tên, mã hoặc mô tả địa điểm…')).toBeDefined();
   });
 
   it('supports toggling between Grid view and List view', async () => {

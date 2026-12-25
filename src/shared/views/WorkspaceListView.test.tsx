@@ -632,7 +632,7 @@ describe('WorkspaceListView Component', () => {
         ownerName: 'Bao',
         currentUserRole: 'ARTIST',
       }),
-      // Hai người mời khác nhau thì thẻ mới ghi "Được mời bởi …"
+      // Hai người mời khác nhau thì thẻ mới ghi "… mời bạn"
       ws({
         id: 'joined-2',
         name: 'Other Studio',
@@ -648,7 +648,7 @@ describe('WorkspaceListView Component', () => {
     expect(within(owned).getByText('My Own Studio')).toBeInTheDocument();
     expect(within(owned).getByText(/^(Owner|Chủ Studio)$/)).toBeInTheDocument();
     expect(within(joined).getByText('Friend Studio')).toBeInTheDocument();
-    expect(within(joined).getByText(/(Được mời bởi|Invited by) Bao/)).toBeInTheDocument();
+    expect(within(joined).getByText(/(Bao mời bạn|Invited by Bao)/)).toBeInTheDocument();
     expect(within(joined).queryByText(/^(Owner|Chủ Studio)$/)).not.toBeInTheDocument();
   });
 

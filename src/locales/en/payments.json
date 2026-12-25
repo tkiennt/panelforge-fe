@@ -32,7 +32,7 @@
     "close": "Close"
   },
   "filters": {
-    "searchPlaceholder": "Search order PF..., name or email..."
+    "searchPlaceholder": "Search order PF…, name or email…"
   },
   "table": {
     "orderCode": "Order",
@@ -48,7 +48,7 @@
   "reject": {
     "title": "Reject transaction #{orderCode}",
     "description": "Enter a reason so the reader sees it in the Mobile app (e.g. payment not received, wrong transfer note).",
-    "placeholder": "Enter rejection reason...",
+    "placeholder": "Enter rejection reason…",
     "defaultReason": "Payment not received or the transfer note does not match the order code.",
     "submit": "Reject"
   },
@@ -116,7 +116,7 @@
     "chapterRevenue": "Chapter unlocks",
     "pending": "Pending VietQR",
     "views": "Reads",
-    "searchPlaceholder": "Search series...",
+    "searchPlaceholder": "Search series…",
     "series": "Series",
     "unlocks": "Unlocks",
     "readers": "Readers",
@@ -255,7 +255,7 @@
     "backToRevenue": "Revenue",
     "kpiUnlock": "Unlock revenue",
     "kpiUnlockSub": "{count} approved transactions",
-    "kpiPendingMine": "Pending review",
+    "kpiPendingMine": "Awaiting reconciliation",
     "kpiPendingAuto": "Awaiting automatic confirmation",
     "byLanguageTitle": "By language",
     "unlockCount": "{count} unlocks",

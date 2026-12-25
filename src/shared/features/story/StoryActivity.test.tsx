@@ -248,7 +248,7 @@ describe('StoryActivity', () => {
     });
     renderActivity('EDITOR', 'comments');
 
-    const replyInputs = await screen.findAllByPlaceholderText('Write a reply...');
+    const replyInputs = await screen.findAllByPlaceholderText('Write a reply…');
     expect(replyInputs).toHaveLength(2);
     await user.type(replyInputs[0], 'Will adjust');
     const replyButtons = screen.getAllByRole('button', { name: 'Reply' });
@@ -278,8 +278,8 @@ describe('StoryActivity', () => {
   it('hides comment and reply inputs for Publisher', async () => {
     renderActivity('PUBLISHER', 'comments');
     expect(await screen.findByText('Check pacing here')).toBeVisible();
-    expect(screen.queryByPlaceholderText('Write a reply...')).toBeNull();
-    expect(screen.queryByPlaceholderText('Add a comment...')).toBeNull();
+    expect(screen.queryByPlaceholderText('Write a reply…')).toBeNull();
+    expect(screen.queryByPlaceholderText('Add a comment…')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Post comment' })).toBeNull();
   });
 });

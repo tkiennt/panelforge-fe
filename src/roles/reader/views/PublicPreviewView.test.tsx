@@ -100,7 +100,7 @@ describe('PublicPreviewView', () => {
       expect(screen.getByTestId('preview-error-screen')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('Liên kết không hợp lệ')).toBeInTheDocument();
+    expect(screen.getByText('Không mở được link xem thử')).toBeInTheDocument();
     expect(
       screen.getByText('Link xem thử không hợp lệ, đã hết hạn hoặc đã bị thu hồi.'),
     ).toBeInTheDocument();

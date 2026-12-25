@@ -10,7 +10,7 @@
   "allCount": "All notifications ({count})",
   "unread": "{count} unread",
   "unreadTab": "Unread",
-  "loading": "Loading notifications from system...",
+  "loading": "Loading notifications from system…",
   "viewTask": "View Task",
   "viewTaskDetail": "Open task details",
   "types": {

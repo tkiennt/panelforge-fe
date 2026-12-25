@@ -134,7 +134,7 @@
       "passwordHint": "Ít nhất 6 ký tự.",
       "submit": "Tạo tài khoản",
       "errors": {
-        "email": "Email không hợp lệ.",
+        "email": "Email phải có dạng ten@domain.com.",
         "fullName": "Nhập họ và tên.",
         "password": "Mật khẩu phải có ít nhất {min} ký tự."
       }
@@ -291,7 +291,7 @@
     "description": "Đối soát đơn mua gói Studio và gói tài nguyên. Nạp ví được xác nhận tự động.",
     "refresh": "Làm mới",
     "retry": "Thử lại",
-    "loading": "Đang tải cấu hình thanh toán...",
+    "loading": "Đang tải cấu hình thanh toán…",
     "loadError": "Không tải được cấu hình thanh toán.",
     "currentTitle": "Tài khoản đang nhận tiền",
     "sourceDefault": "Cấu hình mặc định từ máy chủ",
@@ -1040,7 +1040,7 @@
       "server": "Nhập tên máy chủ, ví dụ smtp.gmail.com.",
       "port": "Cổng phải từ 1 đến 65535.",
       "senderName": "Nhập tên người gửi.",
-      "senderEmail": "Email gửi đi không hợp lệ.",
+      "senderEmail": "Email gửi đi phải có dạng ten@domain.com.",
       "passwordRequired": "Nhập mật khẩu SMTP cho lần cấu hình đầu tiên."
     },
     "history": {
@@ -1119,7 +1119,7 @@
       "TIMEOUT": "Máy chủ SMTP không phản hồi kịp. Kiểm tra cổng và tường lửa của máy chủ.",
       "SENDER_REJECTED": "Máy chủ SMTP từ chối địa chỉ gửi đi. Email gửi đi phải trùng tài khoản đăng nhập SMTP.",
       "RECIPIENT_REJECTED": "Máy chủ SMTP từ chối địa chỉ nhận.",
-      "INVALID_ADDRESS": "Địa chỉ email gửi đi hoặc nhận không hợp lệ.",
+      "INVALID_ADDRESS": "Địa chỉ email gửi đi hoặc nhận bị sai. Kiểm tra lại cả hai địa chỉ.",
       "SMTP_ERROR": "Máy chủ SMTP báo lỗi khác, xem phản hồi bên dưới.",
       "UNREACHABLE": "Không kiểm tra được cấu hình email."
     }
