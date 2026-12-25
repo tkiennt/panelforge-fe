@@ -160,8 +160,12 @@ describe('SeriesBibleView UX/UI improvements', () => {
     );
 
     const summary = await screen.findByTestId('bible-entry-summary');
-    expect(summary).toHaveTextContent('Tàn Lão Thôn');
-    expect(summary).not.toHaveTextContent('Tần Mục');
+    expect(summary).toHaveTextContent('Ngôi làng bí ẩn ở trung tâm Đại Khư.');
+    expect(
+      within(screen.getByTestId('bible-control-deck')).getByRole('heading', {
+        name: 'Tàn Lão Thôn',
+      }),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(bibleService.getEntryHistory).toHaveBeenCalledWith('series-123', 'entry-loc-1'),
     );
