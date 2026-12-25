@@ -1,9 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Languages } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import type { ChapterDto } from '@/services/chapter.service';
 import {
   chapterEditionService,
@@ -14,44 +12,24 @@ import {
   type PageTranslationStatusDto,
 } from '@/services/chapter-edition.service';
 import { buildLettererDeskUrl } from '@/app/routePaths';
-import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import {
-  getLangToken,
-  getLanguageName,
-  toneTokens,
-  type DashboardTone,
-} from '@/shared/ui/dashboard/statusTokens';
+import { StatusText, type StatusTextTone } from '@/shared/ui/dashboard/StatusText';
+import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import { useToast } from '@/shared/context/ToastContext';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 
-const PAGE_STATE_ORDER: PageTranslationStatus[] = [
-  'Approved',
-  'Submitted',
-  'ReworkRequired',
-  'InProgress',
-  'NotStarted',
-];
-
-const PAGE_STATE_TONE: Record<PageTranslationStatus, DashboardTone> = {
-  Approved: 'ok',
-  Submitted: 'warn',
-  ReworkRequired: 'bad',
-  InProgress: 'doing',
+const PAGE_STATE_TONE: Record<PageTranslationStatus, StatusTextTone> = {
+  Approved: 'done',
+  Submitted: 'waiting',
+  ReworkRequired: 'rework',
+  InProgress: 'todo',
   NotStarted: 'todo',
 };
-
-const editionTone = (edition: Pick<ChapterEditionDto, 'status' | 'lastReviewComment'>) => {
-  if (edition.status === 'Draft') return edition.lastReviewComment ? 'bad' : 'doing';
-  if (edition.status === 'InReview') return 'warn';
-  return 'ok';
-};
-
 const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
 
-interface EditionCardProps {
+interface EditionRowProps {
   chapter: ChapterDto;
   workspaceId: string;
   seriesId: string;
@@ -60,7 +38,7 @@ interface EditionCardProps {
   task: EditionTaskDto;
 }
 
-const EditionCard: React.FC<EditionCardProps> = ({
+const EditionRow: React.FC<EditionRowProps> = ({
   chapter,
   workspaceId,
   seriesId,
@@ -88,7 +66,14 @@ const EditionCard: React.FC<EditionCardProps> = ({
 
   const status = edition?.status ?? task.status;
   const lastReviewComment = edition?.lastReviewComment ?? task.lastReviewComment;
-  const tone = editionTone({ status, lastReviewComment });
+  const tone =
+    status === 'Draft'
+      ? lastReviewComment
+        ? 'rework'
+        : 'todo'
+      : status === 'InReview'
+        ? 'waiting'
+        : 'done';
   const statusLabel =
     status === 'Draft'
       ? lastReviewComment
@@ -107,12 +92,6 @@ const EditionCard: React.FC<EditionCardProps> = ({
     InProgress: t('production.lettererLoc.pageState.inProgress', 'Đang dịch'),
     NotStarted: t('production.lettererLoc.pageState.notStarted', 'Chưa dịch'),
   };
-
-  const counts = useMemo(() => {
-    const map = new Map<PageTranslationStatus, number>(PAGE_STATE_ORDER.map((s) => [s, 0]));
-    for (const p of pages) map.set(p.status, (map.get(p.status) ?? 0) + 1);
-    return map;
-  }, [pages]);
 
   const nextPage =
     pages.find((p) => p.status === 'ReworkRequired')?.pageNumber ??
@@ -178,29 +157,28 @@ const EditionCard: React.FC<EditionCardProps> = ({
   const isNotOpened = pagesError instanceof EditionApiError && pagesError.status === 409;
 
   return (
-    <article className='border-b border-studio-line-soft py-3 flex flex-col gap-3'>
-      <header className='flex flex-wrap items-center justify-between gap-2'>
-        <span className='flex min-w-0 items-center gap-2 text-sm font-bold text-studio-ink'>
-          <span
-            className={cn('size-3 shrink-0 rounded-sm', getLangToken(languageCode).colorClass)}
-            aria-hidden='true'
-          />
-          <span className='truncate'>{getLanguageName(languageCode, lang)}</span>
-        </span>
-        <span
-          className={cn(
-            'shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold',
-            toneTokens[tone].chip,
-          )}
-        >
-          {statusLabel}
-        </span>
+    <article className='px-4 py-3 space-y-2'>
+      <header className='flex flex-wrap items-center gap-3'>
+        <strong className='text-sm text-studio-ink'>{getLanguageName(languageCode, lang)}</strong>
+        <StatusText tone={tone}>{statusLabel}</StatusText>
+        <div className='sm:ml-auto'>
+          <Button size='sm' variant='secondary' onClick={() => navigate(deskUrl(nextPage))}>
+            {status === 'Draft'
+              ? nextPage != null
+                ? t(
+                    'production.lettererLoc.openDeskAt',
+                    { page: nextPage },
+                    `Mở bàn dịch · Trang ${nextPage}`,
+                  )
+                : t('production.lettererLoc.openDesk', 'Mở bàn dịch')
+              : t('production.lettererLoc.viewTranslation', 'Xem bản dịch')}
+          </Button>
+        </div>
       </header>
-
       {(task.isLead || task.myPageNumbers.length > 0) && (
         <p className='flex flex-wrap items-center gap-x-2 text-xs text-studio-ink-muted'>
           {task.isLead && (
-            <span className='rounded-full border border-studio-accent-border bg-studio-accent-soft px-2 font-semibold text-studio-accent-text'>
+            <span className='font-semibold text-studio-ink'>
               {t('production.lettererLoc.leadAssignee')}
             </span>
           )}
@@ -216,11 +194,12 @@ const EditionCard: React.FC<EditionCardProps> = ({
 
       {pagesQuery.isLoading ? (
         <div className='space-y-2'>
-          <Skeleton className='h-2.5 w-full rounded' />
-          <Skeleton className='h-4 w-3/4 rounded' />
+          <Skeleton className='h-2.5 w-full rounded-none' />
+          <Skeleton className='h-4 w-3/4 rounded-none' />
         </div>
       ) : isBackendMissing ? (
         <Alert
+          className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
           tone='warning'
           title={t(
             'production.lettererLoc.backendMissing',
@@ -229,11 +208,13 @@ const EditionCard: React.FC<EditionCardProps> = ({
         />
       ) : isNotOpened ? (
         <Alert
+          className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
           tone='info'
           title={t('production.lettererLoc.notOpened', 'Ấn bản chưa được Producer mở.')}
         />
       ) : pagesQuery.isError ? (
         <Alert
+          className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
           tone='danger'
           title={t('production.lettererLoc.pagesError', 'Không tải được trạng thái theo trang')}
           action={
@@ -246,25 +227,7 @@ const EditionCard: React.FC<EditionCardProps> = ({
         </Alert>
       ) : pages.length > 0 ? (
         <div className='space-y-2'>
-          <div className='flex h-2.5 w-full gap-0.5 overflow-hidden rounded bg-studio-hover'>
-            {PAGE_STATE_ORDER.filter((s) => (counts.get(s) ?? 0) > 0).map((s) => (
-              <span
-                key={s}
-                className={cn('h-full', toneTokens[PAGE_STATE_TONE[s]].dot)}
-                style={{ width: `${((counts.get(s) ?? 0) / pages.length) * 100}%` }}
-              />
-            ))}
-          </div>
-          <p className='text-xs text-studio-ink-muted'>
-            {PAGE_STATE_ORDER.filter((s) => (counts.get(s) ?? 0) > 0).map((s, idx) => (
-              <React.Fragment key={s}>
-                {idx > 0 && ' · '}
-                <strong className='font-bold text-studio-ink'>{counts.get(s) ?? 0}</strong>{' '}
-                {pageStateLabel[s]}
-              </React.Fragment>
-            ))}
-          </p>
-          <ul className='max-h-56 space-y-1 overflow-y-auto'>
+          <ul className='max-h-64 divide-y divide-studio-line-soft overflow-y-auto'>
             {pages.map((p) => {
               const block = submitBlockReason(p);
               const canSubmit =
@@ -275,12 +238,12 @@ const EditionCard: React.FC<EditionCardProps> = ({
               return (
                 <li
                   key={p.pageId}
-                  className='flex flex-wrap items-start justify-between gap-2 rounded-md px-1.5 py-1.5 text-xs hover:bg-studio-hover'
+                  className='flex flex-wrap items-center justify-between gap-2 py-1.5 text-xs hover:bg-studio-hover'
                 >
                   <span className='min-w-0'>
                     <button
                       type='button'
-                      className='rounded px-1 py-0.5 font-semibold text-studio-ink underline decoration-studio-line underline-offset-4 hover:text-studio-accent-text focus-visible:outline-studio-accent'
+                      className='focus-ring min-h-10 px-1 py-0.5 font-semibold text-studio-ink underline decoration-studio-line underline-offset-4 hover:text-studio-accent-text focus-visible:outline-studio-accent'
                       onClick={() => navigate(deskUrl(p.pageNumber))}
                     >
                       {t(
@@ -289,35 +252,36 @@ const EditionCard: React.FC<EditionCardProps> = ({
                         `Trang ${p.pageNumber}`,
                       )}
                     </button>{' '}
-                    <span className='text-studio-ink-subtle tabular-nums'>
-                      {p.translatedBalloons}/{p.totalBalloons}
-                    </span>
+                    {p.totalBalloons > 0 && (
+                      <span className='text-studio-ink-subtle tabular-nums'>
+                        {p.translatedBalloons}/{p.totalBalloons}
+                      </span>
+                    )}
                     {canSubmit && block && (
                       <span className='block text-studio-ink-muted'>{block}</span>
                     )}
                     {canSubmit && !block && p.hasHardOverflow && (
-                      <span className={cn('block', toneTokens.warn.text)}>
+                      <span className='block text-studio-warning'>
                         {t('production.lettererLoc.blockOverflow', 'Còn bóng lố chữ')}
                       </span>
                     )}
                     {p.status === 'ReworkRequired' && p.reviewNote && (
-                      <span
-                        className={cn('block break-words', toneTokens.bad.text)}
-                        title={p.reviewNote}
-                      >
+                      <span className='block break-words text-studio-danger' title={p.reviewNote}>
                         {p.reviewNote}
                       </span>
                     )}
                   </span>
                   <span className='flex shrink-0 items-center gap-1.5'>
-                    <span
-                      className={cn(
-                        'rounded-full border px-1.5 text-xs',
-                        toneTokens[PAGE_STATE_TONE[p.status]].chip,
-                      )}
+                    <StatusText
+                      tone={
+                        (status !== 'Draft' || !task.myPageNumbers.includes(p.pageNumber)) &&
+                        PAGE_STATE_TONE[p.status] === 'todo'
+                          ? 'waiting'
+                          : PAGE_STATE_TONE[p.status]
+                      }
                     >
                       {pageStateLabel[p.status]}
-                    </span>
+                    </StatusText>{' '}
                     {canSubmit && (
                       <Button
                         size='sm'
@@ -355,29 +319,9 @@ const EditionCard: React.FC<EditionCardProps> = ({
 
       {status === 'Draft' && lastReviewComment && (
         <div className='border-l-4 border-studio-danger/30 bg-studio-danger-soft px-3 py-2 text-xs text-studio-ink'>
-          <p className={cn('font-semibold', toneTokens.bad.text)}>
-            {t('production.lettererLoc.status.rework', 'Editor yêu cầu sửa')}
-          </p>
           <p className='mt-1 whitespace-pre-line'>{lastReviewComment}</p>
         </div>
       )}
-
-      <Button
-        className='mt-auto w-full'
-        size='sm'
-        variant={status === 'Draft' ? 'primary' : 'secondary'}
-        onClick={() => navigate(deskUrl(nextPage))}
-      >
-        {status === 'Draft'
-          ? nextPage != null
-            ? t(
-                'production.lettererLoc.openDeskAt',
-                { page: nextPage },
-                `Mở bàn dịch · Trang ${nextPage}`,
-              )
-            : t('production.lettererLoc.openDesk', 'Mở bàn dịch')
-          : t('production.lettererLoc.viewTranslation', 'Xem bản dịch')}
-      </Button>
     </article>
   );
 };
@@ -406,27 +350,17 @@ export const LettererLocTab: React.FC<LettererLocTabProps> = ({
 
   if (myEditionTasks.length === 0) {
     return (
-      <EmptyState
-        className='border-solid bg-studio-hover'
-        icon={<Languages aria-hidden='true' />}
-        title={t(
-          'production.lettererLoc.emptyTitle',
-          { n: chapter.chapterNumber },
-          `Bạn chưa được giao bản dịch nào ở Ch.${chapter.chapterNumber}.`,
-        )}
-        description={t(
-          'production.lettererLoc.emptyDesc',
-          'Producer tạo bản dịch sau khi chốt chương.',
-        )}
-      />
+      <p className='py-2 text-sm text-studio-ink-muted'>
+        {t('production.lettererLoc.emptyTitle', { n: chapter.chapterNumber })}
+      </p>
     );
   }
 
   if (editionsQuery.isLoading) {
     return (
-      <div className='grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-3'>
+      <div className='divide-y divide-studio-line-soft border border-studio-ink bg-studio-paper-pure [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'>
         {myEditionTasks.map((task) => (
-          <Skeleton key={task.editionId} className='h-56 w-full rounded-xl' />
+          <Skeleton key={task.editionId} className='h-16 w-full rounded-none' />
         ))}
       </div>
     );
@@ -438,6 +372,7 @@ export const LettererLocTab: React.FC<LettererLocTabProps> = ({
     <div className='space-y-3'>
       {editionsQuery.isError && (
         <Alert
+          className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
           tone='warning'
           title={t('production.lettererLoc.editionsError', 'Không tải được bản dịch của chương')}
           action={
@@ -449,9 +384,9 @@ export const LettererLocTab: React.FC<LettererLocTabProps> = ({
           {errorText(editionsQuery.error)}
         </Alert>
       )}
-      <div className='grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-3'>
+      <div className='divide-y divide-studio-line-soft border border-studio-ink bg-studio-paper-pure [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'>
         {myEditionTasks.map((task) => (
-          <EditionCard
+          <EditionRow
             key={task.editionId}
             chapter={chapter}
             workspaceId={workspaceId}

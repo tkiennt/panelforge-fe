@@ -14,7 +14,7 @@ import {
   type StageArtworkRef,
 } from '@/shared/features/visual-consistency/replacedArtwork';
 import { Alert, Button } from '@/shared/ui';
-import { StatusText } from '../review-shared/StatusText';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { findingTone } from '../review-shared/statusTone';
 
 export type VisualDecision = 'Confirmed' | 'Rejected' | 'Ignored' | 'NeedsClarification';

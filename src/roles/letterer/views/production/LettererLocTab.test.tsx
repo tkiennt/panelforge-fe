@@ -69,14 +69,16 @@ describe('LettererLocTab (L06)', () => {
     vi.clearAllMocks();
   });
 
-  it('hiển thị EmptyState khi Letterer không được giao bản dịch nào', () => {
+  it('hiển thị một dòng khi Letterer không được giao bản dịch nào', () => {
     renderLocTab({ myEditionTasks: [] });
 
     expect(screen.getByText('Bạn chưa được giao bản dịch nào ở Ch.3.')).toBeInTheDocument();
-    expect(screen.getByText('Producer tạo bản dịch sau khi chốt chương.')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Producer tạo bản dịch sau khi chốt chương.'),
+    ).not.toBeInTheDocument();
   });
 
-  it('hiển thị nút chính theo trạng thái ấn bản (Draft: Mở bàn dịch, Approved/InReview: Xem bản dịch)', async () => {
+  it('hiển thị nút mở bàn dịch theo trạng thái ấn bản (Draft: Mở bàn dịch, Approved/InReview: Xem bản dịch)', async () => {
     const draftTask: EditionTaskDto = {
       editionId: 'ed-en',
       chapterId: 'chap-1',
@@ -170,10 +172,8 @@ describe('LettererLocTab (L06)', () => {
     const openDeskBtn = screen.getByRole('button', { name: /Mở bàn dịch/i });
     const viewDeskBtn = screen.getByRole('button', { name: /Xem bản dịch/i });
 
-    // Draft có variant='primary' -> nền cam
-    expect(openDeskBtn.className).toContain('bg-[var(--studio-action)]');
-    // Approved có variant='secondary' -> không có nền cam
-    expect(viewDeskBtn.className).not.toContain('bg-[var(--studio-action)]');
+    expect(openDeskBtn).toHaveAttribute('data-variant', 'secondary');
+    expect(viewDeskBtn).toHaveAttribute('data-variant', 'secondary');
     await waitFor(() => expect(openDeskBtn).toHaveTextContent('Trang 2'));
     fireEvent.click(openDeskBtn);
     expect(mockNavigate).toHaveBeenLastCalledWith(

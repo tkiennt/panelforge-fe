@@ -1,13 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Wand2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
 import type { PageDto } from '@/services/page.service';
 import type { BibleEntryDto } from '@/services/bible.service';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
-import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { toCategoryKey } from '@/shared/features/production/bibleCategory';
 import {
   pageLetteringProgress,
@@ -277,12 +275,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
       )}
       {scriptAlerts && <div className='space-y-2 p-4 pb-0'>{scriptAlerts}</div>}
       {!readOnly && collidingCount > 0 && (
-        <div
-          className={cn(
-            'mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-medium',
-            toneTokens.warn.chip,
-          )}
-        >
+        <div className='mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-studio-line-soft py-2 text-xs font-medium text-studio-accent-text'>
           {t('production.lettererDesk.collisionNotice', { count: collidingCount })}
           <Button
             size='sm'
@@ -297,8 +290,8 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
       )}
       {isScriptLoading ? (
         <div className='space-y-2 p-4'>
-          <Skeleton className='h-8 w-full rounded-lg' />
-          <Skeleton className='h-24 w-full rounded-lg' />
+          <Skeleton className='h-8 w-full rounded-none' />
+          <Skeleton className='h-24 w-full rounded-none' />
         </div>
       ) : (
         <LettererScriptList
@@ -338,7 +331,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
                 {unplacedLines.length > unplacedSfx.length && (
                   <Button
                     size='sm'
-                    variant={openChangeRequests.length > 0 ? 'secondary' : 'primary'}
+                    variant='secondary'
                     loading={placing === 'all'}
                     disabled={placing !== null}
                     data-testid='letterer-place-all'

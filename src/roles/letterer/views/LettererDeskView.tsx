@@ -11,7 +11,7 @@ import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
-import type { SegTabItem } from '@/shared/ui/dashboard/SegTabs';
+import type { TabItem } from '@/shared/ui/Tabs';
 import { ChapterHistoryDrawer } from '@/shared/features/production/ChapterHistoryDrawer';
 import { useLetteringDesk } from '@/shared/features/lettering/useLetteringDesk';
 import {
@@ -135,13 +135,14 @@ function LettererLetterMode({
   const readOnly = !data.canEditSelectedPage;
   const pageWidth = page?.widthPx || 1200;
 
+  const [renderedWidth, setRenderedWidth] = useState(0);
   const desk = useLetteringDesk(chapterId, {
     selectedPage: page,
     pages: data.pages,
     pagePanels: data.selectedPagePanels,
     scriptLines: data.scriptLines,
     hasLoadedScript: data.hasLoadedScript,
-    zoomScale: (LETTERER_CANVAS_BASE_WIDTH * zoom) / pageWidth,
+    zoomScale: (renderedWidth || LETTERER_CANVAS_BASE_WIDTH * zoom) / pageWidth,
     toast,
     readOnly,
     activeLang: data.originalLang,
@@ -299,16 +300,25 @@ function LettererLetterMode({
       id: p.id,
       pageNumber: p.pageNumber,
       detail:
-        state === 'locked'
-          ? t('production.lettererLetter.lockedTitle', 'Chờ Editor duyệt bố cục')
+        lines.length === 0
+          ? undefined
           : t(
               'production.lettererDesk.balloonCount',
               { placed, total: lines.length },
               `${placed}/${lines.length} bóng`,
             ),
-      status: state ? { label: stateLabel[state], tone: LETTER_STATE_TONE[state] } : undefined,
+      status: state
+        ? {
+            label: stateLabel[state],
+            tone:
+              !cell?.isMine && (state === 'ready' || state === 'doing')
+                ? 'muted'
+                : LETTER_STATE_TONE[state],
+          }
+        : undefined,
       thumb: (
         <PageLayoutThumb
+          className='rounded-none'
           panels={data.panelsByPageId[p.id] ?? []}
           pageWidth={p.widthPx}
           pageHeight={p.heightPx}
@@ -322,7 +332,7 @@ function LettererLetterMode({
     return state === 'review' || state === 'done';
   }).length;
 
-  const modes: SegTabItem[] = useMemo(
+  const modes: TabItem[] = useMemo(
     () => [
       { id: LETTER_MODE, label: t('production.lettererDesk.modeLetter', 'Đặt chữ') },
       ...data.chapterEditions.map((ed) => ({
@@ -440,8 +450,6 @@ function LettererLetterMode({
     <LettererCellStatus
       state={cellState}
       pageNumber={page.pageNumber}
-      placed={placedOnPage}
-      total={pageLines.length}
       submitBlockedReason={submitBlockedReason}
       canWithdraw={myCell?.status === 'Submitted'}
       isBusy={cellActions.isBusy}
@@ -474,7 +482,10 @@ function LettererLetterMode({
           {t('production.lettererDesk.hint', 'Kéo bóng để dời · kéo chấm cam đổi đuôi')}
         </span>
       )}
-      <div className='ml-auto flex items-center gap-1.5' data-testid='letterer-dialogue-tools'>
+      <div
+        className='ml-auto flex flex-wrap items-center gap-1.5'
+        data-testid='letterer-dialogue-tools'
+      >
         {!readOnly && desk.keepOut.isDrawingMode && (
           <Button
             size='sm'
@@ -487,6 +498,7 @@ function LettererLetterMode({
           </Button>
         )}
         <DeskMenu
+          menuClassName='rounded-none border-studio-ink [&_button]:rounded-none max-sm:[&_button]:min-h-10'
           label={t('production.lettererDesk.viewMenu')}
           leadingIcon={<Eye className='h-3.5 w-3.5' aria-hidden='true' />}
           variant='secondary'
@@ -530,7 +542,7 @@ function LettererLetterMode({
               step={5}
               value={Math.round(backgroundOpacity * 100)}
               onChange={(e) => setBackgroundOpacity(Number(e.target.value) / 100)}
-              className='min-w-0 flex-1 accent-studio-accent'
+              className='min-w-0 flex-1 max-sm:min-h-10 accent-studio-accent'
             />
           </label>
           {!readOnly && !desk.keepOut.isDrawingMode && (
@@ -614,6 +626,7 @@ function LettererLetterMode({
 
   const retryAlert = (title: string, error: unknown, retry: () => void) => (
     <Alert
+      className='rounded-none flex-wrap'
       tone='danger'
       title={title}
       action={
@@ -643,6 +656,7 @@ function LettererLetterMode({
         )}
       {desk.balloonCheckCount > 0 && (
         <Alert
+          className='rounded-none flex-wrap'
           tone='warning'
           data-testid='balloon-check-banner'
           title={t('artist.deskView.balloonCheckBanner', { count: desk.balloonCheckCount })}
@@ -660,6 +674,7 @@ function LettererLetterMode({
       )}
       {desk.keepOut.conflictMessage && (
         <Alert
+          className='rounded-none flex-wrap'
           tone='warning'
           data-testid='keepout-conflict-banner'
           title={desk.keepOut.conflictMessage}
@@ -689,6 +704,7 @@ function LettererLetterMode({
         )}
       {(sourceErrors.bible || sourceErrors.cast) && (
         <Alert
+          className='rounded-none flex-wrap'
           tone='warning'
           title={t(
             'production.lettererDesk.castError',
@@ -729,6 +745,8 @@ function LettererLetterMode({
     <div className='flex w-full flex-col items-center gap-3'>
       <div className='w-full max-w-3xl space-y-2'>{notices}</div>
       <LettererDeskCanvas
+        renderedWidth={renderedWidth}
+        onWidthChange={setRenderedWidth}
         page={page}
         panels={data.selectedPagePanels}
         artworks={data.artworks}
@@ -787,7 +805,7 @@ function LettererLetterMode({
         pages={pageItems}
         selectedPageId={page?.id ?? null}
         onSelectPage={selectPage}
-        toolbar={toolbar}
+        toolbar={data.frameError || data.deskError ? null : toolbar}
         canvas={canvas}
         onCanvasBackgroundClick={() => desk.balloons.setSelectedElementId(null)}
         isLoading={isLoading}
@@ -796,6 +814,7 @@ function LettererLetterMode({
             <>
               {misplaced.length > 0 && (
                 <Alert
+                  className='rounded-none flex-wrap'
                   tone='warning'
                   title={t('production.lettererDesk.misplacedTitle', { count: misplaced.length })}
                 >

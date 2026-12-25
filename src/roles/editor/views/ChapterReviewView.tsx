@@ -52,7 +52,7 @@ import {
 import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
 import { loadPreviousStageArtworks } from '@/shared/utils/stageArtworks';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
-import { StatusText } from './review-shared/StatusText';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { changeRequestTone, findingTone, taskStatusTone } from './review-shared/statusTone';
 import { isDeviationOnReplacedArtwork } from '@/shared/features/visual-consistency/replacedArtwork';
 import { CanvasChangedConfirmModal } from './review-shared/CanvasChangedConfirmModal';

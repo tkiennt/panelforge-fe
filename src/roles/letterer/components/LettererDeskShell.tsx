@@ -6,8 +6,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/shared/ui/Button';
 import { Pressable } from '@/shared/ui/Pressable';
 import { Skeleton } from '@/shared/ui/Skeleton';
-import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
-import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
+import { Tabs, type TabItem } from '@/shared/ui/Tabs';
+import type { DashboardTone } from '@/shared/ui/dashboard/statusTokens';
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { formatWorkDeadline, workDeadlineBucket } from '@/shared/lib/workDisplay';
 import { DeskMenu, DeskMenuItem } from '@/shared/ui/DeskMenu';
@@ -39,7 +39,7 @@ export interface LettererDeskShellProps {
   chapterId: string | null;
   onSelectChapter: (chapterId: string) => void;
   /** Chế độ "Đặt chữ" / "Dịch · ‹ngôn ngữ›"; ẩn khi chỉ có một chế độ. */
-  modes: SegTabItem[];
+  modes: TabItem[];
   mode: string;
   onSelectMode: (mode: string) => void;
   /** Trạng thái ô / nút nộp của trang đang mở (lt-04, lt-05). */
@@ -101,16 +101,26 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
   const prev = selectedIndex > 0 ? pages[selectedIndex - 1] : null;
   const next = selectedIndex >= 0 ? (pages[selectedIndex + 1] ?? null) : null;
 
+  const pageStrip = React.useRef<HTMLUListElement>(null);
+  React.useEffect(() => {
+    const list = pageStrip.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !current || list.scrollWidth <= list.clientWidth) return;
+    const item = current.getBoundingClientRect();
+    const frame = list.getBoundingClientRect();
+    if (item.left < frame.left || item.right > frame.right)
+      list.scrollLeft += item.left - frame.left - (frame.width - item.width) / 2;
+  }, [selectedPageId, isLoading]);
+
   return (
     <div
       data-testid='letterer-desk'
-      className='flex h-full min-h-0 w-full flex-col overflow-hidden bg-studio-zone text-studio-ink'
+      className='flex h-full min-h-0 w-full [&_button]:rounded-none [&_select]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_select]:min-h-10 max-sm:[&_summary]:min-h-10 [&_button>span.absolute]:rounded-none flex-col overflow-hidden bg-studio-hover text-studio-ink'
     >
       <header className='flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-studio-line-soft bg-studio-paper-pure px-3 py-2'>
-        {/* Cùng khung với header bàn viết / bàn vẽ: "‹ Ch.N" về Khung chương, rồi bộ chọn chương. */}
         <nav
           aria-label={t('navigation.focus.breadcrumbAria')}
-          className='flex min-w-0 items-center gap-2 text-xs text-studio-ink-muted'
+          className='flex min-w-0 flex-wrap items-center gap-2 text-xs text-studio-ink-muted'
         >
           <button
             type='button'
@@ -124,11 +134,10 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
                   })
                 : t('production.lettererDesk.exit')
             }
-            className='focus-ring inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full border border-studio-line-control bg-studio-paper-pure px-3 font-semibold text-studio-ink transition-colors hover:bg-studio-hover'
+            className='focus-ring inline-flex size-8 shrink-0 cursor-pointer items-center justify-center font-semibold text-studio-ink transition-colors hover:bg-studio-hover'
           >
-            {activeChapter
-              ? t('navigation.focus.backToChapter', { number: activeChapter.chapterNumber })
-              : t('production.lettererDesk.exit')}
+            <ChevronLeft className='size-4' aria-hidden='true' />
+            <span className='sr-only'>{t('production.lettererDesk.exit')}</span>
           </button>
           <select
             aria-label={t('production.lettererDesk.selectChapter', 'Chọn chương')}
@@ -136,7 +145,7 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
             value={chapterId ?? ''}
             onChange={(e) => onSelectChapter(e.target.value)}
             disabled={isLoading || chapters.length === 0}
-            className='focus-ring h-8 w-auto max-w-[16rem] cursor-pointer truncate rounded-full border border-studio-line-control bg-studio-paper-pure px-3 text-xs font-medium text-studio-ink transition-colors hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-60'
+            className='focus-ring h-8 w-auto min-w-0 max-w-[min(16rem,44vw)] cursor-pointer truncate rounded-none border border-studio-line-control bg-studio-paper-pure px-3 text-xs font-medium text-studio-ink transition-colors hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-60'
           >
             {chapters.map((ch) => (
               <option key={ch.id} value={ch.id}>
@@ -157,36 +166,28 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
             </span>
           )}
         </nav>
-        {modes.length > 1 ? (
-          <SegTabs
+        {modes.length > 1 && (
+          <Tabs
+            className='max-w-full min-w-0 overflow-x-auto max-sm:order-last'
             items={modes}
             value={mode}
             onChange={onSelectMode}
-            aria-label={t('production.lettererDesk.modeAria', 'Chế độ bàn chữ')}
+            aria-label={t('production.lettererDesk.modeAria')}
           />
-        ) : (
-          modes.map((item) => (
-            <span
-              key={item.id}
-              className='rounded-full border border-studio-accent-border bg-studio-accent-soft px-3 py-1 text-xs font-semibold text-studio-accent-text'
-            >
-              {item.label}
-            </span>
-          ))
         )}
-        <div className='ml-auto flex flex-wrap items-center gap-2'>
-          <LanguageSwitcher className='shrink-0' />
+        <div className='ml-auto flex items-center gap-2'>
           {readerUrl && (
             <Link
               to={readerUrl}
               data-testid='letterer-desk-read'
-              className='focus-ring inline-flex min-h-8 items-center gap-2 rounded-full border border-studio-line-control bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink hover:bg-studio-hover'
+              className='focus-ring inline-flex min-h-8 max-sm:min-h-10 items-center gap-2 rounded-none border border-studio-line-control bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink hover:bg-studio-hover'
             >
               <BookOpen className='h-4 w-4' aria-hidden='true' />
-              {t('production.lettererDesk.readChapter')}
+              <span className='max-sm:sr-only'>{t('production.lettererDesk.readChapter')}</span>
             </Link>
           )}
           <DeskMenu
+            menuClassName='rounded-none border-studio-ink [&_button]:rounded-none max-sm:[&_button]:min-h-10'
             label={<MoreHorizontal className='h-4 w-4' aria-hidden='true' />}
             ariaLabel={t('production.lettererDesk.moreActions')}
             title={t('production.lettererDesk.moreActions')}
@@ -202,46 +203,52 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
             >
               {t('production.historyButton', 'Lịch sử')}
             </DeskMenuItem>
+            <div className='border-t border-studio-line-soft px-3 pt-2 pb-1'>
+              <LanguageSwitcher className='rounded-none!' />
+            </div>
           </DeskMenu>
-          {headerActions}
         </div>
+        {headerActions}
       </header>
 
-      <div className='grid min-h-0 flex-1 grid-cols-1 overflow-auto min-[761px]:grid-cols-[200px_minmax(0,1fr)] min-[1101px]:grid-cols-[200px_minmax(0,1fr)_360px] min-[1101px]:overflow-hidden'>
+      <div className='flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden'>
         <nav
           aria-label={t('production.lettererDesk.pagesAria', 'Danh sách trang')}
-          className='max-h-[40vh] overflow-y-auto border-b border-studio-line-soft bg-studio-paper-pure p-3 min-[761px]:max-h-none min-[761px]:border-b-0 min-[761px]:border-r'
+          className='shrink-0 border-b border-studio-line-soft bg-studio-paper-pure lg:w-[190px] lg:overflow-y-auto lg:border-r'
         >
-          <div className='flex items-baseline justify-between gap-2 px-1 pb-3 whitespace-nowrap'>
+          <div className='hidden lg:flex items-baseline justify-between gap-2 p-3 whitespace-nowrap'>
             <h2 className='text-xs font-semibold text-studio-ink'>
-              {t('production.lettererDesk.pagesTitle', { count: pages.length })}
+              {pages.length
+                ? t('production.lettererDesk.pagesTitle', { count: pages.length })
+                : t('production.lettererDesk.pagesAria')}
             </h2>
-            {donePages !== undefined && (
+            {donePages !== undefined && donePages > 0 && (
               <span className='font-mono text-xs text-studio-ink-subtle'>
                 {t('production.lettererDesk.pagesDone', { done: donePages, total: pages.length })}
               </span>
             )}
           </div>
           {isLoading ? (
-            <div className='space-y-1.5'>
-              <Skeleton className='h-10 w-full rounded-md' />
-              <Skeleton className='h-10 w-full rounded-md' />
-              <Skeleton className='h-10 w-full rounded-md' />
+            <div className='flex gap-1.5 p-3 lg:flex-col'>
+              <Skeleton className='h-10 w-full rounded-none' />
+              <Skeleton className='h-10 w-full rounded-none' />
+              <Skeleton className='h-10 w-full rounded-none' />
             </div>
           ) : (
-            <ul className='space-y-2'>
+            <ul
+              ref={pageStrip}
+              className='custom-scrollbar flex overflow-x-auto lg:block lg:divide-y lg:divide-studio-line-soft'
+            >
               {pages.map((p) => {
                 const isCurrent = p.id === selectedPageId;
                 return (
-                  <li key={p.id}>
+                  <li className='shrink-0 max-lg:min-w-36' key={p.id}>
                     <Pressable
                       aria-current={isCurrent ? 'page' : undefined}
                       onClick={() => onSelectPage(p.id)}
                       className={cn(
-                        'flex w-full items-center gap-2.5 rounded-lg border p-2 text-left text-xs transition-colors',
-                        isCurrent
-                          ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text'
-                          : 'border-studio-line-card bg-studio-paper-pure text-studio-ink hover:bg-studio-hover',
+                        'focus-ring flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs text-studio-ink hover:bg-studio-hover',
+                        isCurrent && 'ring-2 ring-inset ring-studio-ink',
                       )}
                     >
                       {p.thumb}
@@ -251,12 +258,23 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
                         </span>
                         {p.status ? (
                           <span
-                            className={cn(
-                              'inline-block rounded-full border px-2 py-0.5 font-medium',
-                              toneTokens[p.status.tone].chip,
-                            )}
+                            data-testid={isCurrent ? 'letterer-desk-cell-status' : undefined}
+                            className='flex items-center gap-1.5 text-studio-ink-muted'
                           >
-                            {p.status.label}
+                            <span
+                              aria-hidden='true'
+                              className={cn(
+                                'size-2 shrink-0',
+                                p.status.tone === 'ok'
+                                  ? 'bg-studio-ink'
+                                  : p.status.tone === 'bad'
+                                    ? 'bg-studio-danger'
+                                    : ['doing', 'brand', 'todo'].includes(p.status.tone)
+                                      ? 'bg-studio-accent'
+                                      : 'bg-studio-ink-subtle',
+                              )}
+                            />
+                            <span>{p.status.label}</span>
                           </span>
                         ) : (
                           p.badge && (
@@ -277,51 +295,58 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
           )}
         </nav>
 
-        <section className='flex min-h-0 min-w-0 flex-col min-[1101px]:overflow-y-auto'>
-          <div className='sticky top-0 z-30 flex min-h-12 flex-wrap items-center gap-2 border-b border-studio-line-soft bg-studio-paper-warm px-3 py-1.5'>
-            <div className='flex items-center gap-1'>
-              <Button
-                size='sm'
-                variant='ghost'
-                className='px-2'
-                aria-label={t('production.lettererDesk.prevPage')}
-                title={t('production.lettererDesk.prevPage')}
-                disabled={!prev}
-                onClick={() => prev && onSelectPage(prev.id)}
-              >
-                <ChevronLeft className='h-4 w-4' aria-hidden='true' />
-              </Button>
-              <span className='text-xs font-semibold text-studio-ink'>
-                {canvasTitle ??
-                  (selected &&
-                    t('production.lettererDesk.pageHeading', { page: selected.pageNumber }))}
-              </span>
-              <Button
-                size='sm'
-                variant='ghost'
-                className='px-2'
-                aria-label={t('production.lettererDesk.nextPage')}
-                title={t('production.lettererDesk.nextPage')}
-                disabled={!next}
-                onClick={() => next && onSelectPage(next.id)}
-              >
-                <ChevronRight className='h-4 w-4' aria-hidden='true' />
-              </Button>
+        <section className='flex min-w-0 flex-col max-lg:h-[68dvh] max-lg:shrink-0 lg:flex-1 lg:overflow-y-auto'>
+          {!isLoading && toolbar && (
+            <div className='sticky top-0 z-30 flex min-h-12 max-lg:max-h-[32dvh] max-lg:overflow-y-auto flex-wrap items-center gap-2 border-b border-studio-line-soft bg-studio-paper-pure px-3 py-1.5'>
+              <div className='flex items-center gap-1 max-w-full'>
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  className='px-2'
+                  aria-label={t('production.lettererDesk.prevPage')}
+                  title={t('production.lettererDesk.prevPage')}
+                  disabled={!prev}
+                  onClick={() => prev && onSelectPage(prev.id)}
+                >
+                  <ChevronLeft className='h-4 w-4' aria-hidden='true' />
+                </Button>
+                <span className='text-xs font-semibold text-studio-ink'>
+                  {canvasTitle ??
+                    (selected &&
+                      t('production.lettererDesk.pageHeading', { page: selected.pageNumber }))}
+                </span>
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  className='px-2'
+                  aria-label={t('production.lettererDesk.nextPage')}
+                  title={t('production.lettererDesk.nextPage')}
+                  disabled={!next}
+                  onClick={() => next && onSelectPage(next.id)}
+                >
+                  <ChevronRight className='h-4 w-4' aria-hidden='true' />
+                </Button>
+              </div>
+              {toolbar}
             </div>
-            {toolbar}
-          </div>
+          )}
           <div
-            className='flex flex-1 items-start justify-center overflow-auto bg-studio-zone p-4'
+            aria-busy={isLoading}
+            className='flex min-h-0 flex-1 items-start justify-center-safe overflow-auto bg-studio-zone p-2 md:p-4 [container-type:inline-size]'
             onClick={(e) => {
               if (e.target === e.currentTarget) onCanvasBackgroundClick?.();
             }}
           >
-            {isLoading ? <Skeleton className='aspect-[2/3] w-[480px] max-w-full' /> : canvas}
+            {isLoading ? (
+              <Skeleton className='aspect-[2/3] w-[480px] max-w-full rounded-none bg-studio-paper-pure' />
+            ) : (
+              canvas
+            )}
           </div>
         </section>
 
         {aside && (
-          <aside className='min-h-0 border-t border-studio-line-soft bg-studio-paper-pure min-[761px]:col-span-2 min-[1101px]:col-span-1 min-[1101px]:overflow-y-auto min-[1101px]:border-l min-[1101px]:border-t-0'>
+          <aside className='min-w-0 shrink-0 border-t border-studio-line-soft bg-studio-paper-pure lg:w-[310px] xl:w-[360px] lg:overflow-y-auto lg:border-l lg:border-t-0'>
             {aside}
           </aside>
         )}

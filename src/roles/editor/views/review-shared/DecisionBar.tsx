@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '@/shared/ui';
-import { StatusText } from './StatusText';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 
 /**
  * Hai quyết định của cổng duyệt (CF3 bước 6–7): trả bài kèm nhận xét chung bắt buộc (BR-06) hoặc duyệt.

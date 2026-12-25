@@ -1,4 +1,4 @@
-import type { StatusTextTone } from './StatusText';
+import type { StatusTextTone } from '@/shared/ui/dashboard/StatusText';
 
 export const taskStatusTone = (status: unknown): StatusTextTone => {
   switch (String(status)) {

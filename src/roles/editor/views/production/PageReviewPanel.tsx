@@ -9,7 +9,7 @@ import { Field, Textarea } from '@/shared/ui/Field';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
-import { StatusText } from '@/roles/editor/views/review-shared/StatusText';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { findingTone } from '@/roles/editor/views/review-shared/statusTone';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { assignmentService, extractError } from '@/services/assignment.service';

@@ -5,7 +5,7 @@ import type { ChangeRequestDto } from '@/types/pipeline';
 import { crStatus, type CrStatus } from '@/shared/features/script-review/reviewModel';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { EmptyState } from '@/shared/ui';
-import { StatusText } from '../review-shared/StatusText';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { changeRequestTone } from '../review-shared/statusTone';
 import type { Box } from './artworkModel';
 

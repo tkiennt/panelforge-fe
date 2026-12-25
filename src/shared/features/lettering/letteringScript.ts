@@ -31,6 +31,9 @@ const BALLOON_TYPES: BalloonType[] = [
   'SOUND_EFFECT',
 ];
 
+export const isBalloonType = (type: string): type is BalloonType =>
+  BALLOON_TYPES.includes(type as BalloonType);
+
 export const BALLOON_TYPE_LABELS: Record<string, string> = {
   get SPEECH_BALLOON() {
     return translate('artist.balloonTypes.speech');
@@ -60,8 +63,6 @@ export function suggestBalloonType(line: ScriptLineItem): {
     kind: line.kind,
     text: line.text,
   });
-  const type = BALLOON_TYPES.includes(c.suggestedElementType as BalloonType)
-    ? (c.suggestedElementType as BalloonType)
-    : 'SPEECH_BALLOON';
+  const type = isBalloonType(c.suggestedElementType) ? c.suggestedElementType : 'SPEECH_BALLOON';
   return { type, letterable: c.isLetterable, text: c.cleanText };
 }

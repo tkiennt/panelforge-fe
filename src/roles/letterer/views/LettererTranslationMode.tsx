@@ -1,3 +1,4 @@
+import { PageLayoutThumb } from '@/shared/components/PageLayoutThumb';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,7 +25,7 @@ import { Button } from '@/shared/ui/Button';
 import { DeskMenu, DeskMenuItem, DeskMenuLabel } from '@/shared/ui/DeskMenu';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { EmptyState } from '@/shared/ui/EmptyState';
-import type { SegTabItem } from '@/shared/ui/dashboard/SegTabs';
+import type { TabItem } from '@/shared/ui/Tabs';
 import {
   getLanguageName,
   toneTokens,
@@ -387,21 +388,46 @@ export default function LettererTranslationMode({
     const total = status?.totalBalloons ?? p.elements.length;
     const done = status?.translatedBalloons ?? p.elements.filter((e) => e.text?.trim()).length;
     const overflowing =
-      status?.hasHardOverflow && status.status !== 'Approved' && status.status !== 'Submitted';
+      status?.hasHardOverflow &&
+      status.status !== 'ReworkRequired' &&
+      status.status !== 'Approved' &&
+      status.status !== 'Submitted';
     return {
       id: p.pageId,
       pageNumber: p.pageNumber,
-      detail: t('production.lettererTranslate.pageDetail', { done, total }),
+      thumb: (
+        <PageLayoutThumb
+          className='rounded-none'
+          panels={p.sourceElements.map(({ elementId, x, y, width, height }) => ({
+            id: elementId,
+            boundingBox: JSON.stringify({ unit: 'px', x, y, width, height }),
+          }))}
+          pageWidth={p.widthPx}
+          pageHeight={p.heightPx}
+          imageUrl={page?.pageId === p.pageId ? desk.artUrl : null}
+        />
+      ),
+      detail: total ? t('production.lettererTranslate.pageDetail', { done, total }) : undefined,
       badge: p.canEdit ? t('production.lettererTranslate.mineBadge') : undefined,
       status: overflowing
-        ? { label: t('production.lettererTranslate.pageOverflow'), tone: 'bad' }
+        ? {
+            label: t('production.lettererTranslate.pageOverflow'),
+            tone: p.canEdit && !desk.forbidden ? 'doing' : 'muted',
+          }
         : status
-          ? { label: pageStateLabel[status.status], tone: PAGE_STATE_TONE[status.status] }
+          ? {
+              label: pageStateLabel[status.status],
+              tone:
+                (!p.canEdit || desk.forbidden) &&
+                ['InProgress', 'NotStarted'].includes(status.status)
+                  ? 'muted'
+                  : PAGE_STATE_TONE[status.status],
+            }
           : undefined,
     };
   });
 
-  const modes: SegTabItem[] = useMemo(
+  const modes: TabItem[] = useMemo(
     () => [
       { id: LETTER_MODE, label: t('production.lettererDesk.modeLetter') },
       ...frame.chapterEditions.map((ed) => ({
@@ -502,7 +528,7 @@ export default function LettererTranslationMode({
   const headerActions =
     ws && page ? (
       <div className='flex flex-wrap items-center gap-2 text-xs'>
-        {desk.pageStatuses && !desk.isLoading && !desk.error && (
+        {desk.pageStatuses && totalBalloons > 0 && !desk.isLoading && !desk.error && (
           <span
             data-testid='translation-chapter-progress'
             className='text-xs font-medium text-studio-ink-muted'
@@ -553,20 +579,23 @@ export default function LettererTranslationMode({
                     type='button'
                     data-testid='translation-submit-block'
                     title={t('production.lettererTranslate.jumpToBlock')}
-                    className={cn('text-xs underline underline-offset-2', 'text-studio-warning')}
+                    className={cn(
+                      'text-xs underline underline-offset-2',
+                      'text-studio-accent-text',
+                    )}
                     onClick={() => focusCell(blockTarget.key)}
                   >
                     {submitBlockedReason}
                   </button>
                 ) : (
-                  <span className='text-studio-warning'>{submitBlockedReason}</span>
+                  <span className='text-studio-accent-text'>{submitBlockedReason}</span>
                 ))}
               {!submitBlockedReason && firstOverflowCell && (
                 <button
                   type='button'
                   data-testid='translation-overflow-warn'
                   title={t('production.lettererTranslate.jumpToBlock')}
-                  className={cn('text-xs underline underline-offset-2', 'text-studio-warning')}
+                  className={cn('text-xs underline underline-offset-2', 'text-studio-accent-text')}
                   onClick={() => focusCell(firstOverflowCell.key)}
                 >
                   {t('production.lettererLoc.blockOverflow')}
@@ -574,7 +603,7 @@ export default function LettererTranslationMode({
               )}
               <Button
                 size='sm'
-                variant='primary'
+                variant={submitBlockedReason ? 'secondary' : 'primary'}
                 data-testid='translation-submit-page'
                 disabled={
                   pageAction !== null ||
@@ -720,6 +749,25 @@ export default function LettererTranslationMode({
   };
 
   const viewChanged = sideBySide || showSourceText || sfxView !== 'translated';
+  // Lý do trang chỉ xem, theo thứ tự BE xét quyền sửa (EditionWorkGuard.ForWriteAsync):
+  // ấn bản còn sửa được → đúng người dịch trang → khoá chờ công đoạn trước.
+  const viewOnlyReason = (() => {
+    if (!ws || !page) return null;
+    const status = ws.edition.status;
+    if (status === 'Approved' || status === 'Published')
+      return t(`production.lettererTranslate.edition${status}Locked`, { lang: langName });
+    if (page.canEdit) return null;
+    const translatorId = pageStatus?.assigneeUserId ?? ws.edition.assigneeUserId;
+    const translatorName = pageStatus?.assigneeName ?? ws.edition.assigneeName;
+    if (!translatorId) return t('production.lettererTranslate.noTranslator', { lang: langName });
+    if (frame.me && translatorId !== frame.me.id)
+      return translatorName
+        ? t('production.lettererTranslate.notMyPage', { name: translatorName })
+        : t('production.lettererTranslate.notMyPageUnnamed');
+    if (page.editLockReason) return t(`production.lettererTranslate.${page.editLockReason}`);
+    return t('production.lettererDesk.viewOnly');
+  })();
+
   const toolbar = page ? (
     <>
       {!readOnly && (
@@ -746,6 +794,7 @@ export default function LettererTranslationMode({
       )}
       <span aria-hidden='true' className='h-5 w-px bg-studio-line-soft' />
       <DeskMenu
+        menuClassName='rounded-none border-studio-ink [&_button]:rounded-none max-sm:[&_button]:min-h-10'
         label={t('production.lettererTranslate.viewMenu')}
         leadingIcon={<Eye className='h-3.5 w-3.5' aria-hidden='true' />}
         variant='secondary'
@@ -804,20 +853,44 @@ export default function LettererTranslationMode({
         <>
           {cells.some((cell) => cell.source?.text?.trim()) && (
             <>
-              <Button
-                size='sm'
+              <DeskMenu
+                label={t('production.lettererTranslate.translateMenu')}
                 variant='secondary'
-                leadingIcon={<Languages className='h-3.5 w-3.5' aria-hidden='true' />}
-                data-testid='translation-translate-page'
-                disabled={!canSuggest || suggestionBusy || batchProgress !== null}
-                onClick={() => void translateCurrentPage()}
+                leadingIcon={<Languages className='size-3.5' aria-hidden='true' />}
+                menuClassName='rounded-none border-studio-ink [&_button]:rounded-none max-sm:[&_button]:min-h-10'
               >
-                {t('production.lettererTranslate.translatePage')}
-              </Button>
-              {batchProgress ? (
+                <label className='flex min-h-10 cursor-pointer items-center gap-1.5 rounded-none px-1.5 py-1 text-xs text-studio-ink-muted hover:bg-studio-hover'>
+                  <input
+                    type='checkbox'
+                    data-testid='translation-ai-apply-directly'
+                    checked={applyAiDirectly}
+                    onChange={(e) => setApplyAiDirectly(e.target.checked)}
+                    className='h-3.5 w-3.5 rounded-none border-studio-line accent-studio-accent'
+                  />
+                  <span>{t('production.lettererTranslate.applyAiDirectly')}</span>
+                </label>
+
+                <DeskMenuItem
+                  testId='translation-translate-page'
+                  disabled={!canSuggest || suggestionBusy || batchProgress !== null}
+                  onSelect={() => void translateCurrentPage()}
+                >
+                  {t('production.lettererTranslate.translatePage')}
+                </DeskMenuItem>
+                {!batchProgress && desk.pages.length > 1 && (
+                  <DeskMenuItem
+                    testId='translation-translate-chapter'
+                    disabled={!canSuggest || suggestionBusy}
+                    onSelect={() => void translateRemainingPages()}
+                  >
+                    {t('production.lettererTranslate.translateRemaining')}
+                  </DeskMenuItem>
+                )}
+              </DeskMenu>
+              {batchProgress && (
                 <Button
                   size='sm'
-                  variant='warning'
+                  variant='secondary'
                   data-testid='translation-translate-stop'
                   onClick={() => {
                     batchCancelRef.current = true;
@@ -826,35 +899,13 @@ export default function LettererTranslationMode({
                   {t('production.lettererTranslate.translatingPages', batchProgress)} ·{' '}
                   {t('production.lettererTranslate.stopTranslate')}
                 </Button>
-              ) : (
-                desk.pages.length > 1 && (
-                  <Button
-                    size='sm'
-                    variant='ghost'
-                    data-testid='translation-translate-chapter'
-                    disabled={!canSuggest || suggestionBusy}
-                    onClick={() => void translateRemainingPages()}
-                  >
-                    {t('production.lettererTranslate.translateRemaining')}
-                  </Button>
-                )
               )}
-              <label className='inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-studio-ink-muted hover:bg-studio-hover'>
-                <input
-                  type='checkbox'
-                  data-testid='translation-ai-apply-directly'
-                  checked={applyAiDirectly}
-                  onChange={(e) => setApplyAiDirectly(e.target.checked)}
-                  className='h-3.5 w-3.5 rounded border-studio-line accent-studio-accent'
-                />
-                <span>{t('production.lettererTranslate.applyAiDirectly')}</span>
-              </label>
             </>
           )}
           {overflowCount > 0 && (
             <Button
               size='sm'
-              variant='warning'
+              variant='secondary'
               leadingIcon={<Shrink className='h-3.5 w-3.5' aria-hidden='true' />}
               data-testid='translation-fix-overflow'
               onClick={fixOverflowOnPage}
@@ -873,9 +924,12 @@ export default function LettererTranslationMode({
         </>
       )}
       {readOnly && (
-        <span className='inline-flex items-center gap-1 text-xs font-medium text-studio-ink-muted'>
-          <Eye className='h-3.5 w-3.5' aria-hidden='true' />
-          {t('production.lettererDesk.viewOnly')}
+        <span className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted'>
+          <Eye className='size-3.5 shrink-0' aria-hidden='true' />
+          {viewOnlyReason ??
+            (desk.isSubmitted && page.canEdit && !desk.forbidden
+              ? t('production.lettererTranslate.submittedLocked')
+              : t('production.lettererDesk.viewOnly'))}
         </span>
       )}
       <span className='ml-auto' />
@@ -890,7 +944,7 @@ export default function LettererTranslationMode({
       <div
         id={shortcutsId}
         popover='auto'
-        className='m-auto w-72 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure p-3 text-xs text-studio-ink-muted shadow-lg'
+        className='m-auto w-72 rounded-none border border-studio-line-soft/80 bg-studio-paper-pure p-3 text-xs text-studio-ink-muted shadow-lg'
       >
         <p className='mb-1.5 font-semibold text-studio-ink'>
           {t('production.lettererTranslate.shortcutsTitle')}
@@ -975,40 +1029,28 @@ export default function LettererTranslationMode({
         ? ws.edition.lastReviewComment
         : null;
 
-  // Lý do trang chỉ xem, theo thứ tự BE xét quyền sửa (EditionWorkGuard.ForWriteAsync):
-  // ấn bản còn sửa được → đúng người dịch trang → khoá chờ công đoạn trước.
-  const viewOnlyReason = (() => {
-    if (!ws || !page || page.canEdit) return null;
-    const status = ws.edition.status;
-    if (status === 'Approved' || status === 'Published')
-      return t(`production.lettererTranslate.edition${status}Locked`, { lang: langName });
-    const translatorId = pageStatus?.assigneeUserId ?? ws.edition.assigneeUserId;
-    const translatorName = pageStatus?.assigneeName ?? ws.edition.assigneeName;
-    if (!translatorId) return t('production.lettererTranslate.noTranslator', { lang: langName });
-    if (frame.me && translatorId !== frame.me.id)
-      return translatorName
-        ? t('production.lettererTranslate.notMyPage', { name: translatorName })
-        : t('production.lettererTranslate.notMyPageUnnamed');
-    if (page.editLockReason) return t(`production.lettererTranslate.${page.editLockReason}`);
-    return t('production.lettererDesk.viewOnly');
-  })();
-
   const notices = ws ? (
     <>
       {ws.edition.isSourceOutdated && (
-        <Alert tone='warning' title={t('production.translationEdition.sourceOutdated')} />
+        <Alert
+          className='rounded-none flex-wrap'
+          tone='warning'
+          title={t('production.translationEdition.sourceOutdated')}
+        />
       )}
       {desk.forbidden && (
-        <Alert tone='warning' title={t('production.lettererTranslate.forbidden')}>
+        <Alert
+          className='rounded-none flex-wrap'
+          tone='warning'
+          title={t('production.lettererTranslate.forbidden')}
+        >
           {desk.forbidden}
         </Alert>
       )}
-      {viewOnlyReason && <Alert tone='info' title={viewOnlyReason} />}
-      {desk.isSubmitted && (
-        <Alert tone='info' title={t('production.lettererTranslate.submittedLocked')} />
-      )}
+
       {desk.pageStatusError && (
         <Alert
+          className='rounded-none flex-wrap'
           tone='warning'
           title={t('production.lettererLoc.pagesError')}
           action={
@@ -1179,7 +1221,7 @@ export default function LettererTranslationMode({
           const target = desk.pages.find((p) => p.pageId === id);
           if (target) void goToPage(target.pageNumber);
         }}
-        toolbar={toolbar}
+        toolbar={frame.frameError || desk.error ? null : toolbar}
         canvas={canvas}
         onCanvasBackgroundClick={() => setSelectedKey(null)}
         isLoading={isLoading}

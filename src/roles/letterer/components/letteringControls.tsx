@@ -7,7 +7,7 @@ import { MAX_TEXT_FONT_PX, MIN_LETTERING_FONT_PX, clampFontSize } from '@/shared
 /** Ô chọn nhỏ dùng chung cho cột thuộc tính và thanh công cụ nổi. */
 export const optionButton = (active: boolean) =>
   cn(
-    'focus-ring h-8 min-w-8 px-2.5 inline-flex items-center justify-center rounded-lg border text-xs font-semibold cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
+    'focus-ring h-8 min-w-8 px-2.5 inline-flex items-center justify-center rounded-none border text-xs font-semibold cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
     active
       ? 'bg-studio-accent-soft border-studio-accent-border text-studio-accent-text'
       : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover',

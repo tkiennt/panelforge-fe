@@ -22,7 +22,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import { StatusText } from '@/roles/editor/views/review-shared/StatusText';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { PagePanelOverlay } from './PagePanelOverlay';
 import { ArtworkCanvas } from '@/roles/editor/views/artwork-review/ArtworkCanvas';
 import {

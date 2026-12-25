@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  History,
+  MoreHorizontal,
   CheckCircle2,
   Eye,
   Languages,
@@ -10,8 +12,16 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
+import { QueryClientContext } from '@tanstack/react-query';
+import { useFocusHeaderContext } from '@/app/focusHeaderContext';
+import { allChaptersQueryKey } from '@/shared/lib/fetchAllChapters';
+import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import { ChapterHistoryDrawer } from '@/shared/features/production/ChapterHistoryDrawer';
+import { DeskMenu, DeskMenuItem } from '@/shared/ui/DeskMenu';
+import { Tabs } from '@/shared/ui/Tabs';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Badge, Button, EmptyState } from '@/shared/ui';
+import { Alert, Button, EmptyState } from '@/shared/ui';
 import {
   chapterEditionService,
   type TranslationElementDto,
@@ -23,7 +33,7 @@ import { isAutoTranslateSupportedPair, translateText } from '@/services/translat
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { BibleGlossaryPanel } from '@/shared/features/series-bible/BibleGlossaryPanel';
 import { getStoredCurrentUserId } from '@/types/workspace';
-import { EDITION_STEP_TONE, editionStep } from './editionFlow';
+import { editionStep } from './editionFlow';
 import { buildChapterProductionUrl, buildEditorTranslationReviewUrl } from '@/app/routePaths';
 import { BalloonShape } from '@/shared/features/lettering/LetteringBalloonOverlay';
 import { textStyleOf } from '@/roles/letterer/lib/translationCells';
@@ -137,16 +147,14 @@ const PageStage: React.FC<PageStageProps> = ({
   return (
     <figure className='m-0'>
       {label && (
-        <figcaption className='flex items-center justify-between rounded-t-lg border border-b-0 border-studio-line-soft bg-studio-hover px-3 py-1.5 text-xs font-bold text-studio-ink'>
+        <figcaption className='flex items-center justify-between border border-b-0 border-studio-line-soft bg-studio-hover px-3 py-1.5 text-xs font-bold text-studio-ink'>
           <span>{label}</span>
         </figcaption>
       )}
       <div
         ref={frameRef}
         data-testid='translation-page-stage'
-        className={`relative w-full overflow-hidden border border-studio-line-soft bg-studio-paper-pure shadow-xs ${
-          label ? 'rounded-b-lg' : 'rounded-lg'
-        }`}
+        className='pf-paper-light relative w-full overflow-hidden border border-studio-line bg-studio-paper-pure text-studio-ink'
         style={{ aspectRatio: `${W} / ${H}`, containerType: 'inline-size' }}
       >
         {artUrl && (
@@ -163,7 +171,7 @@ const PageStage: React.FC<PageStageProps> = ({
           <div
             key={`ghost-${b.id}`}
             aria-hidden='true'
-            className='absolute rounded-[40%] border border-dashed border-studio-line-control bg-white/40'
+            className='absolute rounded-[40%] border border-dashed border-studio-line-control bg-studio-paper-pure/40'
             style={place(b)}
           />
         ))}
@@ -219,7 +227,7 @@ const PageStage: React.FC<PageStageProps> = ({
               {selected && (
                 <span
                   aria-hidden='true'
-                  className='absolute -left-2 -top-2 z-20 flex h-5 min-w-5 items-center justify-center rounded-full bg-studio-action px-1 text-xs font-bold text-white shadow-xs'
+                  className='absolute -left-2 -top-2 z-20 flex h-5 min-w-5 items-center justify-center bg-studio-action px-1 text-xs font-bold text-studio-accent-ink'
                 >
                   {balloons.findIndex((item) => item.id === b.id) + 1}
                 </span>
@@ -228,7 +236,7 @@ const PageStage: React.FC<PageStageProps> = ({
                 <span
                   aria-hidden='true'
                   onPointerDown={(e) => startDrag(e, b, 'resize')}
-                  className='absolute bottom-0 right-0 z-20 h-3 w-3 cursor-se-resize rounded-sm bg-studio-accent'
+                  className='absolute bottom-0 right-0 z-20 h-3 w-3 cursor-se-resize bg-studio-accent'
                 />
               )}
             </div>
@@ -264,6 +272,33 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
     lang = '',
   } = useParams<{ workspaceId: string; seriesId: string; chapterId: string; lang: string }>();
   const navigate = useNavigate();
+  const client = React.useContext(QueryClientContext);
+  const cachedChapter = (
+    client?.getQueryData<ChapterDto[]>(['chapters', seriesId]) ??
+    client?.getQueryData<ChapterDto[]>(allChaptersQueryKey(seriesId))
+  )?.find((c) => c.id === chapterId);
+  const [historyChapter, setHistoryChapter] = useState<ChapterDto | null>(null);
+  const chapter = cachedChapter ?? (historyChapter?.id === chapterId ? historyChapter : null);
+  const setHeaderConfig = useFocusHeaderContext()?.setHeaderConfig;
+  useEffect(() => {
+    setHeaderConfig?.({
+      chapters: chapter ? [chapter] : [],
+      currentChapterId: chapter?.id ?? '',
+      hideSubmit: true,
+    });
+    return () => setHeaderConfig?.(null);
+  }, [setHeaderConfig, chapter]);
+  const openHistory = async () => {
+    try {
+      setHistoryChapter(chapter ?? (await chapterService.getChapterById(chapterId)));
+    } catch (err) {
+      onShowToast?.(
+        t('translationEdition.actionError'),
+        err instanceof Error ? err.message : t('translationEdition.actionErrorDesc'),
+      );
+    }
+  };
+
   const [ws, setWs] = useState<TranslationWorkspaceDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
@@ -489,7 +524,11 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
   if (error)
     return (
       <div className='p-8'>
-        <EmptyState title={t('translationEdition.loadError')} description={error} />
+        <EmptyState
+          className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+          title={t('translationEdition.loadError')}
+          description={error}
+        />
       </div>
     );
   if (!ws)
@@ -505,29 +544,59 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
   const warningsFor = (id: string) => page?.warnings.filter((w) => w.elementId === id) ?? [];
 
   return (
-    <div className='flex h-full min-h-0 flex-col bg-studio-hover' data-testid='translation-desk'>
-      <header className='flex flex-wrap items-center gap-3 border-b border-studio-line-soft bg-studio-paper-pure px-4 py-2'>
+    <div
+      className='flex h-full min-h-0 min-w-0 flex-col overflow-y-auto bg-studio-paper-pure text-studio-ink [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 [&_textarea]:rounded-none [&_input]:rounded-none max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_input:not([type=checkbox])]:min-w-10'
+      data-testid='translation-desk'
+    >
+      <header className='flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-studio-ink px-3 py-2'>
         <Link
           to={backUrl}
-          className='inline-flex items-center gap-1 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'
+          className='focus-ring inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'
         >
           <ArrowLeft className='h-3.5 w-3.5' aria-hidden='true' />
           {t('translationEdition.desk.back')}
         </Link>
         <h1 className='text-sm font-bold text-studio-ink'>
+          {chapter && (
+            <span className='sr-only'>
+              {chapter.title ||
+                t('navigation.focus.chapterFallback', { number: chapter.chapterNumber })}{' '}
+              ·{' '}
+            </span>
+          )}{' '}
           {t('translationEdition.desk.title', {
             from: ws.originalLanguage.toUpperCase(),
             to: lang.toUpperCase(),
           })}
         </h1>
-        <Badge tone={EDITION_STEP_TONE[step]}>{t(`translationEdition.step.${step}`)}</Badge>
-        <span className='text-xs text-studio-ink-muted' data-testid='translation-progress'>
-          {t('translationEdition.desk.progress', { done: totals.filled, total: totals.balloons })}
+        <DeskMenu
+          menuClassName='rounded-none border-studio-ink [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+          label={<MoreHorizontal className='size-4' aria-hidden='true' />}
+          ariaLabel={t('lettererDesk.moreActions')}
+          title={t('lettererDesk.moreActions')}
+          variant='secondary'
+          placement='bottom-end'
+          testId='translation-desk-more'
+        >
+          <DeskMenuItem
+            icon={<History className='size-4' aria-hidden='true' />}
+            onSelect={() => void openHistory()}
+            disabled={!chapterId}
+          >
+            {t('historyButton')}
+          </DeskMenuItem>
+        </DeskMenu>
+        <span
+          className='text-xs text-studio-ink-muted empty:hidden'
+          data-testid='translation-progress'
+        >
+          {totals.balloons > 0 &&
+            t('translationEdition.desk.progress', { done: totals.filled, total: totals.balloons })}
         </span>
         {totals.overflow > 0 && (
-          <Badge tone='warning'>
+          <span className='text-xs text-studio-warning'>
             {t('translationEdition.desk.overflowCount', { count: totals.overflow })}
-          </Badge>
+          </span>
         )}
         {glossaryWarnings.length > 0 && (
           <button
@@ -541,13 +610,26 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
               const next = glossaryWarnings[(currentIdx + 1) % glossaryWarnings.length];
               jumpToBalloon(next.pageIdx, next.elementId);
             }}
-            className='inline-flex shrink-0 items-center gap-1 rounded-full border border-studio-warning-line bg-studio-warning-soft px-2.5 py-0.5 text-xs font-medium text-studio-warning hover:bg-studio-warning-soft cursor-pointer'
+            className='inline-flex shrink-0 items-center gap-1 focus-ring border border-studio-line px-2.5 py-0.5 text-xs font-medium text-studio-warning hover:bg-studio-warning-soft cursor-pointer'
           >
             <TriangleAlert className='h-3 w-3 text-studio-warning' aria-hidden='true' />
             {t('translationEdition.desk.glossaryCount', { count: glossaryWarnings.length })}
           </button>
         )}
         <span className='ml-auto flex flex-wrap items-center gap-2'>
+          <StatusText
+            tone={
+              step === 'Draft' && ws.edition.lastReviewComment
+                ? 'rework'
+                : step === 'Approved' || step === 'Published'
+                  ? 'done'
+                  : canEdit || reviewing || (isProducer && step === 'EditorApproved')
+                    ? 'todo'
+                    : 'waiting'
+            }
+          >
+            {t(`translationEdition.step.${step}`)}
+          </StatusText>
           {!canEdit && (
             <span className='text-xs font-medium text-studio-ink-muted'>
               {t('production.lettererDesk.viewOnly', 'Chỉ xem')}
@@ -555,7 +637,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
           )}
           {isProducer && step === 'EditorApproved' && (
             <Button
-              variant='success'
+              variant='primary'
               size='sm'
               disabled={busy}
               data-testid='translation-approve-btn'
@@ -572,14 +654,32 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
           )}
         </span>
       </header>
+      {historyChapter?.id === chapterId && (
+        <ChapterHistoryDrawer
+          isOpen
+          onClose={() => setHistoryChapter(null)}
+          seriesId={seriesId}
+          chapterId={chapterId}
+          chapterNumber={historyChapter.chapterNumber}
+          chapterTitle={historyChapter.title}
+        />
+      )}
 
       {(ws.edition.isSourceOutdated || (step === 'Draft' && ws.edition.lastReviewComment)) && (
         <div className='space-y-1 px-4 pt-2 text-xs'>
           {ws.edition.isSourceOutdated && (
-            <Alert tone='warning'>{t('translationEdition.sourceOutdated')}</Alert>
+            <Alert
+              className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+              tone='warning'
+            >
+              {t('translationEdition.sourceOutdated')}
+            </Alert>
           )}
           {step === 'Draft' && ws.edition.lastReviewComment && (
-            <Alert tone='danger'>
+            <Alert
+              className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+              tone='danger'
+            >
               {t('translationEdition.lastReview', { comment: ws.edition.lastReviewComment })}
             </Alert>
           )}
@@ -588,13 +688,16 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
 
       {ws.pages.length === 0 || !page ? (
         <div className='p-8'>
-          <EmptyState title={t('translationEdition.desk.noPages')} />
+          <EmptyState
+            className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+            title={t('translationEdition.desk.noPages')}
+          />
         </div>
       ) : (
-        <div className='grid min-h-0 flex-1 grid-cols-[88px_minmax(0,1fr)_minmax(300px,380px)] gap-3 p-3'>
+        <div className='min-w-0 flex-1 md:grid md:min-h-0 md:grid-cols-[104px_minmax(0,1fr)_minmax(280px,30%)] xl:grid-cols-[144px_minmax(0,1fr)_380px]'>
           <nav
             aria-label={t('translationEdition.desk.pages')}
-            className='space-y-1 overflow-y-auto'
+            className='flex overflow-x-auto border-b border-studio-line md:block md:overflow-y-auto md:border-r md:border-b-0'
           >
             {ws.pages.map((p, i) => {
               const done = p.elements.every((e) => e.text?.trim());
@@ -608,35 +711,27 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                     setPageIdx(i);
                     setSelectedId(null);
                   }}
-                  className={`flex w-full items-center justify-between rounded-lg border px-2 py-1.5 text-xs font-semibold cursor-pointer ${
-                    i === pageIdx
-                      ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text'
-                      : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted'
-                  }`}
+                  className={`focus-ring flex min-h-11 shrink-0 cursor-pointer items-center justify-between gap-1 border-b border-studio-line-soft px-3 py-2 text-xs font-semibold md:w-full ${i === pageIdx ? 'bg-studio-hover inset-ring-1 inset-ring-studio-ink' : 'hover:bg-studio-hover'}`}
                 >
-                  {t('translationEdition.desk.page', { n: p.pageNumber })}
-                  <span className='inline-flex items-center gap-1'>
-                    {hasGlossaryMismatch && (
-                      <TriangleAlert
-                        className='h-3 w-3 text-studio-warning'
-                        aria-label={t('translationEdition.desk.glossaryPageWarnAria')}
-                      />
-                    )}
-                    {done ? (
-                      <CheckCircle2
-                        className='h-3.5 w-3.5 text-studio-success'
-                        aria-label={t('common.status.completed')}
-                      />
-                    ) : (
-                      <span className='h-2 w-2 rounded-full bg-studio-warning' aria-hidden='true' />
-                    )}
-                  </span>
+                  <StatusText
+                    tone={done ? 'done' : canEdit && p.canEdit !== false ? 'todo' : 'waiting'}
+                    className='text-studio-ink'
+                  >
+                    {t('translationEdition.desk.page', { n: p.pageNumber })}
+                    {done && <span className='sr-only'>{t('common.status.completed')}</span>}
+                  </StatusText>
+                  {hasGlossaryMismatch && (
+                    <TriangleAlert
+                      className='h-3 w-3 text-studio-warning'
+                      aria-label={t('translationEdition.desk.glossaryPageWarnAria')}
+                    />
+                  )}
                 </button>
               );
             })}
           </nav>
 
-          <section className='min-h-0 space-y-2 overflow-y-auto'>
+          <section className='min-w-0 space-y-2 bg-studio-zone p-3 md:min-h-0 md:overflow-y-auto'>
             {canEdit && (
               <div className='flex flex-wrap items-center gap-2'>
                 <Button
@@ -648,7 +743,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                 >
                   {t('translationEdition.desk.addBalloon')}
                 </Button>
-                <label className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted'>
+                <label className='inline-flex min-h-10 items-center gap-1.5 text-xs text-studio-ink-muted'>
                   <input
                     type='checkbox'
                     checked={showOriginal}
@@ -660,7 +755,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
               </div>
             )}
             {reviewing || !canEdit ? (
-              <div className='grid grid-cols-2 gap-3' data-testid='translation-side-by-side'>
+              <div className='grid grid-cols-2 gap-2' data-testid='translation-side-by-side'>
                 <PageStage
                   page={page}
                   artUrl={artUrls[page.pageId]}
@@ -704,345 +799,349 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
 
           <aside
             aria-label={t('translationEdition.desk.sheet')}
-            className='min-h-0 space-y-2 overflow-y-auto'
+            className='min-w-0 border-t border-studio-line [overflow-wrap:anywhere] md:min-h-0 md:overflow-y-auto md:border-t-0 md:border-l'
             data-testid='translation-sheet'
           >
+            <Tabs
+              aria-label={t('translationEdition.desk.sheet')}
+              idPrefix='translation-aside'
+              className='sticky top-0 z-10 gap-3 bg-studio-paper-pure px-3 [&>button]:px-1 [&>button]:text-xs'
+              value={asideTab}
+              onChange={(id) => setAsideTab(id === 'glossary' ? 'glossary' : 'sheet')}
+              items={[
+                {
+                  id: 'sheet',
+                  label: t('translationEdition.desk.sheet'),
+                  testId: 'translation-aside-tab-sheet',
+                },
+                {
+                  id: 'glossary',
+                  label: t('translationEdition.desk.glossaryTab'),
+                  testId: 'translation-aside-tab-glossary',
+                },
+              ]}
+            />
             <div
-              role='tablist'
-              className='inline-flex w-full rounded-lg border border-studio-line-soft bg-studio-hover p-0.5 text-xs'
+              role='tabpanel'
+              aria-labelledby={`translation-aside-tab-${asideTab}`}
+              id={`translation-aside-panel-${asideTab}`}
+              className={asideTab === 'glossary' ? 'p-3' : 'space-y-2'}
             >
-              <button
-                type='button'
-                role='tab'
-                aria-selected={asideTab === 'sheet'}
-                data-testid='translation-aside-tab-sheet'
-                onClick={() => setAsideTab('sheet')}
-                className={`flex-1 rounded-md px-2.5 py-1 text-xs font-semibold cursor-pointer transition-colors ${
-                  asideTab === 'sheet'
-                    ? 'bg-studio-paper-pure text-studio-ink shadow-xs'
-                    : 'text-studio-ink-muted hover:text-studio-ink'
-                }`}
-              >
-                {t('translationEdition.desk.sheet')}
-              </button>
-              <button
-                type='button'
-                role='tab'
-                aria-selected={asideTab === 'glossary'}
-                data-testid='translation-aside-tab-glossary'
-                onClick={() => setAsideTab('glossary')}
-                className={`flex-1 rounded-md px-2.5 py-1 text-xs font-semibold cursor-pointer transition-colors ${
-                  asideTab === 'glossary'
-                    ? 'bg-studio-paper-pure text-studio-ink shadow-xs'
-                    : 'text-studio-ink-muted hover:text-studio-ink'
-                }`}
-              >
-                {t('translationEdition.desk.glossaryTab')}
-              </button>
-            </div>
-
-            {asideTab === 'glossary' ? (
-              <BibleGlossaryPanel
-                seriesId={seriesId}
-                fixedLang={lang}
-                originalLanguage={ws.originalLanguage}
-                canEdit={canEditGlossary}
-                compact
-                onShowToast={onShowToast}
-                onChanged={() => void load()}
-              />
-            ) : (
-              <>
-                {glossaryWarnings.length > 0 && (
-                  <Alert
-                    tone='warning'
-                    data-testid='glossary-mismatch-list'
-                    title={t('translationEdition.desk.glossaryWarningsTitle', {
-                      count: glossaryWarnings.length,
-                    })}
-                  >
-                    <div className='max-h-36 space-y-1 overflow-y-auto'>
-                      {glossaryWarnings.map((w) => (
-                        <button
-                          key={w.key}
-                          type='button'
-                          data-testid={`glossary-jump-${w.elementId}`}
-                          onClick={() => jumpToBalloon(w.pageIdx, w.elementId)}
-                          className='block w-full rounded-lg border border-studio-warning-line bg-studio-paper-pure px-2 py-1 text-left text-xs text-studio-warning hover:border-studio-warning-line hover:bg-studio-warning-soft cursor-pointer'
-                        >
-                          <span className='mr-1 font-semibold text-studio-warning'>
-                            {t('translationEdition.desk.pageShort', { n: w.pageNumber })}
-                          </span>
-                          <span>{w.message}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </Alert>
-                )}
-
-                <div className='rounded-xl border border-studio-line-soft bg-white shadow-xs'>
-                  <div className='flex items-center justify-between border-b border-studio-line-soft px-4 py-2.5 text-xs'>
-                    <h3 className='font-extrabold uppercase tracking-wider text-[#18181B]'>
-                      {t(
-                        'production.scriptTab.pageHeading',
-                        { page: page.pageNumber },
-                        `Trang ${page.pageNumber}`,
-                      )}
-                    </h3>
-                    <span className='font-medium text-studio-ink-subtle'>
-                      {page.elements.length} {t('translationEdition.desk.itemsCount', 'mục')}
-                    </span>
-                  </div>
-
-                  {page.elements.length === 0 ? (
-                    <p className='px-4 py-6 text-xs text-studio-ink-subtle'>
-                      {t('translationEdition.desk.emptyPage')}
-                    </p>
-                  ) : (
-                    <div className='divide-y divide-dashed divide-[#E7E5E4]'>
-                      {page.elements.map((el, elIdx) => {
-                        const elWarnings = warningsFor(el.elementId);
-                        const overflow = elWarnings.find(
-                          (w) => w.code === TEXT_OVERFLOW && !w.acknowledged,
-                        );
-                        const glossaryList = elWarnings.filter((w) => w.code === GLOSSARY_MISMATCH);
-                        const draft = drafts[el.elementId];
-                        const value = draft ?? el.text ?? '';
-                        const currentSource = el.sourceElementId
-                          ? sourceById.get(el.sourceElementId)?.text
-                          : null;
-                        const typeUpper = (el.elementType || '').toUpperCase();
-                        const isSfx = typeUpper.includes('SOUND') || typeUpper.includes('SFX');
-                        const isNarration =
-                          typeUpper.includes('NARRATION') || typeUpper.includes('CAPTION');
-                        const isThought = typeUpper.includes('THOUGHT');
-                        const kindLabel = isSfx
-                          ? t('production.lettererScript.kind.sfx', 'SFX')
-                          : isNarration
-                            ? t('production.scriptTab.caption', 'Dẫn truyện')
-                            : isThought
-                              ? t('production.scriptTab.thought', 'Suy nghĩ')
-                              : t('production.scriptTab.dialogue', 'Thoại');
-                        const isSelected = selectedId === el.elementId;
-                        return (
-                          <div
-                            key={el.elementId}
-                            data-testid={`translation-row-${el.elementId}`}
-                            onClick={() => setSelectedId(el.elementId)}
-                            className={`space-y-1.5 px-4 py-3 cursor-pointer transition-colors border-l-2 ${
-                              isSelected
-                                ? 'border-l-studio-accent bg-studio-accent-soft'
-                                : glossaryList.length > 0
-                                  ? 'border-l-studio-warning bg-studio-warning-soft'
-                                  : 'border-l-transparent hover:bg-studio-hover'
-                            }`}
+              {asideTab === 'glossary' ? (
+                <BibleGlossaryPanel
+                  seriesId={seriesId}
+                  fixedLang={lang}
+                  originalLanguage={ws.originalLanguage}
+                  canEdit={canEditGlossary}
+                  compact
+                  onShowToast={onShowToast}
+                  onChanged={() => void load()}
+                />
+              ) : (
+                <>
+                  {glossaryWarnings.length > 0 && (
+                    <Alert
+                      className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+                      tone='warning'
+                      data-testid='glossary-mismatch-list'
+                      title={t('translationEdition.desk.glossaryWarningsTitle', {
+                        count: glossaryWarnings.length,
+                      })}
+                    >
+                      <div className='max-h-36 space-y-1 overflow-y-auto'>
+                        {glossaryWarnings.map((w) => (
+                          <button
+                            key={w.key}
+                            type='button'
+                            data-testid={`glossary-jump-${w.elementId}`}
+                            onClick={() => jumpToBalloon(w.pageIdx, w.elementId)}
+                            className='block w-full border border-studio-warning-line bg-studio-paper-pure px-2 py-1 text-left text-xs text-studio-warning hover:border-studio-warning-line hover:bg-studio-warning-soft cursor-pointer'
                           >
-                            <div className='flex items-center gap-2 text-xs'>
-                              <span className='font-mono text-xs font-bold text-studio-ink-subtle'>
-                                #{elIdx + 1}
-                              </span>
-                              <span
-                                className={`font-bold uppercase tracking-wide ${
-                                  isSfx ? 'text-[#EA580C]' : 'text-studio-ink'
-                                }`}
-                              >
-                                {kindLabel}
-                              </span>
-                            </div>
+                            <span className='mr-1 font-semibold text-studio-warning'>
+                              {t('translationEdition.desk.pageShort', { n: w.pageNumber })}
+                            </span>
+                            <span>{w.message}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </Alert>
+                  )}
 
-                            <div className='space-y-1 pl-0.5'>
-                              <p className='text-[13px] text-studio-ink-muted whitespace-pre-wrap leading-relaxed'>
-                                {el.sourceText ?? t('translationEdition.desk.newBalloon')}
-                              </p>
-                              {el.isSourceChanged && (
-                                <p className='text-xs text-studio-warning'>
-                                  {t('translationEdition.desk.sourceChanged', {
-                                    text: currentSource ?? '—',
-                                  })}
-                                </p>
-                              )}
-                              {canEdit ? (
-                                <textarea
-                                  aria-label={t('translationEdition.desk.translationFor', {
-                                    text: el.sourceText ?? '',
-                                  })}
-                                  value={value}
-                                  rows={2}
-                                  onChange={(e) =>
-                                    setDrafts((d) => ({ ...d, [el.elementId]: e.target.value }))
-                                  }
-                                  onBlur={() => {
-                                    if (draft !== undefined && draft !== (el.text ?? ''))
-                                      void saveElement(el, { text: draft });
-                                  }}
-                                  className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2 text-sm'
-                                />
-                              ) : (
-                                <p
-                                  className={`text-[14px] font-semibold whitespace-pre-wrap leading-relaxed ${
-                                    isSfx ? 'text-[#EA580C]' : 'text-studio-info'
+                  <div className='bg-studio-paper-pure'>
+                    <div className='flex items-center justify-between border-b border-studio-line-soft px-4 py-2.5 text-xs'>
+                      <h3 className='font-extrabold uppercase tracking-wider text-studio-ink'>
+                        {t(
+                          'production.scriptTab.pageHeading',
+                          { page: page.pageNumber },
+                          `Trang ${page.pageNumber}`,
+                        )}
+                      </h3>
+                      {page.elements.length > 0 && (
+                        <span className='font-medium text-studio-ink-subtle'>
+                          {page.elements.length} {t('translationEdition.desk.itemsCount', 'mục')}
+                        </span>
+                      )}
+                    </div>
+
+                    {page.elements.length === 0 ? (
+                      <p className='px-4 py-6 text-xs text-studio-ink-subtle'>
+                        {t('translationEdition.desk.emptyPage')}
+                      </p>
+                    ) : (
+                      <div className='divide-y divide-studio-line-soft'>
+                        {page.elements.map((el, elIdx) => {
+                          const elWarnings = warningsFor(el.elementId);
+                          const overflow = elWarnings.find(
+                            (w) => w.code === TEXT_OVERFLOW && !w.acknowledged,
+                          );
+                          const glossaryList = elWarnings.filter(
+                            (w) => w.code === GLOSSARY_MISMATCH,
+                          );
+                          const draft = drafts[el.elementId];
+                          const value = draft ?? el.text ?? '';
+                          const currentSource = el.sourceElementId
+                            ? sourceById.get(el.sourceElementId)?.text
+                            : null;
+                          const typeUpper = (el.elementType || '').toUpperCase();
+                          const isSfx = typeUpper.includes('SOUND') || typeUpper.includes('SFX');
+                          const isNarration =
+                            typeUpper.includes('NARRATION') || typeUpper.includes('CAPTION');
+                          const isThought = typeUpper.includes('THOUGHT');
+                          const kindLabel = isSfx
+                            ? t('production.lettererScript.kind.sfx', 'SFX')
+                            : isNarration
+                              ? t('production.scriptTab.caption', 'Dẫn truyện')
+                              : isThought
+                                ? t('production.scriptTab.thought', 'Suy nghĩ')
+                                : t('production.scriptTab.dialogue', 'Thoại');
+                          const isSelected = selectedId === el.elementId;
+                          return (
+                            <div
+                              key={el.elementId}
+                              data-testid={`translation-row-${el.elementId}`}
+                              onClick={() => setSelectedId(el.elementId)}
+                              className={`space-y-1.5 px-4 py-3 cursor-pointer transition-colors border-l-2 ${
+                                isSelected
+                                  ? 'border-l-studio-accent bg-studio-accent-soft'
+                                  : glossaryList.length > 0
+                                    ? 'border-l-studio-warning bg-studio-warning-soft'
+                                    : 'border-l-transparent hover:bg-studio-hover'
+                              }`}
+                            >
+                              <div className='flex items-center gap-2 text-xs'>
+                                <span className='font-mono text-xs font-bold text-studio-ink-subtle'>
+                                  #{elIdx + 1}
+                                </span>
+                                <span
+                                  className={`font-bold uppercase tracking-wide ${
+                                    isSfx ? 'text-studio-accent-text' : 'text-studio-ink'
                                   }`}
                                 >
-                                  {value || (
-                                    <span className='italic font-normal text-studio-ink-subtle'>
-                                      {t(
-                                        'production.lettererTranslate.untranslatedMark',
-                                        'Chưa dịch',
-                                      )}
-                                    </span>
-                                  )}
-                                </p>
-                              )}
-                            </div>
+                                  {kindLabel}
+                                </span>
+                              </div>
 
-                            {glossaryList.length > 0 && (
-                              <Alert
-                                tone='warning'
-                                data-testid={`glossary-warning-${el.elementId}`}
-                              >
-                                {glossaryList.map((w, idx) => (
-                                  <button
-                                    key={`${el.elementId}-gm-${idx}`}
-                                    type='button'
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      jumpToBalloon(pageIdx, el.elementId);
-                                    }}
-                                    className='block w-full text-left hover:underline cursor-pointer'
-                                  >
-                                    {w.message}
-                                  </button>
-                                ))}
-                              </Alert>
-                            )}
-                            {overflow && (
-                              <div className='space-y-1 rounded-lg bg-studio-warning-soft p-2 text-xs text-studio-warning'>
-                                <p className='flex items-start gap-1'>
-                                  <TriangleAlert
-                                    className='mt-0.5 h-3.5 w-3.5 shrink-0'
-                                    aria-hidden='true'
-                                  />
-                                  {overflow.message}
+                              <div className='space-y-1 pl-0.5'>
+                                <p className='text-[13px] text-studio-ink-muted whitespace-pre-wrap leading-relaxed'>
+                                  {el.sourceText ?? t('translationEdition.desk.newBalloon')}
                                 </p>
-                                {canEdit && (
-                                  <div className='flex gap-1'>
-                                    <input
-                                      aria-label={t('translationEdition.desk.ackReason')}
-                                      placeholder={t('translationEdition.desk.ackReason')}
-                                      value={ackDrafts[el.elementId] ?? ''}
-                                      onChange={(e) =>
-                                        setAckDrafts((d) => ({
-                                          ...d,
-                                          [el.elementId]: e.target.value,
-                                        }))
-                                      }
-                                      className='min-w-0 flex-1 rounded border border-studio-warning-line bg-studio-paper-pure px-2 py-1'
-                                    />
-                                    <Button
-                                      size='sm'
-                                      variant='warning'
-                                      disabled={busy || !ackDrafts[el.elementId]?.trim()}
-                                      onClick={() =>
-                                        void saveElement(el, {
-                                          overflowAckReason: ackDrafts[el.elementId].trim(),
-                                        })
-                                      }
-                                    >
-                                      {t('translationEdition.desk.ack')}
-                                    </Button>
-                                  </div>
+                                {el.isSourceChanged && (
+                                  <p className='text-xs text-studio-warning'>
+                                    {t('translationEdition.desk.sourceChanged', {
+                                      text: currentSource ?? '—',
+                                    })}
+                                  </p>
+                                )}
+                                {canEdit ? (
+                                  <textarea
+                                    aria-label={t('translationEdition.desk.translationFor', {
+                                      text: el.sourceText ?? '',
+                                    })}
+                                    value={value}
+                                    rows={2}
+                                    onChange={(e) =>
+                                      setDrafts((d) => ({ ...d, [el.elementId]: e.target.value }))
+                                    }
+                                    onBlur={() => {
+                                      if (draft !== undefined && draft !== (el.text ?? ''))
+                                        void saveElement(el, { text: draft });
+                                    }}
+                                    className='w-full border border-studio-line-soft bg-studio-paper-pure p-2 text-sm'
+                                  />
+                                ) : (
+                                  <p
+                                    className={`text-[14px] font-semibold whitespace-pre-wrap leading-relaxed ${
+                                      isSfx ? 'text-studio-accent-text' : 'text-studio-ink'
+                                    }`}
+                                  >
+                                    {value || (
+                                      <span className='italic font-normal text-studio-ink-subtle'>
+                                        {t(
+                                          'production.lettererTranslate.untranslatedMark',
+                                          'Chưa dịch',
+                                        )}
+                                      </span>
+                                    )}
+                                  </p>
                                 )}
                               </div>
-                            )}
-                            {canEdit && (
-                              <div className='flex items-center gap-1'>
-                                {autoTranslate && el.sourceText && (
+
+                              {glossaryList.length > 0 && (
+                                <Alert
+                                  className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+                                  tone='warning'
+                                  data-testid={`glossary-warning-${el.elementId}`}
+                                >
+                                  {glossaryList.map((w, idx) => (
+                                    <button
+                                      key={`${el.elementId}-gm-${idx}`}
+                                      type='button'
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        jumpToBalloon(pageIdx, el.elementId);
+                                      }}
+                                      className='block w-full text-left hover:underline cursor-pointer'
+                                    >
+                                      {w.message}
+                                    </button>
+                                  ))}
+                                </Alert>
+                              )}
+                              {overflow && (
+                                <div className='space-y-1 bg-studio-warning-soft p-2 text-xs text-studio-warning'>
+                                  <p className='flex items-start gap-1'>
+                                    <TriangleAlert
+                                      className='mt-0.5 h-3.5 w-3.5 shrink-0'
+                                      aria-hidden='true'
+                                    />
+                                    {overflow.message}
+                                  </p>
+                                  {canEdit && (
+                                    <div className='flex gap-1'>
+                                      <input
+                                        aria-label={t('translationEdition.desk.ackReason')}
+                                        placeholder={t('translationEdition.desk.ackReason')}
+                                        value={ackDrafts[el.elementId] ?? ''}
+                                        onChange={(e) =>
+                                          setAckDrafts((d) => ({
+                                            ...d,
+                                            [el.elementId]: e.target.value,
+                                          }))
+                                        }
+                                        className='min-w-0 flex-1 border border-studio-warning-line bg-studio-paper-pure px-2 py-1'
+                                      />
+                                      <Button
+                                        size='sm'
+                                        variant='secondary'
+                                        disabled={busy || !ackDrafts[el.elementId]?.trim()}
+                                        onClick={() =>
+                                          void saveElement(el, {
+                                            overflowAckReason: ackDrafts[el.elementId].trim(),
+                                          })
+                                        }
+                                      >
+                                        {t('translationEdition.desk.ack')}
+                                      </Button>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                              {canEdit && (
+                                <div className='flex items-center gap-1'>
+                                  {autoTranslate && el.sourceText && (
+                                    <Button
+                                      size='sm'
+                                      variant='ghost'
+                                      onClick={() => void machineTranslate(el)}
+                                      leadingIcon={<Languages aria-hidden='true' />}
+                                    >
+                                      {t('translationEdition.desk.machineTranslate')}
+                                    </Button>
+                                  )}
                                   <Button
                                     size='sm'
                                     variant='ghost'
-                                    onClick={() => void machineTranslate(el)}
-                                    leadingIcon={<Languages aria-hidden='true' />}
-                                  >
-                                    {t('translationEdition.desk.machineTranslate')}
-                                  </Button>
-                                )}
-                                <Button
-                                  size='sm'
-                                  variant='ghost'
-                                  className='ml-auto'
-                                  disabled={busy}
-                                  aria-label={t('translationEdition.desk.remove')}
-                                  onClick={() => void removeElement(el)}
-                                  leadingIcon={<Trash2 aria-hidden='true' />}
-                                />
-                              </div>
-                            )}
-                          </div>
+                                    className='ml-auto'
+                                    disabled={busy}
+                                    aria-label={t('translationEdition.desk.remove')}
+                                    onClick={() => void removeElement(el)}
+                                    leadingIcon={<Trash2 aria-hidden='true' />}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {canEdit && page.untranslatedSourceElementIds.length > 0 && (
+                    <div className='space-y-1 border border-dashed border-studio-line p-2.5 text-xs'>
+                      <p className='font-semibold text-studio-ink-muted'>
+                        {t('translationEdition.desk.uncovered')}
+                      </p>
+                      {page.untranslatedSourceElementIds.map((id) => {
+                        const src = sourceById.get(id);
+                        if (!src) return null;
+                        return (
+                          <button
+                            key={id}
+                            type='button'
+                            onClick={() =>
+                              void saveElement(null, {
+                                elementType: src.elementType,
+                                x: src.x,
+                                y: src.y,
+                                width: src.width,
+                                height: src.height,
+                                rotation: src.rotation,
+                                zIndex: src.zIndex,
+                                style: src.style ?? null,
+                              })
+                            }
+                            className='block w-full truncate border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-left hover:border-studio-accent-border cursor-pointer'
+                          >
+                            + {src.text}
+                          </button>
                         );
                       })}
                     </div>
                   )}
-                </div>
 
-                {canEdit && page.untranslatedSourceElementIds.length > 0 && (
-                  <div className='space-y-1 rounded-xl border border-dashed border-studio-line p-2.5 text-xs'>
-                    <p className='font-semibold text-studio-ink-muted'>
-                      {t('translationEdition.desk.uncovered')}
-                    </p>
-                    {page.untranslatedSourceElementIds.map((id) => {
-                      const src = sourceById.get(id);
-                      if (!src) return null;
-                      return (
-                        <button
-                          key={id}
-                          type='button'
+                  {reviewing && (
+                    <Alert
+                      className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+                      tone='info'
+                      data-testid='translation-review-box'
+                      action={
+                        // IMP-4.3 / IMP-8.5: duyệt và yêu cầu sửa đều làm theo từng trang ở màn thẩm định bản dịch
+                        <Button
+                          size='sm'
+                          variant='primary'
+                          disabled={busy}
+                          data-testid='translation-review-open'
                           onClick={() =>
-                            void saveElement(null, {
-                              elementType: src.elementType,
-                              x: src.x,
-                              y: src.y,
-                              width: src.width,
-                              height: src.height,
-                              rotation: src.rotation,
-                              zIndex: src.zIndex,
-                              style: src.style ?? null,
-                            })
+                            navigate(
+                              buildEditorTranslationReviewUrl(
+                                workspaceId,
+                                seriesId,
+                                chapterId,
+                                lang,
+                              ),
+                            )
                           }
-                          className='block w-full truncate rounded border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-left hover:border-studio-accent-border cursor-pointer'
                         >
-                          + {src.text}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {reviewing && (
-                  <Alert
-                    tone='info'
-                    data-testid='translation-review-box'
-                    action={
-                      // IMP-4.3 / IMP-8.5: duyệt và yêu cầu sửa đều làm theo từng trang ở màn thẩm định bản dịch
-                      <Button
-                        size='sm'
-                        variant='primary'
-                        disabled={busy}
-                        data-testid='translation-review-open'
-                        onClick={() =>
-                          navigate(
-                            buildEditorTranslationReviewUrl(workspaceId, seriesId, chapterId, lang),
-                          )
-                        }
-                      >
-                        {t('translationEdition.desk.reviewByPage')}
-                      </Button>
-                    }
-                  >
-                    {t('translationEdition.desk.reviewByPageHint')}
-                  </Alert>
-                )}
-              </>
-            )}
+                          {t('translationEdition.desk.reviewByPage')}
+                        </Button>
+                      }
+                    >
+                      {t('translationEdition.desk.reviewByPageHint')}
+                    </Alert>
+                  )}
+                </>
+              )}
+            </div>
           </aside>
         </div>
       )}

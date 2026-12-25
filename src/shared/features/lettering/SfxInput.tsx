@@ -13,7 +13,7 @@ import {
 
 const OPTION_BTN = (active: boolean) =>
   cn(
-    'h-8 min-w-8 px-2.5 inline-flex items-center justify-center rounded-lg border text-xs font-semibold cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
+    'h-8 min-w-8 px-2.5 inline-flex items-center justify-center rounded-none border text-xs font-semibold cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
     active
       ? 'bg-studio-accent-soft border-studio-accent-border text-studio-accent-text'
       : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover',
@@ -89,7 +89,7 @@ export const SfxFontPicker: React.FC<{
               data-testid={`sfx-font-${f.family}`}
               onClick={() => !selected && onPick(f.family)}
               className={cn(
-                'flex items-baseline justify-between gap-2 rounded-lg border px-2.5 py-1 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+                'flex items-baseline justify-between gap-2 rounded-none border px-2.5 py-1 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40',
                 selected
                   ? 'border-studio-accent-border bg-studio-accent-soft'
                   : 'cursor-pointer border-studio-line-soft bg-studio-paper-pure hover:bg-studio-hover',
@@ -217,7 +217,7 @@ export const SfxInput: React.FC<SfxInputProps> = ({
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commitDraft}
           onKeyDown={onKeyDown}
-          className='mt-1 h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-sm text-studio-ink focus:border-studio-accent-border focus:outline-none disabled:bg-studio-hover disabled:text-studio-ink-subtle'
+          className='mt-1 h-9 max-sm:min-h-10 w-full rounded-none border border-studio-line-soft bg-studio-paper-pure px-2.5 text-sm text-studio-ink focus:border-studio-accent-border focus:outline-none disabled:bg-studio-hover disabled:text-studio-ink-subtle'
         />
         {textLocked && (
           <p className='mt-1 text-xs text-studio-ink-subtle'>

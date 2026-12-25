@@ -15,7 +15,7 @@ import {
 import { useTranslation } from '@/lib/i18n';
 import {
   Alert,
-  Badge,
+  Tabs,
   Button,
   Card,
   CardBody,
@@ -25,6 +25,7 @@ import {
   Modal,
   type AlertTone,
 } from '@/shared/ui';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { chapterEditionService, type ChapterEditionDto } from '@/services/chapter-edition.service';
 import { seriesService, type SeriesMemberDto } from '@/services/series.service';
@@ -32,7 +33,6 @@ import type { ChapterDto } from '@/services/chapter.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import {
   EDITION_STEPS,
-  EDITION_STEP_TONE,
   buildTranslationDeskUrl,
   canOpenEditionFor,
   editionStep,
@@ -213,56 +213,60 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
   const canHandOver =
     isProducer && !!edition && edition.status === 'Approved' && !edition.isHandedOver;
 
+  const tabPrefix = React.useId();
+  const activeTab = (selectedLang ?? originalLanguage).toLowerCase();
+  const panelProps = {
+    role: 'tabpanel',
+    id: tabPrefix + '-panel-' + activeTab,
+    'aria-labelledby': tabPrefix + '-tab-' + activeTab,
+  };
   const deskUrl = selectedLang
     ? buildTranslationDeskUrl(workspaceId, seriesId, chapter.id, selectedLang)
     : '';
 
-  const tabClass = (active: boolean) =>
-    `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer ${
-      active
-        ? 'border-studio-accent bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover'
-        : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:border-studio-accent-border'
-    }`;
-
   return (
     <>
-      <nav
-        aria-label={t('translationEdition.tabsAria')}
+      <Tabs
+        idPrefix={tabPrefix}
         data-testid='chapter-language-tabs'
-        className='flex flex-wrap items-center gap-2'
-      >
-        <Globe className='w-4 h-4 text-studio-ink-subtle' aria-hidden='true' />
-        <button
-          type='button'
-          aria-pressed={selectedLang === null}
-          data-testid={`chapter-language-tab-${originalLanguage}`}
-          onClick={() => onSelectLang(null)}
-          className={tabClass(selectedLang === null)}
-        >
-          {originalLanguage.toUpperCase()} · {t('translationEdition.original')}
-        </button>
-        {translated.map((e) => {
-          const s = editionStep(e);
-          const active = selectedLang?.toLowerCase() === e.languageCode.toLowerCase();
-          return (
-            <button
-              key={e.languageCode}
-              type='button'
-              aria-pressed={active}
-              data-testid={`chapter-language-tab-${e.languageCode}`}
-              data-edition-step={s}
-              onClick={() => onSelectLang(e.languageCode)}
-              className={tabClass(active)}
-            >
-              {e.languageCode.toUpperCase()} · {t(`translationEdition.step.${s}`)}
-              {e.isSourceOutdated && <AlertTriangle className='w-3.5 h-3.5' aria-hidden='true' />}
-            </button>
-          );
-        })}
-      </nav>
-
+        aria-label={t('translationEdition.tabsAria')}
+        value={activeTab}
+        onChange={(id) =>
+          onSelectLang(
+            translated.find((e) => e.languageCode.toLowerCase() === id)?.languageCode ?? null,
+          )
+        }
+        items={[
+          {
+            id: originalLanguage.toLowerCase(),
+            testId: 'chapter-language-tab-' + originalLanguage,
+            label: originalLanguage.toUpperCase() + ' · ' + t('translationEdition.original'),
+          },
+          ...translated.map((e) => ({
+            id: e.languageCode.toLowerCase(),
+            testId: 'chapter-language-tab-' + e.languageCode,
+            label: (
+              <span className='inline-flex items-center gap-2' data-edition-step={editionStep(e)}>
+                {e.languageCode.toUpperCase()}
+                {selectedLang?.toLowerCase() !== e.languageCode.toLowerCase() && (
+                  <span className='text-studio-ink-muted'>
+                    {t(`translationEdition.step.${editionStep(e)}`)}
+                  </span>
+                )}
+                {e.isSourceOutdated && (
+                  <AlertTriangle
+                    className='size-4'
+                    aria-label={t('translationEdition.sourceOutdated')}
+                  />
+                )}
+              </span>
+            ),
+          })),
+        ]}
+      />
       {loadError && (
         <Alert
+          className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
           tone='danger'
           title={t('translationEdition.loadError')}
           data-testid='edition-load-error'
@@ -277,9 +281,14 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
       )}
 
       {!selectedLang && (
-        <Card data-testid='original-edition-panel'>
+        <Card
+          {...panelProps}
+          className='rounded-none bg-studio-paper-pure shadow-none [&_button]:rounded-none [&_input]:rounded-none max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+          data-testid='original-edition-panel'
+        >
           <CardHeader
-            icon={<Globe className='w-4 h-4' aria-hidden='true' />}
+            className='flex-wrap [&>div]:max-w-full'
+
             title={`${langName(originalLanguage)} · ${t('translationEdition.original', 'Gốc')}`}
             actions={<PhasePill chapterStatus={chapter.status} />}
           />
@@ -320,10 +329,16 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
       )}
 
       {selectedLang && (
-        <Card data-testid='edition-panel' data-edition-step={step}>
+        <Card
+          {...panelProps}
+          className='rounded-none bg-studio-paper-pure shadow-none [&_button]:rounded-none [&_input]:rounded-none max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+          data-testid='edition-panel'
+          data-edition-step={step}
+        >
           {/* Tầng 1: Header & Action chính */}
           <CardHeader
-            icon={<Globe className='w-4 h-4' aria-hidden='true' />}
+            className='flex-wrap [&>div]:max-w-full'
+
             title={t('translationEdition.panelTitle', { lang: langName(selectedLang) })}
             subtitle={
               edition?.assigneeName
@@ -332,8 +347,6 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
             }
             actions={
               <div className='flex flex-wrap items-center gap-2'>
-                <Badge tone={EDITION_STEP_TONE[step]}>{t(`translationEdition.step.${step}`)}</Badge>
-
                 {step === 'notOpened' && isProducer && (
                   <Button
                     variant='primary'
@@ -349,7 +362,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
 
                 {step !== 'notOpened' && (
                   <Button
-                    variant={step === 'Draft' || step === 'InReview' ? 'primary' : 'secondary'}
+                    variant={step === 'InReview' && !isProducer ? 'primary' : 'secondary'}
                     size='sm'
                     onClick={() => navigate(deskUrl)}
                     data-testid='edition-desk-link'
@@ -365,7 +378,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
 
                 {isProducer && step === 'Draft' && (
                   <Button
-                    variant='ghost'
+                    variant='secondary'
                     size='sm'
                     disabled={busy}
                     onClick={() => void openAssign()}
@@ -378,7 +391,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
 
                 {isProducer && step === 'EditorApproved' && (
                   <Button
-                    variant='success'
+                    variant='primary'
                     size='sm'
                     disabled={busy}
                     data-testid='edition-approve-btn'
@@ -396,7 +409,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
 
                 {!hideHandover && canHandOver && edition && (
                   <Button
-                    variant='success'
+                    variant='primary'
                     size='sm'
                     disabled={busy}
                     loading={handOver.isPending}
@@ -423,7 +436,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
 
                 {isProducer && (step === 'EditorApproved' || step === 'Approved') && (
                   <Button
-                    variant='ghost'
+                    variant='secondary'
                     size='sm'
                     disabled={busy}
                     data-testid='edition-reopen-btn'
@@ -451,18 +464,27 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                     )}
                     <li
                       aria-current={s === step ? 'step' : undefined}
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                        s === step
-                          ? 'bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover'
-                          : reached
-                            ? 'border border-studio-success/40 bg-studio-mint-soft text-studio-success'
-                            : 'bg-studio-hover text-studio-ink-subtle'
-                      }`}
+                      className='inline-flex items-center'
                     >
-                      {reached && s !== step && (
-                        <CheckCircle2 className='w-3.5 h-3.5' aria-hidden='true' />
-                      )}
-                      {t(`translationEdition.step.${s}`)}
+                      <StatusText
+                        className={s === step ? 'font-bold text-studio-ink' : undefined}
+                        tone={
+                          s === step && step === 'Draft' && edition?.lastReviewComment
+                            ? 'rework'
+                            : s === step &&
+                                ((isProducer &&
+                                  (step === 'notOpened' ||
+                                    step === 'EditorApproved' ||
+                                    canHandOver)) ||
+                                  (!isProducer && step === 'InReview'))
+                              ? 'todo'
+                              : reached && (s !== step || s === 'Approved' || s === 'Published')
+                                ? 'done'
+                                : 'waiting'
+                        }
+                      >
+                        {t(`translationEdition.step.${s}`)}
+                      </StatusText>
                     </li>
                   </React.Fragment>
                 );
@@ -480,7 +502,12 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
             )}
 
             {edition?.isSourceOutdated && (
-              <Alert tone='warning'>{t('translationEdition.sourceOutdated')}</Alert>
+              <Alert
+                className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+                tone='warning'
+              >
+                {t('translationEdition.sourceOutdated')}
+              </Alert>
             )}
             {edition && (step === 'Approved' || step === 'Published') && (
               <div className='flex flex-wrap items-center gap-2' data-testid='edition-handover'>
@@ -488,7 +515,10 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
               </div>
             )}
             {step === 'Draft' && edition?.lastReviewComment && (
-              <Alert tone='danger'>
+              <Alert
+                className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+                tone='danger'
+              >
                 {t('translationEdition.lastReview', { comment: edition.lastReviewComment })}
               </Alert>
             )}
@@ -514,6 +544,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
 
       {assignOpen && selectedLang && (
         <Modal
+          className='rounded-none [&_button]:rounded-none [&_input]:rounded-none max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
           isOpen
           onClose={() => setAssignOpen(false)}
           title={
@@ -527,7 +558,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
           closeLabel={t('translationEdition.cancel')}
           footer={
             <div className='flex justify-end gap-2'>
-              <Button variant='ghost' size='sm' onClick={() => setAssignOpen(false)}>
+              <Button variant='secondary' size='sm' onClick={() => setAssignOpen(false)}>
                 {t('translationEdition.cancel')}
               </Button>
               <Button
@@ -549,6 +580,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
             {step === 'notOpened' && <p>{t('translationEdition.openHint')}</p>}
             {membersError && (
               <Alert
+                className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
                 tone='danger'
                 title={t('translationEdition.membersLoadError')}
                 action={
@@ -564,6 +596,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
               {t('translationEdition.assigneeLabel')}
             </label>
             <MemberSelect
+              className='rounded-none max-sm:min-h-10'
               id='edition-assignee'
               data-testid='edition-assignee-select'
               value={assigneeId}
@@ -585,7 +618,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
               value={due}
               min={localDate(new Date())}
               onChange={(e) => setDue(e.target.value)}
-              className='h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-sm'
+              className='h-10 w-full rounded-none border border-studio-line-soft bg-studio-paper-pure px-2 text-sm'
             />
           </div>
         </Modal>
@@ -612,7 +645,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
             value={reopenReason}
             onChange={(e) => setReopenReason(e.target.value)}
             rows={3}
-            className='w-full rounded-lg border border-studio-line-soft p-2 text-sm'
+            className='w-full rounded-none border border-studio-line-soft p-2 text-sm'
           />
         </ConfirmDialog>
       )}

@@ -20,7 +20,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
+import { Tabs } from '@/shared/ui/Tabs';
 import { UnifiedScriptReader } from '@/shared/features/production/UnifiedScriptReader';
 
 type ScriptFilter = 'all' | 'art' | 'txt';
@@ -226,6 +226,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
   if (scriptQuery.isError) {
     return (
       <Alert
+        className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
         tone='danger'
         title={t('production.lettererScript.error', 'Không tải được kịch bản')}
         action={
@@ -240,7 +241,12 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
   }
 
   if (pageNumbers.length === 0) {
-    return <EmptyState title={t('production.lettererScript.empty', 'Chương chưa có kịch bản.')} />;
+    return (
+      <EmptyState
+        className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+        title={t('production.lettererScript.empty', 'Chương chưa có kịch bản.')}
+      />
+    );
   }
 
   const progressLabel: Record<PageProgress, string> = {
@@ -254,7 +260,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
   const nextPage = pageIndex < pageNumbers.length - 1 ? pageNumbers[pageIndex + 1] : null;
 
   return (
-    <div className='space-y-4'>
+    <div className='space-y-4 [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'>
       <div
         className='flex flex-wrap gap-1.5'
         role='group'
@@ -296,15 +302,19 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
                 {t('production.lettererScript.pageHeading', { page }, `Trang ${page}`)}
               </h3>
               <p className='text-xs text-studio-ink-muted'>
-                {t(
-                  'production.lettererScript.pageStats',
-                  { panels: pageStats.panels, lines: pageStats.lines, sfx: pageStats.sfx },
-                  `${pageStats.panels} khung · ${pageStats.lines} lời thoại · ${pageStats.sfx} SFX`,
-                )}
+                {[
+                  pageStats.panels &&
+                    t('production.lettererScript.panelCount', { n: pageStats.panels }),
+                  pageStats.lines &&
+                    t('production.lettererScript.lineCount', { n: pageStats.lines }),
+                  pageStats.sfx && t('production.lettererScript.sfxCount', { n: pageStats.sfx }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </p>
             </div>
-            <SegTabs
-              className='flex-wrap overflow-x-visible rounded-none border border-studio-ink bg-studio-paper-pure p-0 [&>button]:rounded-none [&>button[aria-selected=true]]:bg-studio-ink [&>button[aria-selected=true]]:text-studio-paper-pure [&>button[aria-selected=true]]:ring-0'
+            <Tabs
+              className='flex-wrap gap-x-2 [&>button]:px-1 [&>button]:text-xs'
               aria-label={t('production.lettererScript.filterAria', 'Lọc dòng kịch bản')}
               value={filter}
               onChange={(id) => setParam('f', id)}
@@ -318,6 +328,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
 
           {isProduction && snapshotQuery.isError && (
             <Alert
+              className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
               tone='warning'
               title={t(
                 'production.lettererScript.snapshotError',
@@ -420,6 +431,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
             </div>
           ) : castQuery.isError ? (
             <Alert
+              className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
               tone='danger'
               title={t('production.lettererScript.castError', 'Không tải được nhân vật của chương')}
               action={

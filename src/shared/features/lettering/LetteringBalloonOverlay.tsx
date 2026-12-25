@@ -41,7 +41,7 @@ const HANDLES: { id: ResizeHandle; position: string; cursor: string }[] = [
 ];
 
 const MENU_ITEM =
-  'w-full flex items-center gap-2 px-3 py-1.5 text-left text-xs text-stone-700 hover:bg-stone-100 cursor-pointer';
+  'w-full flex items-center gap-2 px-3 py-1.5 text-left text-xs text-studio-ink hover:bg-studio-hover cursor-pointer';
 
 const hasNativePopoverTarget = () =>
   typeof HTMLButtonElement !== 'undefined' && 'popoverTargetElement' in HTMLButtonElement.prototype;
@@ -140,7 +140,7 @@ const SelectedChrome: React.FC<{
               }
             }
           }}
-          className='w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-stone-200 shadow-sm text-stone-600 hover:text-stone-900 cursor-pointer'
+          className='w-8 h-8 flex items-center justify-center rounded-none bg-studio-paper-pure border border-studio-line-control shadow-sm text-studio-ink-muted hover:text-studio-ink cursor-pointer'
         >
           <MoreVertical className='w-4 h-4' aria-hidden='true' />
         </button>
@@ -150,7 +150,7 @@ const SelectedChrome: React.FC<{
           popover='auto'
           data-testid={`lettering-toolbar-${id}`}
           onToggle={handleToggle}
-          className={`w-40 py-1 rounded-lg bg-white border border-stone-200 shadow-lg ${
+          className={`w-40 py-1 rounded-none bg-studio-paper-pure border border-studio-line-control shadow-lg ${
             !isExpanded && !hasNativePopoverTarget() ? 'hidden' : ''
           }`}
         >
@@ -184,7 +184,7 @@ const SelectedChrome: React.FC<{
           <button
             type='button'
             data-testid={`btn-delete-${id}`}
-            className={`${MENU_ITEM} text-rose-600 hover:bg-rose-50`}
+            className={`${MENU_ITEM} text-studio-danger hover:bg-studio-danger-soft`}
             onClick={() => {
               onDelete(id);
               closeMenu();
@@ -232,14 +232,14 @@ const outlineClass = (
   state: { selected: boolean; collision: boolean; stale: boolean },
 ) => {
   if (outline === 'desk') {
-    if (state.selected) return 'ring-[3px] ring-black/50 z-30';
-    if (state.collision) return 'ring-2 ring-rose-500 z-30';
-    if (state.stale) return 'ring-2 ring-amber-500 z-20';
-    return 'ring-1 ring-stone-900/60 z-20';
+    if (state.selected) return 'ring-[3px] ring-studio-ink/50 z-30';
+    if (state.collision) return 'ring-2 ring-studio-danger z-30';
+    if (state.stale) return 'ring-2 ring-studio-accent z-20';
+    return 'ring-1 ring-studio-ink/60 z-20';
   }
-  if (state.collision) return 'ring-2 ring-red-500 z-30';
-  if (state.selected) return 'ring-2 ring-black/50 z-30';
-  return 'z-20 hover:ring-1 hover:ring-black/30';
+  if (state.collision) return 'ring-2 ring-studio-danger z-30';
+  if (state.selected) return 'ring-2 ring-studio-ink/50 z-30';
+  return 'z-20 hover:ring-1 hover:ring-studio-ink/30';
 };
 
 /** Vẽ lại khi font web tải xong: ngắt dòng đo bằng canvas, đo trước khi có font sẽ lệch. */
@@ -353,7 +353,7 @@ export const BalloonShape: React.FC<{
         <span
           data-testid={`lettering-text-${b.elementId}`}
           data-font-size={layout.fontSize}
-          className='select-none whitespace-pre text-stone-900'
+          className='select-none whitespace-pre text-studio-ink'
           style={{
             ...textStyleCss(textStyle),
             // Màu dữ liệu truyện, không thuộc bộ UI.
@@ -460,7 +460,7 @@ export const TailHandle: React.FC<{
       aria-label={title}
       aria-valuetext={`${tail.x}, ${tail.y}`}
       title={title}
-      className='absolute z-40 w-4 h-4 -ml-2 -mt-2 rounded-full bg-black/60 border-2 border-white shadow cursor-crosshair pointer-events-auto touch-none'
+      className='absolute z-40 w-4 h-4 -ml-2 -mt-2 rounded-none bg-studio-ink/60 border-2 border-studio-paper-pure shadow cursor-crosshair pointer-events-auto touch-none'
       style={{ left: `${(tail.x / b.width) * 100}%`, top: `${(tail.y / b.height) * 100}%` }}
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => {
@@ -606,7 +606,7 @@ export const LetteringBalloonOverlay: React.FC<LetteringBalloonOverlayProps> = (
                   onPointerDown={(e) => onResizeStart(e, b.elementId, h.id)}
                   onPointerMove={onResizeMove}
                   onPointerUp={onResizeEnd}
-                  className={`absolute ${h.position} ${h.cursor} w-4 h-4 bg-white border-2 border-black/50 rounded-full z-40 pointer-events-auto touch-none`}
+                  className={`absolute ${h.position} ${h.cursor} w-4 h-4 bg-studio-paper-pure border-2 border-studio-ink/50 rounded-none z-40 pointer-events-auto touch-none`}
                   title={t('balloonOverlay.resizeTitle')}
                 />
               ))}
@@ -639,7 +639,7 @@ export const LetteringBalloonOverlay: React.FC<LetteringBalloonOverlayProps> = (
               )}
 
             {!isSelected && showOrder && (
-              <span className='absolute -top-2 -left-2 z-20 min-w-5 h-5 px-1 rounded-full bg-stone-900 text-white font-mono text-xs font-bold flex items-center justify-center'>
+              <span className='absolute -top-2 -left-2 z-20 min-w-5 h-5 px-1 rounded-none bg-studio-ink text-studio-paper-pure font-mono text-xs font-bold flex items-center justify-center'>
                 #{b.readingOrder ?? idx + 1}
               </span>
             )}
@@ -647,7 +647,7 @@ export const LetteringBalloonOverlay: React.FC<LetteringBalloonOverlayProps> = (
             {keepOutCollision && (
               <span
                 data-testid={`keepout-collision-badge-${b.elementId}`}
-                className='absolute -bottom-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded bg-red-600 text-white text-xs font-bold flex items-center gap-0.5 shadow-sm whitespace-nowrap pointer-events-none'
+                className='absolute -bottom-2.5 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded-none bg-studio-danger text-studio-paper-pure text-xs font-bold flex items-center gap-0.5 shadow-sm whitespace-nowrap pointer-events-none'
                 title={t('balloonOverlay.keepOutTitle', {
                   label: keepOutCollision.label || t('balloonOverlay.keepOutDefaultLabel'),
                 })}
@@ -660,7 +660,7 @@ export const LetteringBalloonOverlay: React.FC<LetteringBalloonOverlayProps> = (
             {b.isStale && (
               <span
                 data-testid={`text-stale-badge-${b.elementId}`}
-                className='absolute -top-3 right-2 z-30 flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 shadow-sm'
+                className='absolute -top-3 right-2 z-30 flex items-center gap-1 rounded-none border border-studio-accent bg-studio-accent-soft px-2 py-1 text-xs font-medium text-studio-accent-text shadow-sm'
                 title={t('balloonOverlay.staleTitle')}
               >
                 <AlertTriangle className='h-3 w-3' /> {t('balloonOverlay.staleBadge')}

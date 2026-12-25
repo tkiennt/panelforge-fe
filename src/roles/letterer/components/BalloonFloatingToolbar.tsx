@@ -73,7 +73,7 @@ export const BalloonFloatingToolbar: React.FC<BalloonFloatingToolbarProps> = ({
       data-testid='letterer-floating-toolbar'
       data-side={above ? 'top' : 'bottom'}
       className={cn(
-        'absolute z-40 flex items-center gap-1 rounded-xl border border-studio-line-card bg-studio-paper-pure p-1.5 whitespace-nowrap text-studio-ink shadow-lg',
+        'absolute z-40 flex max-w-full overflow-x-auto items-center gap-1 rounded-none border border-studio-ink bg-studio-paper-pure p-1.5 whitespace-nowrap text-studio-ink shadow-lg',
         above && '-translate-y-full',
       )}
       style={{
@@ -91,7 +91,7 @@ export const BalloonFloatingToolbar: React.FC<BalloonFloatingToolbarProps> = ({
         onChange={(e) =>
           onChangeStyle({ balloonShape: e.target.value as TextStyleDto['balloonShape'] })
         }
-        className='focus-ring h-8 min-w-0 flex-1 cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-medium'
+        className='focus-ring h-8 min-w-16 flex-1 cursor-pointer rounded-none border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-medium'
       >
         {shapeOptions.map((option) => (
           <option key={option.value} value={option.value}>

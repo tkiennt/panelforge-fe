@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils';
 import { Alert } from '@/shared/ui/Alert';
 import { Button, IconButton } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Field';
-import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
+import { Tabs } from '@/shared/ui/Tabs';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import type {
   EditionBalloonChangeRequestDto,
@@ -93,8 +93,8 @@ const SelectedBalloonTools: React.FC<{
     >
       <span
         className={cn(
-          'mr-1 rounded px-1.5 font-bold',
-          cell ? 'bg-violet-600 text-white' : 'bg-studio-track text-studio-ink-subtle',
+          'mr-1 rounded-none px-1.5 font-bold',
+          cell ? 'bg-studio-ink text-studio-paper-pure' : 'bg-studio-track text-studio-ink-subtle',
         )}
         title={off ? t('production.lettererTranslate.toolsPickBalloon') : undefined}
       >
@@ -160,6 +160,7 @@ const SelectedBalloonTools: React.FC<{
       <span className='ml-auto'>
         {cell && el ? (
           <DeskMenu
+            menuClassName='rounded-none border-studio-ink [&_button]:rounded-none max-sm:[&_button]:min-h-10'
             label={<MoreHorizontal className='h-4 w-4' aria-hidden='true' />}
             ariaLabel={t('production.lettererTranslate.moreActions', { n: cell.order })}
             title={t('production.lettererTranslate.moreActionsTitle')}
@@ -267,7 +268,7 @@ const GlossInput: React.FC<{ initial: string; onCommit: (gloss: string) => void 
             commit();
           }
         }}
-        className='w-full rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-sm text-studio-ink'
+        className='w-full max-sm:min-h-10 rounded-none border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-sm text-studio-ink'
       />
       <span className='text-studio-ink-subtle'>
         {t('production.lettererTranslate.gloss.hint', { n: value.length, max: GLOSS_MAX })}
@@ -436,8 +437,8 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
           />
         )}
 
-        <div className='flex items-center gap-1.5'>
-          <label className='flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1 focus-within:border-studio-accent focus-within:ring-2 focus-within:ring-studio-accent'>
+        <div className='flex flex-wrap items-center gap-1.5'>
+          <label className='flex min-w-28 max-sm:min-h-10 flex-1 items-center gap-1.5 rounded-none border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1 focus-within:border-studio-accent focus-within:ring-2 focus-within:ring-studio-accent'>
             <Search className='h-3.5 w-3.5 text-studio-ink-subtle' aria-hidden='true' />
             <input
               type='search'
@@ -448,7 +449,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
               className='min-w-0 flex-1 bg-transparent text-xs focus:outline-none'
             />
           </label>
-          <SegTabs
+          <Tabs
             items={[
               { id: 'page', label: t('production.lettererTranslate.scopePage') },
               { id: 'chapter', label: t('production.lettererTranslate.scopeChapter') },
@@ -460,41 +461,47 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
           />
         </div>
 
-        {(!needle || searchScope === 'page') && (
-          <div
-            className='flex flex-wrap items-center gap-1'
-            role='group'
-            aria-label={t('production.lettererTranslate.filter.aria')}
-          >
-            {(
-              [
-                ['all', filterCounts.all],
-                ['untranslated', filterCounts.untranslated],
-                ['overflow', filterCounts.overflow],
-                ['flagged', filterCounts.flagged],
-                ['stale', filterCounts.stale],
-              ] as const
-            )
-              .filter(([id, count]) => id === 'all' || count > 0 || statusFilter === id)
-              .map(([id, count]) => (
-                <button
-                  key={id}
-                  type='button'
-                  data-testid={`translation-filter-${id}`}
-                  aria-pressed={statusFilter === id}
-                  onClick={() => setStatusFilter(id)}
-                  className={cn(
-                    'rounded-full border px-2 py-0.5 text-xs font-medium transition-colors',
-                    statusFilter === id
-                      ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text'
-                      : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover',
-                  )}
-                >
-                  {t(`production.lettererTranslate.filter.${id}`)} ({count})
-                </button>
-              ))}
-          </div>
-        )}
+        {(statusFilter !== 'all' ||
+          filterCounts.untranslated +
+            filterCounts.overflow +
+            filterCounts.flagged +
+            filterCounts.stale >
+            0) &&
+          (!needle || searchScope === 'page') && (
+            <div
+              className='flex flex-wrap items-center gap-1'
+              role='group'
+              aria-label={t('production.lettererTranslate.filter.aria')}
+            >
+              {(
+                [
+                  ['all', filterCounts.all],
+                  ['untranslated', filterCounts.untranslated],
+                  ['overflow', filterCounts.overflow],
+                  ['flagged', filterCounts.flagged],
+                  ['stale', filterCounts.stale],
+                ] as const
+              )
+                .filter(([id, count]) => id === 'all' || count > 0 || statusFilter === id)
+                .map(([id, count]) => (
+                  <button
+                    key={id}
+                    type='button'
+                    data-testid={`translation-filter-${id}`}
+                    aria-pressed={statusFilter === id}
+                    onClick={() => setStatusFilter(id)}
+                    className={cn(
+                      'focus-ring border-b-2 px-2 py-1 text-xs font-medium transition-colors',
+                      statusFilter === id
+                        ? 'border-studio-ink text-studio-ink'
+                        : 'border-transparent text-studio-ink-muted hover:bg-studio-hover',
+                    )}
+                  >
+                    {t(`production.lettererTranslate.filter.${id}`)} {count > 0 && `(${count})`}
+                  </button>
+                ))}
+            </div>
+          )}
       </div>
       {reviewNote && (
         <div className='border-l-4 border-studio-danger/30 bg-studio-danger-soft px-3 py-2 text-xs text-studio-ink'>
@@ -509,7 +516,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
         <section
           aria-labelledby='balloon-requests-title'
           data-testid='balloon-requests'
-          className='space-y-1.5 rounded-lg border border-studio-danger/30 bg-studio-danger-soft p-2.5'
+          className='space-y-1.5 rounded-none border-l-2 border-studio-line-control p-2.5'
         >
           <h2 id='balloon-requests-title' className={cn('text-xs font-bold', toneTokens.bad.text)}>
             {t('production.lettererTranslate.balloonRequests.title', {
@@ -525,9 +532,9 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
                   aria-label={t('production.lettererTranslate.balloonRequests.jump', {
                     n: cell.order,
                   })}
-                  className='flex w-full items-baseline gap-2 rounded-md border border-studio-danger/30 bg-studio-paper-pure px-2 py-1 text-left text-xs hover:border-studio-danger/30'
+                  className='flex w-full items-baseline gap-2 border-b border-studio-line-soft py-2 text-left text-xs hover:bg-studio-hover'
                 >
-                  <span className='shrink-0 rounded bg-violet-600 px-1.5 font-bold text-white'>
+                  <span className='shrink-0 rounded-none bg-studio-ink px-1.5 font-bold text-studio-paper-pure'>
                     {t('production.lettererTranslate.kCode', { n: cell.order })}
                   </span>
                   <span className='min-w-0 text-studio-ink'>
@@ -549,7 +556,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
             <span
               key={entry.id}
               title={entry.description}
-              className={cn('rounded-full border px-2', toneTokens.ai.chip)}
+              className='font-medium text-studio-ink-muted'
             >
               {entry.name}
             </span>
@@ -561,7 +568,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
 
       {pendingSuggestions > 0 && !readOnly && (
         <div className='flex flex-wrap items-center gap-2 text-xs'>
-          <span className={toneTokens.ai.text}>
+          <span className='text-studio-ink-muted'>
             {t('production.lettererTranslate.pendingSuggestions', { count: pendingSuggestions })}
           </span>
           <Button size='sm' variant='secondary' onClick={props.onAcceptAllSuggestions}>
@@ -585,7 +592,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
               <button
                 type='button'
                 onClick={() => props.onJump(hit.pageNumber, hit.key)}
-                className='flex w-full items-baseline gap-2 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1 text-left text-xs hover:border-studio-accent-border'
+                className='flex w-full items-baseline gap-2 border-b border-studio-line-soft py-2 text-left text-xs hover:bg-studio-hover'
               >
                 <span className='shrink-0 font-semibold text-studio-ink-muted'>
                   {t('production.lettererTranslate.hitLabel', {
@@ -607,11 +614,6 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
                 lang: langName,
               })}
             </h2>
-            {readOnly && (
-              <span className='text-xs text-studio-ink-subtle'>
-                {t('production.lettererDesk.viewOnly')}
-              </span>
-            )}
           </div>
           {cells.length === 0 && (
             <p className='text-xs text-studio-ink-subtle'>
@@ -623,7 +625,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
               {t('production.lettererTranslate.noResults')}
             </p>
           )}
-          <ol className='space-y-2'>
+          <ol>
             {visible.map((cell) => {
               const value = drafts[cell.key] ?? cell.element.text ?? '';
               return (
@@ -759,13 +761,13 @@ const TranslationCellItem = memo(function TranslationCellItem({
         'border-b border-studio-line-soft px-2 py-3 cursor-pointer space-y-1',
         selected && 'cursor-auto space-y-1.5 p-2.5',
         selected
-          ? 'border-l-4 border-studio-accent bg-studio-accent-soft/40'
+          ? 'border-l-4 border-studio-ink bg-studio-hover'
           : conflict
-            ? 'border-l-4 border-studio-warning'
+            ? 'border-l-4 border-studio-accent'
             : requests
               ? 'border-l-4 border-studio-danger/30'
               : fit?.overflow
-                ? 'border-l-4 border-studio-warning-line'
+                ? 'border-l-4 border-studio-line-control'
                 : 'border-studio-line-soft/80',
       )}
     >
@@ -777,7 +779,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
             : undefined
         }
       >
-        <span className='rounded bg-violet-600 px-1.5 font-bold text-white'>
+        <span className='rounded-none bg-studio-ink px-1.5 font-bold text-studio-paper-pure'>
           {t('production.lettererTranslate.kCode', { n: cell.order })}
         </span>
         {speaker && <span className='font-semibold text-studio-ink'>{speaker}</span>}
@@ -787,12 +789,12 @@ const TranslationCellItem = memo(function TranslationCellItem({
           </span>
         )}
         {cell.isSfx && (
-          <span className={cn('rounded-full border px-1.5', toneTokens.muted.chip)}>
+          <span className='font-medium text-studio-ink-muted'>
             {t('production.lettererTranslate.sfxChip')}
           </span>
         )}
         {reshaped && (
-          <span className={cn('rounded-full border px-1.5', toneTokens.doing.chip)}>
+          <span className='font-medium text-studio-ink-muted'>
             {t('production.lettererTranslate.reshaped')}
           </span>
         )}
@@ -812,7 +814,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
       {requests && (
         <div
           data-testid={`translation-row-request-${cell.key}`}
-          className='rounded-md border border-studio-danger/30 bg-studio-danger-soft px-2 py-1 text-xs text-studio-danger'
+          className='rounded-none border-l-2 border-studio-line-control px-2 py-1 text-xs text-studio-danger'
         >
           <p className='font-semibold'>
             {t('production.lettererTranslate.balloonRequests.rowTitle')}
@@ -826,7 +828,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
       )}
 
       {el.isSourceChanged && (
-        <div className='rounded-md border border-studio-warning-line bg-studio-warning-soft px-2 py-1 text-xs text-studio-warning'>
+        <div className='rounded-none border-l-2 border-studio-line-control px-2 py-1 text-xs text-studio-accent-text'>
           <p className='font-semibold'>{t('production.lettererTranslate.staleTitle')}</p>
           <p>{t('production.lettererTranslate.staleNew', { text: source?.text ?? '—' })}</p>
         </div>
@@ -840,7 +842,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
             {t(`production.lettererTranslate.disposition.${disposition}`)}
           </span>
           <Input
-            className='min-w-24 flex-1 text-xs'
+            className='min-w-24 flex-1 rounded-none max-sm:min-h-10 text-xs'
             maxLength={500}
             value={reason}
             autoFocus
@@ -884,6 +886,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
 
       {conflict && (
         <Alert
+          className='rounded-none flex-wrap'
           tone='danger'
           title={t('production.lettererTranslate.conflictTitle')}
           action={
@@ -911,16 +914,16 @@ const TranslationCellItem = memo(function TranslationCellItem({
       )}
 
       {selected && suggestion !== undefined && !readOnly && (
-        <div className='space-y-1 rounded-md border border-violet-200 bg-violet-50/60 p-2 text-xs'>
+        <div className='space-y-1 rounded-none border-t border-studio-line-soft py-3 text-xs'>
           <p className='flex flex-wrap items-center gap-1.5'>
-            <span className={cn('rounded-full border px-1.5', toneTokens.ai.chip)}>
+            <span className='font-medium text-studio-ink-muted'>
               {t('production.lettererTranslate.mtChip')}
             </span>
             {suggestionFit && (
               <span
                 className={cn(
-                  'rounded-full border px-1.5',
-                  suggestionFit.overflow ? toneTokens.bad.chip : toneTokens.ok.chip,
+                  'font-medium',
+                  suggestionFit.overflow ? 'text-studio-danger' : 'text-studio-ink-muted',
                 )}
               >
                 {suggestionFit.overflow
@@ -955,7 +958,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
           {readOnly ? (
             <div
               data-testid={`translation-readonly-text-${cell.key}`}
-              className='w-full rounded-md border border-studio-line-soft bg-studio-hover px-3 py-2 text-sm text-studio-ink whitespace-pre-wrap'
+              className='w-full text-sm text-studio-ink whitespace-pre-wrap break-words'
             >
               {value || (
                 <span className='italic text-studio-ink-subtle'>
@@ -975,12 +978,18 @@ const TranslationCellItem = memo(function TranslationCellItem({
               onChange={(e) => onType(cell, e.target.value)}
               onBlur={() => onBlurCell(cell)}
               onKeyDown={(e) => onCellKeyDown(cell, e)}
-              className='w-full rounded-md border border-studio-line-soft/80 p-2 text-sm'
+              className='w-full rounded-none border border-studio-line-soft/80 p-2 text-sm'
             />
           )}
 
           <p className='flex flex-wrap items-center justify-between gap-2 text-xs'>
-            <span className={toneTokens[meter.tone].text}>{meter.text}</span>
+            <span
+              className={
+                meter.tone === 'warn' ? 'text-studio-accent-text' : 'text-studio-ink-muted'
+              }
+            >
+              {meter.text}
+            </span>
             {!isEmpty && selected && (
               <span className='text-studio-ink-subtle'>
                 {t('production.lettererTranslate.meterDetail', {
@@ -1006,9 +1015,15 @@ const TranslationCellItem = memo(function TranslationCellItem({
           )}
           <p className='flex flex-wrap items-center justify-between gap-1.5 text-xs'>
             <span className='flex flex-wrap items-center gap-1.5'>
-              <span className={toneTokens[meter.tone].text}>{meter.text}</span>
+              <span
+                className={
+                  meter.tone === 'warn' ? 'text-studio-accent-text' : 'text-studio-ink-muted'
+                }
+              >
+                {meter.text}
+              </span>
               {suggestion !== undefined && !readOnly && (
-                <span className={cn('rounded-full border px-1.5', toneTokens.ai.chip)}>
+                <span className='font-medium text-studio-ink-muted'>
                   {t('production.lettererTranslate.mtChip')}
                 </span>
               )}
@@ -1021,7 +1036,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
                   e.stopPropagation();
                   handlers.onFit(cell);
                 }}
-                className='inline-flex items-center gap-1 rounded border border-studio-warning-line bg-studio-warning-soft px-1.5 py-0.5 text-xs font-medium text-studio-warning hover:bg-studio-warning-soft'
+                className='inline-flex items-center gap-1 rounded-none border-l-2 border-studio-line-control px-1.5 py-0.5 text-xs font-medium text-studio-accent-text hover:bg-studio-hover'
               >
                 <Wand2 className='h-3 w-3' aria-hidden='true' />
                 {t('production.lettererTranslate.fit')}
@@ -1082,7 +1097,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
         )}
 
       {serverOverflow && (
-        <div className='space-y-1 rounded-md bg-studio-warning-soft p-2 text-xs text-studio-warning'>
+        <div className='space-y-1 rounded-none bg-studio-hover p-2 text-xs text-studio-accent-text'>
           <p className='flex items-start gap-1'>
             <TriangleAlert className='mt-0.5 h-3.5 w-3.5 shrink-0' aria-hidden='true' />
             {serverOverflow.message}
@@ -1108,7 +1123,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
           {handlers.onDone && (
             <Button
               size='sm'
-              variant='primary'
+              variant='secondary'
               className='ml-auto'
               leadingIcon={<Check className='h-3.5 w-3.5' aria-hidden='true' />}
               data-testid={`translation-cell-done-${cell.key}`}
@@ -1135,6 +1150,7 @@ export const TranslationLoadAlert: React.FC<{
   const { t } = useTranslation();
   return (
     <Alert
+      className='rounded-none flex-wrap'
       tone='danger'
       title={title}
       action={

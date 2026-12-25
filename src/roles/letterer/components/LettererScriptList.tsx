@@ -6,8 +6,7 @@ import type { ElementSnapshotDto } from '@/services/element.service';
 import type { PageDto } from '@/services/page.service';
 import { Button } from '@/shared/ui/Button';
 import { Pressable } from '@/shared/ui/Pressable';
-import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
-import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { Tabs } from '@/shared/ui/Tabs';
 import {
   BALLOON_TYPE_LABELS,
   isOnScriptPage,
@@ -136,24 +135,24 @@ export const LettererScriptList: React.FC<LettererScriptListProps> = ({
       <>
         <span className='flex flex-wrap items-center gap-1.5'>
           {speaker && <span className='text-xs font-semibold text-studio-ink'>{speaker}</span>}
-          <span
-            data-testid={`lettering-script-kind-${line.id}`}
-            className='rounded-full border border-studio-line-soft bg-studio-hover px-1.5 text-xs text-studio-ink-muted'
-          >
-            {BALLOON_TYPE_LABELS[type]}
-          </span>
+          {type !== 'SPEECH_BALLOON' && (
+            <span
+              data-testid={`lettering-script-kind-${line.id}`}
+              className='text-xs text-studio-ink-muted'
+            >
+              {BALLOON_TYPE_LABELS[type]}
+            </span>
+          )}
           {element?.isStale && (
             <span
               data-testid={`lettering-script-stale-${line.id}`}
-              className={cn('rounded-full border px-1.5 text-xs font-medium', toneTokens.warn.chip)}
+              className='text-xs font-medium text-studio-accent-text'
             >
               {t('artist.letteringScript.staleChip')}
             </span>
           )}
           {element && flaggedElementIds?.has(element.elementId) && (
-            <span
-              className={cn('rounded-full border px-1.5 text-xs font-medium', toneTokens.bad.chip)}
-            >
+            <span className='text-xs font-medium text-studio-danger'>
               {t('production.lettererLetter.state.fix')}
             </span>
           )}
@@ -180,11 +179,11 @@ export const LettererScriptList: React.FC<LettererScriptListProps> = ({
           onDragLine?.(null);
         }}
         className={cn(
-          'flex items-start gap-2 rounded-lg border bg-studio-paper-pure p-2.5 transition-colors',
+          'flex items-start gap-2 py-3 transition-colors',
           canDrag && 'cursor-grab active:cursor-grabbing',
           selected || dragging
-            ? 'border-studio-accent bg-studio-accent-soft'
-            : 'border-studio-line-card hover:border-studio-line-control',
+            ? 'bg-studio-hover ring-1 ring-inset ring-studio-ink'
+            : 'hover:bg-studio-hover',
         )}
       >
         {canDrag && (
@@ -197,7 +196,7 @@ export const LettererScriptList: React.FC<LettererScriptListProps> = ({
           <Pressable
             aria-pressed={selected}
             onClick={() => onOpen(element.elementId)}
-            className='min-w-0 flex-1 rounded text-left'
+            className='min-w-0 flex-1 rounded-none text-left'
           >
             {body}
           </Pressable>
@@ -208,10 +207,10 @@ export const LettererScriptList: React.FC<LettererScriptListProps> = ({
           <span className='shrink-0 text-xs font-medium text-studio-accent-text'>
             {t('production.lettererDesk.dragging')}
           </span>
-        ) : element ? (
+        ) : readOnly ? null : element ? (
           <Button
             size='sm'
-            variant='ghost'
+            variant='secondary'
             data-testid={`lettering-script-remove-${line.id}`}
             disabled={readOnly}
             onClick={() => onRemove(element.elementId)}
@@ -244,7 +243,10 @@ export const LettererScriptList: React.FC<LettererScriptListProps> = ({
       else groups.push({ label, rows: [row] });
     }
     return groups.map((group) => (
-      <div key={`${group.label}-${group.rows[0].line.id}`} className='space-y-1.5'>
+      <div
+        key={`${group.label}-${group.rows[0].line.id}`}
+        className='border-t border-studio-line-soft pt-3'
+      >
         {group.label && (
           <p
             data-testid={`lettering-group-${group.rows[0].line.id}`}
@@ -253,20 +255,20 @@ export const LettererScriptList: React.FC<LettererScriptListProps> = ({
             {group.label}
           </p>
         )}
-        <ul className='space-y-1.5'>{group.rows.map(renderRow)}</ul>
+        <ul className='divide-y divide-studio-line-soft'>{group.rows.map(renderRow)}</ul>
       </div>
     ));
   };
 
   return (
     <div data-testid='letterer-script-list' className='space-y-4 p-4'>
-      <div className='flex items-center justify-between gap-2'>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
         <h2 className='text-sm font-bold text-studio-ink'>
           {scope === 'page'
             ? t('production.lettererDesk.linesTitle', { page: page.pageNumber })
             : t('production.lettererDesk.linesTitleChapter')}
         </h2>
-        <SegTabs
+        <Tabs
           aria-label={t('artist.letteringScript.scopeAriaLabel')}
           value={scope}
           onChange={(id) => setScope(id as 'page' | 'chapter')}
@@ -287,20 +289,18 @@ export const LettererScriptList: React.FC<LettererScriptListProps> = ({
 
       {rows.length === 0 ? (
         <p className='text-sm text-studio-ink-subtle'>{t('production.lettererDesk.noLines')}</p>
-      ) : unplaced.length === 0 ? (
-        <p className={cn('text-sm', toneTokens.ok.text)}>
-          {t('production.lettererDesk.allPlaced')}
-        </p>
       ) : (
-        <section className='space-y-3'>
-          <div className='flex flex-wrap items-center justify-between gap-2'>
-            <h3 className='text-xs font-semibold text-studio-ink'>
-              {t('production.lettererDesk.unplacedGroup', { count: unplaced.length })}
-            </h3>
-            {scope === 'page' && placeActions}
-          </div>
-          {renderGroups(unplaced)}
-        </section>
+        unplaced.length > 0 && (
+          <section className='space-y-3'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <h3 className='text-xs font-semibold text-studio-ink'>
+                {t('production.lettererDesk.unplacedGroup', { count: unplaced.length })}
+              </h3>
+              {scope === 'page' && placeActions}
+            </div>
+            {renderGroups(unplaced)}
+          </section>
+        )
       )}
 
       {placed.length > 0 && (
@@ -310,16 +310,17 @@ export const LettererScriptList: React.FC<LettererScriptListProps> = ({
           data-testid='letterer-placed-lines'
           className='border-t border-studio-line-soft pt-3'
         >
-          <summary className='focus-ring cursor-pointer rounded text-xs font-semibold text-studio-ink'>
+          <summary className='focus-ring cursor-pointer rounded-none text-xs font-semibold text-studio-ink'>
             {t('production.lettererDesk.placedGroup', { count: placed.length })}
           </summary>
-          <div className='mt-3 space-y-3'>{renderGroups(placed)}</div>
+          <div className='mt-3'>{renderGroups(placed)}</div>
         </details>
       )}
 
       {!readOnly && (
         <div className='border-t border-studio-line-soft pt-3'>
           <DeskMenu
+            menuClassName='rounded-none border-studio-ink [&_button]:rounded-none max-sm:[&_button]:min-h-10'
             label={t('artist.letteringScript.addEmptyBalloon')}
             leadingIcon={<Plus className='h-3.5 w-3.5' aria-hidden='true' />}
             variant='secondary'

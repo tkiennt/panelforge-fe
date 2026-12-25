@@ -23,6 +23,8 @@ export interface LettererDeskCanvasProps {
   artworks: PageArtworks | null;
   isArtworksLoading: boolean;
   zoom: number;
+  renderedWidth?: number;
+  onWidthChange?: (width: number) => void;
   /** Độ đục lớp tranh nền, 0–1. */
   backgroundOpacity: number;
   readOnly: boolean;
@@ -45,6 +47,8 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
   artworks,
   isArtworksLoading,
   zoom,
+  renderedWidth,
+  onWidthChange,
   backgroundOpacity,
   readOnly,
   showKeepOut,
@@ -63,6 +67,17 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
   const panelsWithArt = panels.filter((panel) => panelArtworks[panel.id]);
 
   const { selectedBalloon } = desk;
+  const surfaceRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const surface = surfaceRef.current;
+    if (!surface || !onWidthChange) return;
+    const measure = () => onWidthChange(surface.getBoundingClientRect().width);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(surface);
+    return () => observer.disconnect();
+  }, [onWidthChange]);
   const displayWidth = LETTERER_CANVAS_BASE_WIDTH * zoom;
   const dropTarget = dropTargetPanelId
     ? panels.find((panel) => panel.id === dropTargetPanelId)
@@ -79,10 +94,11 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
 
   const surface = (
     <div
+      ref={surfaceRef}
       data-testid={LETTERER_CANVAS_SURFACE_ID}
-      className='pf-paper-light relative shrink-0 overflow-hidden rounded-sm border border-studio-line/80 bg-studio-paper-pure shadow-md'
+      className='pf-paper-light relative shrink-0 overflow-hidden rounded-none ring-1 ring-studio-line/80 bg-studio-paper-pure shadow-md'
       style={{
-        width: displayWidth,
+        width: `min(${displayWidth}px, ${zoom * 100}cqw)`,
         aspectRatio: `${pageWidth} / ${pageHeight}`,
       }}
       onClick={() => balloons.setSelectedElementId(null)}
@@ -198,7 +214,7 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
             <div
               key={mark.id}
               title={mark.comment}
-              className='absolute rounded-md border-2 border-dashed border-rose-500 bg-rose-500/10'
+              className='absolute rounded-none border-2 border-dashed border-studio-danger bg-studio-danger/10'
               style={{
                 left: `${mark.box.x * 100}%`,
                 top: `${mark.box.y * 100}%`,
@@ -206,7 +222,7 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
                 height: `${mark.box.h * 100}%`,
               }}
             >
-              <span className='absolute -top-2.5 -left-2.5 flex size-5 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white shadow-xs'>
+              <span className='absolute -top-2.5 -left-2.5 flex size-5 items-center justify-center rounded-none bg-studio-danger text-xs font-bold text-studio-paper-pure shadow-xs'>
                 {index + 1}
               </span>
               <span className='sr-only'>
@@ -227,7 +243,7 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
             height: `${dropBox.percentH}%`,
           }}
         >
-          <span className='m-1.5 rounded-full bg-studio-action px-2 py-0.5 text-xs font-semibold text-white'>
+          <span className='m-1.5 rounded-none bg-studio-action px-2 py-0.5 text-xs font-semibold text-studio-paper-pure'>
             {t('production.lettererDesk.dropHere', {
               panel: dropTarget.panelNumber || dropTarget.readingOrder || 1,
             })}
@@ -246,7 +262,7 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
           originalLang={activeLang ?? 'vi'}
           pageWidth={pageWidth}
           pageHeight={pageHeight}
-          displayWidth={displayWidth}
+          displayWidth={renderedWidth || displayWidth}
           onChangeStyle={(patch) => balloons.updateElementStyle(selectedBalloon.elementId, patch)}
           onFitBalloon={() => void balloons.fitElementToText(selectedBalloon.elementId)}
           onDelete={() => balloons.deleteElement(selectedBalloon.elementId)}

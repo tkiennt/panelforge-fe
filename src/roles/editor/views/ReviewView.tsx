@@ -65,7 +65,7 @@ import { parseRegion, type Box, type CanvasRegion } from './artwork-review/artwo
 import { ArtworkNotesTab, type ArtworkDraft } from './artwork-review/ArtworkNotesTab';
 import { VisualChecksTab, type VisualDecision } from './artwork-review/VisualChecksTab';
 import { useSubmissionArtworks } from './artwork-review/useSubmissionArtworks';
-import { StatusText } from './review-shared/StatusText';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import {
   buildChapterProductionUrl,
   buildEditorReviewQueueUrl,

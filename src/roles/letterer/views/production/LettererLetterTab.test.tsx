@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LettererLetterTab } from './LettererLetterTab';
@@ -9,7 +9,44 @@ import type { TaskGridDto, TaskGridStageDto, StageTaskDto } from '@/types';
 import { useLettererChangeRequests } from '@/roles/letterer/hooks/useLettererChangeRequests';
 
 vi.mock('@/roles/letterer/hooks/useLettererChangeRequests');
+vi.mock('@/services/element.service', () => ({
+  elementService: {
+    fetchPageSnapshot: vi.fn(async (id: string) => ({
+      elements: [
+        {
+          elementId: 'speech',
+          scriptLineId: 'line-' + id.slice(-1),
+          elementType: 'SPEECH_BALLOON',
+          x: 10,
+          y: 10,
+          width: 100,
+          height: 50,
+        },
+        ...['THOUGHT_BALLOON', 'NARRATION_BOX', 'SOUND_EFFECT', 'ARTWORK_LAYER'].map(
+          (elementType) => ({
+            elementType,
+            elementId: elementType,
+            scriptLineId:
+              elementType === 'SOUND_EFFECT' ? 'sfx-' + id.slice(-1) : 'line-' + id.slice(-1),
+            x: 1,
+            y: 1,
+            width: 50,
+            height: 40,
+          }),
+        ),
+      ],
+    })),
+  },
+}));
 
+vi.mock('@/shared/features/script-review/readMemberScript', () => ({
+  memberScriptKey: () => ['member-script'],
+  readMemberScriptLines: async () =>
+    [1, 2].flatMap((pageNumber) => [
+      { id: 'line-' + pageNumber, pageNumber, dialogueText: 'Xin chào' },
+      { id: 'sfx-' + pageNumber, pageNumber, kind: 5, text: 'BÙM' },
+    ]),
+}));
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-router-dom')>();
@@ -94,7 +131,7 @@ describe('LettererLetterTab (L05)', () => {
     });
   });
 
-  it('chỉ tóm tắt các trạng thái có trang và giữ nút mở từng trang', () => {
+  it('hiển thị trạng thái từng trang và giữ nút mở từng trang', async () => {
     const taskGrid: TaskGridDto = {
       chapterId: 'chap-1',
       stages: [makeStage()],
@@ -111,10 +148,11 @@ describe('LettererLetterTab (L05)', () => {
 
     renderLetterTab({ taskGrid });
 
+    await waitFor(() => expect(screen.getAllByText('Đã đặt 2 bóng')).toHaveLength(2));
     expect(screen.getByText('Đang làm', { selector: 'li span' })).toBeInTheDocument();
     expect(screen.getByText('Đã duyệt', { selector: 'li span' })).toBeInTheDocument();
     expect(screen.queryByText('Cần sửa', { selector: 'li span' })).not.toBeInTheDocument();
-    expect(screen.getByText('Không có yêu cầu sửa.')).toBeInTheDocument();
+    expect(screen.queryByText('Không có yêu cầu sửa.')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Trang 2 · Đã duyệt' }));
     expect(mockNavigate).toHaveBeenCalledWith(expect.stringContaining('page=2'));
   });

@@ -120,12 +120,13 @@ describe('i18n core engine', () => {
     expect(viBtn).toBeInTheDocument();
     expect(enBtn).toBeInTheDocument();
 
-    // Mặc định VI đang active (bg-stone-900)
-    expect(viBtn.className).toContain('bg-stone-900');
+    expect(viBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(enBtn).toHaveAttribute('aria-pressed', 'false');
 
     // Click EN
     fireEvent.click(enBtn);
-    expect(enBtn.className).toContain('bg-stone-900');
+    expect(enBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(viBtn).toHaveAttribute('aria-pressed', 'false');
     expect(localStorage.getItem('panelforge_lang')).toBe('en');
   });
 

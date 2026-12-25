@@ -96,7 +96,7 @@ const ObjectionForm: React.FC<{
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${fieldId}-error` : undefined}
           className={cn(
-            'w-full rounded-lg border bg-studio-paper-pure p-2 text-xs text-studio-ink focus:outline-hidden focus:ring-1',
+            'w-full rounded-none border bg-studio-paper-pure p-2 text-xs text-studio-ink focus:outline-hidden focus:ring-1',
             error
               ? 'border-studio-danger/30 focus:ring-studio-danger/40'
               : 'border-studio-line focus:ring-studio-accent',
@@ -163,8 +163,12 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
             </span>
             <span
               className={cn(
-                'rounded-full border px-2 py-0.5 text-xs font-semibold',
-                toneTokens[STATE_TONE[item.state]].chip,
+                'inline-flex items-center gap-1.5 text-xs before:size-2',
+                STATE_TONE[item.state] === 'bad'
+                  ? 'before:bg-studio-danger'
+                  : STATE_TONE[item.state] === 'ok'
+                    ? 'before:bg-studio-ink'
+                    : 'before:bg-studio-ink-subtle',
               )}
             >
               {stateLabel[item.state]}
@@ -182,7 +186,7 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
               .join(' · ')}
           </p>
           {item.objectionReason && (
-            <div className='mt-2 rounded-lg border border-studio-warning-line bg-studio-warning-soft px-2.5 py-1.5 text-xs text-studio-ink'>
+            <div className='mt-2 rounded-none border-l-2 border-studio-line-control px-2.5 py-1.5 text-xs text-studio-ink'>
               <span className='font-semibold'>
                 {item.isMine
                   ? t('production.lettererCr.yourObjection', 'Bạn phản đối:')
@@ -192,7 +196,7 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
             </div>
           )}
           {item.keepReason && (
-            <div className='mt-2 rounded-lg border border-studio-danger/30 bg-studio-danger-soft px-2.5 py-1.5 text-xs text-studio-ink'>
+            <div className='mt-2 rounded-none border-l-2 border-studio-line-control px-2.5 py-1.5 text-xs text-studio-ink'>
               <span className='font-semibold'>
                 {t('production.lettererCr.keptByEditor', 'Editor giữ yêu cầu:')}
               </span>{' '}
@@ -206,7 +210,7 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
             <div className='mt-2.5'>
               <Button
                 size='sm'
-                variant='primary'
+                variant='secondary'
                 loading={Boolean(onResubmit) && isResubmitting}
                 onClick={() => (onResubmit ? void onResubmit(item) : onOpenPage(item.pageNumber))}
               >
