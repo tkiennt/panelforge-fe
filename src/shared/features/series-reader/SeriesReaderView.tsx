@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { seriesService, type SeriesDetailDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
 import {
@@ -197,7 +198,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     try {
       const [seriesRes, chaptersRes, commentsRes, membersRes] = await Promise.all([
         seriesService.getSeriesById(seriesId).catch(() => null),
-        chapterService.getChaptersBySeries(seriesId, 1, 200),
+        fetchAllChapters(seriesId),
         canViewComments
           ? pageCommentService.listBySeries(seriesId).catch(() => [] as PageCommentDto[])
           : Promise.resolve([] as PageCommentDto[]),
@@ -207,7 +208,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
       ]);
 
       setSeries(seriesRes);
-      const sortedChapters = (chaptersRes?.items ?? [])
+      const sortedChapters = chaptersRes
         .filter((c) => !approvedOnly || APPROVED_CHAPTER_STATUSES.has(c.status ?? ''))
         .sort((a, b) => a.chapterNumber - b.chapterNumber);
       setChapters(sortedChapters);

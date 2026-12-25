@@ -27,7 +27,6 @@ import { buildSeriesPath } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { isWorkspaceProducer, readCachedWorkspace, writeCachedWorkspace } from '@/types/workspace';
 import { CollaborationInboxPanel } from '@/shared/features/series-collaboration/CollaborationInboxPanel';
-import { StudioGovernanceBar } from './studio-overview/StudioGovernanceBar';
 import { MembersTabContent } from './studio-overview/MembersTabContent';
 import { StudioScheduleTab } from './studio-overview/StudioScheduleTab';
 import { StudioAuditTab } from './studio-overview/StudioAuditTab';
@@ -152,7 +151,6 @@ export const StudioOverviewView: React.FC = () => {
   const [workspaceUsage, setWorkspaceUsage] = useState<WorkspaceUsageDto | null>(null);
   const [isPendingUsage, setIsPendingUsage] = useState(false);
   const [isErrorUsage, setIsErrorUsage] = useState(false);
-  const [isResourcesExpanded, setIsResourcesExpanded] = useState(false);
   const [readerStats, setReaderStats] = useState<WorkspaceReaderStatsDto | null>(null);
 
   // Workspace Audit Modal State (F8)
@@ -337,7 +335,7 @@ export const StudioOverviewView: React.FC = () => {
               workspaceService.getMembers(cur.id),
             ).catch(() => [] as WorkspaceMemberDto[]),
             cachedFetch(SERIES_QUERY_KEYS.all(cur.id), () =>
-              seriesService.getSeriesList(cur.id),
+              seriesService.fetchSeriesList(cur.id),
             ).catch(() => [] as SeriesDto[]),
             ...(knownProducer ? [fetchUsageAndStats(cur.id)] : []),
           ]);
@@ -837,19 +835,12 @@ export const StudioOverviewView: React.FC = () => {
     );
   }
 
-  const storageUsed = workspaceUsage
-    ? workspaceUsage.storage.used
-    : activeWorkspace?.usedStorageBytes;
-  const storageQuota = workspaceUsage
-    ? workspaceUsage.storage.quota
-    : activeWorkspace?.storageQuotaBytes;
-
   const isSwitchingWorkspace = Boolean(
     workspaceId && activeWorkspace && activeWorkspace.id !== workspaceId && loading,
   );
 
   return (
-    <div className='so-page flex-1 bg-studio-canvas min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
+    <div className='so-page min-w-0 flex-1 bg-studio-canvas min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
       <div className='max-w-[1440px] mx-auto w-full space-y-5'>
         {/* Chọn ảnh bìa có sẵn của hệ thống */}
         <CoverPickerModal
@@ -891,41 +882,28 @@ export const StudioOverviewView: React.FC = () => {
               {isSwitchingWorkspace ? (
                 <div className='py-12 text-center text-studio-ink-subtle animate-pulse'>…</div>
               ) : (
-                <div className='space-y-5'>
-                  <ProducerStudioOverview
-                    notice={
-                      activeWorkspace && (
-                        <CollaborationInboxPanel workspaceId={activeWorkspace.id} />
-                      )
-                    }
-                    key={workspaceId || activeWorkspace?.id || ''}
-                    workspaceId={activeWorkspace?.id || workspaceId || ''}
-                    workspaceName={activeWorkspace?.name}
-                    workspaceUsage={workspaceUsage}
-                    isPendingUsage={isPendingUsage}
-                    isErrorUsage={isErrorUsage}
-                    onRetryUsage={handleRetryUsage}
-                    viewsBySeries={viewsBySeries}
-                    canCreateSeries={isProducerOrAdmin}
-                    onCreateSeries={() => setCreateSeriesModalOpen(true)}
-                    onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
-                    onPickCover={(ser) => setCoverPickerSeries(ser)}
-                    onClearCover={(sId) => void handleClearCover(sId)}
-                    onEditSeries={handleOpenEditSeries}
-                    onDeleteSeries={handleDeleteSeries}
-                    onOpenSeries={handleOpenSeries}
-                  />
-                  {activeWorkspace && (
-                    <StudioGovernanceBar
-                      activeWorkspace={activeWorkspace}
-                      workspaceUsage={workspaceUsage}
-                      isResourcesExpanded={isResourcesExpanded}
-                      onToggleResourcesExpanded={() => setIsResourcesExpanded((prev) => !prev)}
-                      onOpenAuditModal={() => setAuditModalOpen(true)}
-                      showUsageSummary={false}
-                    />
-                  )}
-                </div>
+                <ProducerStudioOverview
+                  notice={
+                    activeWorkspace && <CollaborationInboxPanel workspaceId={activeWorkspace.id} />
+                  }
+                  key={workspaceId || activeWorkspace?.id || ''}
+                  workspaceId={activeWorkspace?.id || workspaceId || ''}
+                  workspaceName={activeWorkspace?.name}
+                  workspaceUsage={workspaceUsage}
+                  isPendingUsage={isPendingUsage}
+                  isErrorUsage={isErrorUsage}
+                  onRetryUsage={handleRetryUsage}
+                  onOpenAuditModal={activeWorkspace ? () => setAuditModalOpen(true) : undefined}
+                  viewsBySeries={viewsBySeries}
+                  canCreateSeries={isProducerOrAdmin}
+                  onCreateSeries={() => setCreateSeriesModalOpen(true)}
+                  onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
+                  onPickCover={(ser) => setCoverPickerSeries(ser)}
+                  onClearCover={(sId) => void handleClearCover(sId)}
+                  onEditSeries={handleOpenEditSeries}
+                  onDeleteSeries={handleDeleteSeries}
+                  onOpenSeries={handleOpenSeries}
+                />
               )}
             </div>
           )}

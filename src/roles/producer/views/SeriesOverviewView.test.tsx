@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SeriesOverviewView } from './SeriesOverviewView';
 import { seriesService } from '@/services/series.service';
@@ -232,10 +232,14 @@ describe('SeriesOverviewView.test.tsx', () => {
     } as any);
   });
 
-  const renderView = () => {
+  function CurrentSearch() {
+    return <span data-testid='current-search'>{useLocation().search}</span>;
+  }
+  const renderView = (search = '') => {
     return render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/overview']}>
+        <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/overview' + search]}>
+          <CurrentSearch />
           <Routes>
             <Route
               path='/workspaces/:workspaceId/series/:seriesId/overview'
@@ -247,6 +251,68 @@ describe('SeriesOverviewView.test.tsx', () => {
     );
   };
 
+  it('đọc tab từ URL, giữ tham số khác và liên kết tab với nội dung', async () => {
+    renderView('?source=list&detail=bible');
+    const bible = await screen.findByTestId('series-detail-tab-bible');
+    expect(bible).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('id', bible.getAttribute('aria-controls'));
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', bible.id);
+    fireEvent.click(screen.getByTestId('series-detail-tab-insights'));
+    await waitFor(() =>
+      expect(screen.getByTestId('current-search')).toHaveTextContent(
+        '?source=list&detail=insights',
+      ),
+    );
+    expect(screen.queryByTestId('panel-series-bible')).not.toBeInTheDocument();
+  });
+  it('hiện 8 chương mới nhất và mở rộng đủ các trang', async () => {
+    const items = Array.from({ length: 9 }, (_, i) => ({
+      ...mockChapters[0],
+      id: 'chap-' + (i + 1),
+      chapterNumber: i + 1,
+    }));
+    vi.mocked(chapterService.getChaptersBySeries)
+      .mockResolvedValueOnce({ items: items.slice(0, 8), totalPages: 2 } as any)
+      .mockResolvedValueOnce({ items: items.slice(8) } as any);
+    renderView('?detail=wrong');
+    const toggle = await screen.findByTestId('chapters-show-all');
+    expect(screen.getByTestId('series-detail-tab-progress')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getAllByTestId(/^overview-row-/)).toHaveLength(8);
+    expect(screen.queryByTestId('overview-row-chap-1')).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(screen.getAllByTestId(/^overview-row-/)).toHaveLength(9);
+    fireEvent.click(toggle);
+    expect(screen.getAllByTestId(/^overview-row-/)).toHaveLength(8);
+  });
+
+  it('một chương có tải công đoạn vẫn cho chọn việc còn lại', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue([mockChapters[1]] as any);
+    vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue({
+      ...mockReviewStats,
+      stageLoads: [{ stage: 'Ink', active: 5, waiting: 2, rework: 1, overdue: 1 }],
+    } as any);
+    renderView();
+    const select = await screen.findByTestId('stage-progress-chapter-select');
+    expect(within(select).getAllByRole('option')).toHaveLength(2);
+    fireEvent.change(select, { target: { value: 'remaining' } });
+    expect(screen.getByTestId('stage-loads')).toBeInTheDocument();
+    fireEvent.change(select, { target: { value: 'chap-2' } });
+    expect(screen.queryByTestId('stage-loads')).not.toBeInTheDocument();
+  });
+  it('lượt đọc bị lỗi có thể tải lại bên dưới dải số', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue([mockChapters[0]] as any);
+    vi.mocked(monetizationService.getReaderStats).mockRejectedValueOnce(new Error('offline'));
+    renderView();
+    const error = await screen.findByTestId('kpi-reads-error');
+    const reads = screen.getByTestId('kpi-reads');
+    expect(reads).toHaveTextContent('—');
+    expect(within(reads).queryByRole('button')).not.toBeInTheDocument();
+    fireEvent.click(within(error).getByRole('button'));
+    await waitFor(() => expect(reads).toHaveTextContent('4.500'));
+  });
   it('hiển thị sản lượng, Canon, tải công đoạn và trạng thái bản dịch từ review-stats', async () => {
     vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue({
       ...mockReviewStats,
@@ -278,32 +344,32 @@ describe('SeriesOverviewView.test.tsx', () => {
       ],
     } as unknown as Awaited<ReturnType<typeof assignmentService.getSeriesReviewStats>>);
     renderView();
-    // Số liệu phụ nằm chung một panel có tab; tab đầu là lịch phát hành.
+    fireEvent.click(await screen.findByTestId('series-detail-tab-insights'));
     const insights = await screen.findByTestId('panel-series-insights');
     expect(insights).toHaveTextContent('Phát hành trễ');
-    fireEvent.click(screen.getByTestId('series-insights-tab-firstPass'));
     expect(screen.getByText('3 / 4')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('series-insights-tab-aging'));
     expect(screen.getByText('Từ 7 ngày')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('series-insights-tab-weekly'));
     expect(screen.getByTestId('series-insights-weekly')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('series-insights-tab-reasons'));
     expect(screen.getByText('Chưa phân loại')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('series-insights-tab-translation'));
     expect(screen.getByText('3/7')).toBeInTheDocument();
 
-    // Bible gộp trạng thái mục và Canon theo Era vào một panel.
+    expect(within(insights).queryByRole('tablist')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('series-detail-tab-bible'));
     const bible = screen.getByTestId('panel-series-bible');
     expect(bible).toHaveTextContent('2 trên 4 mục đã khoá Canon');
-    expect(bible).toHaveTextContent('Thời niên thiếu');
+    expect(bible).not.toHaveTextContent('Thời niên thiếu');
 
-    fireEvent.click(await screen.findByTestId('stage-tab-remaining'));
+    fireEvent.click(screen.getByTestId('series-detail-tab-progress'));
+    fireEvent.change(await screen.findByTestId('stage-progress-chapter-select'), {
+      target: { value: 'remaining' },
+    });
     expect(screen.getByText(/Quá hạn · Ink 2/)).toBeInTheDocument();
   });
 
-  it('Producer tải ảnh bìa từ máy ngay trên header series', async () => {
+  it('Producer tải ảnh bìa từ máy từ menu chương', async () => {
     vi.mocked(seriesService.setCover).mockResolvedValue('/api/series/ser-1/cover?v=new');
     renderView();
+    fireEvent.click(await screen.findByTestId('series-chapter-menu'));
     fireEvent.click(await screen.findByTestId('btn-change-cover'));
     const file = new File(['img'], 'bia.png', { type: 'image/png' });
     await userEvent.upload(await screen.findByTestId('series-cover-upload-input'), file);
@@ -314,14 +380,15 @@ describe('SeriesOverviewView.test.tsx', () => {
     );
   });
 
-  it('có link "Bảng việc" ở header', async () => {
+  it('có link "Bảng việc" trong menu chương', async () => {
     renderView();
 
     await waitFor(() => {
       expect(screen.getByTestId('kpi-overdue')).toBeInTheDocument();
     });
 
-    const workBoardLink = screen.getByTestId('link-work-board');
+    fireEvent.click(screen.getByTestId('series-chapter-menu'));
+    const workBoardLink = await screen.findByTestId('link-work-board');
     expect(workBoardLink).toBeInTheDocument();
     expect(workBoardLink).toHaveAttribute('href', '/workspaces/ws-1/series/ser-1/work');
     expect(workBoardLink).toHaveTextContent('Bảng việc');
@@ -353,6 +420,10 @@ describe('SeriesOverviewView.test.tsx', () => {
 
     renderView();
 
+    const tab = await screen.findByTestId('series-detail-tab-bible');
+    await waitFor(() => expect(tab).toHaveTextContent('2'));
+    expect(screen.queryByTestId('panel-series-bible')).not.toBeInTheDocument();
+    fireEvent.click(tab);
     const panel = await screen.findByTestId('bible-gate-block');
     expect(bibleService.getBibleWorkCells).toHaveBeenCalledWith('ser-1', false);
     expect(screen.getByTestId('gate-block-count')).toHaveTextContent('(2)');
@@ -376,6 +447,11 @@ describe('SeriesOverviewView.test.tsx', () => {
     await waitFor(() => {
       expect(screen.getByTestId('kpi-overdue')).toBeInTheDocument();
     });
+    fireEvent.click(screen.getByTestId('series-detail-tab-bible'));
+    expect(await screen.findByRole('link', { name: 'Mở Series Bible' })).toHaveAttribute(
+      'href',
+      '/workspaces/ws-1/series/ser-1/bible',
+    );
     expect(screen.queryByTestId('bible-gate-block')).not.toBeInTheDocument();
   });
 
@@ -396,7 +472,8 @@ describe('SeriesOverviewView.test.tsx', () => {
 
     // KPI Chương đang làm hiển thị lỗi kèm nút thử lại, không hiện 0
     const inProgressKpi = screen.getByTestId('kpi-in-progress');
-    expect(inProgressKpi).toHaveTextContent('Thử lại');
+    expect(await screen.findByTestId('kpi-chapters-error')).toHaveTextContent('Thử lại');
+    expect(inProgressKpi).toHaveTextContent('—');
     expect(inProgressKpi.textContent).not.toMatch(/\d/);
 
     // Producer v2: không có dữ liệu chương thì ẩn hẳn biểu đồ lượt đọc, không hiện "Chưa phát hành chương nào"
@@ -425,7 +502,8 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(inProgressKpi).toHaveTextContent('2');
 
     // KPI dựa trên tiến độ báo lỗi riêng, KPI khác vẫn đọc được
-    expect(screen.getByTestId('kpi-overdue')).toHaveTextContent('Thử lại');
+    expect(await screen.findByTestId('kpi-progress-error')).toHaveTextContent('Thử lại');
+    expect(screen.getByTestId('kpi-overdue')).toHaveTextContent('—');
     expect(screen.getByTestId('kpi-waiting-review')).toHaveTextContent('—');
 
     // Số trang xong lấy từ readiness nên không phụ thuộc tiến độ series
@@ -460,7 +538,9 @@ describe('SeriesOverviewView.test.tsx', () => {
       expect(screen.getByTestId('kpi-overdue')).toBeInTheDocument();
     });
 
-    expect(screen.queryByTestId('series-insights-tab-reasons')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('series-detail-tab-insights'));
+    expect(await screen.findByTestId('panel-series-insights')).toHaveTextContent('Chưa có số liệu');
+    expect(screen.queryByTestId('series-insights-reasons')).not.toBeInTheDocument();
     expect(screen.queryByText('Chưa có yêu cầu sửa.')).not.toBeInTheDocument();
   });
 
@@ -474,16 +554,17 @@ describe('SeriesOverviewView.test.tsx', () => {
     await waitFor(() =>
       expect(screen.getByTestId('overview-row-chap-2')).toHaveTextContent('Phần 1'),
     );
-    expect(within(published).getByText('—')).toBeInTheDocument();
-    expect(screen.getByTestId('panel-phase-counts')).toHaveTextContent('Đang sản xuất1 chương');
+    expect(screen.queryByTestId('panel-phase-counts')).not.toBeInTheDocument();
   });
 
-  it('series không còn chương đang làm: ô số liệu chuyển sang chương đã phát hành', async () => {
+  it('series đã phát hành hết hiển thị lượt đọc và mở doanh thu', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue([mockChapters[0]] as any);
     renderView();
 
-    expect(await screen.findByTestId('kpi-published')).toHaveTextContent('1');
-    expect(screen.getByTestId('kpi-published')).toHaveTextContent('Mới nhất 05/01');
+    const reads = await screen.findByTestId('kpi-reads');
+    await waitFor(() => expect(reads).toHaveTextContent('4.500'));
+    fireEvent.click(reads);
+    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/series/ser-1/revenue');
     expect(screen.queryByTestId('kpi-in-progress')).not.toBeInTheDocument();
   });
 
@@ -542,6 +623,10 @@ describe('SeriesOverviewView.test.tsx', () => {
       expect(screen.getByTestId('kpi-overdue')).toBeInTheDocument();
     });
 
+    expect(within(screen.getByTestId('overview-kpi-scope')).getAllByRole('button')).toHaveLength(4);
+    expect(monetizationService.getReaderStats).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('kpi-in-progress'));
+    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/series/ser-1/work');
     fireEvent.click(screen.getByTestId('kpi-overdue'));
     expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/series/ser-1/work?flags=overdue');
 
@@ -596,20 +681,24 @@ describe('SeriesOverviewView.test.tsx', () => {
       ...mockSeries,
       aiImageLevel: 'DraftPerStep',
     } as any);
-    renderView();
-
+    const view = renderView();
+    fireEvent.click(await screen.findByTestId('series-detail-tab-ai-image'));
     expect(await screen.findByTestId('ai-image-usage-panel-series')).toBeInTheDocument();
     expect(usageSpy).toHaveBeenCalledWith('ser-1', { from: undefined, to: undefined });
 
+    view.unmount();
     queryClient.clear();
     usageSpy.mockClear();
     vi.mocked(seriesService.getSeriesById).mockResolvedValueOnce({
       ...mockSeries,
       aiImageLevel: 'Off',
     } as any);
-    renderView();
-
-    await waitFor(() => expect(screen.getAllByTestId('series-overview-view').length).toBe(2));
+    renderView('?detail=ai-image');
+    expect(await screen.findByTestId('series-detail-tab-progress')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.queryByTestId('series-detail-tab-ai-image')).not.toBeInTheDocument();
     expect(usageSpy).not.toHaveBeenCalled();
   });
 });

@@ -126,3 +126,17 @@ describe('useChapterBoardTasks', () => {
     expect(letter.awaitingStageName).toBe('Pencil');
   });
 });
+
+it('chapter work keeps approved grid cells and work outside the grid only for this chapter', () => {
+  const cells = mapGridToBoardTasks(grid, chapter, series, [], Date.now(), true);
+  const merged = mergeChapterTasks(
+    [
+      { ...cells[0], taskId: 'missing', gridTask: undefined },
+      { ...cells[0], taskId: 'other', chapterId: 'other' },
+    ],
+    cells,
+    chapter.id,
+    true,
+  );
+  expect(merged.map((t) => t.taskId)).toEqual(['unassigned', 'assigned', 'approved', 'missing']);
+});

@@ -7,7 +7,8 @@ import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import { MessageSquare, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import type { ChapterDto } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { isForbiddenError, retryUnlessForbidden, seriesService } from '@/services/series.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { assignmentService } from '@/services/assignment.service';
@@ -152,15 +153,11 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     refetch: refetchChapters,
   } = useQuery({
     queryKey: ['chapters', seriesId],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
+    queryFn: () => fetchAllChapters(seriesId),
     enabled: Boolean(seriesId),
   });
 
-  const chapters: ChapterDto[] = useMemo(() => {
-    if (!chaptersData) return [];
-    if (Array.isArray(chaptersData)) return chaptersData;
-    return (chaptersData as { items?: ChapterDto[] }).items || [];
-  }, [chaptersData]);
+  const chapters: ChapterDto[] = useMemo(() => chaptersData ?? [], [chaptersData]);
 
   // 4. Tiến độ series
   const {

@@ -1,17 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
-import { Panel } from '@/shared/ui/dashboard/Panel';
 import { DataTable } from '@/shared/ui/DataTable';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
-import { Tabs } from '@/shared/ui/Tabs';
 import { Pagination, Skeleton, useClientPagination } from '@/shared/ui';
 import { Select } from '@/shared/ui/Field';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
-import { seriesService, type SeriesDto } from '@/services/series.service';
-import { workspaceService } from '@/services/workspace.service';
+import type { SeriesProgressDto, SeriesDto } from '@/services/series.service';
+import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
 import { buildChapterProductionUrl } from '@/app/routePaths';
 import { aggregateWorkload, buildChapterRows } from '../lib/studioDashboard';
 import { StudioMemberWorkload } from './StudioMemberWorkload';
@@ -21,6 +19,12 @@ type DashboardTab = 'chapters' | 'members' | 'sales';
 export interface StudioDashboardTablesProps {
   workspaceId: string;
   seriesList: SeriesDto[];
+  tab: DashboardTab;
+  progress: (SeriesProgressDto | undefined)[];
+  members: WorkspaceMemberDto[];
+  pending: boolean;
+  error: boolean;
+  onRetry: () => void;
 }
 
 /** 10 dòng giữ cả bảng trong một màn hình 900 px, kể cả tab và thanh phân trang. */
@@ -33,75 +37,53 @@ const toneForPercent = (p: number) => (p >= 100 ? 'success' : p >= 50 ? 'brand' 
 export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
   workspaceId,
   seriesList,
+  tab,
+  progress,
+  members,
+  pending,
+  error,
+  onRetry,
 }) => {
   const { t } = useTranslation('workspace');
   const k = (key: string, params?: Record<string, string | number>) =>
     t(`producerStudioOverview.dashboard.${key}`, params);
-  const [tab, setTab] = useState<DashboardTab>('chapters');
-  const [seriesFilter, setSeriesFilter] = useState('all');
-  const inFilter = (seriesId: string) => seriesFilter === 'all' || seriesId === seriesFilter;
-
-  // Cùng query key với phần trên của Tổng quan nên dùng lại cache, không gọi API lần hai.
-  const progressQueries = useQueries({
-    queries: seriesList.map((s) => ({
-      queryKey: ['series', s.id, 'progress'],
-      queryFn: () => seriesService.getSeriesProgress(s.id),
-    })),
-  });
-  const progress = progressQueries.map((q) => q.data);
-  const progressPending = progressQueries.some((q) => q.isPending);
-  const progressError = progressQueries.some((q) => q.isError);
-
+  const [selectedSeries, setSeriesFilter] = useState('all');
+  const seriesFilter = seriesList.some((s) => s.id === selectedSeries) ? selectedSeries : 'all';
   const sales = useQuery({
     queryKey: ['workspace', workspaceId, 'readershipDashboard'],
     queryFn: () => workspaceService.getReadershipDashboard(workspaceId),
-    enabled: tab === 'sales',
+    enabled: tab === 'sales' && Boolean(workspaceId),
   });
 
   const chapterRows = useMemo(
     () =>
-      buildChapterRows(seriesList, progress).filter(
-        (r) => seriesFilter === 'all' || r.seriesId === seriesFilter,
-      ),
-    [seriesList, progress, seriesFilter],
+      tab !== 'chapters'
+        ? []
+        : buildChapterRows(seriesList, progress).filter(
+            (r) => seriesFilter === 'all' || r.seriesId === seriesFilter,
+          ),
+    [tab, seriesList, progress, seriesFilter],
   );
   const chapterPage = useClientPagination(chapterRows, CHAPTER_PAGE_SIZE, seriesFilter);
-  const membersQuery = useQuery({
-    queryKey: ['workspace', workspaceId, 'members'],
-    queryFn: () => workspaceService.getMembers(workspaceId),
-  });
   const memberRows = useMemo(
     () =>
-      aggregateWorkload(
-        seriesFilter === 'all'
-          ? progress
-          : progress.filter((_, i) => seriesList[i]?.id === seriesFilter),
-        membersQuery.data ?? [],
-      ),
-    [progress, membersQuery.data, seriesFilter, seriesList],
+      tab !== 'members'
+        ? []
+        : aggregateWorkload(
+            seriesFilter === 'all'
+              ? progress
+              : progress.filter((_, i) => seriesList[i]?.id === seriesFilter),
+            members,
+          ),
+    [tab, progress, members, seriesFilter, seriesList],
   );
-
-  const retryProgress = () =>
-    progressQueries.filter((q) => q.isError).forEach((q) => void q.refetch());
 
   const statusLabel = (status: string) =>
     t(`features.productionWorkspace.chapterStatus.${status}`, status);
 
   const empty = (text: string) => <p className='py-3 text-xs text-studio-ink-subtle'>{text}</p>;
 
-  const progressBody = (content: React.ReactNode) =>
-    progressError ? (
-      <InlineRetry
-        message={k('loadError')}
-        retryLabel={t('producerStudioOverview.kpi.retry')}
-        onRetry={retryProgress}
-        block
-      />
-    ) : (
-      content
-    );
-
-  const chaptersTable = progressBody(
+  const chaptersTable =
     chapterRows.length === 0 ? (
       empty(k('chapters.empty'))
     ) : (
@@ -175,7 +157,7 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
         </DataTable>
         {chapterPage.totalPages > 1 && (
           <Pagination
-            className='-mx-4 -mb-4 mt-1 px-4'
+            className='mt-1 px-4'
             page={chapterPage.page}
             totalPages={chapterPage.totalPages}
             onPageChange={chapterPage.setPage}
@@ -185,15 +167,16 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
           />
         )}
       </>
-    ),
-  );
+    );
 
-  const membersTable = progressBody(<StudioMemberWorkload rows={memberRows} />);
+  const membersTable = <StudioMemberWorkload rows={memberRows} />;
 
   const salesData = sales.data;
   const salesSeries = useMemo(
-    () => (salesData?.series ?? []).filter((x) => inFilter(x.seriesId)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- inFilter only reads seriesFilter
+    () =>
+      (salesData?.series ?? []).filter(
+        (x) => seriesFilter === 'all' || seriesFilter === x.seriesId,
+      ),
     [salesData, seriesFilter],
   );
   const salesPage = useClientPagination(salesSeries, SALES_SERIES_PAGE_SIZE, seriesFilter);
@@ -215,7 +198,7 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
         ].map((s) => (
           <div key={s.label} className='border-l border-studio-line py-1 pl-3'>
             <dt className='text-xs text-studio-ink-subtle'>{s.label}</dt>
-            <dd className='font-mono text-base font-bold tabular-nums text-studio-ink'>
+            <dd className='font-mono [overflow-wrap:anywhere] text-base font-bold tabular-nums text-studio-ink'>
               {s.value}
             </dd>
           </div>
@@ -268,7 +251,7 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
       )}
       {salesPage.totalPages > 1 && (
         <Pagination
-          className='-mx-4 -mb-4 px-4'
+          className='px-4'
           page={salesPage.page}
           totalPages={salesPage.totalPages}
           onPageChange={salesPage.setPage}
@@ -281,67 +264,42 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
   );
 
   const body = { chapters: chaptersTable, members: membersTable, sales: salesTable }[tab];
-  const loading =
-    tab === 'sales'
-      ? sales.isPending
-      : (progressPending && !progressError) || (tab === 'members' && membersQuery.isPending);
+  const loading = tab === 'sales' ? sales.isPending : pending && !error;
 
   return (
-    <Panel
-      data-testid='panel-studio-dashboard'
-      title={k('title')}
-      actions={
-        seriesList.length > 1 ? (
-          <Select
-            aria-label={k('seriesFilter')}
-            data-testid='dashboard-series-filter'
-            className='h-8 w-auto max-w-48 py-0 text-xs'
-            value={seriesFilter}
-            onChange={(e) => setSeriesFilter(e.target.value)}
-          >
-            <option value='all'>{k('allSeries')}</option>
-            {seriesList.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.title}
-              </option>
-            ))}
-          </Select>
-        ) : undefined
-      }
-    >
-      <Tabs
-        className='mb-3'
-        aria-label={k('title')}
-        value={tab}
-        onChange={(id) => setTab(id as DashboardTab)}
-        items={[
-          {
-            id: 'chapters',
-            label: k('tabs.chapters'),
-            count: chapterRows.length,
-            testId: 'dashboard-tab-chapters',
-          },
-          {
-            id: 'members',
-            label: k('tabs.members'),
-            count: memberRows.length,
-            testId: 'dashboard-tab-members',
-          },
-          { id: 'sales', label: k('tabs.sales'), testId: 'dashboard-tab-sales' },
-        ]}
-      />
-      {/* Tabs luôn hiện khi đang tải để vẫn chuyển được tab. */}
-      <div role='tabpanel' aria-busy={loading}>
-        {loading ? (
-          <div className='space-y-2'>
-            {[0, 1, 2, 3].map((n) => (
-              <Skeleton key={n} className='h-5 rounded' />
-            ))}
-          </div>
-        ) : (
-          body
-        )}
-      </div>
-    </Panel>
+    <div className='space-y-3 min-w-0' aria-busy={loading}>
+      {seriesList.length > 1 && (
+        <Select
+          aria-label={k('seriesFilter')}
+          data-testid='dashboard-series-filter'
+          className='h-8 w-auto max-w-48 py-0 text-xs'
+          value={seriesFilter}
+          onChange={(e) => setSeriesFilter(e.target.value)}
+        >
+          <option value='all'>{k('allSeries')}</option>
+          {seriesList.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.title}
+            </option>
+          ))}
+        </Select>
+      )}
+      {loading ? (
+        <div className='space-y-2'>
+          {[0, 1, 2, 3].map((n) => (
+            <Skeleton key={n} className='h-5 rounded' />
+          ))}
+        </div>
+      ) : tab !== 'sales' && error ? (
+        <InlineRetry
+          message={k('loadError')}
+          retryLabel={t('producerStudioOverview.kpi.retry')}
+          onRetry={onRetry}
+          block
+        />
+      ) : (
+        body
+      )}
+    </div>
   );
 };

@@ -14,6 +14,7 @@ import { AlertTriangle, Flag, Loader2, MessageSquare, RotateCcw } from 'lucide-r
 import { pageService, PageDto, PageHistoryDto, isGuid } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { readMemberScriptLines } from '@/shared/features/script-review/readMemberScript';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
@@ -1053,10 +1054,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     }
 
     if (chapterService?.getChaptersBySeries) {
-      chapterService
-        .getChaptersBySeries(seriesId)
-        .then((chaps: any) => {
-          const items: ChapterDto[] = Array.isArray(chaps) ? chaps : chaps?.items || [];
+      fetchAllChapters(seriesId)
+        .then((items) => {
           if (!alive) return;
           const sortedChapters = [...items].sort((a, b) => a.chapterNumber - b.chapterNumber);
           setChapters(sortedChapters);

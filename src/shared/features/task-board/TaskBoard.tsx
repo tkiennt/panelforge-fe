@@ -4,7 +4,8 @@ import { Columns3, Inbox, List, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { workStageLabel } from '@/shared/lib/workDisplay';
-import { Alert, Button, EmptyState, PageHeader, Select } from '@/shared/ui';
+import { Alert, Button, EmptyState, Input, PageHeader, Select } from '@/shared/ui';
+import { ChapterWorkList } from './ChapterWorkList';
 import { AssignBar } from './AssignBar';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { TaskAssignForm } from './TaskAssignForm';
@@ -61,13 +62,15 @@ export interface TaskBoardProps {
    * Bảng nhúng lấy đủ ô của chương từ lưới công đoạn (cả việc chưa giao) và cho giao việc.
    */
   lockedChapter?: LockedChapter;
+  /** Producer: danh sách theo người cần hành động, stage trên URL là ID công đoạn. */
+  chapterWork?: boolean;
   /** Người xem; bảng vai sáng tác dùng để lọc "việc của tôi" và chọn hành động trong drawer. */
   currentUserId?: string | null;
   /** Chỉ bảng Producer nhúng truyền vào; vai sáng tác không có thao tác giao việc. */
   columnActions?: Partial<Record<BoardColumnId, React.ReactNode>>;
   /** Nút thêm ở đầu bảng, trước chọn nhóm và kiểu xem. */
   headerActions?: React.ReactNode;
-  /** Hiện nhãn nhóm "Điều phối Studio" trên tiêu đề (bảng studio của Producer). */
+  /** Bảng studio của Producer: đầu trang một hàng (kiểu xem trái, tab góc nhìn phải), tên trang ở thanh trên. */
   eyebrow?: boolean;
 }
 
@@ -105,6 +108,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
   scope,
   viewerRole,
   lockedChapter,
+  chapterWork: chapterWorkProp,
   currentUserId,
   columnActions,
   headerActions,
@@ -143,8 +147,11 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
       ),
     [searchParams, scope, lockedSeriesId, creatorWho],
   );
+  const chapterWork = Boolean(chapterWorkProp && embedded);
+  const workGroup = params.group === 'stage' || params.group === 'assignee' ? params.group : 'need';
+  const workView = searchParams.get('view') === 'board' ? 'board' : workGroup;
   const { view } = params;
-  const group = embedded && !searchParams.get('group') ? 'none' : params.group;
+  const group = chapterWork || (embedded && !searchParams.get('group')) ? 'none' : params.group;
   const rawFilters = useMemo(
     () =>
       lockedChapterId
@@ -154,14 +161,21 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
   );
   const seriesData = useTaskBoardData(workspaceId, scope, lockedSeriesId, {
     creator: creatorMode,
+    chapterWork,
   });
-  const chapterData = useChapterBoardTasks(workspaceId, lockedChapter, seriesData.series[0], now);
+  const chapterData = useChapterBoardTasks(
+    workspaceId,
+    lockedChapter,
+    seriesData.series[0],
+    now,
+    chapterWork,
+  );
   const data = useMemo(() => {
     if (!lockedChapterId) return seriesData;
     return {
       ...seriesData,
       tasks: chapterData.tasks
-        ? mergeChapterTasks(seriesData.tasks, chapterData.tasks, lockedChapterId)
+        ? mergeChapterTasks(seriesData.tasks, chapterData.tasks, lockedChapterId, chapterWork)
         : [],
       isLoading: seriesData.isLoading || chapterData.isLoading,
       seriesErrors:
@@ -176,7 +190,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
             ]
           : seriesData.seriesErrors,
     };
-  }, [seriesData, chapterData, lockedChapterId]);
+  }, [seriesData, chapterData, lockedChapterId, chapterWork]);
   const isEditor = role === 'EDITOR';
   const showSeries = scope === 'studio';
 
@@ -221,9 +235,10 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
   const clearFilters = () =>
     updateParams(
       Object.fromEntries(
-        FILTER_KEYS.filter((key) => !embedded || (key !== 'chapter' && key !== 'stage')).map(
-          (key) => [key, null],
-        ),
+        FILTER_KEYS.filter(
+          (key) =>
+            !embedded || (key !== 'chapter' && (chapterWork ? key !== 'series' : key !== 'stage')),
+        ).map((key) => [key, null]),
       ),
     );
 
@@ -302,10 +317,31 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
     currentUserId,
   ]);
 
-  const selectFiltered = useMemo(
-    () => applySelectFilters(data.tasks, filters, currentUserId),
-    [data.tasks, filters, currentUserId],
+  const stageId = chapterWork
+    ? chapterData.grid?.stages.find((stage) => stage.id === searchParams.get('stage'))?.id
+    : undefined;
+  const workStageOptions = useMemo(
+    () =>
+      chapterWork
+        ? uniqueOptions(
+            data.tasks,
+            (task) => task.gridTask?.pipelineStageId,
+            (task) => workStageLabel(task.stageName, lang),
+            (a, b) => a.stageOrder - b.stageOrder,
+          )
+        : [],
+    [chapterWork, data.tasks, lang],
   );
+  const selectFiltered = useMemo(() => {
+    const tasks = stageId
+      ? data.tasks.filter((task) => task.gridTask?.pipelineStageId === stageId)
+      : data.tasks;
+    const query =
+      chapterWork && /^\d+$/.test(filters.query.trim())
+        ? 'p' + filters.query.trim()
+        : filters.query;
+    return applySelectFilters(tasks, { ...filters, query }, currentUserId);
+  }, [data.tasks, filters, currentUserId, stageId, chapterWork]);
   const statusFiltered = useMemo(
     () => applyStatusLanes(selectFiltered, filters.statuses),
     [selectFiltered, filters.statuses],
@@ -341,7 +377,14 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
     () => (group === 'none' ? null : groupTasks([...visible].sort(compareCell), group)),
     [visible, group],
   );
-  const boardTasks = useMemo(() => [...visible].sort(compareCell), [visible]);
+  const boardTasks = useMemo(() => {
+    const open =
+      chapterWork && workView === 'board' && !filters.statuses.includes('done')
+        ? visible.filter((task) => statusLaneOf(task) !== 'done')
+        : [];
+    // Mọi việc đã xong thì vẫn hiện thẻ, không báo nhầm là không khớp bộ lọc.
+    return [...(open.length > 0 ? open : visible)].sort(compareCell);
+  }, [visible, chapterWork, workView, filters.statuses]);
   const listTasks = useMemo(() => sortByDue(visible), [visible]);
 
   const laneLabel = (lane: BoardLane): React.ReactNode => {
@@ -460,68 +503,84 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
   if (openTask && !drawerTask && !data.isLoading) setOpenTask(null);
 
   const lockedSeries = scope === 'series' ? data.series[0] : undefined;
-  const canClear = hasActiveFilters(embedded ? { ...filters, chapterId: null } : filters, scope);
+  const canClear =
+    Boolean(stageId) ||
+    hasActiveFilters(embedded ? { ...filters, chapterId: null } : filters, scope);
   const allForbidden = data.forbiddenCount > 0 && data.forbiddenCount === data.series.length;
   const noTasksAtAll = !data.isLoading && data.tasks.length === 0;
-  const noMatches = !data.isLoading && data.tasks.length > 0 && visible.length === 0;
+  const noMatches = !data.isLoading && data.tasks.length > 0 && boardTasks.length === 0;
+
+  const viewControls = (
+    <>
+      {view === 'board' && (
+        <label className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted'>
+          {t('taskBoard.group.label')}
+          <Select
+            data-testid='task-board-group'
+            value={group}
+            onChange={(event) => updateParams({ group: event.target.value })}
+            className='h-8 w-32 py-0 text-xs'
+          >
+            {boardGroupsFor(scope, creatorMode).map((g: BoardGroup) => (
+              <option key={g} value={g}>
+                {t(`taskBoard.group.${g}`)}
+              </option>
+            ))}
+          </Select>
+        </label>
+      )}
+      <SegTabs
+        aria-label={t('taskBoard.view.aria')}
+        value={view}
+        onChange={(id) => updateParams({ view: id === 'list' ? 'list' : eyebrow ? 'board' : null })}
+        items={[
+          {
+            id: 'board',
+            label: t('taskBoard.view.board'),
+            icon: <Columns3 />,
+            testId: 'task-board-view-board',
+          },
+          {
+            id: 'list',
+            label: t('taskBoard.view.list'),
+            icon: <List />,
+            testId: 'task-board-view-list',
+          },
+        ]}
+      />
+    </>
+  );
 
   return (
     <div
       className={cn(
         'flex min-w-0 flex-col gap-3.5',
         !embedded && 'px-7 pt-5 pb-10 max-md:p-4',
-        selectedTasks.length > 0 && 'pb-28',
+        !chapterWork && selectedTasks.length > 0 && 'pb-28',
       )}
       data-testid='task-board'
     >
-      <BoardHeader
-        embedded={embedded}
-        eyebrow={lockedSeries?.title || (eyebrow ? t('chapterBoard.eyebrow') : undefined)}
-        title={eyebrow ? t('chapterBoard.title') : t('taskBoard.title')}
-        actions={
-          <div className='flex flex-wrap items-center gap-2'>
-            {headerActions}
-            {view === 'board' && (
-              <label className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted'>
-                {t('taskBoard.group.label')}
-                <Select
-                  data-testid='task-board-group'
-                  value={group}
-                  onChange={(event) => updateParams({ group: event.target.value })}
-                  className='h-8 w-32 py-0 text-xs'
-                >
-                  {boardGroupsFor(scope, creatorMode).map((g: BoardGroup) => (
-                    <option key={g} value={g}>
-                      {t(`taskBoard.group.${g}`)}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-            )}
-            <SegTabs
-              aria-label={t('taskBoard.view.aria')}
-              value={view}
-              onChange={(id) =>
-                updateParams({ view: id === 'list' ? 'list' : eyebrow ? 'board' : null })
-              }
-              items={[
-                {
-                  id: 'board',
-                  label: t('taskBoard.view.board'),
-                  icon: <Columns3 />,
-                  testId: 'task-board-view-board',
-                },
-                {
-                  id: 'list',
-                  label: t('taskBoard.view.list'),
-                  icon: <List />,
-                  testId: 'task-board-view-list',
-                },
-              ]}
-            />
+      {chapterWork ? null : eyebrow ? (
+        <>
+          <h1 className='sr-only'>{t('chapterBoard.title')}</h1>
+          <div className='flex flex-wrap items-center justify-between gap-3'>
+            <div className='flex flex-wrap items-center gap-2'>{viewControls}</div>
+            <div className='min-w-0 max-w-full max-sm:w-full sm:ml-auto'>{headerActions}</div>
           </div>
-        }
-      />
+        </>
+      ) : (
+        <BoardHeader
+          embedded={embedded}
+          eyebrow={lockedSeries?.title}
+          title={t('taskBoard.title')}
+          actions={
+            <div className='flex flex-wrap items-center gap-2'>
+              {headerActions}
+              {viewControls}
+            </div>
+          }
+        />
+      )}
 
       {data.seriesListError ? (
         <Alert
@@ -537,33 +596,108 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
         </Alert>
       ) : (
         <>
-          <TaskBoardFilters
-            scope={scope}
-            hideChapterAndStage={embedded}
-            filters={filters}
-            seriesOptions={seriesOptions}
-            chapterOptions={chapterOptions}
-            stageOptions={stageOptions}
-            assigneeOptions={assigneeOptions}
-            flagCounts={flagCounts}
-            canClear={canClear}
-            onChange={(patch) =>
-              updateParams({
-                ...Object.fromEntries(
-                  Object.entries(patch).map(([k, v]) => [
-                    k,
-                    k === 'assignee' && v && v === currentUserId ? ME_ASSIGNEE : v || null,
-                  ]),
-                ),
-                // Chọn một người cụ thể nghĩa là xem việc của họ, bỏ lọc "của tôi".
-                ...(creatorMode && patch.assignee ? { who: 'all' } : {}),
-              })
-            }
-            onToggleFlag={toggleFlag}
-            onClear={clearFilters}
-            creator={creatorMode ? { flags: CREATOR_FLAGS, onWho: setWho } : undefined}
-            status={{ counts: statusCounts, onToggle: toggleStatus }}
-          />
+          {chapterWork ? (
+            <div className='flex min-w-0 flex-wrap items-center gap-2 pt-1'>
+              <Input
+                key={lockedChapterId}
+                type='search'
+                data-testid='task-board-search'
+                aria-label={t('taskBoard.chapterWork.find')}
+                placeholder={t('taskBoard.chapterWork.find')}
+                defaultValue={filters.query}
+                ref={(node) => {
+                  if (node && document.activeElement !== node && node.value !== filters.query)
+                    node.value = filters.query;
+                }}
+                onChange={(e) => updateParams({ q: e.target.value })}
+                className='h-9.5 min-w-0 rounded-none border-studio-line text-[13px] md:w-45'
+              />
+              <Select
+                aria-label={t('taskBoard.filters.assignee')}
+                value={filters.assigneeId ?? ''}
+                onChange={(e) => updateParams({ assignee: e.target.value })}
+                className='h-9.5 min-w-0 flex-1 rounded-none border-studio-line text-[13px] md:max-w-52'
+              >
+                <option value=''>{t('taskBoard.filters.allAssignees')}</option>
+                {assigneeOptions.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label || t('taskBoard.chapterWork.unknown')}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                data-testid='task-board-stage'
+                aria-label={t('taskBoard.filters.stage')}
+                value={stageId ?? ''}
+                onChange={(e) => updateParams({ stage: e.target.value })}
+                className='h-9.5 min-w-0 flex-1 rounded-none border-studio-line text-[13px] md:max-w-48'
+              >
+                <option value=''>{t('taskBoard.filters.allStages')}</option>
+                {workStageOptions.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
+              {canClear && (
+                <button
+                  type='button'
+                  className='focus-ring cursor-pointer p-1.5 text-[13px] text-studio-ink-muted underline'
+                  onClick={clearFilters}
+                >
+                  {t('taskBoard.filters.clear')}
+                </button>
+              )}
+              <label className='flex min-w-0 items-center gap-2 text-[13px] text-studio-ink-muted max-md:w-full md:ml-auto'>
+                <span className='shrink-0'>{t('taskBoard.chapterWork.view')}</span>
+                <Select
+                  data-testid='task-board-group'
+                  className='h-9.5 min-w-0 flex-1 rounded-none border-studio-line text-[13px] md:w-44 md:flex-none'
+                  value={workView}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    updateParams({
+                      view: value === 'board' ? 'board' : null,
+                      group: value === 'stage' || value === 'assignee' ? value : null,
+                    });
+                  }}
+                >
+                  <option value='need'>{t('taskBoard.chapterWork.need')}</option>
+                  <option value='stage'>{t('taskBoard.group.stage')}</option>
+                  <option value='assignee'>{t('taskBoard.group.assignee')}</option>
+                  <option value='board'>{t('taskBoard.chapterWork.board')}</option>
+                </Select>
+              </label>
+            </div>
+          ) : (
+            <TaskBoardFilters
+              scope={scope}
+              hideChapterAndStage={embedded}
+              filters={filters}
+              seriesOptions={seriesOptions}
+              chapterOptions={chapterOptions}
+              stageOptions={stageOptions}
+              assigneeOptions={assigneeOptions}
+              flagCounts={flagCounts}
+              canClear={canClear}
+              onChange={(patch) =>
+                updateParams({
+                  ...Object.fromEntries(
+                    Object.entries(patch).map(([k, v]) => [
+                      k,
+                      k === 'assignee' && v && v === currentUserId ? ME_ASSIGNEE : v || null,
+                    ]),
+                  ),
+                  // Chọn một người cụ thể nghĩa là xem việc của họ, bỏ lọc "của tôi".
+                  ...(creatorMode && patch.assignee ? { who: 'all' } : {}),
+                })
+              }
+              onToggleFlag={toggleFlag}
+              onClear={clearFilters}
+              creator={creatorMode ? { flags: CREATOR_FLAGS, onWho: setWho } : undefined}
+              status={{ counts: statusCounts, onToggle: toggleStatus }}
+            />
+          )}
 
           {data.seriesErrors.map((error) => (
             <Alert
@@ -595,6 +729,10 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
               title={t('taskBoard.empty.title')}
               description={t('taskBoard.empty.description')}
             />
+          ) : noMatches && chapterWork ? (
+            <p className='py-5 text-sm text-studio-ink-muted'>
+              {t('taskBoard.empty.filteredTitle')}
+            </p>
           ) : noMatches ? (
             <EmptyState
               icon={<SearchX />}
@@ -605,7 +743,23 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
                 ) : undefined
               }
             />
-          ) : view === 'list' ? (
+          ) : chapterWork && workView !== 'board' ? (
+            <ChapterWorkList
+              key={lockedChapterId}
+              tasks={boardTasks}
+              group={workGroup}
+              isLoading={data.isLoading}
+              selectedIds={selectedIds}
+              onToggle={canSelect ? toggleMany : undefined}
+              onAssign={(items) =>
+                setSelection({
+                  chapterId: lockedChapterId,
+                  ids: new Set(items.map((item) => item.taskId)),
+                })
+              }
+              onOpen={openDrawer}
+            />
+          ) : !chapterWork && view === 'list' ? (
             <TaskBoardList
               tasks={listTasks}
               isLoading={data.isLoading}
@@ -615,6 +769,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
             />
           ) : (
             <TaskBoardColumns
+              chapterWork={chapterWork}
               tasks={boardTasks}
               lanes={lanes}
               laneLabel={laneLabel}
@@ -646,6 +801,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
       />
       {chapterData.grid && selectedTasks.length > 0 && (
         <AssignBar
+          chapterWork={chapterWork}
           title={t('taskBoard.selection.count', { count: selectedTasks.length })}
           description={[
             [
@@ -663,6 +819,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
           onClose={clearSelection}
         >
           <TaskAssignForm
+            chapterWork={chapterWork}
             inline
             workspaceId={workspaceId}
             seriesId={selectedTasks[0].seriesId}

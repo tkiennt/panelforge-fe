@@ -3,6 +3,7 @@ import { useQueries, useQuery, type QueryClient, type UseQueryResult } from '@ta
 import { assignmentService } from '@/services/assignment.service';
 import { bibleService } from '@/services/bible.service';
 import { chapterService } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { chapterEditionService, type ChapterEditionDto } from '@/services/chapter-edition.service';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
@@ -350,8 +351,7 @@ export async function fetchEditorDashboard(
       }
 
       try {
-        const chapterRes = await chapterService.getChaptersBySeries(s.id, 1, 100);
-        const chapters = chapterRes?.items ?? [];
+        const chapters = await fetchAllChapters(s.id);
         const inReviewChapters = chapters.filter((ch) => ch.scriptStatus === 'InReview');
 
         const commentResults = await Promise.allSettled(

@@ -83,7 +83,7 @@ import { sanitizeArtistNotes } from './bibleSpec';
 import { AddRevisionModal } from './AddRevisionModal';
 import { ReworkModal } from './ReworkModal';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
-import { chapterService } from '@/services/chapter.service';
+import { allChaptersQueryKey, fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { ArtistBibleOverview } from './ArtistBibleOverview';
 import { BibleGlossaryPanel } from './BibleGlossaryPanel';
 import { ProducerBibleLayout } from './ProducerBibleLayout';
@@ -475,15 +475,11 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     }
   }, [currentUserRole, workspaceRole]);
 
-  const { data: chaptersResult } = useQuery({
-    queryKey: ['series', effectiveSeries?.id, 'chapters'],
-    queryFn: () =>
-      effectiveSeries?.id
-        ? chapterService.getChaptersBySeries(effectiveSeries.id, 1, 100)
-        : Promise.resolve({ items: [], totalCount: 0, pageIndex: 1, pageSize: 100, totalPages: 1 }),
+  const { data: chaptersList = [] } = useQuery({
+    queryKey: allChaptersQueryKey(effectiveSeries?.id ?? ''),
+    queryFn: () => fetchAllChapters(effectiveSeries!.id),
     enabled: Boolean(effectiveSeries?.id) && isProducer,
   });
-  const chaptersList = chaptersResult?.items || [];
 
   // Revision History Modal State
   const [historyModalOpen, setHistoryModalOpen] = useState(false);

@@ -1,10 +1,11 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { StageTaskDto } from '@/types';
 import type { StageBreakdownDto } from '@/services/series.service';
 import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
+import { Popover } from '@/shared/ui/Popover';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { workStageLabel } from '@/shared/lib/workDisplay';
 
@@ -30,6 +31,10 @@ export interface StageStep {
   label: string;
   state: StageStepState;
   progress?: string;
+  /** Rút gọn "3/4" cho nút tiến độ. */
+  ratio?: string;
+  /** Công đoạn đang có việc chạy dở (kể cả bước song song chưa phải bước current đầu tiên). */
+  hasActiveWork?: boolean;
   note?: string;
 }
 
@@ -97,7 +102,8 @@ export function buildChapterStageSteps(
       hasCurrent = true;
     }
     const hasPageTasks = tasks.some(
-      (item) => item.pipelineStageId === stage.id && Boolean(item.pageId),
+      (item) =>
+        item.pipelineStageId === stage.id && item.status !== 'Cancelled' && Boolean(item.pageId),
     );
     steps.push({
       key: stage.id,
@@ -105,6 +111,8 @@ export function buildChapterStageSteps(
         ? t('production.stageStepper.parallel', { name }, `${name} (song song)`)
         : name,
       state,
+      hasActiveWork: !isPre && !isDone && counts.active > 0,
+      ratio: counts.total > 0 && hasPageTasks ? `${counts.approved}/${counts.total}` : undefined,
       progress:
         counts.total > 0 && hasPageTasks
           ? t(
@@ -188,11 +196,14 @@ export function stageLabel(
 export interface ChapterStageStepperProps extends BuildStageStepsInput {
   className?: string;
   compact?: boolean;
+  /** `menu`: nút gọn chỉ hiện việc đang chạy, bấm mở đủ các bước. */
+  variant?: 'default' | 'menu';
 }
 
 export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
   className,
   compact = false,
+  variant = 'default',
   ...input
 }) => {
   const { t, lang } = useTranslation();
@@ -207,6 +218,96 @@ export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
         <strong className='font-semibold text-studio-ink'>{step.label}</strong>
         {step.note && <> · {step.note}</>}
       </p>
+    );
+  }
+
+  if (variant === 'menu') {
+    const isActive = (step: StageStep) =>
+      step.state === 'current' || step.state === 'parallel' || Boolean(step.hasActiveWork);
+    const active = steps.filter(isActive);
+    // Chương đã phát hành không còn bước đang chạy: hiện bước xong cuối cùng.
+    const shown = active.length > 0 ? active : steps.filter((s) => s.state === 'done').slice(-1);
+    const label = t('production.chapterHead.steps', 'Tiến độ công đoạn');
+    const check = <Check className='size-3.5 shrink-0 text-studio-success' aria-hidden='true' />;
+    const square = <span className='size-2 shrink-0 bg-studio-accent' aria-hidden='true' />;
+
+    return (
+      <Popover
+        placement='bottom-end'
+        role='dialog'
+        aria-label={label}
+        className='w-[min(18rem,calc(100vw-2rem))] rounded-none border border-studio-ink bg-studio-paper-pure p-0 shadow-none'
+        data-testid='stage-menu'
+        trigger={(props, { open }) => (
+          <button
+            {...props}
+            type='button'
+            aria-label={`${label}: ${shown.map((s) => [s.label, s.ratio].filter(Boolean).join(' ')).join(', ')}`}
+            aria-expanded={open}
+            data-testid='stage-menu-trigger'
+            className={cn(
+              'focus-ring flex min-h-10 min-w-0 cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-left text-[13px] text-studio-ink transition-colors hover:bg-studio-hover motion-reduce:transition-none max-xl:w-full max-xl:border max-xl:border-studio-line',
+              className,
+            )}
+          >
+            {shown.map((step) => (
+              <span key={step.key} className='flex items-center gap-1.5 whitespace-nowrap'>
+                {isActive(step) ? square : check}
+                {step.label}
+                {step.ratio && (
+                  <strong className='tabular-nums text-studio-accent-text'>{step.ratio}</strong>
+                )}
+              </span>
+            ))}
+            <ChevronDown
+              aria-hidden='true'
+              className={cn(
+                'ml-auto size-4 shrink-0 text-studio-ink-muted transition-transform motion-reduce:transition-none',
+                open && 'rotate-180',
+              )}
+            />
+          </button>
+        )}
+      >
+        <ol aria-label={label} className='py-1.5'>
+          {steps.map((step) => {
+            const done = step.state === 'done';
+            const current = !done && isActive(step);
+            return (
+              <li
+                key={step.key}
+                aria-current={step.state === 'current' ? 'step' : undefined}
+                data-testid={`stage-step-${step.key}`}
+                className={cn(
+                  'flex items-start gap-3 px-3.5 py-1.5 text-[13px]',
+                  done && 'text-studio-ink',
+                  current && 'font-bold text-studio-ink',
+                  !done && !current && 'text-studio-ink-subtle',
+                )}
+              >
+                <span className='grid h-5 w-3.5 shrink-0 place-items-center'>
+                  {done ? (
+                    check
+                  ) : current ? (
+                    square
+                  ) : (
+                    <span className='size-2 border border-studio-ink-subtle' aria-hidden='true' />
+                  )}
+                </span>
+                <span className='min-w-0 flex-1'>
+                  {step.label}
+                  {step.note && (
+                    <span className='block text-xs font-normal text-studio-ink-muted'>
+                      {step.note}
+                    </span>
+                  )}
+                </span>
+                {step.ratio && <span className='tabular-nums'>{step.ratio}</span>}
+              </li>
+            );
+          })}
+        </ol>
+      </Popover>
     );
   }
 

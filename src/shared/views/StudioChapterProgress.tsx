@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { Skeleton } from '@/shared/ui';
+import { Popover, Skeleton } from '@/shared/ui';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { seriesService } from '@/services/series.service';
 import { buildChapterRows } from '@/roles/producer/lib/studioDashboard';
@@ -52,21 +52,32 @@ export const StudioChapterProgress: React.FC<{ workspaceId: string }> = ({ works
       ) : active.length === 0 ? (
         <span>{t(failed ? 'shelf.chapterProgress.loadError' : 'shelf.chapterProgress.empty')}</span>
       ) : (
-        <details className='wd-chapters'>
-          <summary title={t('shelf.chapterProgress.title')}>
-            <span>{t('shelf.directory.active', { count: active.length })}</span>
-            {!failed && (
-              <>
-                <span>{percent}%</span>
-                <progress
-                  className={overdue ? 'wd-overdue' : ''}
-                  value={percent}
-                  max={100}
-                  aria-label={t('shelf.directory.average')}
-                />
-              </>
-            )}
-          </summary>
+        <Popover
+          placement='bottom-start'
+          className='wd-popover wd-chapter-list'
+          aria-label={t('shelf.chapterProgress.title')}
+          trigger={(props) => (
+            <button
+              {...props}
+              type='button'
+              className='wd-chapters'
+              title={t('shelf.chapterProgress.title')}
+            >
+              <span>{t('shelf.directory.active', { count: active.length })}</span>
+              {!failed && (
+                <>
+                  <span>{percent}%</span>
+                  <progress
+                    className={overdue ? 'wd-overdue' : ''}
+                    value={percent}
+                    max={100}
+                    aria-label={t('shelf.directory.average')}
+                  />
+                </>
+              )}
+            </button>
+          )}
+        >
           {failed && <small role='alert'>{t('shelf.chapterProgress.loadError')}</small>}
           <ul>
             {active.map((r) => {
@@ -91,7 +102,7 @@ export const StudioChapterProgress: React.FC<{ workspaceId: string }> = ({ works
               );
             })}
           </ul>
-        </details>
+        </Popover>
       )}
     </div>
   );

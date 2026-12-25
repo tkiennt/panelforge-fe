@@ -2,7 +2,8 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Calendar, CalendarX, ChevronLeft, ChevronRight } from 'lucide-react';
 import { SeriesDto } from '@/services/series.service';
-import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import type { ChapterDto } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { useTranslation } from '@/lib/i18n';
 import { buildChapterProductionUrl } from '@/app/routePaths';
 import { Alert, Badge, Skeleton } from '@/shared/ui';
@@ -62,16 +63,14 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
     if (seriesList.length === 0) return;
     let cancelled = false;
     setLoading(true);
-    Promise.allSettled(
-      seriesList.map((s) => chapterService.getChaptersBySeries(s.id, 1, 200)),
-    ).then((results) => {
+    Promise.allSettled(seriesList.map((s) => fetchAllChapters(s.id))).then((results) => {
       if (cancelled) return;
       const next: ScheduledChapter[] = [];
       const failed: string[] = [];
       results.forEach((res, i) => {
         const series = seriesList[i];
         if (res.status === 'fulfilled') {
-          for (const chapter of res.value?.items ?? []) {
+          for (const chapter of res.value) {
             next.push({ chapter, series, date: parseLocalDate(chapter.targetReleaseDate) });
           }
         } else {

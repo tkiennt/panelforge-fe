@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterProgressDto, StageBreakdownDto } from '@/services/series.service';
-import { chapterBoardStatus, chapterColumnOf } from './chapterBoard';
+import { chapterBoardStatus, chapterColumnOf, groupBoardChapters } from './chapterBoard';
 import { computeProducerChapterInfo } from './chapterProduction';
 
 const NOW = new Date('2026-12-22T00:00:00Z');
@@ -69,4 +69,57 @@ describe('chapterBoard', () => {
       place(build({ status: 'HandedOffAndPublished', publishedAt: '2026-12-01T00:00:00Z' })),
     ).toBeNull();
   });
+});
+
+describe('groupBoardChapters', () => {
+  const series = (title: string, chapters: ReturnType<typeof build>[]) => ({
+    title,
+    id: title,
+    chapters,
+  });
+  it('orders by urgency, then deadline and number, and breaks series ties by title', () => {
+    const plain = build({ chapterNumber: 1 });
+    const soon = build({ chapterNumber: 2, targetReleaseDate: '2026-12-24' });
+    const review = build({ chapterNumber: 3 }, [stage('Pencil', { submitted: 1 })]);
+    const rework = build({ chapterNumber: 4 }, [stage('Ink', { changesRequested: 1 })]);
+    const late = build({ chapterNumber: 5, targetReleaseDate: '2026-12-18' });
+    const older = build({ chapterNumber: 6, targetReleaseDate: '2026-12-17' });
+    const tie = build({ chapterNumber: 7, targetReleaseDate: '2026-12-17' });
+    const input = [plain, soon, review, rework, late, tie, older];
+    const { groups } = groupBoardChapters(
+      [series('B', [review]), series('A', [review]), series('Z', input)],
+      NOW,
+      'en',
+      '',
+    );
+    expect(groups.map((g) => g.title)).toEqual(['Z', 'A', 'B']);
+    expect(groups[0].rows.map((r) => r.info.chapter.chapterNumber)).toEqual([6, 7, 5, 4, 3, 2, 1]);
+    expect(input[0]).toBe(plain);
+  });
+  it.each(['12', 'Ch 12', 'CHƯƠNG 12', 'duong pho', 'ĐƯỜNG PHỐ'])(
+    'matches %s and counts every matching step before filtering',
+    (find) => {
+      const items = [
+        build({ chapterNumber: 12, title: 'Đường phố' }),
+        build({ chapterNumber: 12, title: 'Đường phố', status: 'PreProduction' }),
+        build({ chapterNumber: 123, title: 'Khác' }),
+        build({
+          chapterNumber: 12,
+          title: 'Đường phố',
+          status: 'HandedOffAndPublished',
+          publishedAt: '2026-01-01',
+        }),
+      ];
+      const { groups, counts, total } = groupBoardChapters(
+        [series('A', items)],
+        NOW,
+        'vi',
+        find,
+        'script',
+      );
+      expect(total).toBe(3);
+      expect(counts).toEqual({ all: 2, drawing: 1, script: 1, lettering: 0, ready: 0 });
+      expect(groups[0].rows.map((row) => row.column)).toEqual(['script']);
+    },
+  );
 });

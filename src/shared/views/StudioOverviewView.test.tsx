@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StudioOverviewView } from './StudioOverviewView';
 import { workspaceService } from '@/services/workspace.service';
@@ -88,13 +88,38 @@ const mockUsage = {
   },
 };
 
-const renderWithRouter = (workspaceId = 'ws-test') => {
+const mockLargeLibrary = () => {
+  const list = [
+    ...mockSeriesList,
+    ...Array.from({ length: 5 }, (_, i) => ({
+      ...mockSeriesList[0],
+      id: 'extra-' + i,
+      title: 'Extra ' + i,
+      updatedAt: '2025-01-01T00:00:00Z',
+    })),
+  ];
+  vi.mocked(seriesService.getSeriesList).mockResolvedValue(list as any);
+  vi.mocked(seriesService.fetchSeriesList).mockResolvedValue(list as any);
+};
+
+const LocationProbe = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <button type='button' data-testid='history-back' onClick={() => navigate(-1)}>
+      {location.search}
+    </button>
+  );
+};
+
+const renderWithRouter = (workspaceId = 'ws-test', search = '') => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[`/workspaces/${workspaceId}/series`]}>
+      <MemoryRouter initialEntries={[`/workspaces/${workspaceId}/series${search}`]}>
+        {search && <LocationProbe />}
         <Routes>
           <Route path='/workspaces/:workspaceId/series' element={<StudioOverviewView />} />
           <Route
@@ -170,6 +195,11 @@ describe('StudioOverviewView Library UX/UI', () => {
       expect(screen.getByTestId('series-card-series-2')).toBeInTheDocument();
     });
 
+    expect(screen.queryByTestId('series-view-grid')).toBeNull();
+    expect(screen.queryByPlaceholderText('Tìm tên Series...')).toBeNull();
+    expect(screen.queryByTestId('series-cover-btn-series-1')).toBeNull();
+    expect(screen.queryByTestId('studio-quiet-strip')).toBeNull();
+    expect(screen.queryByTestId('studio-series-risks')).toBeNull();
     // Thẻ series có role article cho từng bộ
     expect(screen.getAllByRole('article')).toHaveLength(2);
     expect(screen.getAllByText('Hành Trình Bất Tận').length).toBeGreaterThan(0);
@@ -181,13 +211,10 @@ describe('StudioOverviewView Library UX/UI', () => {
       'Mở Series: Hành Trình Bất Tận',
     );
 
-    // Lượt đọc trên thẻ
-    await waitFor(() => {
-      expect(screen.getByTestId('series-views-series-1')).toHaveTextContent('1.200');
-    });
-
-    // Số bộ và số chương
-    expect(screen.getByText(/2 bộ · 17 chương/)).toBeInTheDocument();
+    // Số bộ nằm cạnh tiêu đề Series, không còn dòng riêng ở đầu trang
+    expect(
+      within(screen.getByRole('region', { name: 'Series' })).getByTestId('panel-count'),
+    ).toHaveTextContent('2');
 
     // Không còn ô "Tạo bộ truyện" dashed khi đã có bộ truyện
     expect(screen.queryByTestId('series-create-tile')).not.toBeInTheDocument();
@@ -223,7 +250,50 @@ describe('StudioOverviewView Library UX/UI', () => {
     expect(await screen.findByText('Khởi tạo Dự án Series mới')).toBeInTheDocument();
   });
 
+  it('restores detail tabs from the URL and browser history without losing other parameters', async () => {
+    renderWithRouter('ws-test', '?source=home&detail=resources');
+    await screen.findByTestId('studio-usage-storage');
+    expect(screen.queryByTestId('panel-work-status')).toBeNull();
+    expect(workspaceService.getWorkspaceAuditLogs).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByTestId('dashboard-tab-resources'), { key: 'ArrowLeft' });
+    expect(await screen.findByTestId('studio-recent-activity')).toBeInTheDocument();
+    expect(screen.getByTestId('dashboard-tab-activity')).toHaveFocus();
+    expect(screen.queryByTestId('studio-resources')).toBeNull();
+    expect(screen.getByTestId('history-back')).toHaveTextContent('?source=home&detail=activity');
+    expect(screen.getByRole('button', { name: 'Nhật ký kiểm toán' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('studio-recent-activity')).queryByRole('link')).toBeNull();
+    fireEvent.click(screen.getByTestId('history-back'));
+    await screen.findByTestId('studio-resources');
+    expect(screen.getByTestId('history-back')).toHaveTextContent('?source=home&detail=resources');
+  });
+
+  it('filters audit records on the server before the 50-record limit', async () => {
+    renderWithRouter('ws-test', '?detail=activity');
+    fireEvent.click(await screen.findByRole('button', { name: 'Nhật ký kiểm toán' }));
+    fireEvent.change(await screen.findByPlaceholderText(/Lọc theo Entity/), {
+      target: { value: 'Series' },
+    });
+    await waitFor(() =>
+      expect(workspaceService.getWorkspaceAuditLogs).toHaveBeenCalledWith('ws-test', {
+        entityName: 'Series',
+        pageSize: 50,
+      }),
+    );
+  });
+
+  it('keeps the saved grid preference while showing a list at the six-series limit', async () => {
+    localStorage.setItem('pf.studioSeriesView', 'grid');
+    const six = Array.from({ length: 6 }, (_, i) => ({ ...mockSeriesList[0], id: 'six-' + i }));
+    vi.mocked(seriesService.fetchSeriesList).mockResolvedValue(six as any);
+    renderWithRouter();
+    await screen.findByTestId('series-card-six-5');
+    expect(screen.queryByTestId('series-cover-btn-six-5')).toBeNull();
+    expect(screen.queryByTestId('series-view-grid')).toBeNull();
+    expect(localStorage.getItem('pf.studioSeriesView')).toBe('grid');
+  });
+
   it('filters series by title search keyword', async () => {
+    mockLargeLibrary();
     renderWithRouter();
 
     await waitFor(() => {
@@ -249,6 +319,7 @@ describe('StudioOverviewView Library UX/UI', () => {
   });
 
   it('filters series by genre and reading direction', async () => {
+    mockLargeLibrary();
     renderWithRouter();
 
     await waitFor(() => {
@@ -273,16 +344,17 @@ describe('StudioOverviewView Library UX/UI', () => {
     });
   });
 
-  it('shows Producer storage and AI token usage in the governance bar (existing usage DTO fields only)', async () => {
+  it('shows Producer storage and AI token usage only under Resources', async () => {
     renderWithRouter();
 
+    fireEvent.click(await screen.findByTestId('dashboard-tab-resources'));
     await waitFor(() => {
       expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
       expect(screen.getByTestId('studio-usage-storage')).toHaveTextContent('2.33 GB / 9.31 GB');
     });
     // Số liệu chỉ ở khối Kho Studio; dải quản trị cuối trang không lặp lại.
     expect(screen.getByTestId('studio-usage-ai')).toHaveTextContent('Token AI');
-    expect(screen.getByTestId('studio-governance-bar')).not.toHaveTextContent('Lưu trữ:');
+    expect(screen.queryByTestId('studio-governance-bar')).toBeNull();
   });
 
   it('sends aiEnabled only when the Producer turns AI off for a series (plan 28 AIU-11)', async () => {
@@ -408,6 +480,7 @@ describe('StudioOverviewView Library UX/UI', () => {
   });
 
   it('opens the Producer series library as a cover grid by default, switches to list and remembers it', async () => {
+    mockLargeLibrary();
     renderWithRouter();
 
     await waitFor(() => {
@@ -432,7 +505,8 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Chưa có Series nào')).toBeInTheDocument();
-      expect(screen.getByText('Tạo Series ngay')).toBeInTheDocument();
+      expect(screen.getByTestId('btn-create-series')).toBeInTheDocument();
+      expect(screen.queryByTestId('btn-create-series-now')).toBeNull();
     });
   });
 
@@ -444,7 +518,7 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     await waitFor(() => {
       expect(screen.getAllByText('Mạng bị gián đoạn').length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByText('Thử lại')).toBeInTheDocument();
+      expect(screen.getAllByText('Thử lại').length).toBeGreaterThanOrEqual(1);
     });
   });
 
@@ -502,6 +576,7 @@ describe('StudioOverviewView Library UX/UI', () => {
       </React.StrictMode>,
     );
 
+    fireEvent.click(await screen.findByTestId('dashboard-tab-resources'));
     await waitFor(() => {
       expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
       expect(screen.getByTestId('studio-usage-storage')).toHaveTextContent('2.33 GB / 9.31 GB');
@@ -597,29 +672,43 @@ describe('StudioOverviewView Library UX/UI', () => {
   });
 
   describe('Studio Governance Quota Bar (OPS-04 / BR-22)', () => {
-    it('renders StudioGovernanceBar for Producer with storage, AI tokens, and expandable quota meters', async () => {
+    it('renders storage, AI tokens and quota meters together in Resources', async () => {
       renderWithRouter();
 
-      await screen.findByTestId('studio-governance-bar');
+      fireEvent.click(await screen.findByTestId('dashboard-tab-resources'));
       await screen.findByTestId('studio-usage-ai');
 
-      // Expand detailed meters
-      const expandBtn = screen.getByRole('button', { name: /Chi tiết tài nguyên/i });
-      fireEvent.click(expandBtn);
-
-      expect(screen.getByText('Dung lượng lưu trữ')).toBeInTheDocument();
-      expect(screen.getByText('Hạn Mức AI Tokens')).toBeInTheDocument();
-      expect(screen.queryByText('Hạn mức sinh ảnh AI')).not.toBeInTheDocument();
-      expect(screen.getByText('Đã dùng 25%')).toBeInTheDocument();
-      expect(screen.getByText('Token AI không giới hạn')).toBeInTheDocument();
-      expect(screen.queryByText('Đã dùng 15%')).not.toBeInTheDocument();
-
-      // OPS-24: lượt gọi AI theo tháng và giới hạn mỗi phút
-      const requestMeter = screen.getByTestId('ai-request-meter');
-      expect(requestMeter).toHaveTextContent('Hạn mức lượt gọi AI');
-      expect(requestMeter).toHaveTextContent('40 / 200 lượt');
-      expect(requestMeter).toHaveTextContent('Đã dùng 20%');
+      const list = within(screen.getByTestId('studio-usage-chips'));
+      expect(list.getAllByRole('listitem')).toHaveLength(3);
+      expect(screen.queryByTestId('studio-resource-details')).toBeNull();
+      expect(list.queryByTestId('studio-usage-images')).toBeNull();
+      expect(list.getAllByRole('progressbar')).toHaveLength(2);
+      expect(
+        within(list.getByTestId('studio-usage-storage')).getByRole('progressbar'),
+      ).toHaveAttribute('aria-valuenow', '25');
+      expect(list.getByTestId('studio-usage-ai')).toHaveTextContent('120.000 · không giới hạn');
+      const requestMeter = list.getByTestId('ai-request-meter');
+      expect(requestMeter).toHaveTextContent('Lượt gọi AI');
+      expect(requestMeter).toHaveTextContent('40 / 200');
+      expect(within(requestMeter).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '20');
       expect(requestMeter).toHaveTextContent('Tối đa 10 lượt/phút');
+    });
+
+    it('shows shared token and near-limit notes without a zero rate limit', async () => {
+      vi.mocked(workspaceService.getWorkspaceUsage).mockResolvedValue({
+        ...mockUsage,
+        sharedTokenPool: true,
+        requestsPerMinuteLimit: 0,
+        aiTokens: { used: 13331, quota: 1000000, percentUsed: null, isUnlimited: false },
+        aiRequests: { used: 150, quota: 200, percentUsed: null, isUnlimited: false },
+      });
+      renderWithRouter('ws-test', '?detail=resources');
+      const tokens = await screen.findByTestId('studio-usage-ai');
+      expect(tokens).toHaveTextContent('13.331 / 1.000.000');
+      expect(tokens).toHaveTextContent('Kho token chung');
+      expect(screen.getByTestId('studio-usage-near-limit')).toHaveTextContent('75%');
+      expect(screen.getByTestId('ai-request-meter')).toHaveTextContent('Sắp chạm giới hạn: 75%');
+      expect(screen.getByTestId('ai-request-meter')).not.toHaveTextContent('lượt/phút');
     });
 
     it('treats quota 0 as unlimited without rendering 0% or NaN bars', async () => {
@@ -655,14 +744,12 @@ describe('StudioOverviewView Library UX/UI', () => {
 
       renderWithRouter();
 
-      const bar = await screen.findByTestId('studio-governance-bar');
-      expect(bar.textContent).not.toContain('NaN');
-
-      fireEvent.click(screen.getByRole('button', { name: /Chi tiết tài nguyên/i }));
-      expect(screen.getByText('Lưu trữ không giới hạn')).toBeInTheDocument();
-      expect(screen.getByText('Token AI không giới hạn')).toBeInTheDocument();
-      expect(screen.queryByText('Sinh ảnh không giới hạn')).not.toBeInTheDocument();
-      expect(screen.queryByText('Đã dùng 0%')).not.toBeInTheDocument();
+      fireEvent.click(await screen.findByTestId('dashboard-tab-resources'));
+      const bar = await screen.findByTestId('studio-usage-chips');
+      expect(within(bar).queryByRole('progressbar')).toBeNull();
+      expect(bar.textContent?.match(/không giới hạn/g)).toHaveLength(2);
+      expect(screen.getByTestId('ai-request-meter')).toHaveTextContent('Chưa có hạn mức');
+      expect(screen.getByTestId('ai-request-meter')).toHaveTextContent('Liên hệ quản trị viên');
       expect(bar.textContent).not.toContain('NaN');
     });
 

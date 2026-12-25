@@ -7,6 +7,7 @@ import {
   CreateChapterRequest,
   ScriptStatus,
 } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { SeriesDetailDto } from '@/services/series.service';
 import { buildChapterProductionUrl } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
@@ -172,8 +173,7 @@ export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: Script
       );
       setChapterToDelete(null);
       if (seriesId) {
-        const chapRes = await chapterService.getChaptersBySeries(seriesId, 1, 50);
-        const remainingChapters = Array.isArray(chapRes) ? chapRes : chapRes?.items || [];
+        const remainingChapters = await fetchAllChapters(seriesId);
         setChapters(remainingChapters);
         if (remainingChapters.length > 0) {
           handleSelectChapter(remainingChapters[0].id);

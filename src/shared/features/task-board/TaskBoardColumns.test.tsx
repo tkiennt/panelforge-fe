@@ -34,10 +34,11 @@ const makeTask = (over: Partial<BoardTask>): BoardTask => {
   return { ...task, columnId: columnOf(task) };
 };
 
-const renderBoard = (tasks: BoardTask[]) =>
+const renderBoard = (tasks: BoardTask[], chapterWork = false) =>
   render(
     <I18nProvider>
       <TaskBoardColumns
+        chapterWork={chapterWork}
         tasks={tasks}
         lanes={groupTasks(tasks, 'chapter')}
         laneLabel={(lane) => `Ch.${lane.task.chapterNumber}`}
@@ -52,6 +53,12 @@ const renderBoard = (tasks: BoardTask[]) =>
   );
 
 describe('TaskBoardColumns', () => {
+  it('hides empty columns only in chapter work', () => {
+    renderBoard([makeTask({ stageName: 'Ink' })], true);
+    expect(screen.getAllByTestId(/^task-board-column-/)).toHaveLength(1);
+    expect(screen.getByTestId('task-board-count-ink')).toHaveTextContent('1');
+  });
+
   it('thẻ việc hiện trạng thái gọn; ẩn badge công đoạn ở cột đơn công đoạn và giữ ở cột gộp', () => {
     renderBoard([
       makeTask({ taskId: 't-1', stageName: 'Pencil', status: 'InProgress' }),

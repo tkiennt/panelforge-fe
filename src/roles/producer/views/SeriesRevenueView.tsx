@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { TrendingUp, BookOpen, Eye, Users, RotateCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { seriesService } from '@/services/series.service';
-import { chapterService } from '@/services/chapter.service';
+import { allChaptersQueryKey, fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { chapterEditionService, type ChapterEditionDto } from '@/services/chapter-edition.service';
 import { studioRevenueService } from '@/services/studioRevenue.service';
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
@@ -69,16 +69,8 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
     isError: isChaptersError,
     refetch: refetchChapters,
   } = useQuery({
-    queryKey: ['series', seriesId, 'chapters', 'revenue'],
-    queryFn: async () => {
-      const first = await chapterService.getChaptersBySeries(seriesId, 1, 100);
-      const items = [...first.items];
-      for (let page = 2; page <= first.totalPages; page++) {
-        const next = await chapterService.getChaptersBySeries(seriesId, page, 100);
-        items.push(...next.items);
-      }
-      return items;
-    },
+    queryKey: allChaptersQueryKey(seriesId),
+    queryFn: () => fetchAllChapters(seriesId),
     enabled: Boolean(seriesId),
   });
 
@@ -241,6 +233,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
     <div className='w-full min-h-screen bg-studio-canvas font-sans text-studio-ink flex flex-col min-w-0'>
       <div className='flex w-full min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-8 py-8'>
         <PageHeader
+          titleInTopbar
           eyebrow={t('producer.seriesRevenue.kpiRevenue')}
           title={series?.title ?? '…'}
           actions={

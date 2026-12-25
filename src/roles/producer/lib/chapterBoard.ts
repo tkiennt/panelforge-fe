@@ -1,5 +1,6 @@
 import type { StageBreakdownDto } from '@/services/series.service';
-import { stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
+import { workDeadlineBucket } from '@/shared/lib/workDisplay';
+import { normalizeText, stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
 import type { ProducerChapterInfo } from './chapterProduction';
 import { isChapterTrulyPublished } from './seriesOverview';
 
@@ -70,4 +71,64 @@ export function chapterBoardStatus(
   return total > 0
     ? { key: 'progress', tone: 'info', params: { done, total } }
     : { key: 'notStarted', tone: 'neutral' };
+}
+
+/** Count matches before applying the step so the other filters remain informative. */
+export function groupBoardChapters(
+  series: { id: string; title: string; chapters: ProducerChapterInfo[] }[],
+  now: Date,
+  lang: string,
+  find: string,
+  step?: ChapterColumn,
+) {
+  const query = normalizeText(find);
+  const number = query.match(/^(?:(?:ch|chuong|chapter)\.?\s*)?(\d+)$/)?.[1];
+  const counts = { all: 0, script: 0, drawing: 0, lettering: 0, ready: 0 };
+  let total = 0;
+  const groups = series
+    .map(({ id, title, chapters }) => {
+      const rows = chapters.flatMap((info) => {
+        const column = chapterColumnOf(info, now);
+        if (!column) return [];
+        total++;
+        if (
+          query &&
+          String(info.chapter.chapterNumber) !== number &&
+          !normalizeText(info.chapter.title ?? '').includes(query)
+        )
+          return [];
+        counts.all++;
+        counts[column]++;
+        if (step && column !== step) return [];
+        const bucket = workDeadlineBucket(info.targetReleaseDate, now);
+        const { key } = chapterBoardStatus(info, column);
+        const priority =
+          bucket === 'overdue'
+            ? 0
+            : key === 'rework'
+              ? 1
+              : key === 'waitingReview' || key === 'scriptReview' || key === 'awaitingApproval'
+                ? 2
+                : bucket === 'soon'
+                  ? 3
+                  : 4;
+        const due = bucket === 'undated' ? Infinity : Date.parse(info.targetReleaseDate!);
+        return [{ info, column, priority, due }];
+      });
+      rows.sort(
+        (a, b) =>
+          a.priority - b.priority ||
+          a.due - b.due ||
+          a.info.chapter.chapterNumber - b.info.chapter.chapterNumber,
+      );
+      return { id, title, rows };
+    })
+    .filter((group) => group.rows.length > 0);
+  groups.sort(
+    (a, b) =>
+      a.rows[0].priority - b.rows[0].priority ||
+      a.rows[0].due - b.rows[0].due ||
+      a.title.localeCompare(b.title, lang),
+  );
+  return { groups, counts, total };
 }

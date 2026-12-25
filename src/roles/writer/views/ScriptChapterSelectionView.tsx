@@ -4,7 +4,8 @@ import { useParams, useNavigate, useSearchParams, Navigate } from 'react-router-
 import { useQuery } from '@tanstack/react-query';
 import { storyService } from '@/services/story.service';
 import { useCreateChapterInArcs } from '@/shared/features/script-list/useCreateChapterInArcs';
-import { chapterService, ChapterDto, CreateChapterRequest } from '@/services/chapter.service';
+import { ChapterDto, CreateChapterRequest } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { ScriptChapterList } from '@/shared/features/script-list';
 import { normalizeWorkspaceRole } from '@/types/auth';
@@ -64,13 +65,13 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
     try {
       const [seriesRes, chaptersRes] = await Promise.all([
         seriesService.getSeriesById(seriesId).catch(() => null),
-        chapterService.getChaptersBySeries(seriesId, 1, 100).catch(() => ({ items: [], total: 0 })),
+        fetchAllChapters(seriesId).catch(() => []),
       ]);
 
       if (seriesRes) {
         setSeriesDetail(seriesRes);
       }
-      setChapters(chaptersRes.items || []);
+      setChapters(chaptersRes);
     } catch (err: any) {
       notify(
         t('chapterSelectionView.loadErrorTitle'),

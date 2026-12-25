@@ -11,6 +11,7 @@ import {
   type StudioReaderRole,
 } from '@/app/routePaths';
 import { chapterService, ChapterDto, ScriptVersionRow } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { pageService, PageDto } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
@@ -80,10 +81,8 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
             ? seriesService.getSeriesById(seriesId).catch(() => null)
             : Promise.resolve(null),
           seriesId
-            ? chapterService
-                .getChaptersBySeries(seriesId, 1, 100)
-                .catch(() => ({ items: [] as ChapterDto[] }))
-            : Promise.resolve({ items: [] as ChapterDto[] }),
+            ? fetchAllChapters(seriesId).catch(() => [] as ChapterDto[])
+            : Promise.resolve([] as ChapterDto[]),
           pageService.getPagesByChapter(chapterId).catch(() => [] as PageDto[]),
           assignmentService.getChangeRequests(chapterId).catch(() => [] as ChangeRequestDto[]),
           assignmentService.getTaskGrid(chapterId).catch(() => null),
@@ -92,7 +91,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
 
       if (chapterData) setChapter(chapterData);
       if (seriesData) setSeries(seriesData);
-      if (allChapters?.items) setChapters(allChapters.items);
+      setChapters(allChapters);
       if (crData) setChangeRequests(crData);
       if (gridData) setTaskGrid(gridData);
       const scriptCopy =

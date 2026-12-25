@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/Button';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import type { ProductionPhaseKey } from '@/shared/ui/dashboard/statusTokens';
 import { SegTabPanel, SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
+import { useTabListKeyboard } from '@/shared/ui/useTabListKeyboard';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
 
 export interface ChapterFrameHistoryProps {
@@ -38,8 +39,8 @@ export interface ChapterFrameProps {
   onTabChange: (id: string) => void;
   /** `header` (mặc định): tab nằm cạnh nút Lịch sử. `below`: hàng riêng, cho vai có nhiều tab. */
   tabsPlacement?: 'header' | 'below';
-  /** Làm nổi bật chương hiện tại khi khung là nội dung chính của trang. */
-  appearance?: 'default' | 'chapter';
+  /** Làm nổi bật chương hiện tại khi khung là nội dung chính của trang; `head` là đầu trang gọn của Producer. */
+  appearance?: 'default' | 'chapter' | 'head';
   /** Nội dung đầu khung bên trái tiêu đề (vd nút ẩn/hiện danh sách chương của Producer). */
   headerLeading?: React.ReactNode;
   /** Thay dòng "N trang · Hạn …" mặc định. */
@@ -92,6 +93,11 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
   const { t, lang } = useTranslation();
   const tabsId = useId();
   const isChapterPage = appearance === 'chapter';
+  const isHead = appearance === 'head';
+  const { setButtonRef: setHeadTabRef, handleKeyDown: handleHeadTabKeyDown } = useTabListKeyboard(
+    tabs,
+    onTabChange,
+  );
   const Heading = isChapterPage ? 'h1' : 'h2';
   const [historyOpenState, setHistoryOpenState] = useState(false);
   const historyOpen = historyOpenProp ?? historyOpenState;
@@ -192,6 +198,98 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
     </section>
   );
 
+  const historyDrawer =
+    renderHistory === false ? null : renderHistory ? (
+      renderHistory({ isOpen: historyOpen, onClose: closeHistory })
+    ) : (
+      <ChapterHistoryDrawer
+        isOpen={historyOpen}
+        onClose={closeHistory}
+        seriesId={seriesId}
+        chapterId={chapter.id}
+        chapterNumber={chapter.chapterNumber}
+        chapterTitle={chapter.title}
+      />
+    );
+
+  if (isHead) {
+    return (
+      <>
+        <section className={cn('min-w-0 space-y-4', className)} data-testid={testId}>
+          <div className='space-y-3.5'>
+            <div className='flex min-w-0 flex-wrap items-center gap-2 xl:flex-nowrap'>
+              <div className='flex min-w-0 max-xl:flex-1'>{selector}</div>
+              {meta != null && (
+                <span
+                  data-testid='chapter-head-meta'
+                  className='ml-2 hidden shrink-0 text-[13px] text-studio-ink-muted md:inline'
+                >
+                  {meta}
+                </span>
+              )}
+              {stepper && (
+                <div className='order-last w-full min-w-0 xl:order-none xl:ml-auto xl:w-auto xl:shrink-0'>
+                  {stepper}
+                </div>
+              )}
+              {actions && (
+                <div
+                  className={cn('ml-auto flex shrink-0 items-center gap-2', stepper && 'xl:ml-0')}
+                >
+                  {actions}
+                </div>
+              )}
+            </div>
+            <div
+              role='tablist'
+              aria-label={t('production.segTabsAria')}
+              className='grid grid-cols-3 border border-studio-ink bg-studio-paper-pure md:flex md:flex-wrap md:gap-x-6 md:gap-y-0 md:border-0 md:border-b md:border-studio-line md:bg-transparent'
+            >
+              {tabs.map((tab, index) => {
+                const selected = tab.id === activeTab;
+                return (
+                  <button
+                    key={tab.id}
+                    ref={setHeadTabRef(index)}
+                    type='button'
+                    role='tab'
+                    id={`${tabsId}-segtab-${tab.id}`}
+                    data-testid={tab.testId}
+                    aria-selected={selected}
+                    aria-controls={`${tabsId}-panel-${tab.id}`}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => onTabChange(tab.id)}
+                    onKeyDown={handleHeadTabKeyDown(index)}
+                    className={cn(
+                      'min-w-0 cursor-pointer px-1 py-2 text-center text-[13px] leading-tight transition-colors motion-reduce:transition-none [overflow-wrap:anywhere] max-[360px]:text-xs focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--studio-focus-ring)] md:mb-[-1px] md:border-b-2 md:bg-transparent md:px-0.5 md:py-2.5 md:text-left md:text-sm md:whitespace-nowrap md:hover:bg-transparent',
+                      selected
+                        ? 'bg-studio-ink font-bold text-studio-paper-pure md:border-studio-ink md:bg-transparent md:text-studio-ink'
+                        : 'bg-studio-paper-pure font-medium text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink md:border-transparent md:bg-transparent',
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <SegTabPanel
+            value={activeTab}
+            order={tabs.map((tab) => tab.id)}
+            role='tabpanel'
+            id={`${tabsId}-panel-${activeTab}`}
+            aria-labelledby={`${tabsId}-segtab-${activeTab}`}
+            tabIndex={0}
+            className='space-y-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]'
+          >
+            {children}
+          </SegTabPanel>
+        </section>
+        {historyDrawer}
+      </>
+    );
+  }
+
   return (
     <>
       {selector}
@@ -224,18 +322,7 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
       ) : (
         frame
       )}
-      {renderHistory === false ? null : renderHistory ? (
-        renderHistory({ isOpen: historyOpen, onClose: closeHistory })
-      ) : (
-        <ChapterHistoryDrawer
-          isOpen={historyOpen}
-          onClose={closeHistory}
-          seriesId={seriesId}
-          chapterId={chapter.id}
-          chapterNumber={chapter.chapterNumber}
-          chapterTitle={chapter.title}
-        />
-      )}
+      {historyDrawer}
     </>
   );
 };

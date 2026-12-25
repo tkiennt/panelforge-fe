@@ -18,6 +18,7 @@ import {
 import { useBoardFormat } from './useBoardFormat';
 
 export interface TaskBoardColumnsProps {
+  chapterWork?: boolean;
   tasks: BoardTask[];
   lanes: BoardLane[] | null;
   laneLabel: (lane: BoardLane) => React.ReactNode;
@@ -122,6 +123,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
   selectedIds,
   onToggleSelect,
   columnActions,
+  chapterWork,
 }) => {
   const { t } = useBoardFormat();
 
@@ -130,12 +132,19 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
   const baseColumns: readonly BoardColumnId[] = tasks.some((task) => task.columnId === EXTRA_COLUMN)
     ? [...BOARD_COLUMNS.slice(0, -2), EXTRA_COLUMN, 'review', 'chapterReview']
     : BOARD_COLUMNS;
-  const columns: readonly BoardColumnId[] = tasks.some((task) => task.columnId === BIBLE_COLUMN)
+  const allColumns: readonly BoardColumnId[] = tasks.some((task) => task.columnId === BIBLE_COLUMN)
     ? [BIBLE_COLUMN, ...baseColumns]
     : baseColumns;
 
+  const columns =
+    chapterWork && !isLoading
+      ? allColumns.filter((id) => tasks.some((task) => task.columnId === id))
+      : allColumns;
+  const layout = chapterWork
+    ? 'grid grid-flow-col auto-cols-[minmax(12.5rem,1fr)] gap-4'
+    : gridClass(columns.length);
   const renderCells = (list: BoardTask[], skeletonCount: number) => (
-    <div className={gridClass(columns.length)}>
+    <div className={layout}>
       {columns.map((column) => {
         const cells = byColumn(list, column);
         return (
@@ -145,6 +154,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
           >
             {cells.map((task) => (
               <TaskCard
+                chapterWork={chapterWork}
                 key={`${task.seriesId}-${task.taskId}`}
                 task={task}
                 now={now}
@@ -165,8 +175,14 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
 
   return (
     <div className='overflow-x-auto pb-2' data-testid='task-board-columns'>
-      <div className='flex min-w-max flex-col gap-4 lg:min-w-0'>
-        <div className={gridClass(columns.length)}>
+      <div
+        className={
+          chapterWork
+            ? 'flex min-w-0 flex-col gap-3 [&_button]:rounded-none [&_button]:shadow-none motion-reduce:[&_button]:transition-none [&_input]:accent-studio-ink'
+            : 'flex min-w-max flex-col gap-4 lg:min-w-0'
+        }
+      >
+        <div className={layout}>
           {columns.map((column) => {
             const cells = byColumn(tasks, column);
             const overdue = cells.filter((task) => task.isOverdue).length;

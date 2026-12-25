@@ -14,7 +14,8 @@ import { StudioScheduleTab } from '@/shared/views/studio-overview/StudioSchedule
 import { ChapterDueDateForm } from '@/shared/views/studio-overview/ChapterDueDateForm';
 import { MyDeadlinesPanel } from '@/shared/features/my-todos/MyDeadlinesPanel';
 import { seriesService, type SeriesDto } from '@/services/series.service';
-import { chapterService, type ChapterDto, type PagedResult } from '@/services/chapter.service';
+import type { ChapterDto } from '@/services/chapter.service';
+import { allChaptersQueryKey, fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { chapterStatusToPhase, type ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import { phaseTokens } from '@/shared/ui/dashboard/statusTokens';
 import { buildChapterProductionUrl } from '@/app/routePaths';
@@ -111,8 +112,8 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
   // 2. Tải danh sách chương theo từng series (useQueries)
   const chaptersQueries = useQueries({
     queries: seriesList.map((series) => ({
-      queryKey: ['series', series.id, 'chapters', 'schedule'],
-      queryFn: () => chapterService.getChaptersBySeries(series.id, 1, 100),
+      queryKey: allChaptersQueryKey(series.id),
+      queryFn: () => fetchAllChapters(series.id),
       enabled: Boolean(series.id),
       staleTime: 60_000,
     })),
@@ -146,8 +147,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
   const timelineSeriesData: SeriesScheduleData[] = React.useMemo(() => {
     return seriesList.map((series, idx) => {
       const q = chaptersQueries[idx];
-      const chaptersData = q?.data as PagedResult<ChapterDto> | ChapterDto[] | undefined;
-      const chapters = Array.isArray(chaptersData) ? chaptersData : chaptersData?.items || [];
+      const chapters = q?.data ?? [];
 
       return {
         series,
@@ -165,8 +165,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
 
     seriesList.forEach((series, sIdx) => {
       const q = chaptersQueries[sIdx];
-      const chaptersData = q?.data as PagedResult<ChapterDto> | ChapterDto[] | undefined;
-      const chapters = Array.isArray(chaptersData) ? chaptersData : chaptersData?.items || [];
+      const chapters = q?.data ?? [];
 
       const progress = progressQueries[sIdx]?.data;
 
@@ -214,8 +213,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
   const scheduleCounts = React.useMemo(() => {
     const counts = { active: 0, overdue: 0, dueSoon: 0, noDue: 0, onTrack: 0 };
     chaptersQueries.forEach((q) => {
-      const data = q?.data as PagedResult<ChapterDto> | ChapterDto[] | undefined;
-      const chapters = Array.isArray(data) ? data : data?.items || [];
+      const chapters = q?.data ?? [];
       chapters.forEach((chapter) => {
         if (chapterStatusToPhase(chapter.status) === 'published') return;
         counts.active++;
@@ -289,6 +287,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
       data-testid='studio-schedule-view'
     >
       <PageHeader
+        titleInTopbar={scope === 'studio'}
         eyebrow={scope === 'studio' ? t('chapterBoard.eyebrow') : undefined}
         title={t('producer.schedule.pageTitle')}
         description={scope === 'mine' ? t('producer.schedule.subtitleMine') : undefined}

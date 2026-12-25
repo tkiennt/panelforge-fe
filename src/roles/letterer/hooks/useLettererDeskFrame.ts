@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { authService } from '@/services/auth.service';
 import { seriesService } from '@/services/series.service';
-import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import type { ChapterDto } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { assignmentService } from '@/services/assignment.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import { isLettererLot } from '@/roles/letterer/hooks/useLettererTodos';
@@ -35,7 +36,7 @@ export function useLettererDeskFrame(
   });
   const chaptersQuery = useQuery({
     queryKey: ['chapters', seriesId],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
+    queryFn: () => fetchAllChapters(seriesId),
     enabled: Boolean(seriesId),
   });
   const lotsQuery = useQuery({
@@ -52,11 +53,7 @@ export function useLettererDeskFrame(
     refetchOnMount: 'always',
   });
 
-  const chapters: ChapterDto[] = useMemo(() => {
-    const data = chaptersQuery.data;
-    if (!data) return [];
-    return Array.isArray(data) ? data : (data.items ?? []);
-  }, [chaptersQuery.data]);
+  const chapters: ChapterDto[] = useMemo(() => chaptersQuery.data ?? [], [chaptersQuery.data]);
 
   const myEditions = useMemo(
     () => (editionsQuery.data ?? []).filter((ed) => ed.seriesId === seriesId),

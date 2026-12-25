@@ -1,134 +1,73 @@
-import React, { useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { Inbox } from 'lucide-react';
+import { Inbox, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import {
-  Alert,
-  Badge,
-  Button,
-  CountChip,
-  EmptyState,
-  PageHeader,
-  Select,
-  Skeleton,
-} from '@/shared/ui';
+import { Alert, Button, CountChip, EmptyState, Input, Select, Skeleton } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
-import { buildChapterProductionUrl, buildStudioBoardUrl } from '@/app/routePaths';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { seriesService } from '@/services/series.service';
-import { chapterService, type ChapterDto, type PagedResult } from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
 import { workspaceService } from '@/services/workspace.service';
-import {
-  formatWorkDayMonth,
-  formatWorkDeadline,
-  workDeadlineBucket,
-} from '@/shared/lib/workDisplay';
 import { StudioBoardTabs } from '../components/StudioBoardTabs';
-import {
-  CHAPTER_COLUMNS,
-  chapterBoardStatus,
-  chapterColumnOf,
-  type ChapterColumn,
-} from '../lib/chapterBoard';
-import {
-  computeProducerChaptersList,
-  getDefaultTabForPhase,
-  type ProducerChapterInfo,
-} from '../lib/chapterProduction';
+import { BoardChapterRow } from '../components/BoardChapterRow';
+import { BoardMemberList } from '../components/BoardMemberList';
+import { allChaptersQueryKey, fetchAllChapters } from '@/shared/lib/fetchAllChapters';
+import { CHAPTER_COLUMNS, groupBoardChapters } from '../lib/chapterBoard';
+import { computeProducerChaptersList } from '../lib/chapterProduction';
 import { aggregateWorkload } from '../lib/studioDashboard';
 
-/** Số thẻ hiện sẵn mỗi cột. */
-const COLUMN_PREVIEW = 6;
-/** Có một trong các tham số này nghĩa là liên kết trỏ tới ô việc cụ thể. */
 const TASK_PARAMS = ['assignee', 'flags', 'st', 'q', 'stage', 'chapter', 'group'];
+const STEPS = ['all', ...CHAPTER_COLUMNS] as const;
+const PAGE_SIZE = 20;
 
-interface BoardChapter {
-  seriesId: string;
-  seriesTitle: string;
-  info: ProducerChapterInfo;
-}
-
-const chaptersOf = (data: PagedResult<ChapterDto> | ChapterDto[] | undefined): ChapterDto[] =>
-  Array.isArray(data) ? data : (data?.items ?? []);
-
-const ChapterCard: React.FC<{
-  workspaceId: string;
-  item: BoardChapter;
-  column: ChapterColumn;
-  now: Date;
-}> = ({ workspaceId, item, column, now }) => {
-  const { t, lang } = useTranslation('workspace');
-  const { info, seriesId, seriesTitle } = item;
-  const { chapter } = info;
-  const status = chapterBoardStatus(info, column);
-  const bucket = workDeadlineBucket(info.targetReleaseDate, now);
-  return (
-    <Link
-      to={buildChapterProductionUrl(workspaceId, seriesId, {
-        chapterId: chapter.id,
-        tab: getDefaultTabForPhase(info.phase),
-      })}
-      data-testid={`chapter-card-${chapter.id}`}
-      className='focus-ring block rounded-xl border border-studio-line bg-studio-raised p-3 shadow-xs transition-studio hover:border-studio-accent-border'
-    >
-      <span className='block truncate text-xs font-semibold uppercase tracking-wide text-studio-ink-muted'>
-        {seriesTitle}
-      </span>
-      <span className='mt-1 block text-sm font-semibold text-studio-ink line-clamp-2'>
-        {t('chapterBoard.chapter', { number: chapter.chapterNumber })}
-        {chapter.title ? ` · ${chapter.title}` : ''}
-      </span>
-      <Badge size='sm' tone={status.tone} className='mt-2'>
-        {t(`chapterBoard.status.${status.key}`, status.params)}
-      </Badge>
-      <span className='mt-2.5 flex items-center justify-between gap-2 border-t border-studio-line pt-2 text-xs text-studio-ink-muted'>
-        <span>{t('chapterBoard.pages', { count: info.pageCount })}</span>
-        {info.targetReleaseDate ? (
-          <time
-            dateTime={info.targetReleaseDate}
-            title={bucket === 'overdue' ? t('producerStudioOverview.deadlines.overdue') : undefined}
-            className={cn(
-              'font-mono',
-              bucket === 'overdue' && 'font-bold text-studio-danger',
-              bucket === 'soon' && 'font-bold text-studio-accent-text',
-            )}
-          >
-            {formatWorkDayMonth(info.targetReleaseDate, lang)}
-          </time>
-        ) : (
-          <span>{t('producer.schedule.noDueDate')}</span>
-        )}
-      </span>
-    </Link>
-  );
-};
-
-const ChapterBoard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+const ChapterBoard: React.FC<{ workspaceId: string; members: boolean }> = ({
+  workspaceId,
+  members,
+}) => {
   const { t, lang } = useTranslation('workspace');
   const [searchParams, setSearchParams] = useSearchParams();
   const [now] = useState(() => new Date());
-  const [expanded, setExpanded] = useState<ReadonlySet<ChapterColumn>>(new Set());
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [extra, setExtra] = useState<Record<string, number>>({});
   const [role, setRole] = useState('all');
+  const find = searchParams.get('find') ?? '';
+  const step = CHAPTER_COLUMNS.find((key) => key === searchParams.get('step'));
+  const input = useRef<HTMLInputElement>(null);
+  // The browser owns the draft while typing. A delayed router update must not overwrite it.
+  useEffect(() => {
+    if (input.current && document.activeElement !== input.current) input.current.value = find;
+  }, [find]);
+  // Two quick filter changes can land before the router re-renders: build on the newest params.
+  const latestParams = useRef(searchParams);
+  useEffect(() => {
+    latestParams.current = searchParams;
+  }, [searchParams]);
+  const changeFilters = (values: Partial<Record<'series' | 'step' | 'find', string>>) => {
+    const next = new URLSearchParams(latestParams.current);
+    for (const [key, value] of Object.entries(values)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    latestParams.current = next;
+    setSearchParams(next, { replace: true, preventScrollReset: true });
+  };
 
   const seriesQuery = useQuery({
     queryKey: SERIES_QUERY_KEYS.all(workspaceId),
     queryFn: () => seriesService.fetchSeriesList(workspaceId),
     enabled: Boolean(workspaceId),
   });
-  const allSeries = useMemo(() => seriesQuery.data ?? [], [seriesQuery.data]);
-  const seriesParam = searchParams.get('series');
-  const seriesId = allSeries.some((s) => s.id === seriesParam) ? seriesParam : null;
+  const allSeries = seriesQuery.data ?? [];
+  const seriesId = allSeries.find((s) => s.id === searchParams.get('series'))?.id;
   const series = seriesId ? allSeries.filter((s) => s.id === seriesId) : allSeries;
-
-  // Cùng khoá với Tổng quan Studio nên dùng lại bộ nhớ đệm.
+  const chapterSeries = members ? [] : series;
   const chapterQueries = useQueries({
-    queries: series.map((s) => ({
-      queryKey: ['series', s.id, 'chapters'],
-      queryFn: () => chapterService.getChaptersBySeries(s.id, 1, 100),
+    queries: chapterSeries.map((s) => ({
+      queryKey: allChaptersQueryKey(s.id),
+      queryFn: () => fetchAllChapters(s.id),
     })),
   });
   const progressQueries = useQueries({
@@ -138,7 +77,7 @@ const ChapterBoard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
     })),
   });
   const reviewQueries = useQueries({
-    queries: series.map((s) => ({
+    queries: chapterSeries.map((s) => ({
       queryKey: ['series', s.id, 'reviewStats'],
       queryFn: () => assignmentService.getSeriesReviewStats(s.id),
     })),
@@ -146,63 +85,129 @@ const ChapterBoard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const membersQuery = useQuery({
     queryKey: ['workspace', workspaceId, 'members'],
     queryFn: () => workspaceService.getMembers(workspaceId),
-    enabled: Boolean(workspaceId),
+    enabled: members && Boolean(workspaceId),
   });
-
-  const perSeries = [chapterQueries, progressQueries, reviewQueries];
-  const isLoading = seriesQuery.isPending || perSeries.some((qs) => qs.some((q) => q.isPending));
-  const failed = series.filter((_, i) => perSeries.some((qs) => qs[i]?.isError));
-  const retryFailed = () =>
-    perSeries.forEach((qs) => qs.filter((q) => q.isError).forEach((q) => void q.refetch()));
-
-  const columns: Record<ChapterColumn, BoardChapter[]> = {
-    script: [],
-    drawing: [],
-    lettering: [],
-    ready: [],
-  };
-  series.forEach((s, i) => {
-    // Thiếu tiến độ hay số liệu duyệt thì không đoán được cột: chờ người dùng tải lại.
-    if (perSeries.some((qs) => !qs[i]?.data)) return;
-    for (const info of computeProducerChaptersList(
-      chaptersOf(chapterQueries[i].data),
-      progressQueries[i].data?.chapters,
-      reviewQueries[i].data?.chapters,
-    )) {
-      const column = chapterColumnOf(info, now);
-      if (column) columns[column].push({ seriesId: s.id, seriesTitle: s.title, info });
-    }
-  });
-  const due = (c: BoardChapter) =>
-    c.info.targetReleaseDate ? Date.parse(c.info.targetReleaseDate) : Number.POSITIVE_INFINITY;
-  for (const list of Object.values(columns)) {
-    list.sort(
-      (a, b) =>
-        (due(a) === due(b) ? 0 : due(a) - due(b)) ||
-        a.seriesTitle.localeCompare(b.seriesTitle, lang) ||
-        a.info.chapter.chapterNumber - b.info.chapter.chapterNumber,
+  const perSeries = members ? [progressQueries] : [chapterQueries, progressQueries, reviewQueries];
+  const isLoading =
+    seriesQuery.isPending ||
+    (members && membersQuery.isPending) ||
+    perSeries.some((qs) => qs.some((q) => q.isPending));
+  const failed = series.filter((_, i) => {
+    if (perSeries.some((qs) => qs[i].isError)) return true;
+    const progress = progressQueries[i];
+    if (
+      !progress.isPending &&
+      !Array.isArray(members ? progress.data?.workload : progress.data?.chapters)
+    )
+      return true;
+    if (members) return false;
+    return (
+      (!chapterQueries[i].isPending && !Array.isArray(chapterQueries[i].data)) ||
+      (!reviewQueries[i].isPending && !Array.isArray(reviewQueries[i].data?.chapters))
     );
-  }
-  const total = Object.values(columns).reduce((n, list) => n + list.length, 0);
+  });
+  const retryFailed = () =>
+    series.forEach((s, i) => {
+      if (failed.includes(s)) perSeries.forEach((qs) => void qs[i].refetch());
+    });
 
-  const busy = aggregateWorkload(
-    progressQueries.map((q) => q.data),
-    membersQuery.data ?? [],
-  ).filter((m) => m.open > 0);
+  const { groups, counts, total } = groupBoardChapters(
+    (isLoading ? [] : chapterSeries).flatMap((s, i) => {
+      const chapters = chapterQueries[i].data,
+        progress = progressQueries[i].data,
+        review = reviewQueries[i].data;
+      if (!chapters || !progress || !review || failed.includes(s)) return [];
+      return [
+        {
+          id: s.id,
+          title: s.title,
+          chapters: computeProducerChaptersList(chapters, progress.chapters, review.chapters),
+        },
+      ];
+    }),
+    now,
+    lang,
+    find,
+    step,
+  );
+  const preview = seriesId ? PAGE_SIZE : 5;
+  const busy = members
+    ? aggregateWorkload(
+        progressQueries.map((q, i) => (failed.includes(series[i]) ? undefined : q.data)),
+        membersQuery.data ?? [],
+      ).filter((m) => m.open > 0)
+    : [];
   const roles = [...new Set(busy.flatMap((m) => m.roles))].filter((r) => r !== 'MEMBER');
-  const roleLabel = (r: string) => t(`producerStudioOverview.dashboard.roles.${r}`, r);
-  const shownMembers = role === 'all' ? busy : busy.filter((m) => m.roles.includes(role));
-
-  const today = formatWorkDeadline(now, lang);
-
+  const selectedRole = roles.includes(role) ? role : 'all';
+  const shownMembers =
+    selectedRole === 'all' ? busy : busy.filter((m) => m.roles.includes(selectedRole));
+  const skeletons = (
+    <div aria-busy='true' className='divide-y divide-studio-line-soft'>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className='flex h-15 items-center gap-4'>
+          <Skeleton className='h-4 w-1/3 rounded-none' />
+          <Skeleton className='h-3 w-1/4 rounded-none' />
+        </div>
+      ))}
+    </div>
+  );
   return (
-    <div className='flex min-w-0 flex-col gap-5 px-7 pt-5 pb-10' data-testid='chapter-board'>
-      <PageHeader
-        eyebrow={t('chapterBoard.eyebrow')}
-        title={t('chapterBoard.title')}
-        actions={<StudioBoardTabs workspaceId={workspaceId} value='chapters' />}
-      />
-
+    <div
+      className='flex min-w-0 flex-col gap-5 px-7 pt-5 pb-10 max-md:p-4'
+      data-testid='chapter-board'
+    >
+      <h1 className='sr-only'>{t('chapterBoard.title')}</h1>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <div className='grid w-full min-w-0 grid-cols-1 gap-2 sm:w-auto sm:grid-cols-2 sm:flex-1 sm:min-w-72 sm:max-w-md'>
+          <Select
+            aria-label={t('taskBoard.filters.series')}
+            data-testid='chapter-board-series'
+            className='min-w-0 rounded-none'
+            value={seriesId ?? ''}
+            onChange={(e) => {
+              changeFilters({ series: e.target.value });
+              setRole('all');
+              setExtra({});
+            }}
+          >
+            <option value=''>{t('chapterBoard.allSeries', { count: allSeries.length })}</option>
+            {allSeries.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title}
+              </option>
+            ))}
+          </Select>
+          {members ? (
+            <Select
+              aria-label={t('chapterBoard.load.role')}
+              className='min-w-0 rounded-none'
+              value={selectedRole}
+              onChange={(e) => setRole(e.target.value)}
+            >
+              <option value='all'>{t('chapterBoard.load.allRoles')}</option>
+              {roles.map((r) => (
+                <option key={r} value={r}>
+                  {t('producerStudioOverview.dashboard.roles.' + r, r)}
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <Input
+              ref={input}
+              type='search'
+              aria-label={t('chapterBoard.find')}
+              placeholder={t('chapterBoard.find')}
+              data-testid='chapter-board-find'
+              className='min-w-0 rounded-none'
+              defaultValue={find}
+              onChange={(e) => changeFilters({ find: e.target.value })}
+            />
+          )}
+        </div>
+        <div className='min-w-0 max-w-full max-sm:w-full sm:ml-auto'>
+          <StudioBoardTabs workspaceId={workspaceId} value={members ? 'members' : 'chapters'} />
+        </div>
+      </div>
       {seriesQuery.isError ? (
         <Alert
           tone='danger'
@@ -216,40 +221,11 @@ const ChapterBoard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
         </Alert>
       ) : (
         <>
-          <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-studio-line-card bg-studio-zone p-3'>
-            <Select
-              aria-label={t('taskBoard.filters.series')}
-              data-testid='chapter-board-series'
-              className='w-64'
-              value={seriesId ?? ''}
-              onChange={(e) =>
-                setSearchParams(
-                  (prev) => {
-                    const next = new URLSearchParams(prev);
-                    if (e.target.value) next.set('series', e.target.value);
-                    else next.delete('series');
-                    return next;
-                  },
-                  { replace: true },
-                )
-              }
-            >
-              <option value=''>{t('chapterBoard.allSeries', { count: allSeries.length })}</option>
-              {allSeries.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
-                </option>
-              ))}
-            </Select>
-            <time dateTime={now.toISOString()} className='font-mono text-xs text-studio-ink-muted'>
-              {today}
-            </time>
-          </div>
-
           {failed.length > 0 && (
             <Alert
               tone='danger'
-              title={t('chapterBoard.loadError')}
+              className='[overflow-wrap:anywhere]'
+              title={t(members ? 'chapterBoard.workloadError' : 'chapterBoard.loadError')}
               action={
                 <Button size='sm' onClick={retryFailed}>
                   {t('common.retry')}
@@ -259,137 +235,184 @@ const ChapterBoard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
               {failed.map((s) => s.title).join(', ')}
             </Alert>
           )}
-
-          {!isLoading && total === 0 && failed.length === 0 ? (
-            <EmptyState icon={<Inbox />} title={t('chapterBoard.empty')} />
-          ) : (
-            <div className='grid grid-cols-2 items-start gap-3 lg:grid-cols-4'>
-              {CHAPTER_COLUMNS.map((column) => {
-                const list = columns[column];
-                const open = expanded.has(column);
-                return (
-                  <section
-                    key={column}
-                    aria-label={t(`chapterBoard.columns.${column}`)}
-                    data-testid={`chapter-column-${column}`}
-                    className='flex min-w-0 flex-col gap-3 rounded-xl border border-studio-line-card bg-studio-zone p-3'
-                  >
-                    <h2 className='flex items-center justify-between gap-2 px-1 text-sm font-semibold text-studio-ink'>
-                      {t(`chapterBoard.columns.${column}`)}
-                      <CountChip>{list.length}</CountChip>
-                    </h2>
-                    {isLoading && list.length === 0 && (
-                      <>
-                        <Skeleton className='h-28 w-full rounded-xl' />
-                        <Skeleton className='h-28 w-full rounded-xl' />
-                      </>
-                    )}
-                    {(open ? list : list.slice(0, COLUMN_PREVIEW)).map((item) => (
-                      <ChapterCard
-                        key={item.info.chapter.id}
-                        workspaceId={workspaceId}
-                        item={item}
-                        column={column}
-                        now={now}
-                      />
-                    ))}
-                    {!isLoading && list.length === 0 && (
-                      <p className='px-1 text-xs text-studio-ink-muted'>
-                        {t('chapterBoard.columnEmpty')}
-                      </p>
-                    )}
-                    {list.length > COLUMN_PREVIEW && (
-                      <Button
-                        size='sm'
-                        variant='ghost'
-                        aria-expanded={open}
-                        onClick={() =>
-                          setExpanded((prev) => {
-                            const next = new Set(prev);
-                            if (open) next.delete(column);
-                            else next.add(column);
-                            return next;
-                          })
-                        }
-                      >
-                        {open
-                          ? t('producerStudioOverview.series.showLess')
-                          : t('chapterBoard.showMore', { count: list.length - COLUMN_PREVIEW })}
-                      </Button>
-                    )}
-                  </section>
-                );
-              })}
-            </div>
-          )}
-
-          <Panel
-            title={t('chapterBoard.load.title')}
-            note={isLoading ? undefined : t('chapterBoard.load.note', { count: busy.length })}
-            loading={isLoading}
-            data-testid='chapter-board-load'
-            actions={
-              roles.length > 1 ? (
-                <Select
-                  aria-label={t('chapterBoard.load.role')}
-                  className='h-8 w-40 py-0 text-xs'
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
+          {members ? (
+            <Panel
+              flush
+              headingLevel='h2'
+              headerClassName='min-h-12 [&_[data-testid=panel-count]]:rounded-none [&_[data-testid=panel-count]]:bg-transparent [&_[data-testid=panel-count]]:px-0 [&_[data-testid=panel-count]]:text-studio-ink-muted'
+              title={t('chapterBoard.load.title')}
+              count={
+                isLoading || (failed.length > 0 && !shownMembers.length)
+                  ? undefined
+                  : shownMembers.length
+              }
+              data-testid='chapter-board-load'
+            >
+              {membersQuery.isError && (
+                <Alert
+                  tone='danger'
+                  action={
+                    <Button size='sm' onClick={() => void membersQuery.refetch()}>
+                      {t('common.retry')}
+                    </Button>
+                  }
                 >
-                  <option value='all'>{t('chapterBoard.load.allRoles')}</option>
-                  {roles.map((r) => (
-                    <option key={r} value={r}>
-                      {roleLabel(r)}
-                    </option>
-                  ))}
-                </Select>
-              ) : undefined
-            }
-          >
-            {shownMembers.length === 0 ? (
-              <p className='text-sm text-studio-ink-muted'>{t('chapterBoard.load.empty')}</p>
-            ) : (
-              <ul className='grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5'>
-                {shownMembers.map((m) => (
-                  <li key={m.userId}>
-                    <Link
-                      to={buildStudioBoardUrl(workspaceId, { assigneeId: m.userId })}
-                      className='focus-ring block h-full rounded-lg border border-studio-line bg-studio-zone p-3 hover:bg-studio-hover'
+                  {t('chapterBoard.membersError')}
+                </Alert>
+              )}
+              {isLoading ? (
+                skeletons
+              ) : shownMembers.length ? (
+                <BoardMemberList
+                  workspaceId={workspaceId}
+                  members={shownMembers}
+                  seriesId={seriesId}
+                />
+              ) : (
+                !failed.length &&
+                !membersQuery.isError && (
+                  <p className='py-3 text-sm text-studio-ink-muted'>
+                    {t('chapterBoard.load.empty')}
+                  </p>
+                )
+              )}
+            </Panel>
+          ) : (
+            <>
+              <div
+                role='group'
+                aria-label={t('chapterBoard.steps')}
+                className='grid grid-cols-2 border border-studio-ink bg-studio-paper-pure md:grid-cols-5'
+              >
+                {STEPS.map((key, i) => {
+                  const selected = key === (step ?? 'all');
+                  return (
+                    <button
+                      key={key}
+                      type='button'
+                      data-testid={'chapter-column-' + key}
+                      aria-pressed={selected}
+                      onClick={() => changeFilters({ step: key === 'all' || selected ? '' : key })}
+                      className={cn(
+                        'focus-ring flex min-h-12 min-w-0 cursor-pointer items-center gap-2 border-studio-line px-3 py-2 text-left text-xs font-medium focus-visible:relative focus-visible:z-10 focus-visible:-outline-offset-2',
+                        i > 0 && 'md:border-l',
+                        i % 2 === 1 && 'border-l',
+                        i >= 2 && 'border-t md:border-t-0',
+                        i === 4 && 'col-span-2 md:col-span-1',
+                        selected
+                          ? 'bg-studio-ink text-studio-paper-pure'
+                          : 'text-studio-ink-muted hover:bg-studio-hover',
+                      )}
                     >
-                      <span className='flex items-baseline justify-between gap-2'>
-                        <span className='truncate text-sm font-semibold text-studio-ink'>
-                          {m.fullName}
-                        </span>
-                        <span className='shrink-0 text-xs text-studio-ink-muted'>
-                          {m.roles
-                            .filter((r) => r !== 'MEMBER')
-                            .map(roleLabel)
-                            .join(', ')}
-                        </span>
-                      </span>
                       <span
                         className={cn(
-                          'mt-1 block text-xs tabular-nums',
-                          m.overdue > 0
-                            ? 'font-semibold text-studio-danger'
-                            : 'text-studio-ink-muted',
+                          'text-lg font-bold tabular-nums',
+                          counts[key] === 0 && 'opacity-60',
                         )}
                       >
-                        {[
-                          t('chapterBoard.load.open', { count: m.open }),
-                          m.waitingReview > 0 &&
-                            t('chapterBoard.load.waiting', { count: m.waitingReview }),
-                          m.overdue > 0 && t('chapterBoard.load.overdue', { count: m.overdue }),
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
+                        {isLoading ? '…' : counts[key]}
                       </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
+                      <span className='min-w-0 [overflow-wrap:anywhere]'>
+                        {t(key === 'all' ? 'chapterBoard.all' : 'chapterBoard.columns.' + key)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {isLoading ? (
+                skeletons
+              ) : groups.length ? (
+                groups.map(({ id, title, rows }, index) => {
+                  const isOpen = open[id] ?? (!!find.trim() || groups.length <= 5 || index < 3);
+                  const limit = preview + (extra[id] ?? 0);
+                  return (
+                    <section key={id} className='min-w-0' data-testid={'chapter-group-' + id}>
+                      <h2>
+                        <button
+                          type='button'
+                          aria-expanded={isOpen}
+                          onClick={() => setOpen((prev) => ({ ...prev, [id]: !isOpen }))}
+                          className='focus-ring flex min-h-12 w-full cursor-pointer items-center gap-2 border-b border-studio-line text-left text-lg font-bold text-studio-ink hover:bg-studio-hover'
+                        >
+                          <ChevronRight
+                            aria-hidden='true'
+                            className={cn('size-4 shrink-0', isOpen && 'rotate-90')}
+                          />
+                          <span className='min-w-0 [overflow-wrap:anywhere]'>{title}</span>
+                          <CountChip className='rounded-none bg-transparent px-0 text-studio-ink-muted tabular-nums'>
+                            {rows.length}
+                          </CountChip>
+                        </button>
+                      </h2>
+                      {isOpen && (
+                        <>
+                          <ul
+                            aria-label={title}
+                            className='@container min-w-0 divide-y divide-studio-line-soft border-b border-studio-line-soft text-xs text-studio-ink'
+                          >
+                            {rows.slice(0, limit).map(({ info, column }) => (
+                              <BoardChapterRow
+                                key={info.chapter.id}
+                                workspaceId={workspaceId}
+                                seriesId={id}
+                                info={info}
+                                column={column}
+                                now={now}
+                              />
+                            ))}
+                          </ul>
+                          {rows.length > preview && (
+                            <div className='mt-2 flex flex-wrap gap-2'>
+                              {rows.length > limit && (
+                                <Button
+                                  size='sm'
+                                  variant='ghost'
+                                  onClick={() =>
+                                    setExtra((prev) => ({
+                                      ...prev,
+                                      [id]: (prev[id] ?? 0) + PAGE_SIZE,
+                                    }))
+                                  }
+                                >
+                                  {t('chapterBoard.showMore', { count: rows.length - limit })}
+                                </Button>
+                              )}
+                              {limit > preview && (
+                                <Button
+                                  size='sm'
+                                  variant='ghost'
+                                  onClick={() => setExtra((prev) => ({ ...prev, [id]: 0 }))}
+                                >
+                                  {t('producerStudioOverview.series.showLess')}
+                                </Button>
+                              )}
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </section>
+                  );
+                })
+              ) : total === 0 && (!seriesId || failed.length > 0) ? (
+                !failed.length && <EmptyState icon={<Inbox />} title={t('chapterBoard.empty')} />
+              ) : (
+                <div className='flex flex-wrap items-center gap-2 text-sm text-studio-ink-muted'>
+                  {t('chapterBoard.noMatches')}
+                  <Button
+                    size='sm'
+                    variant='ghost'
+                    onClick={() => {
+                      if (input.current) input.current.value = '';
+                      setExtra({});
+                      changeFilters({ series: '', find: '', step: '' });
+                    }}
+                  >
+                    {t('chapterBoard.clear')}
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
         </>
       )}
     </div>
@@ -403,9 +426,9 @@ export const StudioBoardView: React.FC<{ currentUserId?: string | null }> = ({ c
   const view = searchParams.get('view');
   const wantsTasks =
     view === 'board' || view === 'list' || TASK_PARAMS.some((key) => searchParams.has(key));
-  // Đang xem ô việc mà xoá bộ lọc thì vẫn ở bảng ô việc, tới khi chọn "Theo chương".
+  // Đang xem ô việc mà xoá bộ lọc thì vẫn ở bảng ô việc, tới khi chọn một góc nhìn khác.
   const [inTasks, setInTasks] = useState(wantsTasks);
-  const showTasks = view === 'chapters' ? false : wantsTasks || inTasks;
+  const showTasks = view !== 'chapters' && view !== 'members' && (wantsTasks || inTasks);
   if (showTasks !== inTasks) setInTasks(showTasks);
 
   return showTasks ? (
@@ -417,6 +440,6 @@ export const StudioBoardView: React.FC<{ currentUserId?: string | null }> = ({ c
       headerActions={<StudioBoardTabs workspaceId={workspaceId} value='tasks' />}
     />
   ) : (
-    <ChapterBoard workspaceId={workspaceId} />
+    <ChapterBoard workspaceId={workspaceId} members={view === 'members'} />
   );
 };

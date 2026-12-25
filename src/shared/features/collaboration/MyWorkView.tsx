@@ -18,7 +18,8 @@ import {
   User,
 } from 'lucide-react';
 import { assignmentService } from '@/services/assignment.service';
-import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import type { ChapterDto } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
 import { seriesService } from '@/services/series.service';
@@ -218,23 +219,14 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
       setLoadingChapters(true);
       setError(null);
       try {
-        const [chapterPage, pipeline, memberList] = await Promise.all([
-          chapterService.getChaptersBySeries(seriesId, 1, 50),
+        const [allChapters, pipeline, memberList] = await Promise.all([
+          fetchAllChapters(seriesId),
           pipelineService.getSeriesPipeline(seriesId).catch(() => null),
           // Tên người làm lấy từ thành viên Workspace (route /series/{id}/members không tồn tại ở Backend)
           workspaceId ? workspaceService.getMembers(workspaceId) : Promise.resolve([]),
         ]);
         if (cancelled) return;
-        const extraPages =
-          isWriter && chapterPage.totalPages > 1
-            ? await Promise.all(
-                Array.from({ length: chapterPage.totalPages - 1 }, (_, index) =>
-                  chapterService.getChaptersBySeries(seriesId, index + 2, 50),
-                ),
-              )
-            : [];
-        if (cancelled) return;
-        setChapters([...chapterPage.items, ...extraPages.flatMap((page) => page.items)]);
+        setChapters(allChapters);
         if (pipeline?.stages) setStages(pipeline.stages);
         setMembers(memberList ?? []);
         setChapterId((current) => current || 'ALL_STUDIO');

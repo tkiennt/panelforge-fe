@@ -36,6 +36,7 @@ export interface TaskCardProps {
   mine?: boolean;
   /** Ẩn badge công đoạn khi thẻ nằm trong cột đã phân theo đúng công đoạn đó. */
   hideStage?: boolean;
+  chapterWork?: boolean;
 }
 
 export const DueChip: React.FC<{ task: BoardTask; now: number }> = ({ task, now }) => {
@@ -73,6 +74,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   selected = false,
   mine = false,
   hideStage = false,
+  chapterWork,
 }) => {
   const { t, cellLabel, statusLabel, formatDayMonth } = useBoardFormat();
   const { lang } = useTranslation();
@@ -139,6 +141,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           <span className={plainStatus ? 'sr-only' : undefined}>{resolvedStatus}</span>
         </span>
       </span>
+      {chapterWork && !task.assigneeUserId && !task.gridTask && !task.isInputOutdated && (
+        <span className='text-xs text-studio-ink-muted'>
+          {t('taskBoard.chapterWork.unavailable')}
+        </span>
+      )}
       {showMetaRow && (
         <span className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
           {!hideStage && (

@@ -4,6 +4,7 @@ import { safeHidePopover, safeShowPopover } from '@/shared/views/studio-overview
 
 export interface AssignBarProps {
   title: string;
+  chapterWork?: boolean;
   description?: string;
   closeLabel: string;
   onClose: () => void;
@@ -16,6 +17,7 @@ export interface AssignBarProps {
  */
 export const AssignBar: React.FC<AssignBarProps> = ({
   title,
+  chapterWork,
   description,
   closeLabel,
   onClose,
@@ -24,10 +26,11 @@ export const AssignBar: React.FC<AssignBarProps> = ({
   const ref = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
+    if (chapterWork) return;
     const bar = ref.current;
     safeShowPopover(bar);
     return () => safeHidePopover(bar);
-  }, []);
+  }, [chapterWork]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -40,6 +43,24 @@ export const AssignBar: React.FC<AssignBarProps> = ({
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  if (chapterWork)
+    return (
+      <div
+        role='region'
+        aria-label={title}
+        data-testid='task-board-assign-bar'
+        className='sticky bottom-3 z-20 flex min-w-0 max-h-[60dvh] flex-wrap items-center gap-2.5 overflow-auto border-2 border-studio-ink bg-studio-paper-pure px-3.5 py-2.5 text-studio-ink [overflow-wrap:anywhere]'
+      >
+        {children}
+        <button
+          type='button'
+          onClick={onClose}
+          className='focus-ring min-h-9 cursor-pointer text-[13px] underline'
+        >
+          {closeLabel}
+        </button>
+      </div>
+    );
   return (
     <div
       ref={ref}

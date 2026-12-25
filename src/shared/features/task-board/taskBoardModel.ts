@@ -483,3 +483,58 @@ export function uniqueOptions<T>(
     .sort(([, a], [, b]) => order(a, b))
     .map(([v, item]) => ({ value: v, label: label(item) }));
 }
+
+const ACTION_ORDER = ['assign', 'fix', 'review', 'doing', 'done'] as const;
+
+export function chapterWorkGroups(tasks: BoardTask[], group: 'need' | 'stage' | 'assignee') {
+  const lanes = new Map<string, BoardLane>();
+  for (const task of tasks) {
+    const status = statusLaneOf(task);
+    const action =
+      !task.assigneeUserId && isAssignable(task) ? 'assign' : status === 'todo' ? 'doing' : status;
+    const key =
+      action === 'done' || group === 'need'
+        ? action
+        : group === 'stage'
+          ? 'stage:' + task.pipelineStageId
+          : 'assignee:' + (task.assigneeUserId ?? '');
+    const lane = lanes.get(key);
+    if (lane) lane.tasks.push(task);
+    else lanes.set(key, { key, task, tasks: [task] });
+  }
+  return [...lanes.values()].sort((a, b) => {
+    if (a.key === 'done' || b.key === 'done')
+      return Number(a.key === 'done') - Number(b.key === 'done');
+    if (group !== 'need') return compareLanes(a.task, b.task, group);
+    return ACTION_ORDER.findIndex((k) => k === a.key) - ACTION_ORDER.findIndex((k) => k === b.key);
+  });
+}
+
+/** Keep different deadlines, blockers and selection permissions visible even after merging. */
+export function chapterWorkRows(tasks: BoardTask[]) {
+  const rows = new Map<string, BoardTask[]>();
+  for (const task of tasks) {
+    const key =
+      task.pageNumber == null || task.bibleCell
+        ? task.taskId
+        : JSON.stringify([
+            task.pipelineStageId,
+            task.stageName,
+            task.languageCode,
+            task.assigneeUserId,
+            task.status,
+            task.dueDate,
+            task.isOverdue,
+            task.reworkRound,
+            task.reworkDueDate,
+            task.awaitingStageName,
+            task.isInputOutdated,
+            task.gridTask?.isInputOutdated,
+            isAssignable(task),
+          ]);
+    const row = rows.get(key);
+    if (row) row.push(task);
+    else rows.set(key, [task]);
+  }
+  return [...rows.values()];
+}

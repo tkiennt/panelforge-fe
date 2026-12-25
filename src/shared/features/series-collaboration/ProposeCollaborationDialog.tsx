@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { chapterService } from '@/services/chapter.service';
+import { allChaptersQueryKey, fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import {
   CollaborationRequestError,
   seriesCollaborationService,
@@ -45,13 +45,11 @@ export const ProposeCollaborationDialog: React.FC<{
   const [sending, setSending] = useState(false);
 
   const { data: chapters } = useQuery({
-    queryKey: ['series', seriesId, 'chapters'],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
+    queryKey: allChaptersQueryKey(seriesId),
+    queryFn: () => fetchAllChapters(seriesId),
     enabled: isOpen && Boolean(seriesId),
   });
-  const chapterList = [...(chapters?.items ?? [])].sort(
-    (a, b) => a.chapterNumber - b.chapterNumber,
-  );
+  const chapterList = [...(chapters ?? [])].sort((a, b) => a.chapterNumber - b.chapterNumber);
 
   // Điều còn thiếu đầu tiên, theo thứ tự trên form.
   const missing =
