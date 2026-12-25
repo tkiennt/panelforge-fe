@@ -193,7 +193,7 @@ describe('ChapterCastEntityCard', () => {
       expect(onChange).not.toHaveBeenCalled();
 
       // Cảnh báo không chặn: nút xác nhận vẫn bấm được
-      fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đổi bản' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Đổi bản' }));
       expect(onChange).toHaveBeenCalledWith('naruto', 'r-skip');
       await waitFor(() =>
         expect(screen.queryByTestId('chapter-cast-revision-preview')).not.toBeInTheDocument(),
@@ -243,7 +243,7 @@ describe('ChapterCastEntityCard', () => {
       expect(await screen.findByTestId('chapter-cast-revision-preview')).toHaveTextContent(
         'Không chương nào khác bị ảnh hưởng.',
       );
-      fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đổi bản' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Đổi bản' }));
       expect(onChange).toHaveBeenCalledWith('naruto', null);
     });
   });

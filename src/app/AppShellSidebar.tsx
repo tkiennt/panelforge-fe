@@ -737,13 +737,15 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
         {studioHome && (
           <button
             type='button'
-            className='pf-sb-action so-back'
+            className={`pf-sb-action focus-ring flex min-h-11 cursor-pointer items-center gap-3 border-b border-[var(--sb-border)] text-sm font-semibold ${
+              showFullContent ? 'px-6' : 'justify-center'
+            }`}
             data-testid='sidebar-workspace-switcher'
             title={backLabel}
             aria-label={backLabel}
             onClick={(e) => handleNavClick(e, backToStudioHref)}
           >
-            <ArrowLeft size={17} />
+            <ArrowLeft size={16} className='shrink-0' aria-hidden='true' />
             {showFullContent && backLabel}
           </button>
         )}

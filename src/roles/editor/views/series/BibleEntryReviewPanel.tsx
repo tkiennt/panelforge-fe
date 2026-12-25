@@ -439,7 +439,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
                   disabled={busy}
                   onClick={() => void decide('confirm')}
                 >
-                  {t('production.scriptBible.confirmCanon', 'Xác nhận canon')}
+                  {t('production.scriptBible.confirmCanon', 'Khoá Canon')}
                 </Button>
               </div>
             </>

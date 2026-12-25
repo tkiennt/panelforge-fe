@@ -75,7 +75,7 @@ describe('TwoFactorSetupModal Component', () => {
     const otpInput = screen.getByPlaceholderText('000000');
     await user.type(otpInput, '654321');
 
-    const submitBtn = screen.getByRole('button', { name: /Xác nhận kích hoạt 2FA/i });
+    const submitBtn = screen.getByRole('button', { name: /^Bật 2FA$/i });
     await user.click(submitBtn);
 
     expect(authService.verifyTwoFactor).toHaveBeenCalledWith({ code: '654321' }, 'test-jwt-token');
@@ -96,7 +96,7 @@ describe('TwoFactorSetupModal Component', () => {
       <TwoFactorSetupModal isOpen onClose={vi.fn()} token='t' isTwoFactorEnabled={false} />,
     );
     await user.type(await screen.findByPlaceholderText('000000'), '123456');
-    await user.click(screen.getByRole('button', { name: /Xác nhận kích hoạt 2FA/i }));
+    await user.click(screen.getByRole('button', { name: /^Bật 2FA$/i }));
     expect(await screen.findByText('Đã bật 2FA')).toBeInTheDocument();
 
     // App/UserProfileView đổi cờ trong onSuccess → modal không được nhảy sang màn "trạng thái"
@@ -127,7 +127,7 @@ describe('TwoFactorSetupModal Component', () => {
     render(<TwoFactorSetupModal isOpen onClose={onClose} token='t' />);
 
     await user.type(await screen.findByPlaceholderText('000000'), '123456');
-    await user.click(screen.getByRole('button', { name: /Xác nhận kích hoạt 2FA/i }));
+    await user.click(screen.getByRole('button', { name: /^Bật 2FA$/i }));
 
     const panel = await screen.findByTestId('recovery-codes-panel');
     RECOVERY.forEach((c) => expect(panel).toHaveTextContent(c));
@@ -179,7 +179,7 @@ describe('TwoFactorSetupModal Component', () => {
     await user.type(screen.getByLabelText(/Mật khẩu hiện tại/), 'Bnt123#');
     await user.click(screen.getByRole('button', { name: /Dùng mã khôi phục/ }));
     await user.type(screen.getByLabelText('Mã khôi phục'), 'jk3mn-5pq7r');
-    await user.click(screen.getByRole('button', { name: 'Xác nhận tắt 2FA' }));
+    await user.click(screen.getByRole('button', { name: 'Tắt 2FA' }));
 
     expect(authService.disableTwoFactor).toHaveBeenCalledWith({
       code: 'JK3MN-5PQ7R',

@@ -58,9 +58,7 @@ export function ScriptEditorModals({ chapter, draft, workingCopy }: ScriptEditor
           title={t('writer.scriptEditor.deleteChapterTitle', {
             number: chapterToDelete.chapterNumber,
           })}
-          description={t('writer.scriptEditor.deleteChapterDesc', {
-            number: chapterToDelete.chapterNumber,
-          })}
+          description={t('writer.scriptEditor.deleteChapterDesc')}
           confirmationInputLabel={tCommon(
             'common.dangerZone.typeInputLabel',
             'Type name to confirm',

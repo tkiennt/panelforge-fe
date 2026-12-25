@@ -625,7 +625,7 @@
       "resolutionNotePrefix": "Ghi chú xử lý:",
       "resolveBtn": "Đánh dấu đã xử lý",
       "resolveNotePlaceholder": "Ghi chú xử lý (tuỳ chọn)...",
-      "confirmResolve": "Xác nhận",
+      "confirmResolve": "Đánh dấu đã xử lý",
       "reopenBtn": "Mở lại",
       "convertToReworkBtn": "Yêu cầu sửa",
       "reopenChapterFirst": "Mở lại chương trước",
@@ -657,8 +657,8 @@
       "submitBtn": "Yêu cầu vẽ lại"
     },
     "reopenChapterDialog": {
-      "title": "Mở lại chương để sản xuất",
-      "description": "Chương {number} sẽ chuyển về trạng thái Đang sản xuất để có thể tạo yêu cầu sửa.",
+      "title": "Mở lại chương để sản xuất?",
+      "description": "Chương {number} về Đang sản xuất. Bản dịch chưa phát hành phải duyệt lại, link xem thử đang mở bị thu hồi.",
       "reasonLabel": "Lý do mở lại chương (bắt buộc)",
       "reasonPlaceholder": "Nhập lý do mở lại chương...",
       "confirmBtn": "Mở lại chương"
@@ -700,7 +700,7 @@
     "selectedPanelsHint": "Chỉ gắn cờ sửa: Panel {panels} (các Panel khác giữ ảnh đã duyệt).",
     "gate3Conflict": "Chương đã qua Gate 3 — cần Producer mở lại chương trước khi mở lại trang.",
     "cancelBtn": "Huỷ",
-    "confirmBtn": "Xác nhận mở lại",
+    "confirmBtn": "Mở lại",
     "submittingBtn": "Đang mở lại…"
   },
   "dashboard": {
@@ -726,7 +726,7 @@
       "acknowledgeAll": "Xác nhận tất cả bản AI của chương ({count})",
       "reopenBtn": "Mở lại để sửa",
       "reopenReasonLabel": "Lý do mở lại ô (bắt buộc)",
-      "reopenConfirm": "Xác nhận mở lại",
+      "reopenConfirm": "Mở lại",
       "reopenedToast": "Đã mở lại ô để Artist sửa",
       "acknowledgedToast": "Đã xác nhận {count} bản AI",
       "conflictBannerTitle": "Chưa thể duyệt cổng vì còn dấu AI ở bước trước chưa xác nhận",

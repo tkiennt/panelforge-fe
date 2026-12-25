@@ -148,7 +148,9 @@ export function StoryActivity({
   async function handleRevert(revision: StoryRevisionDto) {
     setActionError('');
     const ok = await confirm({
+      title: t(prefix + 'revertTitle'),
       description: t(prefix + 'revertConfirm'),
+      confirmLabel: t(prefix + 'revertBtn'),
       variant: 'warning',
     });
     if (!ok) return;

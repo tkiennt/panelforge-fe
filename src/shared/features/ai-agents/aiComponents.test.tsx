@@ -294,7 +294,7 @@ describe('SuggestionCard — nút quyết định theo loại kết quả và qu
     render(<SuggestionCard suggestion={suggestion({})} busy={false} onDecide={onDecide} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Yêu cầu sửa' }));
-    const confirm = screen.getByRole('button', { name: /Xác nhận Yêu cầu sửa/ });
+    const confirm = screen.getByRole('button', { name: /^Yêu cầu sửa$/ });
     expect(confirm).toBeDisabled();
     fireEvent.change(screen.getByPlaceholderText(/Lý do yêu cầu sửa/), {
       target: { value: 'Sai giọng' },

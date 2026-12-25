@@ -2929,7 +2929,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                       )
                                     : t(
                                         'bible.detailModal.confirmAndLockTitle',
-                                        'Xác nhận thiết kế và khoá Canon',
+                                        'Duyệt thiết kế và khoá Canon, không mở lại được',
                                       )
                                 }
                                 data-testid='detail-confirm-btn'

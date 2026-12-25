@@ -332,7 +332,7 @@
       "resolved": "Đã xử lý",
       "close": "Đóng",
       "cancel": "Huỷ",
-      "confirmRefund": "Xác nhận hoàn Ví"
+      "confirmRefund": "Hoàn vào Ví"
     },
     "kpi": {
       "topups": "Nạp Ví",
@@ -480,8 +480,8 @@
       "fieldEnabled": "Cho phép sử dụng API này",
       "cancel": "Huỷ",
       "save": "Lưu API",
-      "deleteModalTitle": "Xoá API AI",
-      "deleteModalConfirm": "Bạn có chắc muốn xoá API “{name}”? Thao tác này chỉ thực hiện được khi không còn Studio nào đang gắn API này.",
+      "deleteModalTitle": "Xoá API “{name}”?",
+      "deleteModalConfirm": "Chỉ xoá được khi không tuyến AI nào đang dùng API này.",
       "deleteConfirmButton": "Xoá API",
       "validationName": "Tên API không được trống (tối đa 100 ký tự).",
       "validationApiKey": "API key không được trống.",
@@ -788,7 +788,7 @@
         "amountLabel": "Số tiền (VNĐ)",
         "reasonLabel": "Lý do",
         "cancel": "Huỷ",
-        "submit": "Xác nhận hoàn Ví",
+        "submit": "Hoàn vào Ví",
         "validationError": "Nhập mã đơn, số tiền > 0 và lý do tối thiểu 5 ký tự.",
         "error": "Không hoàn được vào Ví."
       },
@@ -799,7 +799,7 @@
       "resendVerification": "Gửi lại mã xác thực",
       "resendVerificationSent": "Đã gửi lại mã xác thực tới {email}.",
       "confirmEmail": "Đánh dấu đã xác thực",
-      "confirmEmailTitle": "Xác thực email thủ công",
+      "confirmEmailTitle": "Xác thực email thủ công?",
       "confirmEmailDescription": "Tài khoản {email} sẽ được coi như đã xác thực email và đăng nhập được ngay. Thao tác được ghi vào nhật ký kiểm toán kèm lý do.",
       "confirmEmailReason": "Lý do",
       "confirmEmailReasonHint": "Ví dụ: người dùng liên hệ hỗ trợ, đã đối chiếu thông tin chủ tài khoản.",
@@ -1048,7 +1048,7 @@
       "empty": "Chưa có lần lưu nào.",
       "current": "Đang dùng",
       "restore": "Khôi phục",
-      "confirmRestore": "Xác nhận khôi phục",
+      "confirmRestore": "Khôi phục cấu hình này",
       "cancel": "Huỷ",
       "restored": "Đã khôi phục cấu hình ngày {date}.",
       "entry": "{sender} qua {server}:{port}",
@@ -1202,7 +1202,7 @@
     },
     "paginationUnit": "Studio",
     "dialog": {
-      "title": "Xoá file mồ côi R2",
+      "title": "Xoá file mồ côi trên R2?",
       "description": "Thao tác này xoá vĩnh viễn các file mồ côi cũ hơn 7 ngày trên bucket R2.",
       "confirmationText": "XOA",
       "confirmationInputLabel": "Nhập XOA để xác nhận",

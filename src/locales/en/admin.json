@@ -332,7 +332,7 @@
       "resolved": "Resolved",
       "close": "Close",
       "cancel": "Cancel",
-      "confirmRefund": "Confirm Wallet refund"
+      "confirmRefund": "Refund to Wallet"
     },
     "kpi": {
       "topups": "Wallet top-ups",
@@ -480,8 +480,8 @@
       "fieldEnabled": "Enable this API",
       "cancel": "Cancel",
       "save": "Save API",
-      "deleteModalTitle": "Delete AI API",
-      "deleteModalConfirm": "Are you sure you want to delete API \"{name}\"? This is only allowed when no Studios are using it.",
+      "deleteModalTitle": "Delete API “{name}”?",
+      "deleteModalConfirm": "An API still used by an AI route can't be deleted.",
       "deleteConfirmButton": "Delete API",
       "validationName": "API name is required (max 100 characters).",
       "validationApiKey": "API key is required.",
@@ -788,7 +788,7 @@
         "amountLabel": "Amount (VND)",
         "reasonLabel": "Reason",
         "cancel": "Cancel",
-        "submit": "Confirm refund",
+        "submit": "Refund to Wallet",
         "validationError": "Enter the order code, an amount > 0 and a reason of at least 5 characters.",
         "error": "Could not refund to wallet."
       },
@@ -799,7 +799,7 @@
       "resendVerification": "Resend verification code",
       "resendVerificationSent": "Verification code sent again to {email}.",
       "confirmEmail": "Mark as verified",
-      "confirmEmailTitle": "Verify email manually",
+      "confirmEmailTitle": "Verify email manually?",
       "confirmEmailDescription": "{email} will be treated as verified and can sign in right away. This action is written to the audit log with your reason.",
       "confirmEmailReason": "Reason",
       "confirmEmailReasonHint": "For example: the user contacted support and account ownership was confirmed.",
@@ -1048,7 +1048,7 @@
       "empty": "Nothing saved yet.",
       "current": "In use",
       "restore": "Restore",
-      "confirmRestore": "Confirm restore",
+      "confirmRestore": "Restore these settings",
       "cancel": "Cancel",
       "restored": "Restored the settings from {date}.",
       "entry": "{sender} via {server}:{port}",
@@ -1202,7 +1202,7 @@
     },
     "paginationUnit": "Studio",
     "dialog": {
-      "title": "Delete R2 orphan files",
+      "title": "Delete R2 orphan files?",
       "description": "This permanently deletes orphan files older than 7 days from the R2 bucket.",
       "confirmationText": "DELETE",
       "confirmationInputLabel": "Enter DELETE to confirm",

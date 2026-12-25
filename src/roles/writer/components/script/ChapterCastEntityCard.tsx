@@ -333,7 +333,7 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
               disabled={busy}
               onClick={() => void change(pending.revisionId)}
             >
-              {t('production.cast.confirmRevisionChange', 'Xác nhận đổi bản')}
+              {t('production.cast.confirmRevisionChange', 'Đổi bản')}
             </Button>
             <Button size='sm' variant='ghost' disabled={busy} onClick={() => setPending(null)}>
               {t('production.cast.cancel', 'Huỷ')}

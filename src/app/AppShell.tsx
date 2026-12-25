@@ -1068,7 +1068,7 @@ export function AppShell({
                   onCreateNewStudio={() => navigate('/workspaces?create=true')}
                 />
                 {studioHome && (
-                  <span className='so-crumb'>
+                  <span className='ml-3 flex items-center gap-3 text-sm text-studio-ink-muted'>
                     <span aria-hidden='true'>/</span>
                     {t('workspace.producerStudioOverview.home.overview')}
                   </span>

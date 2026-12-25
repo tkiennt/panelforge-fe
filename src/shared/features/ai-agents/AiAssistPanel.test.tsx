@@ -475,7 +475,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
     fireEvent.click(screen.getByTestId('ai-run-btn'));
 
     fireEvent.click(await screen.findByRole('button', { name: 'Yêu cầu sửa' }));
-    const confirm = screen.getByRole('button', { name: /Xác nhận Yêu cầu sửa/ });
+    const confirm = screen.getByRole('button', { name: /^Yêu cầu sửa$/ });
     expect(confirm).toBeDisabled();
     fireEvent.change(screen.getByPlaceholderText(/Lý do yêu cầu sửa/), {
       target: { value: 'Sai giọng nhân vật' },
@@ -720,7 +720,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
     expect(getRun).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
-    fireEvent.click(screen.getByRole('button', { name: /Xác nhận Reject/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Từ chối$/ }));
 
     expect(await screen.findByTestId('ai-error')).toHaveTextContent(
       'Chapter đã giao việc cho Writer khác; bạn không thể từ chối đề xuất này.',
@@ -734,7 +734,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
     expect(onReload).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
-    fireEvent.click(screen.getByRole('button', { name: /Xác nhận Reject/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Từ chối$/ }));
 
     expect(await screen.findByTestId('ai-error')).toHaveTextContent(
       'Bạn không thuộc phạm vi phân công của chương này.',
@@ -768,7 +768,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
     fireEvent.change(screen.getByPlaceholderText(/Lý do yêu cầu sửa/), {
       target: { value: 'Đổi nhịp thoại cảnh mở đầu' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Xác nhận Yêu cầu sửa/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Yêu cầu sửa$/ }));
 
     expect(await screen.findByTestId('ai-error')).toHaveTextContent(
       'Bạn chỉ được yêu cầu sửa đề xuất trong phạm vi công việc được giao.',
@@ -785,7 +785,7 @@ describe('AiAssistPanel (Writer · Script)', () => {
     fireEvent.change(screen.getByPlaceholderText(/Lý do yêu cầu sửa/), {
       target: { value: 'Thử lại lần nữa' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Xác nhận Yêu cầu sửa/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Yêu cầu sửa$/ }));
 
     expect(await screen.findByTestId('ai-error')).toHaveTextContent(
       'Bạn không có quyền thực hiện thao tác này.',

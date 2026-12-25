@@ -206,7 +206,7 @@ describe('ProducerBibleLayout (P07)', () => {
     expect(screen.getByRole('button', { name: /Trưởng thành \(Ch\.11\+\)/ })).toBeInTheDocument();
 
     // Check canon/rework actions: MUST NOT EXIST for Producer
-    expect(screen.queryByRole('button', { name: /Xác nhận canon/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Khoá Canon' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Yêu cầu làm lại/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Duyệt concept/i })).not.toBeInTheDocument();
   });
@@ -444,7 +444,7 @@ describe('P07 · Workbench chi tiết (BibleEntityDetailModal) khi Producer mở
     effectiveRevision: pendingRev,
   };
 
-  it('Producer không thấy nút "Xác nhận & khoá Canon", nhưng có thể thấy "Yêu cầu vẽ lại" với concept đang chờ Editor', () => {
+  it('Producer không thấy nút "Khoá Canon", nhưng có thể thấy "Yêu cầu vẽ lại" với concept đang chờ Editor', () => {
     // Đúng bộ quyền SeriesBibleView truyền cho Producer:
     // canEndorse = isEditor (false); canRequestRework = isWriter || isEditor || isProducer (true).
     render(

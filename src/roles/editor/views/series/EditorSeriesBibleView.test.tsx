@@ -263,16 +263,16 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(screen.getByRole('heading', { name: 'Kai' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Minh Anh/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Đang chặn: Ch\.13/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Xác nhận canon' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Khoá Canon' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Yêu cầu làm lại' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Quay về danh sách' }));
     expect(screen.getByRole('button', { name: /Kai.*Chờ duyệt/ })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Kai' })).not.toBeInTheDocument();
   });
 
-  it('Xác nhận canon gọi confirmRevision với revision đang chờ', async () => {
+  it('Khoá Canon gọi confirmRevision với revision đang chờ', async () => {
     renderView('/workspaces/ws-1/series/ser-ksg/bible?entry=kai');
-    fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận canon' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Khoá Canon' }));
     await waitFor(() =>
       expect(bibleService.confirmRevision).toHaveBeenCalledWith('ser-ksg', 'kai', 'rev-kai-2', {
         conceptEventId: 'evt-1',
@@ -482,7 +482,7 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(
       await screen.findByText('Bạn đã nộp bản này — cần Editor khác xác nhận'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Xác nhận canon' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Khoá Canon' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Yêu cầu làm lại' })).not.toBeInTheDocument();
   });
 
@@ -491,7 +491,7 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(await screen.findByRole('heading', { name: 'Minh Anh' })).toBeInTheDocument();
     const preview = screen.getByRole('heading', { name: 'Minh Anh' }).closest('section')!;
     expect(within(preview).getByText('Đã khoá Canon')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Xác nhận canon' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Khoá Canon' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Thêm|\+ Era|Sửa/ })).not.toBeInTheDocument();
   });
 

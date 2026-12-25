@@ -73,7 +73,7 @@ describe('ChapterAiMarksModal (TASK-425.40)', () => {
     fireEvent.change(screen.getByLabelText(/Lý do mở lại/i), {
       target: { value: 'Sửa lại nét tay nhân vật' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Xác nhận mở lại/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Mở lại$/i }));
     await waitFor(() => {
       expect(reopenSpy).toHaveBeenCalledWith('ch-1', 'task-2', 'Sửa lại nét tay nhân vật');
     });

@@ -187,7 +187,7 @@ describe('E08 · ScriptBibleSubTab (Series Bible theo chương)', () => {
   it('mục đang ConceptSubmitted: hiện câu đang chặn chương và xác nhận gọi confirmRevision', async () => {
     renderSub();
     expect(screen.getByText('Mục này đang chặn Ch.13 bắt đầu sản xuất.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận canon' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Khoá Canon' }));
     await waitFor(() =>
       expect(bibleService.confirmRevision).toHaveBeenCalledWith('ser-ksg', 'kai', 'rev-kai-2', {
         conceptEventId: undefined,
@@ -199,7 +199,7 @@ describe('E08 · ScriptBibleSubTab (Series Bible theo chương)', () => {
     renderSub();
     fireEvent.click(screen.getByRole('button', { name: /Người lạ/ }));
     expect(screen.getByText('Chưa có trong Series Bible')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Xác nhận canon' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Khoá Canon' })).not.toBeInTheDocument();
   });
 
   it('focusEntryId (bấm tên nhân vật trong kịch bản) chọn đúng mục', () => {

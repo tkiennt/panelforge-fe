@@ -390,7 +390,12 @@ function FactDialog({
                       variant='danger'
                       onClick={async () => {
                         if (
-                          await confirm({ description: t(prefix + 'confirm'), variant: 'danger' })
+                          await confirm({
+                            title: t(prefix + 'confirmTitle'),
+                            description: t(prefix + 'confirm'),
+                            confirmLabel: t('common.actions.delete'),
+                            variant: 'danger',
+                          })
                         )
                           save(() => storyService.deleteFact(seriesId, fact.id, fact.rowVersion));
                       }}

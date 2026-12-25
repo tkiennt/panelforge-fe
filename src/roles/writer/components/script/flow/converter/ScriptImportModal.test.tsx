@@ -119,7 +119,7 @@ describe('ScriptImportModal Component', () => {
 
     // First click should request confirmation, escalate styling, and not apply yet
     expect(onApplyScript).not.toHaveBeenCalled();
-    const confirmBtn = screen.getByRole('button', { name: 'Xác nhận ghi đè' });
+    const confirmBtn = screen.getByRole('button', { name: 'Ghi đè' });
     expect(confirmBtn).toBeDefined();
     expect(confirmBtn.className).toContain('bg-studio-danger');
 
@@ -129,7 +129,7 @@ describe('ScriptImportModal Component', () => {
 
     // Click twice to confirm
     fireEvent.click(screen.getByRole('button', { name: 'Ghi đè tất cả' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận ghi đè' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ghi đè' }));
     expect(onApplyScript).toHaveBeenCalledTimes(1);
     const [nodes, mode] = onApplyScript.mock.calls[0];
     expect(mode).toBe('replace');

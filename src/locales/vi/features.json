@@ -11,7 +11,7 @@
       "from": "Từ chương",
       "to": "Đến trước chương",
       "end": "Kết thúc dữ kiện",
-      "confirm": "Xóa dữ kiện này?",
+      "confirm": "Dữ kiện rời khỏi danh sách. Trên giao diện không có cách khôi phục.",
       "migrated": "từ Bible cũ",
       "unknown": "Mục chưa xác định",
       "At": "Ở tại",
@@ -23,7 +23,8 @@
       "Dead": "Đã chết",
       "Injured": "Bị thương",
       "Missing": "Mất tích",
-      "Available": "Sẵn sàng"
+      "Available": "Sẵn sàng",
+      "confirmTitle": "Xoá dữ kiện này?"
     },
     "summary": {
       "title": "Tóm tắt chương",
@@ -102,8 +103,8 @@
       "initialVersion": "Bản đầu tiên",
       "changedFields": "Thay đổi: {fields}",
       "revertedBadge": "Hoàn tác",
-      "revertToThis": "Hoàn tác về bản này",
-      "revertConfirm": "Hoàn tác mục này về bản đã chọn?",
+      "revertToThis": "Hoàn tác lần sửa này",
+      "revertConfirm": "Mục trở về trạng thái ngay trước lần sửa này, các lần sửa sau cũng bị bỏ. Lịch sử vẫn được giữ.",
       "emptyComments": "Chưa có góp ý",
       "resolvedBy": "Đã xong · {name}",
       "resolve": "Đánh dấu xong",
@@ -112,7 +113,9 @@
       "newCommentLabel": "Góp ý mới",
       "newCommentPlaceholder": "Thêm góp ý...",
       "newCommentSubmit": "Gửi góp ý",
-      "commentCounter": "{count} / 2000"
+      "commentCounter": "{count} / 2000",
+      "revertTitle": "Hoàn tác lần sửa này?",
+      "revertBtn": "Hoàn tác"
     },
     "beat": {
       "Setup": "Thiết lập",
@@ -486,8 +489,8 @@
       "requiredRoles": " (cần vai trò: {roles})",
       "reasonRequiredPlaceholder": "Lý do yêu cầu sửa (bắt buộc)",
       "reasonOptionalPlaceholder": "Lý do (không bắt buộc)",
-      "confirmReject": "Xác nhận Reject",
-      "confirmRequestChanges": "Xác nhận Yêu cầu sửa",
+      "confirmReject": "Từ chối",
+      "confirmRequestChanges": "Yêu cầu sửa",
       "cancel": "Huỷ",
       "requestChanges": "Yêu cầu sửa",
       "fallbackUsed": "Đã dùng API dự phòng"

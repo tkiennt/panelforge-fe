@@ -50,7 +50,7 @@
     "description": "Nhập lý do từ chối để độc giả trên ứng dụng Mobile nắm được (ví dụ: chưa nhận được tiền, nội dung chuyển khoản sai).",
     "placeholder": "Nhập lý do từ chối...",
     "defaultReason": "Chưa nhận được tiền vào tài khoản hoặc nội dung chuyển khoản sai cú pháp.",
-    "submit": "Xác nhận từ chối"
+    "submit": "Từ chối"
   },
   "qrModal": {
     "title": "Mã đơn: #{orderCode}",

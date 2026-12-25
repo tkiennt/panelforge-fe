@@ -145,7 +145,7 @@ export const EntityEraPickerModal: React.FC<EntityEraPickerModalProps> = ({
               loading={busy}
               onClick={() => void handleConfirmPreview()}
             >
-              {t('production.cast.confirmChange', 'Xác nhận đổi')}
+              {t('production.cast.confirmChange', 'Đổi bản')}
             </Button>
           </div>
         ) : (
@@ -190,7 +190,7 @@ export const EntityEraPickerModal: React.FC<EntityEraPickerModalProps> = ({
         {pendingPreview ? (
           <Alert
             tone='warning'
-            title={t('production.cast.confirmChangeTitle', 'Xác nhận đổi bản tạo hình')}
+            title={t('production.cast.confirmChangeTitle', 'Đổi bản tạo hình?')}
           >
             <div className='space-y-1 text-xs'>
               {(pendingPreview.preview.affectedChapterNumbers?.length ?? 0) > 0 && (

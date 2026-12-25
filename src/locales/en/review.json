@@ -625,7 +625,7 @@
       "resolutionNotePrefix": "Resolution note:",
       "resolveBtn": "Mark resolved",
       "resolveNotePlaceholder": "Resolution note (optional)...",
-      "confirmResolve": "Confirm",
+      "confirmResolve": "Mark as resolved",
       "reopenBtn": "Reopen",
       "convertToReworkBtn": "Request changes",
       "reopenChapterFirst": "Reopen chapter first",
@@ -657,8 +657,8 @@
       "submitBtn": "Request redraw"
     },
     "reopenChapterDialog": {
-      "title": "Reopen chapter for production",
-      "description": "Chapter {number} will return to In Production so rework requests can be created.",
+      "title": "Reopen chapter for production?",
+      "description": "Chapter {number} returns to In Production. Unpublished translations need review again and open preview links are revoked.",
       "reasonLabel": "Reason for reopening (required)",
       "reasonPlaceholder": "Enter reason to reopen chapter...",
       "confirmBtn": "Reopen chapter"
@@ -700,7 +700,7 @@
     "selectedPanelsHint": "Only flagging: Panel {panels} (other panels keep approved artwork).",
     "gate3Conflict": "Chapter passed Gate 3 — Producer must reopen the chapter before reopening this page.",
     "cancelBtn": "Cancel",
-    "confirmBtn": "Confirm reopen",
+    "confirmBtn": "Reopen",
     "submittingBtn": "Reopening…"
   },
   "dashboard": {
@@ -726,7 +726,7 @@
       "acknowledgeAll": "Acknowledge all AI marks in chapter ({count})",
       "reopenBtn": "Reopen to fix",
       "reopenReasonLabel": "Reason to reopen cell (required)",
-      "reopenConfirm": "Confirm reopen",
+      "reopenConfirm": "Reopen",
       "reopenedToast": "Cell reopened for rework",
       "acknowledgedToast": "Acknowledged {count} AI mark(s)",
       "conflictBannerTitle": "Gate approval blocked by unreviewed AI marks from earlier steps",

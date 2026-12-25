@@ -50,7 +50,7 @@
     "description": "Enter a reason so the reader sees it in the Mobile app (e.g. payment not received, wrong transfer note).",
     "placeholder": "Enter rejection reason...",
     "defaultReason": "Payment not received or the transfer note does not match the order code.",
-    "submit": "Confirm rejection"
+    "submit": "Reject"
   },
   "qrModal": {
     "title": "Order: #{orderCode}",

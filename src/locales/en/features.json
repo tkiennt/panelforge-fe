@@ -11,7 +11,7 @@
       "from": "From chapter",
       "to": "Until chapter (exclusive)",
       "end": "End fact",
-      "confirm": "Delete this fact?",
+      "confirm": "The fact leaves the list. There is no way to restore it in the app.",
       "migrated": "from legacy Bible",
       "unknown": "Unknown entry",
       "At": "At",
@@ -23,7 +23,8 @@
       "Dead": "Dead",
       "Injured": "Injured",
       "Missing": "Missing",
-      "Available": "Available"
+      "Available": "Available",
+      "confirmTitle": "Delete this fact?"
     },
     "summary": {
       "title": "Chapter summary",
@@ -102,8 +103,8 @@
       "initialVersion": "Initial version",
       "changedFields": "Changed: {fields}",
       "revertedBadge": "Reverted",
-      "revertToThis": "Revert to this",
-      "revertConfirm": "Revert this item to the selected version?",
+      "revertToThis": "Undo this change",
+      "revertConfirm": "The item goes back to how it was just before this change, and later changes are dropped too. History is kept.",
       "emptyComments": "No comments yet",
       "resolvedBy": "Resolved · {name}",
       "resolve": "Mark resolved",
@@ -112,7 +113,9 @@
       "newCommentLabel": "New comment",
       "newCommentPlaceholder": "Add a comment...",
       "newCommentSubmit": "Post comment",
-      "commentCounter": "{count} / 2000"
+      "commentCounter": "{count} / 2000",
+      "revertTitle": "Undo this change?",
+      "revertBtn": "Undo"
     },
     "beat": {
       "Setup": "Setup",
@@ -486,8 +489,8 @@
       "requiredRoles": " (requires role: {roles})",
       "reasonRequiredPlaceholder": "Reason for requesting changes (required)",
       "reasonOptionalPlaceholder": "Reason (optional)",
-      "confirmReject": "Confirm Reject",
-      "confirmRequestChanges": "Confirm Request Changes",
+      "confirmReject": "Reject",
+      "confirmRequestChanges": "Request changes",
       "cancel": "Cancel",
       "requestChanges": "Request changes",
       "fallbackUsed": "Answered by the fallback API"

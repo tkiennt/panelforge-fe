@@ -187,7 +187,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     });
 
     // Số bộ và số chương
-    expect(screen.getByText(/2 bộ · 17 chương/)).toBeInTheDocument();
+    expect(screen.getByText(/2 Series · 17 chương/)).toBeInTheDocument();
 
     // Không còn ô "Tạo bộ truyện" dashed khi đã có bộ truyện
     expect(screen.queryByTestId('series-create-tile')).not.toBeInTheDocument();

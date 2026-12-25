@@ -250,7 +250,7 @@ describe('ScriptTab (P12)', () => {
     expect(
       screen.queryByRole('button', { name: /^Duyệt$|^Phê duyệt$|^Approve$/i }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Xác nhận canon/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Khoá Canon' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Góp ý' })).toBeInTheDocument();
   });
 

@@ -1210,7 +1210,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         screen.getByPlaceholderText('Lý do yêu cầu sửa (bắt buộc)'),
         'Tiếng hai thanh kiếm va nhau',
       );
-      await user.click(screen.getByRole('button', { name: 'Xác nhận Yêu cầu sửa' }));
+      await user.click(screen.getByRole('button', { name: 'Yêu cầu sửa' }));
 
       await waitFor(() =>
         expect(runNextLineSpy).toHaveBeenLastCalledWith('se-1', {

@@ -711,12 +711,8 @@ export const AiProvidersPanel: React.FC<{
       <ConfirmDialog
         isOpen={deleting !== null}
         variant='danger'
-        title={t('admin.aiConfig.providers.deleteModalTitle')}
-        description={
-          deleting
-            ? t('admin.aiConfig.providers.deleteModalConfirm', { name: deleting.name })
-            : undefined
-        }
+        title={t('admin.aiConfig.providers.deleteModalTitle', { name: deleting?.name ?? '' })}
+        description={t('admin.aiConfig.providers.deleteModalConfirm')}
         confirmLabel={t('admin.aiConfig.providers.deleteConfirmButton')}
         cancelLabel={t('admin.aiConfig.providers.cancel')}
         closeLabel={t('common.close')}

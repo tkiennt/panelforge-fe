@@ -149,7 +149,7 @@ describe('EmailSettingsView', () => {
     expect(await screen.findByText('Đang dùng')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Khôi phục' }));
     expect(adminService.restoreEmailSettings).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận khôi phục' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Khôi phục cấu hình này' }));
 
     await waitFor(() => expect(adminService.restoreEmailSettings).toHaveBeenCalledWith('v1'));
     await waitFor(() =>

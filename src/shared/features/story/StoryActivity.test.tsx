@@ -184,10 +184,10 @@ describe('StoryActivity', () => {
     vi.mocked(storyService.revertRevision).mockResolvedValue(revisions[0]);
     const { unmount } = renderActivity('WRITER', 'history', onReverted);
 
-    const revertButtons = await screen.findAllByRole('button', { name: 'Revert to this' });
+    const revertButtons = await screen.findAllByRole('button', { name: 'Undo this change' });
     expect(revertButtons).toHaveLength(1);
     await user.click(revertButtons[0]);
-    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
 
     await waitFor(() =>
       expect(storyService.revertRevision).toHaveBeenCalledWith('s-1', 'rev-1', 7),
@@ -197,7 +197,7 @@ describe('StoryActivity', () => {
     unmount();
     renderActivity('EDITOR', 'history');
     expect(await screen.findByText('Lan Editor')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Revert to this' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Undo this change' })).toBeNull();
   });
 
   it('uses snapshot RowVersion when reverting a deleted snapshot', async () => {
@@ -213,8 +213,8 @@ describe('StoryActivity', () => {
     vi.mocked(storyService.revertRevision).mockResolvedValue(revisions[0]);
     renderActivity('WRITER', 'history');
 
-    await user.click(await screen.findByRole('button', { name: 'Revert to this' }));
-    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo this change' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
 
     await waitFor(() =>
       expect(storyService.revertRevision).toHaveBeenCalledWith('s-1', 'rev-del', 12),
@@ -230,8 +230,8 @@ describe('StoryActivity', () => {
     });
     renderActivity('WRITER', 'history', onReverted);
 
-    await user.click(await screen.findByRole('button', { name: 'Revert to this' }));
-    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo this change' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
 
     expect(await screen.findByText('Arc was updated concurrently.')).toBeVisible();
     expect(storyService.revertRevision).toHaveBeenCalledTimes(1);

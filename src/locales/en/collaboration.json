@@ -147,7 +147,7 @@
     "fullPageModeHint": "Showing full-page image (not composited per panel).",
     "failedImages": "{count} image(s) failed to load and were skipped in the preview.",
     "backToEdit": "Back to Edit",
-    "confirmSubmit": "Confirm & submit"
+    "confirmSubmit": "Submit"
   },
   "notifications": {
     "taskGridApproved": "Your page task was approved",
@@ -244,7 +244,7 @@
     },
     "form": {
       "resolvePlaceholder": "Note what was fixed (optional)",
-      "resolveConfirm": "Confirm Fixed",
+      "resolveConfirm": "Mark as fixed",
       "reopenPlaceholder": "Why doesn't it pass? (required)",
       "reopenConfirm": "Reopen",
       "objectPlaceholder": "Reason for objecting to the change request (required)",

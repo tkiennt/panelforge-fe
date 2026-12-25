@@ -1112,7 +1112,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       await screen.findByText('Đề xuất không phù hợp.');
 
       fireEvent.click(screen.getByRole('button', { name: /^Reject$/i }));
-      fireEvent.click(screen.getByRole('button', { name: /Xác nhận Reject/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^Từ chối$/i }));
 
       await waitFor(() => {
         expect(reviewSpy).toHaveBeenCalledWith('series-123', 'sug-reject-1', 'reject', {});

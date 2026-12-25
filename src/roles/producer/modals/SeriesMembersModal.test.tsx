@@ -246,7 +246,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
       expect(screen.getByText('Aka Akasaka')).toBeInTheDocument();
     });
 
-    const deleteBtn = screen.getByTitle(/Xoá thành viên/i);
+    const deleteBtn = screen.getByTitle(/Gỡ thành viên/i);
     fireEvent.click(deleteBtn);
 
     await waitFor(() => {
@@ -295,7 +295,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
     // Producer không có select đổi vai trò hay nút xoá; thành viên thường có select đổi vai trò và nút xoá
     expect(screen.queryByTestId('member-role-select-user-producer')).not.toBeInTheDocument();
     expect(screen.getByTestId('member-role-select-user-writer')).toBeInTheDocument();
-    expect(screen.getAllByTitle(/Xoá thành viên/i)).toHaveLength(1);
+    expect(screen.getAllByTitle(/Gỡ thành viên/i)).toHaveLength(1);
   });
 
   it('gọi seriesService.updateSeriesMember khi đổi vai trò thành viên trong series', async () => {

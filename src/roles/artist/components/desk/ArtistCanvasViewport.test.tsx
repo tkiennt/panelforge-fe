@@ -131,7 +131,7 @@ describe('ArtistCanvasViewport + PanelFrameOverlay — Page mode composed view (
     fireEvent.click(resplitBtn);
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveTextContent('Tải ảnh nguyên trang và cắt lại khung?');
-    expect(dialog).toHaveTextContent('thay thế ảnh hiện có của các khung');
+    expect(dialog).toHaveTextContent('ảnh hiện có bị thay');
 
     // Bấm Huỷ -> đóng dialog
     fireEvent.click(screen.getByTestId('confirm-cancel-btn'));

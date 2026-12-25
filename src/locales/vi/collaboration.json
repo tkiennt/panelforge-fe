@@ -147,7 +147,7 @@
     "fullPageModeHint": "Hiển thị ảnh cả trang (không ghép từng Panel).",
     "failedImages": "{count} ảnh không tải được và đã được bỏ qua trong bản xem trước.",
     "backToEdit": "Quay lại sửa",
-    "confirmSubmit": "Xác nhận & Nộp bài"
+    "confirmSubmit": "Nộp bài"
   },
   "notifications": {
     "taskGridApproved": "Ô việc của bạn đã được duyệt",
@@ -244,7 +244,7 @@
     },
     "form": {
       "resolvePlaceholder": "Ghi chú đã sửa gì (tuỳ chọn)",
-      "resolveConfirm": "Xác nhận đã sửa",
+      "resolveConfirm": "Báo đã sửa",
       "reopenPlaceholder": "Vì sao chưa đạt? (bắt buộc)",
       "reopenConfirm": "Mở lại",
       "objectPlaceholder": "Lý do phản đối yêu cầu sửa (bắt buộc)",

@@ -241,13 +241,11 @@ export const StudioMembersView: React.FC = () => {
   // Hành động: Đổi vai trò có xác nhận
   const handleRoleChange = async (member: WorkspaceMemberDto, newRole: string) => {
     const confirmed = await confirm({
-      title: t('producer.members.changeRoleTitle', 'Đổi vai trò thành viên'),
-      description: t(
-        'producer.members.changeRoleDesc',
-        { name: member.fullName || member.email },
-        `Đổi vai trò ${member.fullName || member.email} → ${newRole}?`,
-      ),
-      confirmText: t('producer.members.changeRoleConfirm', 'Xác nhận'),
+      title: t('producer.members.changeRoleTitle', {
+        name: member.fullName || member.email,
+      }),
+      description: t('producer.members.changeRoleDesc', { role: newRole }),
+      confirmText: t('producer.members.changeRoleConfirm'),
       cancelText: t('common.cancel', 'Hủy'),
     });
 

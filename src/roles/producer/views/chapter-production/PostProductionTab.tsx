@@ -188,6 +188,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
   const handleRevoke = async (linkId: string) => {
     const ok = await confirm({
       title: t('production.postTab.revokeConfirm', 'Thu hồi link xem trước?'),
+      description: t('common.modals.previewLinks.revokeConfirmDesc'),
       confirmLabel: t('production.postTab.revokeBtn', 'Thu hồi'),
       variant: 'danger',
     });
