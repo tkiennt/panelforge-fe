@@ -75,7 +75,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
     <div
       role='radiogroup'
       aria-label={t('production.chapterCards.selectChapterAria', 'Chọn chương')}
-      className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3'
+      className='flex gap-2.5 overflow-x-auto pb-1 snap-x snap-mandatory md:grid md:grid-cols-3 lg:grid-cols-4 md:gap-3 md:overflow-visible md:pb-0'
     >
       {activeChapters.map((ch, idx) => {
         const isSelected = ch.id === selectedChapter?.id;
@@ -110,7 +110,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
             onClick={() => onSelectChapter(ch)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
             className={cn(
-              'flex cursor-pointer flex-col justify-between gap-2.5 border border-t-4 bg-studio-paper-pure px-4 pb-3 pt-2.5 text-left transition-colors motion-reduce:transition-none',
+              'flex cursor-pointer flex-col justify-between gap-2.5 border border-t-4 bg-studio-paper-pure px-4 pb-3 pt-2.5 text-left transition-colors motion-reduce:transition-none max-md:w-60 max-md:shrink-0 max-md:snap-start',
               isSelected
                 ? 'border-studio-ink border-t-studio-accent'
                 : 'border-studio-line-soft hover:border-studio-ink',
@@ -165,7 +165,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
       {publishedChapters.length > 0 && (
         <div
           className={cn(
-            'flex flex-col justify-between gap-2.5 border border-t-4 bg-studio-paper-pure px-4 pb-3 pt-2.5',
+            'flex flex-col justify-between gap-2.5 border border-t-4 bg-studio-paper-pure px-4 pb-3 pt-2.5 max-md:w-60 max-md:shrink-0 max-md:snap-start',
             isCurrentChapterPublished
               ? 'border-studio-ink border-t-studio-accent'
               : 'border-studio-line-soft',

@@ -729,7 +729,7 @@ describe('AppShell Component', () => {
       expect(screen.queryByTestId('studio-hub-tabs')).not.toBeInTheDocument();
       expect(within(header).queryByTestId('studio-hub-create-series')).not.toBeInTheDocument();
       const sidebar = screen.getByTestId('app-shell-sidebar');
-      expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
+      expect(within(sidebar).getByRole('link', { name: 'Bảng việc' })).toHaveAttribute(
         'href',
         expect.stringContaining('/workspaces/ws-1/board'),
       );
@@ -950,7 +950,7 @@ describe('AppShell Component', () => {
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
     expect(within(sidebar).getByText('Tổng quan')).toBeInTheDocument();
-    expect(within(sidebar).getByText('Việc của tôi')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Bảng việc')).toBeInTheDocument();
     expect(within(sidebar).getByText('QUẢN TRỊ')).toBeInTheDocument();
     expect(within(sidebar).getByText('Lịch')).toBeInTheDocument();
     expect(within(sidebar).getByText('Nhân sự')).toBeInTheDocument();

@@ -310,7 +310,7 @@ describe('E07–E08 · ScriptTab', () => {
     const openBtn = await screen.findByTestId('version-open-comments-btn');
     const resolvedBtn = screen.getByTestId('version-resolved-comments-btn');
     expect(openBtn).toHaveTextContent('1 góp ý mở');
-    expect(resolvedBtn).toHaveTextContent('1 đã sửa');
+    expect(resolvedBtn).toHaveTextContent('1 góp ý đã sửa');
 
     const commentList = within(screen.getByTestId('script-comments-section'));
 
@@ -341,6 +341,8 @@ describe('E07–E08 · ScriptTab', () => {
     expect(screen.queryByTestId('script-comments-filter')).not.toBeInTheDocument();
     expect(screen.getByTestId('version-open-comments-btn')).toHaveTextContent('1 góp ý mở');
     expect(screen.queryByTestId('version-resolved-comments-btn')).not.toBeInTheDocument();
-    expect(screen.getByTestId('version-resolved-comments-count')).toHaveTextContent('0 đã sửa');
+    expect(screen.getByTestId('version-resolved-comments-count')).toHaveTextContent(
+      '0 góp ý đã sửa',
+    );
   });
 });

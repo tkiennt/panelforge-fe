@@ -107,7 +107,15 @@
     "scriptSubmitted": "Submitted",
     "scriptFrozen": "Locked",
     "page": "Page {page}",
-    "workLoadError": "Could not load your task lots"
+    "workLoadError": "Could not load your task lots",
+    "doneGroup": "Finished",
+    "pagesCount": "{count} pages",
+    "pagesRange": "Pages {range}",
+    "statusReady": "To do",
+    "statusDoing": "In progress",
+    "statusReview": "Pending review",
+    "statusRework": "Needs rework",
+    "statusDone": "Done"
   },
   "chapterCards": {
     "switcher": {

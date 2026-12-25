@@ -245,6 +245,7 @@ export function readBoardParams(
   scope: BoardScope,
   lockedSeriesId?: string,
   creator?: CreatorBoardOptions,
+  defaultView: BoardView = 'board',
 ): BoardParams {
   const knownFlags = creator ? CREATOR_FLAGS : QUICK_FLAGS;
   const flags = (params.get('flags') ?? '')
@@ -268,6 +269,7 @@ export function readBoardParams(
   const statuses = (params.get('st') ?? '')
     .split(',')
     .filter((v): v is StatusLane => (STATUS_LANES as readonly string[]).includes(v));
+  const viewParam = params.get('view');
   return {
     filters: {
       seriesId: scope === 'series' ? (lockedSeriesId ?? null) : params.get('series'),
@@ -279,7 +281,7 @@ export function readBoardParams(
       who,
       statuses,
     },
-    view: params.get('view') === 'list' ? 'list' : 'board',
+    view: viewParam === 'list' ? 'list' : viewParam === 'board' ? 'board' : defaultView,
     group,
   };
 }

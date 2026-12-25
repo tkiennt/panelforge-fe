@@ -22,17 +22,24 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { UnifiedScriptReader } from '@/shared/features/production/UnifiedScriptReader';
-import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
 
 type ScriptFilter = 'all' | 'art' | 'txt';
 type LineKind = 'art' | 'sfx' | 'narration' | 'dialogue';
 type PageProgress = 'done' | 'doing' | 'todo' | 'none';
 
-const PROGRESS_TONE: Record<PageProgress, DashboardTone> = {
-  done: 'ok',
-  doing: 'doing',
-  todo: 'todo',
-  none: 'muted',
+const isDefaultVariantLabel = (label?: string | null) => {
+  const trimmed = (label ?? '').trim();
+  return !trimmed || /^(mặc định|default)$/i.test(trimmed);
+};
+
+const isFillerSummary = (summary?: string | null) => {
+  const trimmed = (summary ?? '').trim();
+  if (!trimmed) return true;
+  return (
+    /^(định nghĩa mục|khởi tạo mục|tạo mục|define entry|initial definition|created entry)\s+.+\(version\s+\d+\)$/i.test(
+      trimmed,
+    ) || /^version\s+\d+$/i.test(trimmed)
+  );
 };
 
 const lineKind = (row: ScriptVersionRow): LineKind | null => {
@@ -207,10 +214,10 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
   if (scriptQuery.isLoading) {
     return (
       <div className='space-y-3'>
-        <Skeleton className='h-9 w-full rounded-lg' />
+        <Skeleton className='h-10 w-full rounded-none' />
         <div className='grid grid-cols-1 gap-4 min-[1101px]:grid-cols-[minmax(0,1fr)_320px]'>
-          <Skeleton className='h-72 w-full rounded-xl' />
-          <Skeleton className='h-72 w-full rounded-xl' />
+          <Skeleton className='h-72 w-full rounded-none' />
+          <Skeleton className='h-72 w-full rounded-none' />
         </div>
       </div>
     );
@@ -247,7 +254,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
   const nextPage = pageIndex < pageNumbers.length - 1 ? pageNumbers[pageIndex + 1] : null;
 
   return (
-    <div className='space-y-3'>
+    <div className='space-y-4'>
       <div
         className='flex flex-wrap gap-1.5'
         role='group'
@@ -269,30 +276,26 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
               aria-pressed={n === page}
               onClick={() => setParam('page', String(n))}
               className={cn(
-                'flex min-h-10 w-10 flex-col items-center gap-1 rounded-md border bg-studio-paper-pure px-1 py-1 text-xs font-semibold text-studio-ink',
+                'focus-ring inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center border px-2.5 text-xs font-semibold tabular-nums transition-colors',
                 n === page
-                  ? 'border-studio-accent'
-                  : 'border-studio-line-soft/80 hover:border-studio-line',
+                  ? 'border-studio-ink bg-studio-ink text-studio-paper-pure'
+                  : 'border-studio-line bg-studio-paper-pure text-studio-ink hover:border-studio-ink hover:bg-studio-hover',
               )}
             >
               {n}
-              <span
-                className={cn('h-1 w-full rounded-full', toneTokens[PROGRESS_TONE[progress]].dot)}
-                aria-hidden='true'
-              />
             </button>
           );
         })}
       </div>
 
-      <div className='grid grid-cols-1 items-start gap-4 min-[1101px]:grid-cols-[minmax(0,1fr)_320px]'>
-        <section className='border-t border-studio-line pt-4 space-y-3'>
+      <div className='grid grid-cols-1 items-start gap-5 min-[1101px]:grid-cols-[minmax(0,1fr)_320px]'>
+        <section className='space-y-3 border-t border-studio-line pt-4'>
           <div className='flex flex-wrap items-start justify-between gap-2'>
             <div>
               <h3 className='text-sm font-bold text-studio-ink'>
                 {t('production.lettererScript.pageHeading', { page }, `Trang ${page}`)}
               </h3>
-              <p className='text-xs text-studio-ink-subtle'>
+              <p className='text-xs text-studio-ink-muted'>
                 {t(
                   'production.lettererScript.pageStats',
                   { panels: pageStats.panels, lines: pageStats.lines, sfx: pageStats.sfx },
@@ -301,7 +304,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
               </p>
             </div>
             <SegTabs
-              className='flex-wrap overflow-x-visible'
+              className='flex-wrap overflow-x-visible rounded-none border border-studio-ink bg-studio-paper-pure p-0 [&>button]:rounded-none [&>button[aria-selected=true]]:bg-studio-ink [&>button[aria-selected=true]]:text-studio-paper-pure [&>button[aria-selected=true]]:ring-0'
               aria-label={t('production.lettererScript.filterAria', 'Lọc dòng kịch bản')}
               value={filter}
               onChange={(id) => setParam('f', id)}
@@ -348,10 +351,11 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
             />
           )}
 
-          <div className='flex flex-wrap items-center justify-between gap-2 border-t border-studio-line-soft/80 pt-3'>
+          <div className='flex flex-wrap items-center justify-between gap-2 border-t border-studio-line-soft pt-3'>
             <Button
               size='sm'
               variant='ghost'
+              className='min-h-10 rounded-none'
               disabled={prevPage == null}
               leadingIcon={<ChevronLeft className='size-4' aria-hidden='true' />}
               onClick={() => prevPage != null && setParam('page', String(prevPage))}
@@ -368,6 +372,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
               <Button
                 size='sm'
                 variant='primary'
+                className='min-h-10 rounded-none'
                 onClick={() =>
                   navigate(
                     buildLettererDeskUrl(workspaceId, seriesId, {
@@ -384,6 +389,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
             <Button
               size='sm'
               variant='ghost'
+              className='min-h-10 rounded-none'
               disabled={nextPage == null}
               trailingIcon={<ChevronRight className='size-4' aria-hidden='true' />}
               onClick={() => nextPage != null && setParam('page', String(nextPage))}
@@ -399,7 +405,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
           </div>
         </section>
 
-        <section className='border-t border-studio-line pt-4 space-y-3'>
+        <section className='space-y-3 border-t border-studio-line pt-4'>
           <h3 className='text-sm font-bold text-studio-ink'>
             {t(
               'production.lettererScript.castTitle',
@@ -409,8 +415,8 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
           </h3>
           {castQuery.isLoading ? (
             <div className='space-y-2'>
-              <Skeleton className='h-10 w-full rounded-lg' />
-              <Skeleton className='h-10 w-full rounded-lg' />
+              <Skeleton className='h-10 w-full rounded-none' />
+              <Skeleton className='h-10 w-full rounded-none' />
             </div>
           ) : castQuery.isError ? (
             <Alert
@@ -423,61 +429,59 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
               }
             />
           ) : pageCast.characters.length === 0 && pageCast.related.length === 0 ? (
-            <p className='text-xs text-studio-ink-subtle'>
+            <p className='text-xs text-studio-ink-muted'>
               {t('production.lettererScript.noCast', 'Trang này không nhắc tới mục Bible nào.')}
             </p>
           ) : (
             <>
-              <ul className='space-y-2'>
+              <ul className='divide-y divide-studio-line-soft'>
                 {pageCast.characters.map((entity) => {
                   const canon = Boolean(
                     entity.isCanonLocked || entity.boundRevision?.isCanonLocked,
                   );
+                  const showVariant = !isDefaultVariantLabel(entity.boundRevision?.variantLabel);
+                  const summary = entity.boundRevision?.summary;
+                  const showSummary = !isFillerSummary(summary);
                   return (
-                    <li
-                      key={entity.bibleEntryId}
-                      className='border-b border-studio-line-soft py-3 text-xs'
-                    >
-                      <div className='flex flex-wrap items-center gap-1.5'>
+                    <li key={entity.bibleEntryId} className='py-2.5 text-xs'>
+                      <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
                         <span className='font-semibold text-studio-ink'>{entity.name}</span>
-                        {entity.boundRevision?.variantLabel && (
-                          <span className='text-studio-ink-subtle'>
-                            {entity.boundRevision.variantLabel}
+                        {showVariant && (
+                          <span className='text-studio-ink-muted'>
+                            {entity.boundRevision?.variantLabel}
                           </span>
                         )}
                         {entity.isStub ? (
                           <span
-                            className={cn(
-                              'rounded-full border px-1.5 font-semibold',
-                              toneTokens.bad.chip,
-                            )}
+                            className='inline-flex items-center gap-1 font-semibold text-studio-danger'
                             title={t(
                               'production.lettererScript.notInBible',
                               'Chưa có trong Series Bible',
                             )}
                           >
-                            !
+                            <span className='size-2 bg-studio-danger' aria-hidden='true' />
+                            {t(
+                              'production.lettererScript.notInBible',
+                              'Chưa có trong Series Bible',
+                            )}
                           </span>
                         ) : (
                           !canon &&
                           !entity.isCrowd && (
-                            <span
-                              className={cn('rounded-full border px-1.5', toneTokens.warn.chip)}
-                            >
+                            <span className='inline-flex items-center gap-1 text-studio-ink-muted'>
+                              <span className='size-2 bg-studio-line-strong' aria-hidden='true' />
                               {t('production.lettererScript.pendingCanon', 'chờ duyệt')}
                             </span>
                           )
                         )}
                       </div>
-                      {entity.boundRevision?.summary && (
-                        <p className='mt-1 text-studio-ink-muted'>{entity.boundRevision.summary}</p>
-                      )}
+                      {showSummary && <p className='mt-1 text-studio-ink-muted'>{summary}</p>}
                     </li>
                   );
                 })}
               </ul>
               {pageCast.related.length > 0 && (
-                <div className='space-y-1.5'>
+                <div className='space-y-1.5 border-t border-studio-line-soft pt-3'>
                   <p className='text-xs font-semibold text-studio-ink-muted'>
                     {t('production.lettererScript.relatedBible', 'Bible liên quan')}
                   </p>
@@ -485,11 +489,12 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
                     {pageCast.related.map((entity) => (
                       <span
                         key={entity.bibleEntryId}
-                        title={entity.boundRevision?.summary ?? entity.code}
-                        className={cn(
-                          'rounded-full border px-2 py-0.5 text-xs',
-                          toneTokens.todo.chip,
-                        )}
+                        title={
+                          !isFillerSummary(entity.boundRevision?.summary)
+                            ? entity.boundRevision?.summary || entity.code
+                            : entity.code
+                        }
+                        className='border border-studio-line px-2 py-0.5 text-xs text-studio-ink'
                       >
                         {entity.name}
                       </span>

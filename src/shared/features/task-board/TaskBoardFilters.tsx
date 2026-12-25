@@ -1,7 +1,7 @@
-import React, { useId } from 'react';
-import { X } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button, Input, SearchInput, Select } from '@/shared/ui';
+import { Button, Input, SearchInput, Select, Tabs } from '@/shared/ui';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import {
@@ -39,6 +39,8 @@ export interface TaskBoardFiltersProps {
     flags: readonly QuickFlag[];
     onWho: (who: WhoFilter) => void;
   };
+  /** Giao diện gọn vuông cho cộng tác viên (Artist, Letterer, Writer, Editor). */
+  contributor?: boolean;
   /** Bật tắt làn trạng thái (đang làm, chờ duyệt, cần sửa...). Không truyền thì ẩn nhóm lọc. */
   status?: {
     counts: Record<StatusLane, number> | null;
@@ -135,13 +137,32 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
   onClear,
   hideChapterAndStage = false,
   creator,
+  contributor = false,
   status,
   compact,
 }) => {
   const { t } = useBoardFormat();
   const flags = creator?.flags ?? QUICK_FLAGS;
   const searchId = useId();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const chapterLocked = scope === 'studio' && !filters.seriesId;
+
+  const contributorStatusDot = (lane: StatusLane) =>
+    lane === 'fix'
+      ? 'bg-studio-danger'
+      : lane === 'done'
+        ? 'bg-studio-ink'
+        : lane === 'doing'
+          ? 'bg-studio-accent'
+          : 'bg-studio-line-strong';
+
+  const activeExtraCount =
+    (scope === 'studio' && filters.seriesId ? 1 : 0) +
+    (!hideChapterAndStage && filters.chapterId ? 1 : 0) +
+    (!hideChapterAndStage && filters.stage ? 1 : 0) +
+    (filters.assigneeId ? 1 : 0) +
+    filters.statuses.length +
+    filters.flags.length;
 
   const seriesSelect = (
     <FilterSelect
@@ -263,6 +284,201 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
       })}
     </div>
   );
+
+  if (contributor && !compact) {
+    const showStatusOptions =
+      status &&
+      STATUS_LANES.some(
+        (lane) =>
+          filters.statuses.includes(lane) || Boolean(status.counts && status.counts[lane] > 0),
+      );
+    const showFlagOptions = flags.some(
+      (flag) => filters.flags.includes(flag) || Boolean(flagCounts && flagCounts[flag] > 0),
+    );
+    return (
+      <div role='search' aria-label={t('taskBoard.filters.aria')} className='flex flex-col gap-3'>
+        {creator && (
+          <Tabs
+            aria-label={t('taskBoard.filters.who')}
+            value={filters.who}
+            onChange={(id) => creator.onWho(id as WhoFilter)}
+            items={WHO_FILTERS.map((who) => ({
+              id: who,
+              label: t(`taskBoard.who.${who}`),
+              testId: `task-board-who-${who}`,
+            }))}
+          />
+        )}
+        <div className='flex flex-wrap items-center gap-2'>
+          <div className='min-w-0 flex-1 sm:max-w-xs'>
+            <label htmlFor={searchId} className='sr-only'>
+              {t('taskBoard.filters.search')}
+            </label>
+            <Input
+              id={searchId}
+              type='search'
+              data-testid='task-board-search'
+              placeholder={t('taskBoard.filters.searchPlaceholder')}
+              value={filters.query}
+              onChange={(event) => onChange({ q: event.target.value })}
+              className='h-10 w-full rounded-none border-studio-line bg-studio-paper-pure text-xs'
+            />
+          </div>
+          <Button
+            type='button'
+            size='sm'
+            variant='secondary'
+            aria-expanded={filtersOpen}
+            leadingIcon={<SlidersHorizontal className='size-3.5' aria-hidden='true' />}
+            onClick={() => setFiltersOpen((v) => !v)}
+            className='min-h-10 rounded-none'
+            data-testid='task-board-filters-toggle'
+          >
+            {activeExtraCount > 0
+              ? t('taskBoard.filters.moreFiltersCount', { count: activeExtraCount })
+              : t('taskBoard.filters.moreFilters')}
+          </Button>
+          {canClear && (
+            <Button
+              type='button'
+              size='sm'
+              variant='ghost'
+              leadingIcon={<X className='size-3.5' aria-hidden='true' />}
+              onClick={onClear}
+              className='min-h-10 rounded-none'
+              data-testid='task-board-clear'
+            >
+              {t('taskBoard.filters.clear')}
+            </Button>
+          )}
+        </div>
+        {filtersOpen && (
+          <div
+            data-testid='task-board-filters-panel'
+            className='space-y-3 border border-studio-ink bg-studio-paper-pure p-3'
+          >
+            <div className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4'>
+              {scope === 'studio' && (
+                <FilterSelect
+                  label={t('taskBoard.filters.series')}
+                  allLabel={t('taskBoard.filters.allSeries')}
+                  value={filters.seriesId}
+                  options={seriesOptions}
+                  testId='task-board-filter-series'
+                  onChange={(value) =>
+                    onChange({ series: value, chapter: '', stage: '', assignee: '' })
+                  }
+                  flat='h-10 w-full border-studio-line text-xs'
+                />
+              )}
+              {!hideChapterAndStage && !chapterLocked && (
+                <FilterSelect
+                  label={t('taskBoard.filters.chapter')}
+                  allLabel={t('taskBoard.filters.allChapters')}
+                  value={filters.chapterId}
+                  options={chapterOptions}
+                  testId='task-board-filter-chapter'
+                  onChange={(value) => onChange({ chapter: value })}
+                  flat='h-10 w-full border-studio-line text-xs'
+                />
+              )}
+              {!hideChapterAndStage && (
+                <FilterSelect
+                  label={t('taskBoard.filters.stage')}
+                  allLabel={t('taskBoard.filters.allStages')}
+                  value={filters.stage}
+                  options={stageOptions}
+                  testId='task-board-filter-stage'
+                  onChange={(value) => onChange({ stage: value })}
+                  flat='h-10 w-full border-studio-line text-xs'
+                />
+              )}
+              <FilterSelect
+                label={creator ? t('taskBoard.filters.person') : t('taskBoard.filters.assignee')}
+                allLabel={t('taskBoard.filters.allAssignees')}
+                value={filters.assigneeId}
+                options={assigneeOptions}
+                testId='task-board-filter-assignee'
+                onChange={(value) => onChange({ assignee: value })}
+                flat='h-10 w-full border-studio-line text-xs'
+              />
+            </div>
+            {showStatusOptions && status && (
+              <div
+                role='group'
+                aria-label={t('taskBoard.filters.statusAria')}
+                className='flex flex-wrap items-center gap-1.5'
+              >
+                {STATUS_LANES.map((lane) => {
+                  const pressed = filters.statuses.includes(lane);
+                  if (status.counts && !status.counts[lane] && !pressed) return null;
+                  return (
+                    <button
+                      key={lane}
+                      type='button'
+                      aria-pressed={pressed}
+                      data-testid={`task-board-status-${lane}`}
+                      onClick={() => status.onToggle(lane)}
+                      className={cn(
+                        'focus-ring inline-flex min-h-9 cursor-pointer items-center gap-1.5 border px-2.5 text-xs',
+                        pressed
+                          ? 'border-studio-ink bg-studio-ink font-semibold text-studio-paper-pure'
+                          : 'border-studio-line bg-studio-paper-pure text-studio-ink hover:border-studio-ink hover:bg-studio-hover',
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'size-2 shrink-0',
+                          pressed ? 'bg-studio-paper-pure' : contributorStatusDot(lane),
+                        )}
+                        aria-hidden='true'
+                      />
+                      {t(`taskBoard.lanes.${lane}`)}
+                      {status.counts && status.counts[lane] > 0 && (
+                        <span className='tabular-nums opacity-75'>{status.counts[lane]}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {showFlagOptions && (
+              <div
+                role='group'
+                aria-label={t('taskBoard.filters.quickAria')}
+                className='flex flex-wrap items-center gap-1.5'
+              >
+                {flags.map((flag) => {
+                  const pressed = filters.flags.includes(flag);
+                  if (flagCounts && !flagCounts[flag] && !pressed) return null;
+                  return (
+                    <button
+                      key={flag}
+                      type='button'
+                      aria-pressed={pressed}
+                      data-testid={`task-board-flag-${flag}`}
+                      onClick={() => onToggleFlag(flag)}
+                      className={cn(
+                        'focus-ring inline-flex min-h-9 cursor-pointer items-center gap-1.5 border px-2.5 text-xs',
+                        pressed
+                          ? 'border-studio-ink bg-studio-ink font-semibold text-studio-paper-pure'
+                          : 'border-studio-line bg-studio-paper-pure text-studio-ink hover:border-studio-ink hover:bg-studio-hover',
+                      )}
+                    >
+                      {t(`taskBoard.flags.${flag}`)}
+                      {flagCounts && flagCounts[flag] > 0 && (
+                        <span className='tabular-nums opacity-75'>{flagCounts[flag]}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   if (compact) {
     return (

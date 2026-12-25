@@ -1498,7 +1498,9 @@
       "bandDueSoon": "Đến hạn trong 7 ngày",
       "bandNoDue": "Chưa có hạn",
       "bandOnTrack": "Còn trong hạn",
-      "bandOfActive": "{value} trên {max} chương chưa xuất bản"
+      "bandOfActive": "{value} trên {max} chương chưa xuất bản",
+      "noDeadlinesTitle": "Chưa có hạn nào",
+      "noDeadlinesDesc": "Chưa có chương nào đang mở."
     },
     "members": {
       "memberUnit": "thành viên",
@@ -1839,7 +1841,9 @@
       "clear": "Xoá lọc",
       "who": "Việc của",
       "person": "Người làm",
-      "statusAria": "Lọc theo làn trạng thái"
+      "statusAria": "Lọc theo làn trạng thái",
+      "moreFilters": "Bộ lọc",
+      "moreFiltersCount": "Bộ lọc ({count})"
     },
     "flags": {
       "overdue": "Quá hạn",
@@ -1981,7 +1985,9 @@
       "chapter": "Chương {number}"
     },
     "noWorkHere": "Chưa có việc",
-    "readyWaiting": "{ready} việc làm được ngay · {waiting} việc chờ khâu trước"
+    "readyWaiting": "{ready} việc làm được ngay · {waiting} việc chờ khâu trước",
+    "subtitleOverdue": "{count} quá hạn",
+    "subtitleSoon": "{count} trong 7 ngày"
   },
   "personal": {
     "create": "Viết riêng",

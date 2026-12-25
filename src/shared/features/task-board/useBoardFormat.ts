@@ -15,6 +15,11 @@ export const STATUS_TONES: Record<string, SurfaceTone> = {
   Cancelled: 'neutral',
 };
 
+export const isDefaultBibleStage = (name?: string | null): boolean => {
+  const trimmed = (name ?? '').trim();
+  return !trimmed || /^(mặc định|default)$/i.test(trimmed);
+};
+
 export function useBoardFormat() {
   const { t, lang } = useTranslation('workspace');
   const longDate = useMemo(
@@ -29,7 +34,7 @@ export function useBoardFormat() {
       },
     ) =>
       task.bibleCell && task.bibleCell.kind !== 'GateBlock'
-        ? `${task.bibleCell.entryName ?? ''}${task.bibleCell.stageName ? ` · ${task.bibleCell.stageName}` : ''}`
+        ? `${task.bibleCell.entryName ?? ''}${!isDefaultBibleStage(task.bibleCell.stageName) ? ` · ${task.bibleCell.stageName!.trim()}` : ''}`
         : task.pageNumber != null
           ? t('taskBoard.cell.chapterPage', { chapter: task.chapterNumber, page: task.pageNumber })
           : t('taskBoard.cell.chapter', { chapter: task.chapterNumber }),

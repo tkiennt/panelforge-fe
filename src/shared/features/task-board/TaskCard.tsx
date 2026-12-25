@@ -8,7 +8,7 @@ import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
 import { isDueSoon, type BoardTask } from './taskBoardModel';
 import { StageBadge } from './StageBadge';
-import { useBoardFormat } from './useBoardFormat';
+import { isDefaultBibleStage, useBoardFormat } from './useBoardFormat';
 
 const STATUS_DOT_TEXT: Record<string, { dot: string; text: string }> = {
   Unassigned: { dot: taskStatusTokens.todo.dot, text: taskStatusTokens.todo.text },
@@ -39,6 +39,8 @@ export interface TaskCardProps {
   chapterWork?: boolean;
   /** Thẻ hai dòng: tên việc, rồi trạng thái · người làm · hạn. */
   compact?: boolean;
+  /** Thẻ vuông đơn sắc cho cộng tác viên, một dòng trạng thái chữ. */
+  contributor?: boolean;
 }
 
 export const DueChip: React.FC<{ task: BoardTask; now: number }> = ({ task, now }) => {
@@ -78,6 +80,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   hideStage = false,
   chapterWork,
   compact = false,
+  contributor = false,
 }) => {
   const { t, cellLabel, statusLabel, formatDayMonth } = useBoardFormat();
   const { lang } = useTranslation();
@@ -94,6 +97,20 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       : workStageLabel(task.stageName, lang);
   const showMetaRow = showStageBadge || hasRework || task.isInputOutdated || isWaiting;
   const statusStyle = STATUS_DOT_TEXT[task.status] ?? STATUS_DOT_TEXT.Unassigned;
+  const contributorStatusDot =
+    task.status === 'ReworkRequired'
+      ? 'bg-studio-danger'
+      : task.status === 'Approved'
+        ? 'bg-studio-ink'
+        : task.status === 'Assigned' || task.status === 'InProgress'
+          ? 'bg-studio-accent'
+          : 'bg-studio-line-strong';
+  const contributorStatusText =
+    task.status === 'ReworkRequired'
+      ? 'text-studio-danger'
+      : task.status === 'Approved'
+        ? 'text-studio-ink'
+        : 'text-studio-ink-muted';
   // TASK-44.4: thẻ Bible ghi loại việc thay cho trạng thái lưới, kèm số mục chặn Gate 1.
   const bibleStatus = task.bibleCell
     ? task.bibleCell.kind === 'GateBlock'
@@ -103,19 +120,27 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         : t(`myTodos.bible.kind.${task.bibleCell.kind}`)
     : null;
   const resolvedStatus = bibleStatus ?? statusLabel(task.status);
-  // "Đã giao" là trạng thái thường gặp nhất: chỉ giữ chấm màu, chữ dành cho trình đọc màn hình.
-  const plainStatus = !compact && !bibleStatus && task.status === 'Assigned';
+  // "Đã giao" là trạng thái thường gặp nhất: ở thẻ Producer cũ chỉ giữ chấm màu.
+  const plainStatus = !compact && !contributor && !bibleStatus && task.status === 'Assigned';
 
   const status = (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 text-xs font-medium whitespace-nowrap',
-        statusStyle.text,
+        'inline-flex shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap',
+        contributor ? contributorStatusText : statusStyle.text,
       )}
       title={resolvedStatus}
       data-testid={`task-card-status-${task.taskId}`}
     >
-      <span className={cn('size-1.5 shrink-0 rounded-full', statusStyle.dot)} aria-hidden='true' />
+      <span
+        className={cn(
+          'shrink-0',
+          contributor
+            ? cn('size-2', contributorStatusDot)
+            : cn('size-1.5 rounded-full', statusStyle.dot),
+        )}
+        aria-hidden='true'
+      />
       <span className={plainStatus ? 'sr-only' : undefined}>{resolvedStatus}</span>
     </span>
   );
@@ -127,28 +152,37 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       data-testid={`task-card-${task.taskId}`}
       onClick={(event) => onOpen(task, event.currentTarget)}
       className={cn(
-        'flex w-full min-w-0 flex-col gap-1.5 rounded-lg border border-studio-line-card bg-studio-raised px-2 py-1.5 text-left shadow-xs transition-colors hover:border-studio-accent-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-accent',
+        contributor
+          ? 'flex w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-none border border-studio-line bg-studio-paper-pure px-2.5 py-2 text-left transition-colors hover:border-studio-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-accent'
+          : 'flex w-full min-w-0 flex-col gap-1.5 rounded-lg border border-studio-line-card bg-studio-raised px-2 py-1.5 text-left shadow-xs transition-colors hover:border-studio-accent-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-accent',
         onToggleSelect && 'pl-8',
-        mine && 'border-l-[3px] border-l-studio-accent-dark bg-studio-turn/35',
+        mine &&
+          (contributor
+            ? 'border-l-2 border-l-studio-accent'
+            : 'border-l-[3px] border-l-studio-accent-dark bg-studio-turn/35'),
         selected &&
-          'border-studio-accent-border bg-studio-accent-soft/60 shadow-md ring-1 ring-studio-accent',
+          (contributor
+            ? 'border-studio-ink bg-studio-hover'
+            : 'border-studio-accent-border bg-studio-accent-soft/60 shadow-md ring-1 ring-studio-accent'),
       )}
     >
       <span className='flex min-w-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5'>
         <span className='flex min-w-0 items-center gap-1.5'>
           {showSeries && (
             <>
-              <span
-                className={cn('size-2 shrink-0 rounded-full', task.seriesColorClass)}
-                aria-hidden='true'
-              />
+              {!contributor && (
+                <span
+                  className={cn('size-2 shrink-0 rounded-full', task.seriesColorClass)}
+                  aria-hidden='true'
+                />
+              )}
               <span className='sr-only'>{task.seriesTitle}</span>
             </>
           )}
           {compact ? (
             <span className='min-w-0 text-[13px] leading-snug font-semibold break-words text-studio-ink'>
               {bible ? bible.entryName : cellLabel(task)}
-              {(bible ? bible.stageName : !hideStage) && (
+              {(bible ? !isDefaultBibleStage(bible.stageName) : !hideStage) && (
                 <span className='font-normal text-studio-ink-muted'>
                   {' · '}
                   {bible ? bible.stageName : stageText}
@@ -156,20 +190,39 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               )}
             </span>
           ) : (
-            <span className='min-w-0 font-mono text-xs font-semibold break-words text-studio-ink'>
+            <span
+              className={cn(
+                'min-w-0 text-xs font-semibold break-words text-studio-ink',
+                !contributor && 'font-mono',
+              )}
+            >
               {cellLabel(task)}
             </span>
           )}
         </span>
         {mine && <span className='sr-only'>{t('taskBoard.cell.mine')}</span>}
-        {!compact && status}
+        {!compact && !contributor && status}
       </span>
+      {contributor && (
+        <span className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs'>
+          {status}
+          {showStageBadge && <span className='text-studio-ink-muted'>{stageText}</span>}
+          {hasRework && (task.reworkRound ?? 0) > 0 && (
+            <span
+              className='font-medium text-studio-danger'
+              data-testid={`task-card-rework-${task.taskId}`}
+            >
+              {t('taskBoard.cell.reworkRound', { count: task.reworkRound })}
+            </span>
+          )}
+        </span>
+      )}
       {chapterWork && !task.assigneeUserId && !task.gridTask && !task.isInputOutdated && (
         <span className='text-xs text-studio-ink-muted'>
           {t('taskBoard.chapterWork.unavailable')}
         </span>
       )}
-      {showMetaRow && (
+      {!contributor && showMetaRow && (
         <span className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
           {showStageBadge && (
             <StageBadge

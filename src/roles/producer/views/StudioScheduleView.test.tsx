@@ -385,12 +385,36 @@ describe('StudioScheduleView (P02)', () => {
       expect(within(panel).queryByTestId('my-todo-script-c1')).not.toBeInTheDocument();
     });
 
-    it('shows the empty state when none of my work has a deadline', async () => {
+    it('hides my deadlines when none of my work has a deadline', async () => {
       vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
       renderComponent({ readOnly: true, defaultScope: 'mine' });
-      expect(
-        await screen.findByText('Bạn chưa có việc nào có hạn trong studio này.'),
-      ).toBeInTheDocument();
+      expect(await screen.findByTestId('gantt-timeline')).toBeInTheDocument();
+      expect(screen.queryByTestId('schedule-my-deadlines')).not.toBeInTheDocument();
+    });
+
+    it('shows one calm empty state and undated chapters once when nothing has a due date', async () => {
+      vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
+      vi.mocked(chapterService.getChaptersBySeries).mockImplementation(async (seriesId) => ({
+        items:
+          seriesId === 's1'
+            ? [
+                { ...mockChapter1, targetReleaseDate: null },
+                { ...mockChapter2, targetReleaseDate: null },
+              ]
+            : [],
+        totalCount: seriesId === 's1' ? 2 : 0,
+        pageIndex: 1,
+        pageSize: 100,
+        totalPages: seriesId === 's1' ? 1 : 0,
+      }));
+      renderComponent({ readOnly: true, defaultScope: 'mine' });
+      const panel = await screen.findByTestId('schedule-empty-dated');
+      expect(within(panel).getByText('Chưa có hạn nào')).toBeInTheDocument();
+      expect(within(panel).getAllByText('Ch.1 · Khởi đầu')).toHaveLength(1);
+      expect(screen.queryByText('Chương chưa có hạn')).not.toBeInTheDocument();
+      expect(screen.queryByText('6 tuần')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('schedule-my-deadlines')).not.toBeInTheDocument();
+      expect(screen.queryByText('Cần chú ý')).not.toBeInTheDocument();
     });
 
     it('shows a retryable error when my work fails to load', async () => {

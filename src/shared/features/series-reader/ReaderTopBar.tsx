@@ -40,7 +40,7 @@ export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
   return (
     <div
       data-testid='series-reader-top-bar'
-      className='flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-studio-line-soft bg-studio-paper-pure px-8 py-2.5'
+      className='flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-studio-line-soft bg-studio-paper-pure px-4 py-2.5 sm:px-8'
     >
       <Pressable
         type='button'
@@ -48,52 +48,57 @@ export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
         aria-expanded={tocOpen}
         aria-label={tocOpen ? t('seriesReader.toc.collapse') : t('seriesReader.toc.expand')}
         title={tocOpen ? t('seriesReader.toc.collapse') : t('seriesReader.toc.expand')}
-        className='focus-ring inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-studio-ink text-studio-ink hover:bg-studio-hover hover:text-studio-ink'
+        className='focus-ring inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center border border-studio-ink text-studio-ink hover:bg-studio-hover'
       >
         <TocIcon className='h-4 w-4' aria-hidden='true' />
       </Pressable>
-      <Select
-        aria-label={t('seriesReader.toolbar.selectChapter')}
-        data-testid='series-reader-chapter-select'
-        className='w-auto max-w-[24rem] font-medium'
-        value={chapterId ?? ''}
-        disabled={chapters.length === 0}
-        onChange={(e) => {
-          const next = chapters.find((c) => c.id === e.target.value);
-          if (next) onSelectChapter(next);
-        }}
-      >
-        {chapters.length === 0 && <option value=''>{t('seriesReader.emptyChaptersTitle')}</option>}
-        {chapters.map((chap) => (
-          <option key={chap.id} value={chap.id}>
-            {t('seriesReader.toolbar.chapterOption', {
-              number: chap.chapterNumber,
-              title: chap.title || t('seriesReader.untitledChapter'),
-              status: tCommon(getStatusTone('chapter', chap.status || 'PreProduction').labelKey),
-            })}
-          </option>
-        ))}
-      </Select>
-      {approvedPages && (
-        <span
-          data-testid='series-reader-approved-pages'
-          className='text-xs tabular-nums text-studio-ink-muted'
-        >
-          {t('seriesReader.toolbar.approvedPages', approvedPages)}
-        </span>
+      {chapters.length > 0 && (
+        <>
+          <Select
+            aria-label={t('seriesReader.toolbar.selectChapter')}
+            data-testid='series-reader-chapter-select'
+            className='h-10 w-auto max-w-[24rem] rounded-none font-medium'
+            value={chapterId ?? ''}
+            onChange={(e) => {
+              const next = chapters.find((c) => c.id === e.target.value);
+              if (next) onSelectChapter(next);
+            }}
+          >
+            {chapters.map((chap) => (
+              <option key={chap.id} value={chap.id}>
+                {t('seriesReader.toolbar.chapterOption', {
+                  number: chap.chapterNumber,
+                  title: chap.title || t('seriesReader.untitledChapter'),
+                  status: tCommon(
+                    getStatusTone('chapter', chap.status || 'PreProduction').labelKey,
+                  ),
+                })}
+              </option>
+            ))}
+          </Select>
+          {approvedPages && (
+            <span
+              data-testid='series-reader-approved-pages'
+              className='text-xs tabular-nums text-studio-ink-muted'
+            >
+              {t('seriesReader.toolbar.approvedPages', approvedPages)}
+            </span>
+          )}
+          <div className='ml-auto flex flex-wrap items-center gap-3'>
+            <SegTabs
+              aria-label={t('seriesReader.toolbar.layoutLabel')}
+              value={layout}
+              className='rounded-none border border-studio-ink bg-studio-paper-pure p-0 [&>button]:min-h-9 [&>button]:rounded-none [&>button[aria-selected=true]]:bg-studio-ink [&>button[aria-selected=true]]:text-studio-paper-pure [&>button[aria-selected=true]]:ring-0'
+              onChange={(id) => onLayoutChange(id as ReaderPageLayout)}
+              items={[
+                { id: 'scroll', label: t('seriesReader.toolbar.layoutScroll') },
+                { id: 'double', label: t('seriesReader.toolbar.layoutDouble') },
+              ]}
+            />
+            {actions}
+          </div>
+        </>
       )}
-      <div className='ml-auto flex flex-wrap items-center gap-3'>
-        <SegTabs
-          aria-label={t('seriesReader.toolbar.layoutLabel')}
-          value={layout}
-          onChange={(id) => onLayoutChange(id as ReaderPageLayout)}
-          items={[
-            { id: 'scroll', label: t('seriesReader.toolbar.layoutScroll') },
-            { id: 'double', label: t('seriesReader.toolbar.layoutDouble') },
-          ]}
-        />
-        {actions}
-      </div>
     </div>
   );
 };

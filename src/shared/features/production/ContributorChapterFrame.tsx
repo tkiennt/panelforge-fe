@@ -19,16 +19,16 @@ import { pipelineService } from '@/services/pipeline.service';
 import type { TaskGridDto } from '@/types';
 import { seriesService } from '@/services/series.service';
 import { filterTodos, isLettererLot, type MyTodo } from '@/shared/lib/myTodos';
-import { mapGridTaskStatus } from '@/shared/lib/taskGridSelection';
+import { ArrowRight, ChevronRight } from 'lucide-react';
+import { formatPageRanges, mapGridTaskStatus } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
+import { cn } from '@/lib/utils';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
-import { Badge } from '@/shared/ui/Badge';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { PageHeader } from '@/shared/ui/Surface';
 import { type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
-import { StatusPill } from '@/shared/ui/dashboard/StatusPill';
 import { resolveLetterStageIds } from '@/roles/letterer/lib/letterPageState';
 import { LettererLetterTab } from '@/roles/letterer/views/production/LettererLetterTab';
 import { LettererLocTab } from '@/roles/letterer/views/production/LettererLocTab';
@@ -253,8 +253,8 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     return (
       <div className={shellClass} data-testid='contributor-chapter-loading'>
         {header}
-        <Skeleton className='h-28 w-full rounded-xl' />
-        <Skeleton className='h-64 w-full rounded-2xl' />
+        <Skeleton className='h-28 w-full rounded-none' />
+        <Skeleton className='h-64 w-full rounded-none' />
       </div>
     );
   }
@@ -350,7 +350,8 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
                 }
                 renderCardDetail={(ch) => {
                   const chPhase = resolveChapterPhase(ch.status);
-                  if (progressQuery.isLoading) return <Skeleton className='h-3 w-24 rounded' />;
+                  if (progressQuery.isLoading)
+                    return <Skeleton className='h-3 w-24 rounded-none' />;
                   if (progressQuery.isError && chPhase === 'production') return null;
                   const stages = progressByChapter
                     .get(ch.id)
@@ -369,15 +370,19 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
           )
         }
         actions={
-          visibleChapters.length <= 4 &&
+          visibleChapters.length === 1 &&
           !todosLoading &&
           !todosError &&
           (todoCountsByChapter[selectedChapter.id] ?? 0) > 0 ? (
-            <Badge tone='brand' data-testid='chapter-my-work-count'>
+            <span
+              data-testid='chapter-my-work-count'
+              className='inline-flex items-center gap-1.5 text-xs font-semibold text-studio-accent-text'
+            >
+              <span className='size-2 bg-studio-accent' aria-hidden='true' />
               {t('production.lettererProduction.myWorkCount', {
                 count: todoCountsByChapter[selectedChapter.id],
               })}
-            </Badge>
+            </span>
           ) : undefined
         }
         tabs={tabItems}
@@ -446,7 +451,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
         )}
         {((activeTab === config.mineTab && lotsQuery.isLoading) ||
           (activeTab === 'loc' && editionsQuery.isLoading)) && (
-          <Skeleton className='h-40 w-full rounded-xl' data-testid='contributor-tab-loading' />
+          <Skeleton className='h-40 w-full rounded-none' data-testid='contributor-tab-loading' />
         )}
 
         {activeTab === config.mineTab &&
@@ -631,6 +636,11 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
     return stg?.name ? workStageLabel(stg.name, lang) : null;
   };
 
+  const [doneOpen, setDoneOpen] = useState(false);
+  useEffect(() => {
+    setDoneOpen(false);
+  }, [chapter.id]);
+
   const items = lots.flatMap((lot) =>
     lot.tasks
       .filter(({ status }) => status !== 'Cancelled')
@@ -674,6 +684,7 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
           <Button
             size='sm'
             variant={isScriptDraft ? 'primary' : 'secondary'}
+            className='min-h-10 rounded-none'
             onClick={() => navigate(deskUrl())}
             data-testid='writer-open-script-desk'
           >
@@ -686,16 +697,186 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
     );
   }
 
-  const openDeskButton = !blockReason && (
-    <Button size='sm' variant='primary' onClick={() => navigate(deskUrl())}>
+  const enriched = items.map(({ lot, task, phaseStatus }) => {
+    const isLockedCell = task.status === 'Assigned' && !task.isStartable;
+    const waitingStage = isLockedCell
+      ? resolveWaitingStage(task.pageId, lot.pipelineStageId)
+      : null;
+    return {
+      lot,
+      task,
+      phaseStatus,
+      isLockedCell,
+      waitingStage,
+      isLetterLot: isLettererLot(lot),
+    };
+  });
+
+  const openItems = enriched.filter((entry) => entry.phaseStatus !== 'done');
+  const doneItems = enriched.filter((entry) => entry.phaseStatus === 'done');
+
+  const uniqueBriefs = [
+    ...new Set(lots.map((l) => (l.brief ?? '').trim()).filter((b) => Boolean(b))),
+  ];
+  const sharedBrief = uniqueBriefs.length === 1 ? uniqueBriefs[0] : null;
+
+  const statusRank = (entry: (typeof openItems)[number]) => {
+    if (entry.isLockedCell) return 4;
+    if (entry.phaseStatus === 'fix') return 0;
+    if (entry.phaseStatus === 'doing') return 1;
+    if (entry.phaseStatus === 'review') return 3;
+    return 2;
+  };
+
+  const openGroupsMap = new Map<
+    string,
+    {
+      key: string;
+      lot: MyTaskLotDto;
+      isLetterLot: boolean;
+      phaseStatus: ReturnType<typeof mapGridTaskStatus>;
+      isLockedCell: boolean;
+      waitingStage: string | null;
+      rank: number;
+      order: number;
+      pages: number[];
+      brief: string | null;
+    }
+  >();
+  for (const entry of openItems) {
+    const dueKey = entry.lot.dueDate ?? '';
+    const key = [
+      entry.lot.pipelineStageId,
+      entry.lot.stageName,
+      entry.isLetterLot ? '1' : '0',
+      entry.phaseStatus ?? '',
+      entry.isLockedCell ? '1' : '0',
+      entry.waitingStage ?? '',
+      dueKey,
+    ].join('|');
+    const existing = openGroupsMap.get(key);
+    if (existing) {
+      if (entry.task.pageNumber != null && !existing.pages.includes(entry.task.pageNumber)) {
+        existing.pages.push(entry.task.pageNumber);
+      }
+    } else {
+      openGroupsMap.set(key, {
+        key,
+        lot: entry.lot,
+        isLetterLot: entry.isLetterLot,
+        phaseStatus: entry.phaseStatus,
+        isLockedCell: entry.isLockedCell,
+        waitingStage: entry.waitingStage,
+        rank: statusRank(entry),
+        order: stageOrder.get(entry.lot.pipelineStageId) ?? 999,
+        pages: entry.task.pageNumber != null ? [entry.task.pageNumber] : [],
+        brief: !sharedBrief && entry.lot.brief?.trim() ? entry.lot.brief.trim() : null,
+      });
+    }
+  }
+  const openGroups = [...openGroupsMap.values()]
+    .map((g) => ({ ...g, pages: [...g.pages].sort((a, b) => a - b) }))
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        a.order - b.order ||
+        (a.pages[0] ?? Number.MAX_SAFE_INTEGER) - (b.pages[0] ?? Number.MAX_SAFE_INTEGER),
+    );
+
+  const doneGroupsMap = new Map<
+    string,
+    { key: string; stageName: string; order: number; pages: number[]; count: number }
+  >();
+  for (const entry of doneItems) {
+    const key = `${entry.lot.pipelineStageId}|${entry.lot.stageName}`;
+    const existing = doneGroupsMap.get(key);
+    if (existing) {
+      existing.count += 1;
+      if (entry.task.pageNumber != null && !existing.pages.includes(entry.task.pageNumber)) {
+        existing.pages.push(entry.task.pageNumber);
+      }
+    } else {
+      doneGroupsMap.set(key, {
+        key,
+        stageName: entry.lot.stageName,
+        order: stageOrder.get(entry.lot.pipelineStageId) ?? 999,
+        pages: entry.task.pageNumber != null ? [entry.task.pageNumber] : [],
+        count: 1,
+      });
+    }
+  }
+  const doneGroups = [...doneGroupsMap.values()]
+    .map((g) => ({ ...g, pages: [...g.pages].sort((a, b) => a - b) }))
+    .sort((a, b) => a.order - b.order);
+
+  const isDoableNow = (group: (typeof openGroups)[number]) =>
+    !group.isLockedCell &&
+    (group.phaseStatus === 'fix' || group.phaseStatus === 'doing' || group.phaseStatus === 'todo');
+  const firstActionableKey = !blockReason ? (openGroups.find(isDoableNow)?.key ?? null) : null;
+  const hasRowAction = !blockReason && openGroups.some((g) => !g.isLockedCell);
+
+  const formatPagesLabel = (pages: number[]) => {
+    if (pages.length === 0) return '';
+    if (pages.length === 1) return t('production.author.page', { page: pages[0] });
+    return t('production.author.pagesRange', { range: formatPageRanges(pages, '') });
+  };
+
+  const statusMeta = (group: (typeof openGroups)[number]) => {
+    if (group.isLockedCell) {
+      return {
+        dot: 'bg-studio-line-strong',
+        text: 'text-studio-ink-muted',
+        label: group.waitingStage
+          ? t('production.author.waitingStage', { stage: group.waitingStage })
+          : t('production.author.waitingPrevStage'),
+      };
+    }
+    if (group.phaseStatus === 'fix') {
+      return {
+        dot: 'bg-studio-danger',
+        text: 'font-semibold text-studio-danger',
+        label: t('production.author.statusRework'),
+      };
+    }
+    if (group.phaseStatus === 'doing') {
+      return {
+        dot: 'bg-studio-accent',
+        text: 'text-studio-ink',
+        label: t('production.author.statusDoing'),
+      };
+    }
+    if (group.phaseStatus === 'review') {
+      return {
+        dot: 'bg-studio-line-strong',
+        text: 'text-studio-ink-muted',
+        label: t('production.author.statusReview'),
+      };
+    }
+    return {
+      dot: 'bg-studio-accent',
+      text: 'text-studio-ink',
+      label: t('production.author.statusReady'),
+    };
+  };
+
+  const openDeskButton = !blockReason && !hasRowAction && (
+    <Button
+      size='sm'
+      variant='secondary'
+      className='min-h-10 rounded-none'
+      onClick={() => navigate(deskUrl())}
+    >
       {openLabel}
     </Button>
   );
 
   return (
     <div className='border border-studio-ink bg-studio-paper-pure' data-testid='author-work-tab'>
-      <div className='flex min-h-13 flex-wrap items-center justify-between gap-3 border-b border-studio-line-soft px-5 py-2'>
-        <h3 className='text-sm font-bold text-studio-ink'>{t('production.author.myTasks')}</h3>
+      <div className='flex min-h-13 flex-wrap items-center justify-between gap-3 border-b border-studio-line-soft px-5 py-2.5'>
+        <div className='min-w-0'>
+          <h3 className='text-sm font-bold text-studio-ink'>{t('production.author.myTasks')}</h3>
+          {sharedBrief && <p className='text-xs text-studio-ink-muted'>{sharedBrief}</p>}
+        </div>
         {openDeskButton}
       </div>
       {blockReason && (
@@ -704,65 +885,123 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
       {items.length === 0 && showEmpty && !blockReason && (
         <p className='px-5 py-4 text-sm text-studio-ink-muted'>{t('production.author.noTasks')}</p>
       )}
-      {items.length > 0 && (
+      {openGroups.length > 0 && (
         <ul className='divide-y divide-studio-line-soft'>
-          {items.map(({ lot, task, phaseStatus }) => {
-            const isLockedCell = task.status === 'Assigned' && !task.isStartable;
-            const waitingStage = isLockedCell
-              ? resolveWaitingStage(task.pageId, lot.pipelineStageId)
-              : null;
-            const isLetterLot = isLettererLot(lot);
+          {openGroups.map((group) => {
+            const meta = statusMeta(group);
+            const firstPage = group.pages[0] ?? null;
+            const singlePage = group.pages.length === 1;
+            const pagesText = formatPagesLabel(group.pages);
+            const isPrimary = group.key === firstActionableKey;
+            const actionLabel = group.isLetterLot
+              ? singlePage
+                ? t('production.contributorFrame.openLetterDeskAtPage', { page: firstPage ?? '' })
+                : t('production.contributorFrame.openLetterDesk')
+              : singlePage
+                ? t('production.contributorFrame.openDeskAtPage', { page: firstPage ?? '' })
+                : t('production.author.openArtist');
             return (
               <li
-                key={task.id}
-                className='flex min-h-15 flex-wrap items-center justify-between gap-3 px-5 py-3'
+                key={group.key}
+                className='flex min-h-15 flex-wrap items-center justify-between gap-3 px-5 py-3 hover:bg-studio-hover'
               >
                 <div className='min-w-0 space-y-1'>
-                  <div className='flex flex-wrap items-center gap-2 text-sm font-semibold'>
-                    <span>
-                      {workStageLabel(lot.stageName, lang)}
-                      {task.pageNumber != null && (
-                        <> · {t('production.author.page', { page: task.pageNumber })}</>
-                      )}
+                  <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm'>
+                    <span className='font-semibold text-studio-ink'>
+                      {workStageLabel(group.lot.stageName, lang)}
+                      {pagesText && <> · {pagesText}</>}
                     </span>
-                    {isLockedCell ? (
-                      <Badge tone='neutral' size='sm'>
-                        {waitingStage
-                          ? t('production.author.waitingStage', { stage: waitingStage })
-                          : t('production.author.waitingPrevStage')}
-                      </Badge>
-                    ) : (
-                      phaseStatus && <StatusPill status={phaseStatus} />
-                    )}
+                    <span className={cn('inline-flex items-center gap-1.5 text-xs', meta.text)}>
+                      <span className={cn('size-2 shrink-0', meta.dot)} aria-hidden='true' />
+                      {meta.label}
+                    </span>
                   </div>
-                  {lot.brief && <p className='text-sm text-studio-ink-muted'>{lot.brief}</p>}
-                  {lot.dueDate && (
-                    <p className='text-xs text-studio-ink-subtle'>
-                      {t('production.dueDate', { date: formatWorkDeadline(lot.dueDate, lang) })}
+                  {(group.brief || group.lot.dueDate) && (
+                    <p className='text-xs text-studio-ink-muted'>
+                      {[
+                        group.brief,
+                        group.lot.dueDate &&
+                          t('production.dueDate', {
+                            date: formatWorkDeadline(group.lot.dueDate, lang),
+                          }),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </p>
                   )}
                 </div>
-                {!blockReason && phaseStatus !== 'done' && !isLockedCell && (
-                  <Button
-                    size='sm'
-                    variant='secondary'
-                    onClick={() => navigate(deskUrl(lot, task.pageNumber))}
-                    data-testid='author-work-open-desk'
-                  >
-                    {t(
-                      isLetterLot
-                        ? task.pageNumber != null
-                          ? 'production.contributorFrame.openLetterDeskAtPage'
-                          : 'production.contributorFrame.openLetterDesk'
-                        : 'production.contributorFrame.openDeskAtPage',
-                      { page: task.pageNumber ?? '' },
-                    )}
-                  </Button>
-                )}
+                {!blockReason &&
+                  !group.isLockedCell &&
+                  (isDoableNow(group) ? (
+                    <Button
+                      size='sm'
+                      variant={isPrimary ? 'primary' : 'secondary'}
+                      className='min-h-10 rounded-none'
+                      onClick={() => navigate(deskUrl(group.lot, firstPage))}
+                      data-testid='author-work-open-desk'
+                    >
+                      {actionLabel}
+                    </Button>
+                  ) : (
+                    <button
+                      type='button'
+                      onClick={() => navigate(deskUrl(group.lot, firstPage))}
+                      data-testid='author-work-open-desk'
+                      className='focus-ring inline-flex min-h-10 cursor-pointer items-center gap-1 whitespace-nowrap px-1 text-xs font-semibold text-studio-ink hover:underline'
+                    >
+                      {actionLabel}
+                      <ArrowRight className='size-3.5 text-studio-ink-muted' aria-hidden='true' />
+                    </button>
+                  ))}
               </li>
             );
           })}
         </ul>
+      )}
+      {doneItems.length > 0 && (
+        <div className={cn(openGroups.length > 0 && 'border-t border-studio-line-soft')}>
+          <button
+            type='button'
+            aria-expanded={doneOpen}
+            onClick={() => setDoneOpen((v) => !v)}
+            data-testid='author-work-done-toggle'
+            className='focus-ring flex min-h-11 w-full cursor-pointer items-center gap-2 px-5 py-2 text-left text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink'
+          >
+            <ChevronRight
+              className={cn('size-4 shrink-0 transition-transform', doneOpen && 'rotate-90')}
+              aria-hidden='true'
+            />
+            <span className='size-2 shrink-0 bg-studio-ink' aria-hidden='true' />
+            <span>{t('production.author.doneGroup')}</span>
+            <span className='font-normal tabular-nums'>
+              {t('production.author.pagesCount', { count: doneItems.length })}
+            </span>
+          </button>
+          {doneOpen && (
+            <ul className='divide-y divide-studio-line-soft border-t border-studio-line-soft'>
+              {doneGroups.map((group) => {
+                const pagesText = formatPagesLabel(group.pages);
+                return (
+                  <li
+                    key={group.key}
+                    className='flex min-h-11 flex-wrap items-center justify-between gap-2 px-5 py-2 text-sm text-studio-ink-muted'
+                  >
+                    <span>
+                      <span className='font-medium text-studio-ink'>
+                        {workStageLabel(group.stageName, lang)}
+                      </span>
+                      {pagesText && <> · {pagesText}</>}
+                    </span>
+                    <span className='inline-flex items-center gap-1.5 text-xs'>
+                      <span className='size-2 shrink-0 bg-studio-ink' aria-hidden='true' />
+                      {t('production.author.statusDone')}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       )}
     </div>
   );

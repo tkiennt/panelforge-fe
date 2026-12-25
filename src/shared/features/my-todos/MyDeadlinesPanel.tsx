@@ -1,5 +1,4 @@
 import React, { useMemo } from 'react';
-import { CalendarClock } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { Panel } from '@/shared/ui/dashboard/Panel';
@@ -12,6 +11,8 @@ export interface MyDeadlinesPanelProps {
   workspaceId: string;
   /** Lọc một series khi Lịch đang mở với `?series=`. */
   seriesId?: string;
+  /** Ẩn cả khối khi đã tải xong và không có hạn nào. */
+  hideWhenEmpty?: boolean;
 }
 
 /**
@@ -19,7 +20,11 @@ export interface MyDeadlinesPanelProps {
  * lô lưới (Artist/Letterer) theo vai của tôi ở từng series (D10), cùng nguồn `GET /api/me/work`
  * với Bàn việc nên số việc khớp nhau. Hàng chờ duyệt không có hạn nên không vào khối này.
  */
-export const MyDeadlinesPanel: React.FC<MyDeadlinesPanelProps> = ({ workspaceId, seriesId }) => {
+export const MyDeadlinesPanel: React.FC<MyDeadlinesPanelProps> = ({
+  workspaceId,
+  seriesId,
+  hideWhenEmpty = false,
+}) => {
   const { t } = useTranslation();
   const workQuery = useQuery({
     queryKey: ['me', 'work'],
@@ -37,24 +42,36 @@ export const MyDeadlinesPanel: React.FC<MyDeadlinesPanelProps> = ({ workspaceId,
     [workQuery.data, workspaceId, seriesId],
   );
 
+  if (hideWhenEmpty && !workQuery.isLoading && !workQuery.isError && todos.length === 0) {
+    return null;
+  }
+
   return (
     <Panel
+      emphasis='frame'
+      flush
       title={t('workspace.producer.schedule.myDeadlinesTitle')}
-      icon={CalendarClock}
-      count={workQuery.isLoading || workQuery.isError ? undefined : todos.length}
+      count={
+        workQuery.isLoading || workQuery.isError || todos.length === 0 ? undefined : todos.length
+      }
       loading={workQuery.isLoading}
       data-testid='schedule-my-deadlines'
     >
       {workQuery.isError ? (
-        <BlockError
-          message={t('workspace.producer.schedule.myDeadlinesLoadError')}
-          onRetry={() => void workQuery.refetch()}
-          testId='schedule-my-deadlines-error'
-        />
+        <div className='p-5'>
+          <BlockError
+            message={t('workspace.producer.schedule.myDeadlinesLoadError')}
+            onRetry={() => void workQuery.refetch()}
+            testId='schedule-my-deadlines-error'
+          />
+        </div>
       ) : (
         <MyTodoList
+          flat
+          className='px-5 pb-2 [&_h2]:text-xs [&_h2]:text-studio-ink-muted [&_ul]:border-b-0'
           todos={todos}
           showRole={new Set(todos.map((todo) => todo.role)).size > 1}
+          compactEmpty
           emptyTitle={t('workspace.producer.schedule.myDeadlinesEmpty')}
         />
       )}

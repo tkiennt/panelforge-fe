@@ -1764,72 +1764,111 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
     </div>
   );
 
+  const artistStatusDot =
+    lifecycleStatus === 'ReworkRequired'
+      ? 'bg-studio-danger'
+      : lifecycleStatus === 'CanonLocked'
+        ? 'bg-studio-ink'
+        : lifecycleStatus === 'ConceptSubmitted' || isHistoricalConcept
+          ? 'bg-studio-line-strong'
+          : 'bg-studio-accent';
+  const canArtistDraw =
+    isArtistUser &&
+    Boolean(onSubmitConceptFile) &&
+    !isStubEntity &&
+    !isCurrentVariantCanonLocked &&
+    !artistBlockedReason &&
+    (revisionStatus === 'Draft' || revisionStatus === 'ReworkRequired');
+  const canArtistResubmit =
+    isArtistUser &&
+    Boolean(onSubmitConceptFile) &&
+    !isStubEntity &&
+    !isCurrentVariantCanonLocked &&
+    !artistBlockedReason &&
+    revisionStatus === 'ConceptSubmitted';
+
   /** Trạng thái chỉ hiện một lần, ở đầu trang. */
-  const statusStrip = (
-    <div
-      className={cn(
-        'flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2',
-        isVisualDesign ? 'max-w-full' : 'justify-between border-y border-studio-line-soft py-2',
-      )}
-      data-testid='bible-status-strip'
-    >
-      <ol
-        className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'
-        aria-label={t('bible.detailModal.lifecycleTitle', 'Vòng đời phiên bản')}
+  const statusStrip =
+    isArtistUser && isVisualDesign ? (
+      <div
+        className='flex min-w-0 items-center gap-2 text-[13px] font-semibold text-studio-ink'
+        data-testid='bible-status-strip'
       >
-        {lifecycleSteps.map((label, i) => {
-          const done = lifecycleDone || i < lifecycleIndex;
-          const current = !lifecycleDone && i === lifecycleIndex;
-          const rework = current && lifecycleStatus === 'ReworkRequired';
-          const showArtworkLabel = isVisualDesign && i === lifecycleIndex;
-          return (
-            <li
-              key={label}
-              className='flex items-center gap-2 shrink-0'
-              aria-current={i === lifecycleIndex ? 'step' : undefined}
-            >
-              <span
-                className={`flex size-6 items-center justify-center text-xs font-bold ${
-                  done
-                    ? 'bg-studio-ink text-studio-paper-pure'
+        <span aria-hidden='true' className={cn('size-2 shrink-0', artistStatusDot)} />
+        <span aria-current='step' data-testid='bible-artwork-status'>
+          {artworkStatus.label}
+        </span>
+        {revisionStatus === 'CanonLocked' && activeRevision?.lockedAt && (
+          <span className='font-normal text-studio-ink-muted'>
+            · {new Date(activeRevision.lockedAt).toLocaleDateString(dateLocale)}
+          </span>
+        )}
+      </div>
+    ) : (
+      <div
+        className={cn(
+          'flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2',
+          isVisualDesign ? 'max-w-full' : 'justify-between border-y border-studio-line-soft py-2',
+        )}
+        data-testid='bible-status-strip'
+      >
+        <ol
+          className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'
+          aria-label={t('bible.detailModal.lifecycleTitle', 'Vòng đời phiên bản')}
+        >
+          {lifecycleSteps.map((label, i) => {
+            const done = lifecycleDone || i < lifecycleIndex;
+            const current = !lifecycleDone && i === lifecycleIndex;
+            const rework = current && lifecycleStatus === 'ReworkRequired';
+            const showArtworkLabel = isVisualDesign && i === lifecycleIndex;
+            return (
+              <li
+                key={label}
+                className='flex items-center gap-2 shrink-0'
+                aria-current={i === lifecycleIndex ? 'step' : undefined}
+              >
+                <span
+                  className={`flex size-6 items-center justify-center text-xs font-bold ${
+                    done
+                      ? 'bg-studio-ink text-studio-paper-pure'
+                      : rework
+                        ? 'bg-studio-danger text-studio-paper-pure'
+                        : current
+                          ? 'bg-studio-action text-studio-accent-ink'
+                          : 'border border-studio-line text-studio-ink-muted'
+                  }`}
+                >
+                  {done ? <Check className='size-3.5' aria-hidden='true' /> : i + 1}
+                </span>
+                <span
+                  className={`text-[13px] ${i === lifecycleIndex ? 'font-semibold text-studio-ink' : 'text-studio-ink-muted'}`}
+                  data-testid={showArtworkLabel ? 'bible-artwork-status' : undefined}
+                >
+                  {showArtworkLabel
+                    ? artworkStatus.label
                     : rework
-                      ? 'bg-studio-danger text-studio-paper-pure'
-                      : current
-                        ? 'bg-studio-action text-studio-accent-ink'
-                        : 'border border-studio-line text-studio-ink-muted'
-                }`}
-              >
-                {done ? <Check className='size-3.5' aria-hidden='true' /> : i + 1}
-              </span>
-              <span
-                className={`text-[13px] ${i === lifecycleIndex ? 'font-semibold text-studio-ink' : 'text-studio-ink-muted'}`}
-                data-testid={showArtworkLabel ? 'bible-artwork-status' : undefined}
-              >
-                {showArtworkLabel
-                  ? artworkStatus.label
-                  : rework
-                    ? t('bible.detailModal.stepRework')
-                    : label}
-              </span>
-              {i < lifecycleSteps.length - 1 && (
-                <span className='w-5 h-px bg-studio-line-control' aria-hidden='true' />
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      {!isVisualDesign && (
-        <div className='flex items-center gap-1.5 flex-wrap text-xs'>
-          <span className='font-semibold text-studio-ink'>{waitingFor}</span>
-          {isMyTurn && (
-            <Badge tone='neutral' size='sm'>
-              {t('bible.detailModal.yourTurn', 'Đến lượt bạn')}
-            </Badge>
-          )}
-        </div>
-      )}
-    </div>
-  );
+                      ? t('bible.detailModal.stepRework')
+                      : label}
+                </span>
+                {i < lifecycleSteps.length - 1 && (
+                  <span className='w-5 h-px bg-studio-line-control' aria-hidden='true' />
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {!isVisualDesign && (
+          <div className='flex items-center gap-1.5 flex-wrap text-xs'>
+            <span className='font-semibold text-studio-ink'>{waitingFor}</span>
+            {isMyTurn && (
+              <Badge tone='neutral' size='sm'>
+                {t('bible.detailModal.yourTurn', 'Đến lượt bạn')}
+              </Badge>
+            )}
+          </div>
+        )}
+      </div>
+    );
   /** Một phiên bản thì thanh bước và lịch sử duyệt đã nói đủ. */
   const showVersions =
     (activeVariant?.revisions.length ?? 0) > 1 ||
@@ -1914,12 +1953,17 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             </div>
             <p className='mt-0.5 text-[13px] text-studio-ink-muted'>
               <span>{getCategoryLabel(entity.category)}</span>
-              {(isVisualDesign || isArtistUser) && variants.length > 1 && (
-                <span>
-                  {' '}
-                  · {activeVariant?.variantLabel || t('bible.detailModal.defaultVariant')}
-                </span>
-              )}
+              {(isVisualDesign || isArtistUser) &&
+                (variants.length > 1 ||
+                  (Boolean(activeVariant?.variantLabel) &&
+                    !/^(mặc định|default)$/i.test(activeVariant!.variantLabel.trim()))) && (
+                  <>
+                    {' · '}
+                    <span>
+                      {activeVariant?.variantLabel || t('bible.detailModal.defaultVariant')}
+                    </span>
+                  </>
+                )}
               {(isVisualDesign || isArtistUser) && Array.isArray(usages) && usages[0] && (
                 <span>
                   {' · '}
@@ -2049,9 +2093,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 const vLabel = variant.variantLabel || t('bible.detailModal.defaultVariant');
                 const isActive = selectedVariantKey === variant.variantKey;
                 const isDefaultVariant = variant.variantKey === defaultVariantKey;
-                const variantIcon = isDefaultVariant
-                  ? null
-                  : getVariantIcon(vLabel, entity.category);
+                const variantIcon =
+                  isDefaultVariant || isArtistUser ? null : getVariantIcon(vLabel, entity.category);
+                const isRedundantDefaultLabel = /^(mặc định|default)$/i.test(vLabel.trim());
                 const pendingDraftRev = variant.revisions.find(
                   (r) =>
                     r.reviewStatus !== 'CanonLocked' &&
@@ -2076,16 +2120,27 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   >
                     {variantIcon && <span>{variantIcon}</span>}
                     <span>{vLabel}</span>
-                    {isDefaultVariant && variants.length > 1 && (
-                      <Badge
-                        tone='neutral'
-                        size='sm'
-                        data-testid={`default-era-badge-${variant.variantKey}`}
-                      >
-                        <Star className='w-3 h-3' />
-                        {t('bible.detailModal.defaultEraBadge')}
-                      </Badge>
-                    )}
+                    {isDefaultVariant &&
+                      variants.length > 1 &&
+                      (isArtistUser ? (
+                        !isRedundantDefaultLabel && (
+                          <span
+                            className='text-xs font-normal text-studio-ink-muted'
+                            data-testid={`default-era-badge-${variant.variantKey}`}
+                          >
+                            · {t('bible.detailModal.defaultEraBadge')}
+                          </span>
+                        )
+                      ) : (
+                        <Badge
+                          tone='neutral'
+                          size='sm'
+                          data-testid={`default-era-badge-${variant.variantKey}`}
+                        >
+                          <Star className='w-3 h-3' />
+                          {t('bible.detailModal.defaultEraBadge')}
+                        </Badge>
+                      ))}
 
                     {variant.isLocked ? (
                       <Lock
@@ -2094,14 +2149,15 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                         aria-label={t('bible.detailModal.officialBadge')}
                       />
                     ) : (
-                      !isActive && (
+                      !isActive &&
+                      !isArtistUser && (
                         <span className='text-xs font-normal text-studio-ink-muted'>
                           {revisionStatusLabel(variant.latestRevision.reviewStatus)}
                         </span>
                       )
                     )}
 
-                    {pendingDraftRev && variant.isLocked && (
+                    {pendingDraftRev && variant.isLocked && !isArtistUser && (
                       <Badge
                         tone='warning'
                         size='sm'
@@ -2249,7 +2305,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     version: activeRevision.versionNumber,
                   })}
                 </Alert>
-              ) : activeRevision?.reviewStatus === 'CanonLocked' ? (
+              ) : activeRevision?.reviewStatus === 'CanonLocked' &&
+                !(isArtistUser && isVisualDesign) ? (
                 // Trạng thái "Đã khoá Canon" đã có ở badge và stepper phía trên: ở đây chỉ còn lần sửa · ngày duyệt.
                 <div className='flex min-w-0 flex-wrap items-center gap-2 text-xs text-studio-ink-muted'>
                   <CheckCircle2
@@ -2309,16 +2366,52 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             {t('features.aiStudio.bible.openButton')}
                           </Button>
                         )}
-                        {isArtistUser && onSubmitConceptFile && !isStubEntity && (
-                          <button
+                        {canArtistDraw && (
+                          <Button
                             type='button'
+                            size='sm'
+                            variant='primary'
+                            className='min-h-9 rounded-none'
+                            leadingIcon={<Upload className='h-3.5 w-3.5' />}
                             onClick={() => conceptFileInputRef.current?.click()}
-                            className='inline-flex items-center gap-1.5 whitespace-nowrap border border-studio-line bg-studio-paper-pure px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
+                            data-testid={
+                              revisionStatus === 'ReworkRequired'
+                                ? 'detail-artist-rework-btn'
+                                : 'detail-artist-upload-btn'
+                            }
                           >
-                            <Upload className='h-3.5 w-3.5' />
                             {t('bible.detailModal.chooseArtworkInline')}
-                          </button>
+                          </Button>
                         )}
+                        {canArtistResubmit && (
+                          <Button
+                            type='button'
+                            size='sm'
+                            variant='secondary'
+                            className='min-h-9 rounded-none'
+                            leadingIcon={<RotateCcw className='h-3.5 w-3.5' />}
+                            onClick={() => conceptFileInputRef.current?.click()}
+                            data-testid='detail-artist-resubmit-btn'
+                          >
+                            {t('bible.detailModal.artistResubmitBtn', 'Nộp lại bản vẽ')}
+                          </Button>
+                        )}
+                        {isArtistUser &&
+                          artistBlockedReason &&
+                          revisionStatus === 'ReworkRequired' && (
+                            <Button
+                              type='button'
+                              size='sm'
+                              variant='secondary'
+                              className='min-h-9 rounded-none'
+                              disabled
+                              title={artistBlockedReason}
+                              data-testid='detail-artist-rework-btn'
+                            >
+                              <RotateCcw className='h-3.5 w-3.5' />
+                              {t('bible.detailModal.artistReworkBtn', 'Nộp bản vẽ sửa đổi')}
+                            </Button>
+                          )}
                       </div>
                     </div>
 
@@ -2332,52 +2425,55 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           {aiModelSheetDisabledReason}
                         </p>
                       )}
-                      {isArtistUser && onSubmitConceptFile && !isStubEntity && (
-                        <>
-                          <input
-                            ref={conceptFileInputRef}
-                            type='file'
-                            accept='image/png,image/jpeg,image/webp'
-                            className='hidden'
-                            onChange={(event) => selectConceptFile(event.target.files?.[0])}
-                          />
-                          {conceptFile && (
-                            <div className='flex flex-col gap-2 rounded-none border border-studio-accent-border bg-studio-accent-soft px-3 py-2.5 sm:flex-row sm:items-center'>
-                              <div className='min-w-0 flex-1'>
-                                <p className='truncate text-xs font-semibold text-studio-ink'>
-                                  {conceptFile.name}
-                                </p>
-                                <p className='text-xs text-studio-ink-subtle'>
-                                  {(conceptFile.size / 1024 / 1024).toFixed(1)} MB
-                                </p>
+                      {isArtistUser &&
+                        onSubmitConceptFile &&
+                        !isStubEntity &&
+                        !isCurrentVariantCanonLocked && (
+                          <>
+                            <input
+                              ref={conceptFileInputRef}
+                              type='file'
+                              accept='image/png,image/jpeg,image/webp'
+                              className='hidden'
+                              onChange={(event) => selectConceptFile(event.target.files?.[0])}
+                            />
+                            {conceptFile && (
+                              <div className='flex flex-col gap-2 rounded-none border border-studio-accent-border bg-studio-accent-soft px-3 py-2.5 sm:flex-row sm:items-center'>
+                                <div className='min-w-0 flex-1'>
+                                  <p className='truncate text-xs font-semibold text-studio-ink'>
+                                    {conceptFile.name}
+                                  </p>
+                                  <p className='text-xs text-studio-ink-subtle'>
+                                    {(conceptFile.size / 1024 / 1024).toFixed(1)} MB
+                                  </p>
+                                </div>
+                                <div className='flex items-center gap-2'>
+                                  <button
+                                    type='button'
+                                    onClick={clearConceptFile}
+                                    disabled={isSubmittingConcept}
+                                    className='px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-pure disabled:opacity-50'
+                                  >
+                                    {t('common.actions.cancel', 'Huỷ')}
+                                  </button>
+                                  <button
+                                    type='button'
+                                    onClick={() => void handleSubmitConceptFile()}
+                                    disabled={isSubmittingConcept}
+                                    className='inline-flex items-center gap-1.5 bg-studio-action px-3 py-1.5 text-xs font-bold text-studio-accent-ink hover:bg-studio-action-hover disabled:opacity-50'
+                                  >
+                                    {isSubmittingConcept ? (
+                                      <Spinner size='sm' tone='current' />
+                                    ) : (
+                                      <Upload className='h-3.5 w-3.5' />
+                                    )}
+                                    {t('bible.detailModal.submitArtworkInline', 'Nộp bản vẽ')}
+                                  </button>
+                                </div>
                               </div>
-                              <div className='flex items-center gap-2'>
-                                <button
-                                  type='button'
-                                  onClick={clearConceptFile}
-                                  disabled={isSubmittingConcept}
-                                  className='px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-pure disabled:opacity-50'
-                                >
-                                  {t('common.actions.cancel', 'Huỷ')}
-                                </button>
-                                <button
-                                  type='button'
-                                  onClick={() => void handleSubmitConceptFile()}
-                                  disabled={isSubmittingConcept}
-                                  className='inline-flex items-center gap-1.5 rounded-full bg-studio-action px-3 py-1.5 text-xs font-bold text-studio-accent-ink hover:bg-studio-action-hover disabled:opacity-50'
-                                >
-                                  {isSubmittingConcept ? (
-                                    <Spinner size='sm' tone='current' />
-                                  ) : (
-                                    <Upload className='h-3.5 w-3.5' />
-                                  )}
-                                  {t('bible.detailModal.submitArtworkInline', 'Nộp bản vẽ')}
-                                </button>
-                              </div>
-                            </div>
-                          )}
-                        </>
-                      )}
+                            )}
+                          </>
+                        )}
 
                       {/* Hero Canvas Viewport (To, Rõ Ràng, Nổi Bật) */}
                       {artworkImageUrl ? (
@@ -2385,7 +2481,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           {/* Một ảnh, một lần nộp thì tên ảnh chỉ lặp lại tiêu đề trang. */}
                           {(Boolean(conceptFile) ||
                             isHistoricalConcept ||
-                            (viewedConceptNumber ?? 0) > 1 ||
+                            (!isArtistUser && (viewedConceptNumber ?? 0) > 1) ||
                             Boolean(entity.gallery?.length)) && (
                             <div className='flex min-w-0 items-center gap-2'>
                               <span className='truncate text-xs font-bold text-studio-ink'>
@@ -2561,28 +2657,25 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               {t('bible.detailModal.noReferenceImage', 'Chưa có bản vẽ')}
                             </div>
                           </div>
-                          {(isArtistUser || (!isWriterUser && effectiveCanCreateDraft)) &&
+                          {((isArtistUser && (canArtistDraw || canArtistResubmit)) ||
+                            (!isArtistUser && !isWriterUser && effectiveCanCreateDraft)) &&
                             !isStubEntity && (
                               <div className='flex flex-col items-center gap-2 pt-2'>
-                                <button
-                                  type='button'
-                                  disabled={Boolean(artistBlockedReason)}
-                                  onClick={() => {
-                                    if (isArtistUser) {
-                                      conceptFileInputRef.current?.click();
-                                    } else {
-                                      onOpenAddRevision(entity);
-                                    }
-                                  }}
-                                  className='inline-flex items-center gap-2 px-6 py-2.5 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink rounded-none text-xs font-bold transition-all cursor-pointer active:scale-[0.98]'
-                                  title={t(
-                                    'bible.detailModal.uploadModelSheetTitle',
-                                    'Chọn bản vẽ tham chiếu',
-                                  )}
-                                >
-                                  <Upload className='w-4 h-4' />
-                                  <span>{t('bible.detailModal.uploadModelSheet')}</span>
-                                </button>
+                                {!isArtistUser && (
+                                  <button
+                                    type='button'
+                                    disabled={Boolean(artistBlockedReason)}
+                                    onClick={() => onOpenAddRevision(entity)}
+                                    className='inline-flex items-center gap-2 px-6 py-2.5 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink rounded-none text-xs font-bold transition-all cursor-pointer active:scale-[0.98]'
+                                    title={t(
+                                      'bible.detailModal.uploadModelSheetTitle',
+                                      'Chọn bản vẽ tham chiếu',
+                                    )}
+                                  >
+                                    <Upload className='w-4 h-4' />
+                                    <span>{t('bible.detailModal.uploadModelSheet')}</span>
+                                  </button>
+                                )}
                                 <div className='flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
                                   <span>
                                     {t(
@@ -2618,43 +2711,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       {/* ROLE ACTIONS BAR (FOCUSED & MINIMAL) */}
                       <div>
                         <div className='flex flex-wrap items-center justify-end gap-2 empty:hidden'>
-                          {/* Artist Actions */}
-                          {isArtistUser && (
-                            <>
-                              {activeRevision?.reviewStatus === 'ConceptSubmitted' && (
-                                <Button
-                                  variant='secondary'
-                                  size='sm'
-                                  type='button'
-                                  disabled={Boolean(artistBlockedReason)}
-                                  title={artistBlockedReason ?? undefined}
-                                  onClick={() => conceptFileInputRef.current?.click()}
-                                  data-testid='detail-artist-resubmit-btn'
-                                >
-                                  <RotateCcw className='w-3.5 h-3.5' />
-                                  <span>
-                                    {t('bible.detailModal.artistResubmitBtn', 'Nộp lại bản vẽ')}
-                                  </span>
-                                </Button>
-                              )}
-                              {activeRevision?.reviewStatus === 'ReworkRequired' && (
-                                <Button
-                                  variant='primary'
-                                  size='sm'
-                                  type='button'
-                                  disabled={Boolean(artistBlockedReason)}
-                                  title={artistBlockedReason ?? undefined}
-                                  onClick={() => conceptFileInputRef.current?.click()}
-                                  data-testid='detail-artist-rework-btn'
-                                >
-                                  <RotateCcw className='w-3.5 h-3.5' />
-                                  <span>
-                                    {t('bible.detailModal.artistReworkBtn', 'Nộp bản vẽ sửa đổi')}
-                                  </span>
-                                </Button>
-                              )}
-                            </>
-                          )}
+                          {/* Artist Actions: moved to the artwork header so each action appears once. */}
 
                           {/* Writer soft endorsement (Q20 bước 2) */}
                           {isWriterUser &&
@@ -2776,7 +2833,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           className='mt-4 pt-3 border-t border-studio-line-soft/80 space-y-2'
                           data-testid='concept-versions-list'
                         >
-                          <div className='flex items-center justify-between text-xs font-bold text-studio-ink-muted'>
+                          <div className='flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-bold text-studio-ink-muted'>
                             <div className='flex items-center gap-1.5'>
                               <History className='w-3.5 h-3.5 text-studio-ink-subtle' />
                               <span>
@@ -2815,7 +2872,16 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                   }`}
                                   data-testid={`concept-version-item-${verNum}`}
                                 >
-                                  <span className='w-2 h-2 rounded-full bg-studio-accent' />
+                                  <span
+                                    className={cn(
+                                      'size-2 shrink-0',
+                                      isArtistUser
+                                        ? isSelected
+                                          ? 'bg-studio-ink'
+                                          : 'bg-studio-line-strong'
+                                        : 'rounded-full bg-studio-accent',
+                                    )}
+                                  />
                                   <span>
                                     {t('bible.detailModal.conceptIteration', { n: verNum })}
                                   </span>
@@ -3175,7 +3241,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                       type='button'
                                       disabled={submittingComment || !replyTextMap[c.id]?.trim()}
                                       onClick={() => void handleReplyComment(c.id)}
-                                      className='shrink-0 px-3 py-1.5 bg-studio-action hover:bg-studio-action-hover disabled:opacity-50 text-studio-accent-ink text-xs font-semibold rounded-full transition cursor-pointer flex items-center gap-1'
+                                      className='flex shrink-0 cursor-pointer items-center gap-1 bg-studio-action px-3 py-1.5 text-xs font-semibold text-studio-accent-ink transition hover:bg-studio-action-hover disabled:opacity-50'
                                       data-testid={`submit-reply-btn-${c.id}`}
                                     >
                                       <Send className='w-3 h-3' />

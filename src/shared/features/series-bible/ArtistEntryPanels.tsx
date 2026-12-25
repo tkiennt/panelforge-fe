@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, BookOpen, CheckCircle2, History, ListTodo, Upload } from 'lucide-react';
+import { ArrowRight, BookOpen, History, ListTodo, Upload } from 'lucide-react';
 import { Link, useInRouterContext, useParams } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -7,10 +7,9 @@ import { buildSeriesPath } from '@/app/routePaths';
 import type { BibleEntryUsageDto, BibleReviewStatus } from '@/services/bible.service';
 import { Badge } from '@/shared/ui';
 
-const cardClass =
-  'flex min-w-0 flex-col rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm';
+const cardClass = 'flex min-w-0 flex-col border border-studio-line bg-studio-paper-pure';
 const headClass =
-  'relative flex items-center gap-1.5 rounded-t-xl border-b border-studio-line-soft/80 px-4 py-3 text-base font-bold text-studio-ink before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-studio-accent';
+  'flex items-center gap-1.5 border-b border-studio-line-soft px-4 py-3 text-base font-bold text-studio-ink';
 
 /** Trong khung chung của màn bản vẽ: không viền, không vạch cam. */
 const flatHeadClass = 'px-4 pt-4 pb-2 text-sm font-bold text-studio-ink';
@@ -45,7 +44,9 @@ export const ArtistEntryContext: React.FC<{
       {(chapters.length > 0 || (seriesId && !canOpenArtistChapter)) && (
         <section className={flat ? 'min-w-0' : cardClass} data-testid='artist-entry-chapters'>
           <div className={flat ? flatHeadClass : headClass}>
-            {!flat && <BookOpen className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />}
+            {!flat && (
+              <BookOpen className='size-4 shrink-0 text-studio-ink-muted' aria-hidden='true' />
+            )}
             {t('bible.detailModal.appearsInChaptersTitle', 'Xuất hiện ở chương')}
           </div>
           {chapters.length === 0 && (
@@ -66,38 +67,36 @@ export const ArtistEntryContext: React.FC<{
             <ul className={flat ? 'space-y-1.5 px-4 pb-4' : 'space-y-1.5 p-3'}>
               {chapters.map((u) => {
                 const label = (
-                  <>
-                    <span className='min-w-0 flex-1'>
-                      <span className='mr-1.5 font-mono text-xs text-studio-ink-muted'>
-                        Ch.{u.chapterNumber}
-                      </span>
-                      <span className='text-sm font-medium text-studio-ink break-words'>
-                        {u.chapterTitle || t('bible.detailModal.untitledChapter')}
-                      </span>
-                      <span className='block text-xs text-studio-ink-muted'>
-                        {t('bible.detailModal.lineCount', { count: u.lineCount })}
-                        {!canOpenArtistChapter &&
-                          u.isScriptFrozen &&
-                          t('bible.detailModal.scriptFrozen')}
-                      </span>
+                  <span className='min-w-0 flex-1'>
+                    <span className='mr-1.5 font-mono text-xs text-studio-ink-muted'>
+                      Ch.{u.chapterNumber}
                     </span>
-                  </>
+                    <span className='break-words text-sm font-medium text-studio-ink'>
+                      {u.chapterTitle || t('bible.detailModal.untitledChapter')}
+                    </span>
+                    <span className='block text-xs text-studio-ink-muted'>
+                      {t('bible.detailModal.lineCount', { count: u.lineCount })}
+                      {!canOpenArtistChapter &&
+                        u.isScriptFrozen &&
+                        t('bible.detailModal.scriptFrozen')}
+                    </span>
+                  </span>
                 );
                 return (
                   <li key={u.chapterId}>
                     {canOpenArtistChapter && workspaceId && seriesId ? (
                       <RouterAwareLink
                         to={`${buildSeriesPath(workspaceId, seriesId, 'artist')}?chapter=${encodeURIComponent(u.chapterId)}`}
-                        className='focus-ring flex items-center gap-2 rounded-lg border border-studio-line-soft/70 bg-studio-hover p-2 hover:border-studio-accent-border hover:bg-studio-accent-soft'
+                        className='focus-ring flex min-h-10 items-center gap-2 border border-studio-line-soft bg-studio-paper-pure p-2 hover:border-studio-ink hover:bg-studio-hover'
                       >
                         {label}
                         <ArrowRight
-                          className='size-3.5 shrink-0 text-studio-ink-subtle'
+                          className='size-3.5 shrink-0 text-studio-ink-muted'
                           aria-hidden='true'
                         />
                       </RouterAwareLink>
                     ) : (
-                      <div className='border-l border-studio-line py-1 pl-3 flex flex-wrap items-center gap-2'>
+                      <div className='flex flex-wrap items-center gap-2 border-l border-studio-line py-1 pl-3'>
                         {label}
                         {!canOpenArtistChapter && (
                           <Badge tone={u.isCanonSatisfied ? 'success' : 'danger'} size='sm'>
@@ -119,12 +118,11 @@ export const ArtistEntryContext: React.FC<{
   );
 };
 
-/** Nền theo trạng thái để "Việc cần làm tiếp" nổi bật nhất cột (cùng màu ngữ nghĩa của app). */
-const NEXT_TONE = {
-  brand: 'border-studio-accent-border bg-studio-accent-soft',
-  warn: 'border-studio-warning-line bg-studio-warning-soft',
-  bad: 'border-studio-danger/30 bg-studio-danger-soft',
-  ok: 'border-studio-success/40 bg-studio-mint-soft',
+const NEXT_DOT = {
+  brand: 'bg-studio-accent',
+  warn: 'bg-studio-line-strong',
+  bad: 'bg-studio-danger',
+  ok: 'bg-studio-ink',
 } as const;
 
 export const ArtistEntryProgress: React.FC<{
@@ -157,8 +155,7 @@ export const ArtistEntryProgress: React.FC<{
   let next: {
     text: string;
     canUpload: boolean;
-    done?: boolean;
-    tone: keyof typeof NEXT_TONE;
+    tone: keyof typeof NEXT_DOT;
   };
   if (viewing === 'preview' || viewing === 'history') {
     next = {
@@ -200,7 +197,6 @@ export const ArtistEntryProgress: React.FC<{
             'Đã khoá Canon. Hiện không còn việc cho mục này.',
           ),
           canUpload: false,
-          done: true,
           tone: 'ok',
         }
       : {
@@ -227,15 +223,16 @@ export const ArtistEntryProgress: React.FC<{
       {showNextStep && (
         <section
           className={cn(
-            'flex min-w-0 flex-col',
-            NEXT_TONE[next.tone],
-            !flat && 'rounded-xl border shadow-sm',
+            'flex min-w-0 flex-col bg-studio-paper-pure',
+            !flat && 'border border-studio-line',
           )}
           data-testid='artist-entry-next-step'
           data-tone={next.tone}
         >
           <div className={flat ? flatHeadClass : headClass}>
-            {!flat && <ListTodo className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />}
+            {!flat && (
+              <ListTodo className='size-4 shrink-0 text-studio-ink-muted' aria-hidden='true' />
+            )}
             {t('bible.detailModal.nextStepTitle', 'Việc cần làm tiếp')}
           </div>
           <div
@@ -244,20 +241,18 @@ export const ArtistEntryProgress: React.FC<{
               flat ? 'px-4 pb-4' : 'p-4',
             )}
           >
-            <p className='flex min-w-0 flex-1 items-start gap-1.5 text-sm font-medium text-studio-ink'>
-              {next.done && (
-                <CheckCircle2
-                  className='mt-0.5 size-4 shrink-0 text-studio-success'
-                  aria-hidden='true'
-                />
-              )}
+            <p className='flex min-w-0 flex-1 items-start gap-2 text-sm text-studio-ink'>
+              <span
+                className={cn('mt-1.5 size-2 shrink-0', NEXT_DOT[next.tone])}
+                aria-hidden='true'
+              />
               <span className='break-words'>{next.text}</span>
             </p>
-            {next.canUpload && onUpload && (
+            {!flat && next.canUpload && onUpload && (
               <button
                 type='button'
                 onClick={onUpload}
-                className='inline-flex shrink-0 items-center gap-1.5 bg-studio-action px-3 py-1.5 text-xs font-bold text-studio-accent-ink hover:bg-studio-action-hover'
+                className='focus-ring inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 bg-studio-action px-3 py-1.5 text-xs font-bold text-studio-accent-ink hover:bg-studio-action-hover'
               >
                 <Upload className='size-3.5' aria-hidden='true' />
                 {t('bible.detailModal.chooseArtworkInline')}
@@ -269,7 +264,9 @@ export const ArtistEntryProgress: React.FC<{
 
       <section className={flat ? 'min-w-0' : cardClass} data-testid='artist-entry-history'>
         <div className={cn(flat ? flatHeadClass : headClass, onOpenHistory && 'flex items-center')}>
-          {!flat && <History className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />}
+          {!flat && (
+            <History className='size-4 shrink-0 text-studio-ink-muted' aria-hidden='true' />
+          )}
           <span>{t('bible.detailModal.approvalHistoryTitle', 'Lịch sử duyệt')}</span>
           {onOpenHistory && (
             <button
@@ -292,22 +289,18 @@ export const ArtistEntryProgress: React.FC<{
             className={
               flat
                 ? 'divide-y divide-studio-line-soft px-4 pb-2 text-[13px]'
-                : 'space-y-1.5 p-3 text-xs'
+                : 'divide-y divide-studio-line-soft px-4 pb-2 text-xs'
             }
           >
             {history.map((log, i) => (
-              <li
-                key={i}
-                className={cn(
-                  'flex items-start justify-between gap-2',
-                  flat ? 'py-2.5' : 'border-b border-studio-line-soft py-3',
-                )}
-              >
+              <li key={i} className='flex items-start justify-between gap-2 py-2.5'>
                 <span className='min-w-0 space-y-0.5'>
                   <strong className='block truncate text-studio-ink'>{log.actor}</strong>
                   <span className='block break-words text-studio-ink-muted'>{log.action}</span>
                 </span>
-                <span className='shrink-0 font-medium text-studio-ink-subtle'>{log.time}</span>
+                <span className='shrink-0 font-medium tabular-nums text-studio-ink-subtle'>
+                  {log.time}
+                </span>
               </li>
             ))}
           </ol>

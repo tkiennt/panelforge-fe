@@ -2,17 +2,18 @@ import React from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueries } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { PageHeader, Card } from '@/shared/ui/Surface';
+import { PageHeader } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { SummaryBand, type SummaryBandItem } from '@/shared/ui/dashboard/SummaryBand';
 import { X, AlertTriangle, CalendarClock, CalendarX, CalendarCheck } from 'lucide-react';
-import { Button } from '@/shared/ui';
+import { Button, Tabs } from '@/shared/ui';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { StudioBoardTabs } from '../components/StudioBoardTabs';
 import { StudioScheduleTab } from '@/shared/views/studio-overview/StudioScheduleTab';
 import { ChapterDueDateForm } from '@/shared/views/studio-overview/ChapterDueDateForm';
 import { MyDeadlinesPanel } from '@/shared/features/my-todos/MyDeadlinesPanel';
+import { assignmentService } from '@/services/assignment.service';
+import { filterTodos, todosFromMyWork } from '@/shared/lib/myTodos';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import type { ChapterDto } from '@/services/chapter.service';
 import { allChaptersQueryKey, fetchAllChapters } from '@/shared/lib/fetchAllChapters';
@@ -127,6 +128,14 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
       enabled: Boolean(series.id),
       staleTime: 60_000,
     })),
+  });
+
+  // Dùng chung cache `['me', 'work']` với MyDeadlinesPanel để biết có hạn cá nhân hay không.
+  const myWorkQuery = useQuery({
+    queryKey: ['me', 'work'],
+    queryFn: () => assignmentService.getMyWork(),
+    enabled: scope === 'mine',
+    staleTime: 30 * 1000,
   });
 
   // Điều hướng tới chương với tab mặc định theo giai đoạn
@@ -279,6 +288,43 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
       testId: 'schedule-band-on-track',
     },
   ];
+  const myDatedCount = React.useMemo(
+    () =>
+      scope === 'mine'
+        ? filterTodos(todosFromMyWork(myWorkQuery.data ?? []), {
+            workspaceId,
+            seriesId: filteredSeries?.id,
+            kind: ['script', 'lot'],
+          }).filter((todo) => todo.dueDate).length
+        : 0,
+    [scope, myWorkQuery.data, workspaceId, filteredSeries?.id],
+  );
+  const datedChapterCount = React.useMemo(() => {
+    let count = 0;
+    chaptersQueries.forEach((q) => {
+      (q?.data ?? []).forEach((chapter) => {
+        if (chapterStatusToPhase(chapter.status) === 'published') return;
+        if (parseScheduleDate(chapter.targetReleaseDate)) count++;
+      });
+    });
+    return count;
+  }, [chaptersQueries]);
+  const unreleasedChapterCount = React.useMemo(() => {
+    let count = 0;
+    chaptersQueries.forEach((q) => {
+      (q?.data ?? []).forEach((chapter) => {
+        if (chapterStatusToPhase(chapter.status) !== 'published') count++;
+      });
+    });
+    return count;
+  }, [chaptersQueries]);
+  const chaptersReady =
+    !isSeriesLoading && !isSeriesError && chaptersQueries.every((q) => !q.isLoading && !q.isError);
+  const nothingHasDueDate =
+    chaptersReady &&
+    datedChapterCount === 0 &&
+    (scope !== 'mine' || (!myWorkQuery.isLoading && !myWorkQuery.isError && myDatedCount === 0));
+
   const showScheduleBand = scope === 'studio' && view === 'production' && seriesList.length > 0;
 
   return (
@@ -290,7 +336,11 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
         titleInTopbar={scope === 'studio'}
         eyebrow={scope === 'studio' ? t('chapterBoard.eyebrow') : undefined}
         title={t('producer.schedule.pageTitle')}
-        description={scope === 'mine' ? t('producer.schedule.subtitleMine') : undefined}
+        description={
+          scope === 'mine' && view === 'production' && !nothingHasDueDate
+            ? t('producer.schedule.subtitleMine')
+            : undefined
+        }
         actions={
           scope === 'studio' ? (
             <StudioBoardTabs workspaceId={workspaceId} value='schedule' />
@@ -299,25 +349,23 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
         accentRule
       />
 
-      <div>
-        <SegTabs
-          aria-label={t('producer.schedule.viewAria')}
-          value={view}
-          onChange={setView}
-          items={[
-            {
-              id: 'production',
-              label: t('producer.schedule.tabProduction'),
-              testId: 'schedule-tab-production',
-            },
-            {
-              id: 'release',
-              label: t('producer.schedule.tabRelease'),
-              testId: 'schedule-tab-release',
-            },
-          ]}
-        />
-      </div>
+      <Tabs
+        aria-label={t('producer.schedule.viewAria')}
+        value={view}
+        onChange={setView}
+        items={[
+          {
+            id: 'production',
+            label: t('producer.schedule.tabProduction'),
+            testId: 'schedule-tab-production',
+          },
+          {
+            id: 'release',
+            label: t('producer.schedule.tabRelease'),
+            testId: 'schedule-tab-release',
+          },
+        ]}
+      />
 
       {showScheduleBand && (
         <SummaryBand
@@ -337,7 +385,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
           <button
             type='button'
             onClick={clearSeriesFilter}
-            className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-0.5 font-medium text-studio-ink-muted hover:bg-studio-hover'
+            className='focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 border border-studio-line bg-studio-paper-pure px-2 py-0.5 font-medium text-studio-ink-muted hover:border-studio-ink hover:bg-studio-hover hover:text-studio-ink'
           >
             <X className='size-3.5' aria-hidden='true' />
             {t('producer.schedule.clearSeriesFilter')}
@@ -352,7 +400,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
           data-testid='schedule-no-my-series'
         />
       ) : view === 'release' ? (
-        <Panel className='p-4'>
+        <Panel emphasis='frame'>
           {isSeriesLoading ? (
             <div className='py-8 text-center text-sm text-studio-ink-subtle'>
               {t('common.loading')}
@@ -373,14 +421,43 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
             />
           )}
         </Panel>
+      ) : nothingHasDueDate ? (
+        <Panel
+          emphasis='frame'
+          flush={unreleasedChapterCount > 0}
+          title={t('producer.schedule.noDeadlinesTitle')}
+          data-testid='schedule-empty-dated'
+        >
+          {unreleasedChapterCount > 0 ? (
+            <GanttTimeline
+              seriesData={timelineSeriesData}
+              now={renderNow}
+              onSelectChapter={handleSelectChapter}
+              renderUndatedAction={
+                readOnly
+                  ? undefined
+                  : (seriesId, chapter) => (
+                      <ChapterDueDateForm seriesId={seriesId} chapter={chapter} />
+                    )
+              }
+            />
+          ) : (
+            <p className='text-sm text-studio-ink-muted'>
+              {t('producer.schedule.noDeadlinesDesc')}
+            </p>
+          )}
+        </Panel>
       ) : (
         <>
           {scope === 'mine' && (
-            <MyDeadlinesPanel workspaceId={workspaceId} seriesId={filteredSeries?.id} />
+            <MyDeadlinesPanel
+              workspaceId={workspaceId}
+              seriesId={filteredSeries?.id}
+              hideWhenEmpty
+            />
           )}
 
-          {/* Main Gantt Timeline Panel */}
-          <Panel className='p-4'>
+          <Panel emphasis='frame'>
             {isSeriesLoading ? (
               <div className='py-12 text-center text-sm text-studio-ink-subtle'>
                 {t('common.loading')}
@@ -411,9 +488,13 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
             )}
           </Panel>
 
-          {/* Panel Cần chú ý (trễ hoặc còn <= 7 ngày) */}
-          <Panel title={t('producer.schedule.attentionTitle')}>
-            {attentionItems.length > 0 ? (
+          {attentionItems.length > 0 && (
+            <Panel
+              emphasis='frame'
+              flush
+              title={t('producer.schedule.attentionTitle')}
+              count={attentionItems.length}
+            >
               <div className='divide-y divide-studio-line-soft' data-testid='attention-list'>
                 {attentionItems.map((item) => {
                   const token = phaseTokens[item.phase] || phaseTokens.preProduction;
@@ -425,31 +506,29 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
                   return (
                     <div
                       key={`${item.seriesId}-${item.chapter.id}`}
-                      className='grid grid-cols-[auto_1fr_auto] items-center gap-3 py-3 first:pt-1 last:pb-1 group'
+                      className='grid grid-cols-[auto_1fr_auto] items-center gap-3 px-5 py-3 hover:bg-studio-hover'
                     >
-                      {/* Dot */}
                       <span
-                        className={`size-2 rounded-full shrink-0 ${
-                          item.isOverdue ? 'bg-studio-danger' : 'bg-studio-warning'
+                        className={`size-2 shrink-0 ${
+                          item.isOverdue ? 'bg-studio-danger' : 'bg-studio-accent'
                         }`}
                         aria-hidden='true'
                       />
 
-                      {/* Title & Description */}
                       <div className='min-w-0'>
-                        <div className='text-sm font-bold text-studio-ink truncate'>
+                        <div className='truncate text-sm font-bold text-studio-ink'>
                           {item.seriesName} · Ch.{item.chapter.chapterNumber}
                           {item.chapter.title ? ` · ${item.chapter.title}` : ''}
                         </div>
-                        <div className='text-xs text-studio-ink-subtle truncate mt-0.5'>
+                        <div className='mt-0.5 truncate text-xs text-studio-ink-muted'>
                           {phaseLabel} · {item.waitText}
                         </div>
                       </div>
 
-                      {/* Button */}
                       <Button
                         size='sm'
-                        className={item.isOverdue ? 'text-studio-danger' : undefined}
+                        variant='secondary'
+                        className={`min-h-10 rounded-none ${item.isOverdue ? 'text-studio-danger' : ''}`}
                         onClick={() => handleSelectChapter(item.seriesId, item.chapter, item.phase)}
                       >
                         {actionLabel}
@@ -458,12 +537,8 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
                   );
                 })}
               </div>
-            ) : (
-              <p className='text-xs text-studio-ink-subtle py-2 m-0'>
-                {t('producer.schedule.noAttention')}
-              </p>
-            )}
-          </Panel>
+            </Panel>
+          )}
         </>
       )}
     </div>

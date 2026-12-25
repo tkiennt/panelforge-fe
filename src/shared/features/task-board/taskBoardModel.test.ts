@@ -85,6 +85,19 @@ describe('creator board model', () => {
     expect(shared.filters.who).toBe('others');
     expect(shared.filters.statuses).toEqual(['fix', 'done']);
     expect(shared.filters.flags).toEqual(['waiting']);
+    expect(producer.view).toBe('board');
+    expect(readBoardParams(empty, 'studio', undefined, { defaultWho: 'me' }, 'list').view).toBe(
+      'list',
+    );
+    expect(
+      readBoardParams(
+        new URLSearchParams('view=board'),
+        'studio',
+        undefined,
+        { defaultWho: 'me' },
+        'list',
+      ).view,
+    ).toBe('board');
   });
 
   it('filters mine (as worker or reviewer) versus others', () => {

@@ -371,6 +371,31 @@ describe('SeriesReaderView', () => {
     expect(pageCommentService.listBySeries).not.toHaveBeenCalled();
   });
 
+  it('hides reader controls and shows one way back when there are no approved chapters', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+      items: [
+        {
+          id: 'chap-1',
+          seriesId: 'series-1',
+          chapterNumber: 1,
+          title: 'Awakening',
+          versionVector: 1,
+          createdAt: '2026-11-20T00:00:00Z',
+          pagesCount: 1,
+          status: 'InProduction',
+        },
+      ],
+      totalCount: 1,
+      page: 1,
+      pageSize: 200,
+    } as never);
+    renderView('ARTIST', undefined, true);
+
+    expect(await screen.findByTestId('series-reader-back-btn')).toBeInTheDocument();
+    expect(screen.queryByTestId('series-reader-top-bar')).not.toBeInTheDocument();
+    expect(screen.queryByText(/cột mục lục/i)).not.toBeInTheDocument();
+  });
+
   it('submitting a new comment calls pageCommentService.create with chapterId and message', async () => {
     vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
     const created: PageCommentDto = {

@@ -107,7 +107,15 @@
     "scriptSubmitted": "Đã gửi",
     "scriptFrozen": "Đã khoá",
     "page": "Trang {page}",
-    "workLoadError": "Không tải được lô việc của bạn"
+    "workLoadError": "Không tải được lô việc của bạn",
+    "doneGroup": "Đã xong",
+    "pagesCount": "{count} trang",
+    "pagesRange": "Trang {range}",
+    "statusReady": "Cần làm",
+    "statusDoing": "Đang làm",
+    "statusReview": "Chờ duyệt",
+    "statusRework": "Cần sửa",
+    "statusDone": "Xong"
   },
   "chapterCards": {
     "switcher": {

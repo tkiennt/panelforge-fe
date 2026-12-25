@@ -102,6 +102,13 @@ const BoardHeader: React.FC<React.ComponentProps<typeof PageHeader> & { embedded
   );
 
 const ME_ASSIGNEE = 'me';
+const CONTRIBUTOR_LIST_ORDER: Record<StatusLane, number> = {
+  fix: 0,
+  doing: 1,
+  todo: 2,
+  review: 3,
+  done: 4,
+};
 const FILTER_KEYS = ['series', 'chapter', 'stage', 'assignee', 'flags', 'q', 'who', 'st'] as const;
 
 export const TaskBoard: React.FC<TaskBoardProps> = ({
@@ -121,8 +128,10 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
   const { lang } = useTranslation();
   const [now] = useState(() => Date.now());
   const role = String(viewerRole ?? '').toUpperCase();
+  const isContributor = role in CREATOR_DEFAULT_WHO;
   const creatorWho = lockedChapter ? undefined : CREATOR_DEFAULT_WHO[role];
   const creatorMode = Boolean(creatorWho);
+  const defaultView = isContributor && !chapterWorkProp ? 'list' : 'board';
   /** Làn Hoàn thành dài và ít khi cần mở, nên thu gọn sẵn. */
   const [collapsedLanes, setCollapsedLanes] = useState<ReadonlySet<string>>(
     () => new Set(creatorMode ? ['done'] : []),
@@ -144,8 +153,9 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
         scope,
         lockedSeriesId,
         creatorWho ? { defaultWho: creatorWho } : undefined,
+        defaultView,
       ),
-    [searchParams, scope, lockedSeriesId, creatorWho],
+    [searchParams, scope, lockedSeriesId, creatorWho, defaultView],
   );
   const chapterWork = Boolean(chapterWorkProp && embedded);
   const workGroup = params.group === 'stage' || params.group === 'assignee' ? params.group : 'need';
@@ -385,13 +395,21 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
     // Mọi việc đã xong thì vẫn hiện thẻ, không báo nhầm là không khớp bộ lọc.
     return [...(open.length > 0 ? open : visible)].sort(compareCell);
   }, [visible, chapterWork, workView, filters.statuses]);
-  const listTasks = useMemo(() => sortByDue(visible), [visible]);
+  const listTasks = useMemo(() => {
+    const byDue = sortByDue(visible);
+    if (!isContributor) return byDue;
+    return [...byDue].sort(
+      (a, b) => CONTRIBUTOR_LIST_ORDER[statusLaneOf(a)] - CONTRIBUTOR_LIST_ORDER[statusLaneOf(b)],
+    );
+  }, [visible, isContributor]);
 
   const laneLabel = (lane: BoardLane): React.ReactNode => {
     const task = lane.task;
     switch (group) {
       case 'series':
-        return (
+        return isContributor ? (
+          task.seriesTitle
+        ) : (
           <span className='inline-flex items-center gap-1.5'>
             <span className={cn('size-2 rounded-full', task.seriesColorClass)} aria-hidden='true' />
             {task.seriesTitle}
@@ -402,10 +420,12 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
           <span className='inline-flex min-w-0 items-center gap-1.5'>
             {showSeries && (
               <>
-                <span
-                  className={cn('size-2 shrink-0 rounded-full', task.seriesColorClass)}
-                  aria-hidden='true'
-                />
+                {!isContributor && (
+                  <span
+                    className={cn('size-2 shrink-0 rounded-full', task.seriesColorClass)}
+                    aria-hidden='true'
+                  />
+                )}
                 <span className='font-medium text-studio-ink-muted'>{task.seriesTitle}</span>
               </>
             )}
@@ -434,12 +454,18 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
         return workStageLabel(task.stageName, lang);
       case 'status': {
         const lane = statusLaneOf(task);
+        const dotClass = isContributor
+          ? lane === 'fix'
+            ? 'bg-studio-danger'
+            : lane === 'done'
+              ? 'bg-studio-ink'
+              : lane === 'doing'
+                ? 'bg-studio-accent'
+                : 'bg-studio-line-strong'
+          : cn('rounded-full', taskStatusTokens[STATUS_LANE_TONE[lane]].dot);
         return (
           <span className='inline-flex items-center gap-1.5'>
-            <span
-              className={cn('size-2 rounded-full', taskStatusTokens[STATUS_LANE_TONE[lane]].dot)}
-              aria-hidden='true'
-            />
+            <span className={cn('size-2 shrink-0', dotClass)} aria-hidden='true' />
             {t(`taskBoard.lanes.${lane}`)}
           </span>
         );
@@ -519,7 +545,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
             data-testid='task-board-group'
             value={group}
             onChange={(event) => updateParams({ group: event.target.value })}
-            className='h-8 w-32 py-0 text-xs'
+            className={cn('h-8 w-32 py-0 text-xs', isContributor && 'min-h-10 rounded-none')}
           >
             {boardGroupsFor(scope, creatorMode).map((g: BoardGroup) => (
               <option key={g} value={g}>
@@ -532,7 +558,24 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
       <SegTabs
         aria-label={t('taskBoard.view.aria')}
         value={view}
-        onChange={(id) => updateParams({ view: id === 'list' ? 'list' : eyebrow ? 'board' : null })}
+        className={
+          isContributor
+            ? 'rounded-none border border-studio-ink bg-studio-paper-pure p-0 [&>button]:min-h-9 [&>button]:rounded-none [&>button[aria-selected=true]]:bg-studio-ink [&>button[aria-selected=true]]:text-studio-paper-pure [&>button[aria-selected=true]]:ring-0'
+            : undefined
+        }
+        onChange={(id) =>
+          updateParams({
+            view: isContributor
+              ? id === 'board'
+                ? 'board'
+                : null
+              : id === 'list'
+                ? 'list'
+                : eyebrow
+                  ? 'board'
+                  : null,
+          })
+        }
         items={[
           {
             id: 'board',
@@ -693,6 +736,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
               onToggleFlag={toggleFlag}
               onClear={clearFilters}
               creator={creatorMode ? { flags: CREATOR_FLAGS, onWho: setWho } : undefined}
+              contributor={isContributor}
               status={{ counts: statusCounts, onToggle: toggleStatus }}
               compact={eyebrow ? { tabs: headerActions, controls: viewControls } : undefined}
             />
@@ -764,12 +808,15 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
               isLoading={data.isLoading}
               now={now}
               showSeries={showSeries}
+              hideCrIfAllZero={isContributor}
+              contributor={isContributor}
               onOpen={openDrawer}
             />
           ) : (
             <TaskBoardColumns
               chapterWork={chapterWork}
               compact={eyebrow}
+              contributor={isContributor}
               tasks={boardTasks}
               lanes={lanes}
               laneLabel={laneLabel}

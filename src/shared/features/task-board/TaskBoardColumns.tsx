@@ -21,6 +21,8 @@ export interface TaskBoardColumnsProps {
   chapterWork?: boolean;
   /** Bảng studio: cột trống gom thành một dòng chữ, cột nhiều việc rộng hơn và xếp thẻ nhiều hàng. */
   compact?: boolean;
+  /** Giao diện gọn vuông cho cộng tác viên: ẩn cột trống, bỏ chấm màu, bỏ số 0. */
+  contributor?: boolean;
   tasks: BoardTask[];
   lanes: BoardLane[] | null;
   laneLabel: (lane: BoardLane) => React.ReactNode;
@@ -81,17 +83,28 @@ const SUMMARY_STATUSES: readonly { status: string; dotClass: string }[] = [
   { status: 'Approved', dotClass: taskStatusTokens.done.dot },
 ];
 
-const SkeletonCards: React.FC<{ count: number }> = ({ count }) => (
+const SkeletonCards: React.FC<{ count: number; square?: boolean }> = ({ count, square }) => (
   <>
     {Array.from({ length: count }, (_, i) => (
-      <Skeleton key={i} className='h-16 w-full rounded-lg' />
+      <Skeleton key={i} className={cn('h-16 w-full', square ? 'rounded-none' : 'rounded-lg')} />
     ))}
   </>
 );
 
 /** Số việc theo trạng thái của một làn, để thấy tình hình chương khi làn đang thu gọn. */
-const LaneStatusSummary: React.FC<{ tasks: BoardTask[] }> = ({ tasks }) => {
+const LaneStatusSummary: React.FC<{ tasks: BoardTask[]; contributor?: boolean }> = ({
+  tasks,
+  contributor = false,
+}) => {
   const { statusLabel } = useBoardFormat();
+  const contributorDot = (status: string) =>
+    status === 'ReworkRequired'
+      ? 'bg-studio-danger'
+      : status === 'Approved'
+        ? 'bg-studio-ink'
+        : status === 'InProgress' || status === 'Assigned'
+          ? 'bg-studio-accent'
+          : 'bg-studio-line-strong';
   const parts = SUMMARY_STATUSES.map((entry) => ({
     ...entry,
     count: tasks.filter((task) => task.status === entry.status).length,
@@ -101,7 +114,13 @@ const LaneStatusSummary: React.FC<{ tasks: BoardTask[] }> = ({ tasks }) => {
     <ul className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-studio-ink-muted'>
       {parts.map(({ status, dotClass, count }) => (
         <li key={status} className='inline-flex items-center gap-1'>
-          <span className={cn('size-2 shrink-0 rounded-full', dotClass)} aria-hidden='true' />
+          <span
+            className={cn(
+              'size-2 shrink-0',
+              contributor ? contributorDot(status) : cn('rounded-full', dotClass),
+            )}
+            aria-hidden='true'
+          />
           <span className='font-semibold tabular-nums text-studio-ink'>{count}</span>
           {statusLabel(status)}
         </li>
@@ -127,6 +146,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
   columnActions,
   chapterWork,
   compact = false,
+  contributor = false,
 }) => {
   const { t } = useBoardFormat();
 
@@ -140,15 +160,15 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
     : baseColumns;
 
   const columns =
-    (chapterWork || compact) && !isLoading
+    (chapterWork || compact || contributor) && !isLoading
       ? allColumns.filter((id) => tasks.some((task) => task.columnId === id))
       : compact
         ? allColumns.slice(0, 3)
         : allColumns;
   const emptyColumns =
-    compact && !isLoading ? allColumns.filter((id) => !columns.includes(id)) : [];
+    compact && !contributor && !isLoading ? allColumns.filter((id) => !columns.includes(id)) : [];
   const layout =
-    chapterWork || compact
+    chapterWork || compact || contributor
       ? 'grid grid-flow-col auto-cols-[minmax(12.5rem,1fr)] gap-4'
       : gridClass(columns.length);
   /** Cột chia bề ngang theo số thẻ của làn đông nhất, tối đa gấp ba cột ít việc. */
@@ -183,6 +203,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
               <TaskCard
                 chapterWork={chapterWork}
                 compact={compact}
+                contributor={contributor}
                 key={`${task.seriesId}-${task.taskId}`}
                 task={task}
                 now={now}
@@ -194,7 +215,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                 selected={selectedIds?.has(task.taskId)}
               />
             ))}
-            {isLoading && <SkeletonCards count={skeletonCount} />}
+            {isLoading && <SkeletonCards count={skeletonCount} square={contributor} />}
           </div>
         );
       })}
@@ -229,10 +250,12 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
             const header = (
               <>
                 <span className='flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5'>
-                  <span
-                    className={cn('size-2 shrink-0 rounded-full', columnDot(column))}
-                    aria-hidden='true'
-                  />
+                  {!contributor && (
+                    <span
+                      className={cn('size-2 shrink-0 rounded-full', columnDot(column))}
+                      aria-hidden='true'
+                    />
+                  )}
                   <span
                     className='line-clamp-2 min-w-0 text-sm leading-tight font-bold text-studio-ink'
                     title={columnName}
@@ -240,7 +263,16 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                     {columnName}
                   </span>
                   {isLoading ? (
-                    <Skeleton className='h-4 w-6' />
+                    <Skeleton className={cn('h-4 w-6', contributor && 'rounded-none')} />
+                  ) : contributor ? (
+                    cells.length > 0 && (
+                      <span
+                        className='text-xs font-semibold tabular-nums text-studio-ink-muted'
+                        data-testid={`task-board-count-${column}`}
+                      >
+                        {cells.length}
+                      </span>
+                    )
                   ) : (
                     <CountChip data-testid={`task-board-count-${column}`}>{cells.length}</CountChip>
                   )}
@@ -255,7 +287,10 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                 </span>
                 {!isLoading && overdue > 0 && (
                   <span className='inline-flex items-center gap-1 text-xs text-studio-danger'>
-                    <span className='size-1.5 rounded-full bg-studio-danger' aria-hidden='true' />
+                    <span
+                      className={cn('size-1.5 bg-studio-danger', !contributor && 'rounded-full')}
+                      aria-hidden='true'
+                    />
                     {t('taskBoard.columns.overdue', { count: overdue })}
                   </span>
                 )}
@@ -320,7 +355,10 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                       aria-expanded={open}
                       onClick={() => onToggleLane(lane.key)}
                       data-testid={`task-board-lane-${lane.key || 'none'}`}
-                      className='inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm font-bold text-studio-ink hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-studio-accent'
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-1 py-0.5 text-sm font-bold text-studio-ink hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-studio-accent',
+                        contributor ? 'min-h-9 rounded-none' : 'rounded-md',
+                      )}
                     >
                       {open ? (
                         <ChevronDown className='size-4' aria-hidden='true' />
@@ -328,10 +366,18 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                         <ChevronRight className='size-4' aria-hidden='true' />
                       )}
                       {laneLabel(lane)}
-                      <CountChip>{lane.tasks.length}</CountChip>
+                      {contributor ? (
+                        <span className='text-xs font-semibold tabular-nums text-studio-ink-muted'>
+                          {lane.tasks.length}
+                        </span>
+                      ) : (
+                        <CountChip>{lane.tasks.length}</CountChip>
+                      )}
                     </button>
                     {/* Chỉ một làn thì số theo trạng thái đã có ở hàng lọc. */}
-                    {(!compact || lanes.length > 1) && <LaneStatusSummary tasks={lane.tasks} />}
+                    {(!compact || lanes.length > 1) && (
+                      <LaneStatusSummary tasks={lane.tasks} contributor={contributor} />
+                    )}
                   </div>
                   {open && renderCells(lane.tasks, 0)}
                 </section>

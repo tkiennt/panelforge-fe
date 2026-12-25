@@ -497,7 +497,7 @@ const FlatTodoRow: React.FC<TodoRowProps> = ({
         {t('workspace.myTodos.bible.chip')}
       </span>
     ),
-    showRole && workRoleLabel(todo.role, lang),
+    showRole && <span>{workRoleLabel(todo.role, lang)}</span>,
     stateText && (
       <span className={state?.tone === 'danger' ? 'font-semibold text-studio-danger' : undefined}>
         {stateText}

@@ -159,8 +159,10 @@ describe('SeriesBibleView UX/UI improvements', () => {
       ),
     );
 
-    const summary = await screen.findByTestId('bible-entry-summary');
-    expect(summary).toHaveTextContent('Tàn Lão Thôn');
+    const deck = await screen.findByTestId('bible-control-deck');
+    expect(within(deck).getByRole('heading', { name: 'Tàn Lão Thôn' })).toBeInTheDocument();
+    const summary = screen.getByTestId('bible-entry-summary');
+    expect(summary).toHaveTextContent('Ngôi làng bí ẩn ở trung tâm Đại Khư.');
     expect(summary).not.toHaveTextContent('Tần Mục');
     await waitFor(() =>
       expect(bibleService.getEntryHistory).toHaveBeenCalledWith('series-123', 'entry-loc-1'),

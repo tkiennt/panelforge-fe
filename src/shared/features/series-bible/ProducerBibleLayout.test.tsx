@@ -90,7 +90,7 @@ describe('ProducerBibleLayout (P07)', () => {
       id: 'plot-1',
       code: 'PLOT-01',
       name: 'Trận chiến Vực Sâu',
-      category: 'rule',
+      category: 'plot',
       description: 'Biến cố ở tập 5',
     },
   ];

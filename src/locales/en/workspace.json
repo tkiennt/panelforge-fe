@@ -1498,7 +1498,9 @@
       "bandDueSoon": "Due within 7 days",
       "bandNoDue": "No due date",
       "bandOnTrack": "On track",
-      "bandOfActive": "{value} of {max} unpublished chapters"
+      "bandOfActive": "{value} of {max} unpublished chapters",
+      "noDeadlinesTitle": "No deadlines yet",
+      "noDeadlinesDesc": "No active chapters yet."
     },
     "members": {
       "memberUnit": "members",
@@ -1839,7 +1841,9 @@
       "clear": "Clear filters",
       "who": "Tasks of",
       "person": "Assignee",
-      "statusAria": "Filter by status lane"
+      "statusAria": "Filter by status lane",
+      "moreFilters": "Filters",
+      "moreFiltersCount": "Filters ({count})"
     },
     "flags": {
       "overdue": "Overdue",
@@ -1981,7 +1985,9 @@
       "chapter": "Chapter {number}"
     },
     "noWorkHere": "No tasks yet",
-    "readyWaiting": "{ready} ready to work on · {waiting} waiting on an earlier stage"
+    "readyWaiting": "{ready} ready to work on · {waiting} waiting on an earlier stage",
+    "subtitleOverdue": "{count} overdue",
+    "subtitleSoon": "{count} due in 7 days"
   },
   "personal": {
     "create": "Write alone",
