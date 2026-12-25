@@ -440,6 +440,7 @@ export interface ChapterReviewDto {
 export type ChapterLockGateCode =
   | 'NOT_IN_PRODUCTION'
   | 'NO_PAGES'
+  | 'PAGE_COUNT_OFF_TARGET'
   | 'ASSIGNMENTS_NOT_APPROVED'
   | 'TASK_GRID_NOT_APPROVED'
   | 'OPEN_CHANGE_REQUESTS'

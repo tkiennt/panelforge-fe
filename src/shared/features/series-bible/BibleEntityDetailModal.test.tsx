@@ -131,6 +131,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
       },
     };
 
+    // Một biến thể: chỉ Writer thấy thanh biến thể (TASK-483).
     render(
       <BibleEntityDetailModal
         {...defaultProps}

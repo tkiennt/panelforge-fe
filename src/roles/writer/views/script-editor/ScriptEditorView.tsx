@@ -21,7 +21,7 @@ import { useScriptCopilot } from './useScriptCopilot';
 import { useScriptHeader } from './useScriptHeader';
 import { ScriptSaveAlerts } from './ScriptSaveAlerts';
 import { ScriptEditorToolbar } from './ScriptEditorToolbar';
-import { ScriptOutlineColumn } from './ScriptOutlineColumn';
+import { ScriptOutlineColumn, type OutlineTarget } from './ScriptOutlineColumn';
 import { ScriptStatusBanners } from './ScriptStatusBanners';
 import { ScreenplayBody } from './ScreenplayBody';
 import { ScriptSidePanels } from './ScriptSidePanels';
@@ -142,6 +142,10 @@ function ScriptWorkspace({
   const canWrite = chapter.canEditScript && !chapter.isChapterLocked && contentReady;
   // Without content there is nothing to show by panel; the text column carries the error and the retry.
   const showPanels = panels.isOn && contentState !== 'failed';
+  const goTo = ({ pageNumber, panelNumber }: OutlineTarget) =>
+    panels.isOn
+      ? panels.select({ pageNumber, panelNumber: panelNumber ?? 1 }, null)
+      : cast.setActivePanelJump({ pageNumber, panelNumber });
 
   return (
     <div className='flex-1 flex flex-col bg-studio-paper-pure h-[calc(100dvh-64px)] overflow-hidden text-studio-ink'>
@@ -167,6 +171,7 @@ function ScriptWorkspace({
         pageCount={outline?.length ?? null}
         hasScriptLines={!contentReady || pages.chapterScriptLines.length > 0}
         panels={panels}
+        onGoToPage={(pageNumber) => goTo({ pageNumber, panelNumber: null })}
       />
       <ScriptStatusBanners chapter={chapter} draft={draft} />
       {/* 3. Bàn viết: cây trang (trái) | trang viết (giữa) | Bible, góp ý, bối cảnh (phải) */}
@@ -176,11 +181,7 @@ function ScriptWorkspace({
             pages={outline}
             comments={comments.openScriptComments}
             active={panels.isOn ? panels.selected : cast.cursorPanel}
-            onSelect={({ pageNumber, panelNumber }) =>
-              panels.isOn
-                ? panels.select({ pageNumber, panelNumber: panelNumber ?? 1 }, null)
-                : cast.setActivePanelJump({ pageNumber, panelNumber })
-            }
+            onSelect={goTo}
             onAddPage={canWrite && !panels.isOn ? () => addPageRef.current?.() : undefined}
             addPageLockedReason={
               outline.length >= MAX_CHAPTER_PAGES

@@ -1,7 +1,9 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Lock } from 'lucide-react';
+import { Archive, ChevronRight, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { IconButton } from '@/shared/ui/Button';
+import { Tooltip } from '@/shared/ui/Tooltip';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { phaseTokens } from '@/shared/ui/dashboard/statusTokens';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
@@ -28,6 +30,7 @@ export interface SeriesChapterTableProps {
   readiness: Map<string, ChapterReadinessDto | null>;
   readinessErrors: Map<string, boolean>;
   onRetryReadiness: () => void;
+  onArchive: (chapter: ProducerChapterInfo['chapter']) => void;
   now: number;
 }
 
@@ -40,6 +43,7 @@ export const SeriesChapterTable: React.FC<SeriesChapterTableProps> = ({
   readiness,
   readinessErrors,
   onRetryReadiness,
+  onArchive,
   now,
 }) => {
   const { t } = useTranslation('production');
@@ -205,10 +209,24 @@ export const SeriesChapterTable: React.FC<SeriesChapterTableProps> = ({
                 </div>
               )}
             </div>
-            <ChevronRight
-              className='col-start-3 row-start-1 size-4 shrink-0 text-studio-ink-subtle @xl:col-start-4'
-              aria-hidden='true'
-            />
+            <div className='col-start-3 row-start-1 flex items-center gap-1 @xl:col-start-4'>
+              {/* API từ chối chương đã phát hành nên không đưa nút ra. */}
+              {chapter.status !== 'HandedOffAndPublished' && (
+                <Tooltip content={k('col.archive')}>
+                  <IconButton
+                    size='sm'
+                    className='relative z-10'
+                    icon={<Archive aria-hidden='true' />}
+                    aria-label={t('producerOverview.archive.action', {
+                      number: chapter.chapterNumber,
+                    })}
+                    data-testid={`overview-archive-${chapter.id}`}
+                    onClick={() => onArchive(chapter)}
+                  />
+                </Tooltip>
+              )}
+              <ChevronRight className='size-4 shrink-0 text-studio-ink-subtle' aria-hidden='true' />
+            </div>
           </li>
         );
       })}

@@ -18,6 +18,7 @@ import { toCategoryKey } from '@/shared/features/production/bibleCategory';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { parseBibleDetails } from '@/shared/features/series-bible/bibleSpec';
 import { getBibleRevisionPreview } from '@/shared/features/series-bible/bibleRevisionPreview';
+import { useConfirm } from '@/shared/context/ConfirmContext';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { Button } from '@/shared/ui/Button';
 import { Alert, Card, Skeleton } from '@/shared/ui';
@@ -66,6 +67,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
   overview,
 }) => {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -144,6 +146,16 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
       setReasonError(t('production.scriptBible.reasonRequired', 'Cần nhập lý do'));
       return;
     }
+    if (
+      action === 'confirm' &&
+      !(await confirm({
+        title: t('bible.view.confirmLockCanonTitle', { version: revision.versionNumber }),
+        description: t('bible.view.confirmLockCanonDesc', { name: entry.name }),
+        confirmLabel: t('bible.view.confirmLockCanonSubmit'),
+        cancelLabel: t('bible.view.confirmLockCanonCancel'),
+      }))
+    )
+      return;
     setBusy(true);
     setReasonError(null);
     try {

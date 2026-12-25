@@ -245,6 +245,26 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
       expect(chapterService.approveChapter).not.toHaveBeenCalled();
     });
 
+    it('PG-4: số trang lệch mục tiêu thì cảnh báo mà vẫn chốt được', async () => {
+      vi.mocked(chapterService.getChapterLockGate).mockResolvedValue({
+        chapterId: 'chap-1',
+        status: 'InProduction',
+        canApprove: true,
+        items: [
+          { code: 'PAGE_COUNT_OFF_TARGET', blocking: false, count: 10, message: 'lệch số trang' },
+        ],
+      });
+      const info = createChapterInfo({ phase: 'postProduction', locked: false });
+      renderComponent({
+        chapterInfo: { ...info, chapter: { ...info.chapter, targetPageCount: 20 } },
+      });
+
+      expect(await screen.findByTestId('gate3-page-count-warning')).toHaveTextContent(
+        'Chương có 10 trang, mục tiêu 20 trang.',
+      );
+      expect(screen.getByRole('button', { name: 'Chốt chương' })).toBeEnabled();
+    });
+
     it('nút Chốt bấm được và gọi approveChapter khi canApprove=true', async () => {
       vi.mocked(chapterService.getChapterLockGate).mockResolvedValue({
         chapterId: 'chap-1',

@@ -100,6 +100,7 @@ export function ScreenplayBody({
   } = comments;
   const {
     allBibleEntries,
+    bibleLoaded,
     setCursorPanel,
     activePanelJump,
     registerSetPanelStage,
@@ -203,6 +204,7 @@ export function ScreenplayBody({
           activePanel={activePanelJump}
           onCursorPanelChange={setCursorPanel}
           allBibleEntries={allBibleEntries}
+          bibleLoaded={bibleLoaded}
           onRewriteLineId={canEditScript && !isChapterLocked ? handleRewriteLineById : undefined}
           rewritingLineId={rewritingLineId}
           diffPreview={

@@ -883,7 +883,8 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   const canMarkRegion =
     canReview && hasSubmission && !stageReview.isSubmitting && viewMode !== 'compare';
 
-  const isDirty = stageReview.isDirty;
+  const [isReturnDirty, setIsReturnDirty] = useState(false);
+  const isDirty = stageReview.isDirty || isReturnDirty;
   useEffect(() => {
     onDirtyChange?.(isDirty);
   }, [onDirtyChange, isDirty]);
@@ -1778,6 +1779,14 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           taskAttemptMap={taskAttemptMap}
           consistencyFindings={currentPageFindings}
           findingFrameMap={findingFrameMap}
+          pageTasks={currentPageTasks}
+          stages={taskGrid?.stages}
+          pageImageUrl={artUrl}
+          regions={stageReview.regions}
+          canUseTools={stageReview.isEditor && !isPublished && !isV2Chapter}
+          defaultConsistencyOpen={searchParams.get('sub') === 'consistency'}
+          onOpenPage={onPageChange}
+          onReturnDraftChange={setIsReturnDirty}
         />
       </div>
 

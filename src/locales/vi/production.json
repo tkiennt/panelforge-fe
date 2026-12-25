@@ -140,6 +140,19 @@
     "rework": "Cần sửa"
   },
   "review": {
+    "tools": {
+      "runVisual": "Kiểm tra nét vẽ",
+      "runScript": "Kiểm tra kịch bản",
+      "visualSummary": "Nét vẽ: {passed} khớp · {deviated} lệch / {total} khung",
+      "visualError": "Không tải được kết quả kiểm tra nét vẽ.",
+      "checklistTitle": "Danh sách tự kiểm ({done}/{total})",
+      "checklistHint": "Dấu tích dùng cho cả chương, chỉ lưu trên máy này.",
+      "returnTitle": "Trả về việc",
+      "returnHint": "Dùng khi chỉ một công đoạn cần sửa hoặc mỗi khung có nhận xét riêng.",
+      "returnPlaceholder": "Chọn công đoạn đang chờ duyệt",
+      "returnSubmit": "Trả về",
+      "returnSuccess": "Đã trả việc về cho người làm"
+    },
     "taskGridErrorTitle": "Không tải được lưới việc",
     "taskGridErrorDesc": "Không tải được lưới công việc. Thử lại sau.",
     "crIncompleteDueToGrid": "Danh sách yêu cầu sửa chưa đầy đủ do thiếu dữ liệu lưới công việc.",
@@ -554,7 +567,11 @@
       "keyboardHint": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..7: đổi loại dòng · Ctrl+S: lưu",
       "reloadLatest": "Tải bản mới nhất",
       "saveTooltip": "Lưu kịch bản (Ctrl+S)",
-      "saving": "Đang lưu…"
+      "saving": "Đang lưu…",
+      "dialogueWords": "{count} chữ thoại",
+      "tooManyPanels": "quá {max} khung",
+      "newDraft": "Sẽ tạo bản nháp",
+      "newDraftHint": "Tên này chưa có trong Series Bible. Lưu kịch bản sẽ tạo một bản nháp nhân vật."
     },
     "save": {
       "lostRefsWarning": "Cảnh báo tham chiếu Series Bible",
@@ -699,6 +716,49 @@
     },
     "toolbar": {
       "draftDiffers": "Bản nháp khác v{number}"
+    },
+    "find": {
+      "title": "Tìm và lọc",
+      "query": "Tìm trong kịch bản",
+      "count": "{current}/{total}",
+      "previous": "Chỗ trước",
+      "next": "Chỗ sau",
+      "replacement": "Thay bằng",
+      "replace": "Thay",
+      "replaceAll": "Thay hết",
+      "replaced": "Đã thay {count} chỗ.",
+      "skipped": "Bỏ qua {count} chỗ đã gắn Bible.",
+      "filter": "Lọc dòng",
+      "all": "Mọi dòng",
+      "dialogue": "Chỉ thoại",
+      "narration": "Chỉ lời dẫn",
+      "sfx": "Chỉ SFX",
+      "speaker": "Thoại của {name}",
+      "close": "Đóng tìm kiếm"
+    },
+    "stats": {
+      "title": "Thống kê kịch bản",
+      "close": "Đóng",
+      "lines": "{dialogue} dòng thoại, {thought} suy nghĩ, {narration} lời dẫn, {sfx} SFX",
+      "speakers": "Nhân vật nói",
+      "pages": "Từng trang",
+      "tooManyPanels": "Quá {max} khung",
+      "col": {
+        "speaker": "Nhân vật",
+        "lines": "Số dòng",
+        "words": "Chữ thoại",
+        "page": "Trang",
+        "panels": "Khung"
+      }
+    },
+    "export": {
+      "title": "Xuất kịch bản",
+      "print": "In hoặc lưu PDF",
+      "txt": "Tệp chữ (.txt)",
+      "csv": "Bảng lời thoại (.csv)",
+      "page": "TRANG {n}",
+      "panel": "KHUNG {n}",
+      "thought": "nghĩ"
     }
   },
   "seriesChaptersModal": {
@@ -1725,7 +1785,8 @@
     "exportBtn": "Tạo gói",
     "openReaderBtn": "Mở trình đọc",
     "viewBoardBtn": "Xem bảng việc",
-    "waitingLockChip": "Chờ chốt"
+    "waitingLockChip": "Chờ chốt",
+    "pageCountWarning": "Chương có {pages} trang, mục tiêu {target} trang. Cảnh báo này không chặn chốt."
   },
   "langTab": {
     "notReadyTitle": "Chương {number} đã lưu trữ, không mở được bản dịch.",
@@ -1921,7 +1982,8 @@
         "script": "Kịch bản",
         "pages": "Trang",
         "status": "Trạng thái",
-        "open": "Mở chương"
+        "open": "Mở chương",
+        "archive": "Lưu trữ"
       },
       "script": {
         "draft": "Nháp",
@@ -1936,6 +1998,20 @@
       },
       "bibleRemaining": "Bible: còn {count} mục cần chốt",
       "pagesFinished": "Xong hết {done}/{total} trang"
+    },
+    "archive": {
+      "action": "Lưu trữ chương {number}",
+      "confirmTitle": "Lưu trữ chương {number}?",
+      "confirmDesc": "Chương ẩn khỏi danh sách của mọi vai và không sửa được nữa. Dữ liệu, lịch sử và số chương giữ nguyên. Khôi phục đưa chương về đúng trạng thái hiện tại.",
+      "confirmBtn": "Lưu trữ",
+      "archivedToast": "Đã lưu trữ chương {number}",
+      "listBtn": "Đã lưu trữ ({count})",
+      "listTitle": "Chương đã lưu trữ",
+      "empty": "Không có chương lưu trữ",
+      "loadFailed": "Không tải được chương lưu trữ",
+      "restoreBtn": "Khôi phục",
+      "restoreAria": "Khôi phục chương {number}",
+      "restoredToast": "Đã khôi phục chương {number}"
     },
     "details": {
       "title": "Chi tiết",

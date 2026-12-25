@@ -9,7 +9,9 @@ import { classifyScriptLine } from '@/shared/utils/textStyle';
 import {
   findKeepOutCollision,
   rectsOverlap,
+  rotatedBounds,
   suggestBalloonPosition,
+  type RotatedRect,
   type Rect,
 } from '@/shared/lib/lettering/keepOutZones';
 import { useLetteringBalloons, type BalloonType } from './useLetteringBalloons';
@@ -105,15 +107,7 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
 
   const selectedKeepOutCollision = useMemo(() => {
     if (!selectedBalloon || keepOut.zones.length === 0) return null;
-    return findKeepOutCollision(
-      {
-        x: selectedBalloon.x,
-        y: selectedBalloon.y,
-        width: selectedBalloon.width,
-        height: selectedBalloon.height,
-      },
-      keepOut.zones,
-    );
+    return findKeepOutCollision(selectedBalloon, keepOut.zones);
   }, [selectedBalloon, keepOut.zones]);
   /** SFX đang chọn nằm trong khung mà cách mép 0 < d < 6px (plan 14 §3.4, cùng luật cảnh báo SFX_NEAR_PANEL_EDGE của BE). */
   const selectedSfxEdgeGap = useMemo(
@@ -150,34 +144,30 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
     },
     [pagePanels, pageSize],
   );
+  /** Tìm chỗ theo khung bao của chữ đã xoay, rồi đổi lại toạ độ gốc của phần tử. */
+  const suggestFor = useCallback(
+    (el: RotatedRect) => {
+      const bounds = rotatedBounds(el, el.rotation ?? 0);
+      const spot = suggestBalloonPosition(bounds, panelRectFor(bounds), keepOut.zones, isRTL);
+      return {
+        x: spot.x + (bounds.width - el.width) / 2,
+        y: spot.y + (bounds.height - el.height) / 2,
+      };
+    },
+    [panelRectFor, keepOut.zones, isRTL],
+  );
   const suggestSelectedBalloonPosition = useCallback(() => {
     if (!selectedBalloon || !selectedPage) return;
-    const balloonRect: Rect = {
-      x: selectedBalloon.x,
-      y: selectedBalloon.y,
-      width: selectedBalloon.width,
-      height: selectedBalloon.height,
-    };
-    const suggested = suggestBalloonPosition(
-      { width: selectedBalloon.width, height: selectedBalloon.height },
-      panelRectFor(balloonRect),
-      keepOut.zones,
-      isRTL,
-    );
+    const suggested = suggestFor(selectedBalloon);
     void balloons.moveElementTo(selectedBalloon.elementId, suggested.x, suggested.y);
-  }, [selectedBalloon, selectedPage, panelRectFor, keepOut.zones, isRTL, balloons]);
+  }, [selectedBalloon, selectedPage, suggestFor, balloons]);
 
   /** Bóng của trang đang va vùng cấm. */
   const collidingElementIds = useMemo(() => {
     if (keepOut.zones.length === 0) return new Set<string>();
     return new Set(
       balloons.pageElements
-        .filter((el) =>
-          findKeepOutCollision(
-            { x: el.x, y: el.y, width: el.width, height: el.height },
-            keepOut.zones,
-          ),
-        )
+        .filter((el) => findKeepOutCollision(el, keepOut.zones))
         .map((el) => el.elementId),
     );
   }, [balloons.pageElements, keepOut.zones]);
@@ -188,13 +178,7 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
     if (targets.length === 0) return;
     let moved = 0;
     for (const el of targets) {
-      const rect: Rect = { x: el.x, y: el.y, width: el.width, height: el.height };
-      const suggested = suggestBalloonPosition(
-        { width: el.width, height: el.height },
-        panelRectFor(rect),
-        keepOut.zones,
-        isRTL,
-      );
+      const suggested = suggestFor(el);
       if (await balloons.moveElementTo(el.elementId, suggested.x, suggested.y, { silent: true })) {
         moved += 1;
       }
@@ -204,7 +188,7 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
         t('production.lettererDesk.suggestedPage', { count: moved }, `Đã dời ${moved} bóng`),
       );
     }
-  }, [balloons, collidingElementIds, panelRectFor, keepOut.zones, isRTL, toast, t]);
+  }, [balloons, collidingElementIds, suggestFor, toast, t]);
 
   /** "Vị trí trong khung": đặt bóng đang chọn vào một trong sáu chỗ của khung chứa nó. */
   const placeSelectedBalloonInPanel = useCallback(

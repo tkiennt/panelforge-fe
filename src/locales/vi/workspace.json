@@ -1268,7 +1268,6 @@
   "producerStudioOverview": {
     "home": {
       "overview": "Tổng quan",
-      "series": "Series",
       "progress": "Tiến độ sản xuất",
       "chapters": "Danh sách chương",
       "active": "Đang sản xuất",
@@ -1277,10 +1276,7 @@
       "revenue": "Doanh thu tháng",
       "all": "Tất cả trạng thái",
       "status": "Trạng thái",
-      "count": "Số chương",
-      "updated": "Cập nhật",
       "resources": "Tài nguyên Studio",
-      "today": "Hôm nay",
       "create": "+ Tạo Series",
       "meta": "{series} Series · {chapters} chương",
       "quiet": "Chưa có chương đang sản xuất.",

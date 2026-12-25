@@ -1,11 +1,22 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
+import {
+  chapterReadinessQueryKey,
+  invalidateChapterProduction,
+  taskGridQueryKey,
+} from '@/shared/lib/chapterQueryKeys';
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery, useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueries,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { MoreVertical } from 'lucide-react';
+import { Archive, MoreVertical } from 'lucide-react';
 import { bibleService } from '@/services/bible.service';
 import { Card } from '@/shared/ui/Surface';
+import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { systemImageToFile } from '@/shared/utils/systemImages';
 import { CoverPickerModal, UPLOAD_COVER_ID } from '@/shared/views/studio-overview/SeriesModals';
@@ -54,6 +65,7 @@ import { allChaptersQueryKey, fetchAllChapters } from '@/shared/lib/fetchAllChap
 import { CreateChapterModal } from '@/shared/features/script-list/CreateChapterModal';
 import { useCreateChapterInArcs } from '@/shared/features/script-list/useCreateChapterInArcs';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
+import { ArchivedChaptersModal } from './series-overview/ArchivedChaptersModal';
 import { SeriesChapterTable } from './series-overview/SeriesChapterTable';
 import { SeriesBiblePanel } from './series-overview/SeriesBiblePanel';
 import { SeriesInsightsPanel } from './series-overview/SeriesInsightsPanel';
@@ -228,6 +240,40 @@ export const SeriesOverviewView: React.FC = () => {
     queryFn: () => fetchAllChapters(seriesId),
     enabled: Boolean(seriesId),
   });
+
+  // REL-11: danh sách trên không trả chương đã lưu trữ, nên đọc riêng.
+  const {
+    data: archivedData,
+    isError: isErrorArchived,
+    refetch: refetchArchived,
+  } = useQuery({
+    queryKey: ['series', seriesId, 'chapters', 'archived'],
+    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100, true),
+    enabled: Boolean(seriesId),
+  });
+  const archivedChapters = useMemo(() => archivedData?.items ?? [], [archivedData]);
+  const [archivedOpen, setArchivedOpen] = useState(false);
+
+  const confirm = useConfirm();
+  const archive = useMutation({
+    mutationFn: (chapter: ChapterDto) => chapterService.archiveChapter(chapter.id),
+    onSuccess: (_, chapter) =>
+      toast.success(t('producerOverview.archive.archivedToast', { number: chapter.chapterNumber })),
+    onError: (err: Error) => toast.error(err.message),
+    onSettled: (_data, _err, chapter) =>
+      Promise.all([
+        invalidateChapterProduction(queryClient, chapter.id, seriesId),
+        queryClient.invalidateQueries({ queryKey: ['story-outline', seriesId] }),
+      ]),
+  });
+  const handleArchive = async (chapter: ChapterDto) => {
+    const ok = await confirm({
+      title: t('producerOverview.archive.confirmTitle', { number: chapter.chapterNumber }),
+      description: t('producerOverview.archive.confirmDesc'),
+      confirmLabel: t('producerOverview.archive.confirmBtn'),
+    });
+    if (ok) archive.mutate(chapter);
+  };
 
   // Cột Arc của bảng chương; lỗi thì bảng vẫn hiện, chỉ thiếu tên arc.
   const { data: storyOutline } = useQuery({
@@ -454,9 +500,10 @@ export const SeriesOverviewView: React.FC = () => {
 
   // Suggested chapter number for CreateChapterModal
   const suggestedChapterNumber = useMemo(() => {
-    if (chapters.length === 0) return 1;
-    return Math.max(...chapters.map((c) => c.chapterNumber)) + 1;
-  }, [chapters]);
+    // Chương lưu trữ vẫn giữ số của nó, API từ chối tạo trùng.
+    const numbers = [...chapters, ...archivedChapters].map((c) => c.chapterNumber);
+    return numbers.length === 0 ? 1 : Math.max(...numbers) + 1;
+  }, [chapters, archivedChapters]);
 
   const handleOpenPreChapter = (chapterId: string) => {
     navigate(
@@ -858,6 +905,7 @@ export const SeriesOverviewView: React.FC = () => {
                 readiness={readinessMaps.readinessMap}
                 readinessErrors={readinessMaps.readinessErrorMap}
                 onRetryReadiness={readinessMaps.refetchFailed}
+                onArchive={(chapter) => void handleArchive(chapter)}
                 now={renderTime}
               />
 
@@ -876,6 +924,24 @@ export const SeriesOverviewView: React.FC = () => {
                 </Button>
               )}
             </>
+          )}
+          {isErrorArchived ? (
+            <InlineRetry
+              message={t('producerOverview.archive.loadFailed')}
+              onRetry={() => void refetchArchived()}
+            />
+          ) : (
+            archivedChapters.length > 0 && (
+              <Button
+                variant='ghost'
+                size='sm'
+                leadingIcon={<Archive aria-hidden='true' />}
+                onClick={() => setArchivedOpen(true)}
+                data-testid='btn-archived-chapters'
+              >
+                {t('producerOverview.archive.listBtn', { count: archivedChapters.length })}
+              </Button>
+            )
           )}
         </Panel>
         <div className='min-w-0 space-y-4 order-first lg:order-last [--studio-action:var(--studio-ink)] [--studio-action-hover:var(--studio-ink)] [--studio-accent-ink:var(--studio-paper-pure)]'>
@@ -958,6 +1024,12 @@ export const SeriesOverviewView: React.FC = () => {
           </div>
         ))}
       </section>
+      <ArchivedChaptersModal
+        isOpen={archivedOpen}
+        seriesId={seriesId}
+        chapters={archivedChapters}
+        onClose={() => setArchivedOpen(false)}
+      />
       {/* Modal tạo chương */}
       {createChapterOpen && (
         <CreateChapterModal

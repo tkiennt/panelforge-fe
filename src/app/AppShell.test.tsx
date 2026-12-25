@@ -950,6 +950,7 @@ describe('AppShell Component', () => {
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
     expect(within(sidebar).getByText('Tổng quan')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Việc của tôi')).not.toBeInTheDocument();
     expect(within(sidebar).getByText('Bảng việc')).toBeInTheDocument();
     expect(within(sidebar).getByText('QUẢN TRỊ')).toBeInTheDocument();
     expect(within(sidebar).getByText('Lịch')).toBeInTheDocument();

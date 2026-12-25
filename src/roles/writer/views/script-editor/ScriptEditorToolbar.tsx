@@ -13,6 +13,7 @@ import { ChapterStoryboardBoard } from '@/shared/features/story/ChapterStoryboar
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { canViewProvenanceReport } from '@/shared/features/provenance/provenanceRules';
 import { formatChapterOption } from '../../utils/chapterFormat';
+import { ScriptReportActions } from './ScriptReportActions';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptComments } from './useScriptComments';
 import type { ScriptHeaderActions } from './useScriptHeader';
@@ -35,6 +36,7 @@ interface ScriptEditorToolbarProps {
   /** D3: chương đã có dòng kịch bản đã lưu thì không còn trống, ẩn nút xoá. */
   hasScriptLines: boolean;
   panels: { isOn: boolean; switchTo: (mode: 'text' | 'panels') => void };
+  onGoToPage: (pageNumber: number) => void;
 }
 
 export function ScriptEditorToolbar({
@@ -45,6 +47,7 @@ export function ScriptEditorToolbar({
   pageCount,
   hasScriptLines,
   panels,
+  onGoToPage,
 }: ScriptEditorToolbarProps) {
   const {
     t,
@@ -190,6 +193,14 @@ export function ScriptEditorToolbar({
               aria-label={t('scriptStudio.deleteChapter')}
               title={t('scriptStudio.deleteChapter')}
               onClick={() => setChapterToDelete(currentChapter)}
+            />
+          )}
+          {pageCount !== null && (
+            <ScriptReportActions
+              chapterNumber={currentChapter.chapterNumber}
+              title={title}
+              getBody={() => versions.editorGetPayloadRef.current?.() ?? null}
+              onGoToPage={onGoToPage}
             />
           )}
           {seriesId && (

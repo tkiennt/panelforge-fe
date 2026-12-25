@@ -30,13 +30,44 @@ export function rectsOverlap(r1: Rect, r2: Rect): boolean {
   );
 }
 
-/** Tìm vùng cấm mà bóng thoại đang va chạm. */
+export type RotatedRect = Rect & { rotation?: number | null };
+
+/** Khung thẳng nhỏ nhất bao hình đã xoay `degrees` quanh `center` (mặc định quanh tâm, như CSS rotate). */
+export function rotatedBounds(
+  rect: Rect,
+  degrees: number,
+  center = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 },
+): Rect {
+  if (!degrees) return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+  const rad = (degrees * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(rad), Math.sin(rad)];
+  const width = Math.abs(rect.width * cos) + Math.abs(rect.height * sin);
+  const height = Math.abs(rect.width * sin) + Math.abs(rect.height * cos);
+  const dx = rect.x + rect.width / 2 - center.x;
+  const dy = rect.y + rect.height / 2 - center.y;
+  return {
+    x: center.x + dx * cos - dy * sin - width / 2,
+    y: center.y + dx * sin + dy * cos - height / 2,
+    width,
+    height,
+  };
+}
+
+/** Chữ xoay chỉ chạm vùng khi hai hình chồng nhau trên cả trục của trang lẫn trục của chữ. */
+function overlapsZone(el: RotatedRect, zone: Rect): boolean {
+  const degrees = el.rotation ?? 0;
+  if (!rectsOverlap(rotatedBounds(el, degrees), zone)) return false;
+  const center = { x: el.x + el.width / 2, y: el.y + el.height / 2 };
+  return !degrees || rectsOverlap(el, rotatedBounds(zone, -degrees, center));
+}
+
+/** Tìm vùng cấm mà bóng thoại hoặc SFX (tính cả góc xoay) đang va chạm. */
 export function findKeepOutCollision(
-  balloonBox: Rect,
+  balloonBox: RotatedRect,
   keepOutZones: KeepOutZone[],
 ): KeepOutZone | null {
   for (const zone of keepOutZones) {
-    if (rectsOverlap(balloonBox, zone)) {
+    if (overlapsZone(balloonBox, zone)) {
       return zone;
     }
   }
