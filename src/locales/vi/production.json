@@ -194,7 +194,8 @@
       "noPanelsOnPage": "Trang không có khung",
       "noPanelsSelected": "Chọn khung trước",
       "emptyComment": "Cần nhập nội dung nhận xét",
-      "noTargetTaskForLayer": "Không có ô công việc nào chờ duyệt cho lớp {layer}"
+      "noTargetTaskForLayer": "Không có ô công việc nào chờ duyệt cho lớp {layer}",
+      "noReworkReceiver": "Chọn người sửa"
     },
     "unknownStatus": "Chưa rõ",
     "gate": {
@@ -329,7 +330,21 @@
       "acceptAction": "Duyệt bản hiện tại",
       "returnAction": "Trả về"
     },
-    "commentLabel": "Ghi chú sửa"
+    "commentLabel": "Ghi chú sửa",
+    "departed": {
+      "title": "Người nộp đã rời Studio",
+      "body": "Chọn người sửa thay {name}.",
+      "legend": "Người sửa",
+      "reason": {
+        "PreviousStage": "Làm bước trước của trang",
+        "NeighborPage": "Làm trang kế bên"
+      },
+      "other": "Người khác",
+      "pickPerson": "Chọn người",
+      "producer": "Để Producer giao",
+      "toastAssigned": "Đã giao {name} sửa trang {page}",
+      "toastLeftForProducer": "Đã lưu yêu cầu sửa. Chờ Producer giao người."
+    }
   },
   "tabs": {
     "script": "Kịch bản",

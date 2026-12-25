@@ -34,6 +34,9 @@ import type { StageTaskChangeItemRequest } from '@/types/pipeline';
 import { suggestReworkDue } from '@/shared/lib/handover';
 import { isAiMarksBlockingConflict } from '@/roles/editor/views/scroll-review/ChapterAiMarksModal';
 
+/** UHC-08: người sửa thay khi người giữ ô đã rời (spec V3 §12.2). */
+export type ReworkReceiverChoice = { kind: 'suggested' | 'other' | 'producer'; userId: string };
+
 /** Vùng khoanh tự do, toạ độ chuẩn hoá 0–1 theo ảnh trang, luôn gắn với một khung. */
 export interface DraftRegion {
   id: string;
@@ -730,9 +733,27 @@ export function useStageTaskPageReview({
     gate1StageId,
   ]);
 
+  // UHC-08 (spec V3 §12.2): người giữ ô đã rời Studio thì Editor chọn người sửa thay
+  const reworkLayer = targetTaskResult.backendLayer;
+  const { data: reworkCandidates } = useQuery({
+    queryKey: ['rework-candidates', chapterId, targetTask?.id, reworkLayer],
+    queryFn: () => assignmentService.getReworkCandidates(chapterId, targetTask!.id, reworkLayer),
+    enabled: Boolean(chapterId && targetTask && targetTaskSubmissionId),
+    retry: false,
+  });
+  const departedHolder = reworkCandidates?.holderLeft ? reworkCandidates : null;
+  const [pickedReceiver, setReworkReceiver] = useState<ReworkReceiverChoice | null>(null);
+  useEffect(() => setReworkReceiver(null), [targetTask?.id, reworkLayer]);
+  const reworkReceiver: ReworkReceiverChoice | null = departedHolder
+    ? (pickedReceiver ??
+      (departedHolder.suggestions[0]
+        ? { kind: 'suggested', userId: departedHolder.suggestions[0].userId }
+        : { kind: 'producer', userId: '' }))
+    : null;
+
   // Kiểm tra lý do chặn Yêu cầu sửa
   const requestChangesBlockReason = useMemo<BlockReason | null>(() => {
-    return getRequestChangesBlockReason({
+    const base = getRequestChangesBlockReason({
       chapterPhase,
       isDataLoading: isOverallDataLoading,
       isDataError: isOverallDataError,
@@ -746,7 +767,13 @@ export function useStageTaskPageReview({
       reviewerNamesMap,
       hasNoPanels,
     });
+    if (base) return base;
+    return reworkReceiver?.kind === 'other' && !reworkReceiver.userId
+      ? { code: 'NO_REWORK_RECEIVER' }
+      : null;
   }, [
+    reworkReceiver?.kind,
+    reworkReceiver?.userId,
     chapterPhase,
     isOverallDataLoading,
     isOverallDataError,
@@ -1119,8 +1146,14 @@ export function useStageTaskPageReview({
         comment: comment.trim(),
         items,
         reworkDueDate: reworkDue ? new Date(`${reworkDue}T23:59:59`).toISOString() : null,
+        ...(reworkReceiver?.kind === 'producer'
+          ? { leaveForProducer: true }
+          : reworkReceiver
+            ? { reassignToUserId: reworkReceiver.userId }
+            : {}),
       });
       setReworkDue(suggestReworkDue(new Date()));
+      setReworkReceiver(null);
       setAiDeviates(false);
 
       submittingSession?.untrackTask(targetTaskId);
@@ -1149,7 +1182,19 @@ export function useStageTaskPageReview({
             { page: initialPageNumber },
             `Đã gửi yêu cầu sửa trang ${initialPageNumber}`,
           );
-      toast.success(successTitle);
+      if (reworkReceiver?.kind === 'producer') {
+        toast.info(t('production.review.departed.toastLeftForProducer'));
+      } else if (reworkReceiver && departedHolder) {
+        const name =
+          departedHolder.receivers.find((r) => r.userId === reworkReceiver.userId)?.fullName ??
+          departedHolder.suggestions.find((r) => r.userId === reworkReceiver.userId)?.fullName ??
+          '';
+        toast.success(
+          t('production.review.departed.toastAssigned', { name, page: initialPageNumber }),
+        );
+      } else {
+        toast.success(successTitle);
+      }
 
       try {
         await Promise.all([
@@ -1224,6 +1269,8 @@ export function useStageTaskPageReview({
     comment,
     aiDeviates,
     reworkDue,
+    reworkReceiver,
+    departedHolder,
     chapterId,
     targetTaskSubmissionId,
     currentDraftKey,
@@ -1264,6 +1311,10 @@ export function useStageTaskPageReview({
     setComment: handleCommentChange,
     reworkDue,
     setReworkDue,
+    /** UHC-08: có giá trị khi người giữ ô đã rời; FE hỏi người sửa thay. */
+    departedHolder,
+    reworkReceiver,
+    setReworkReceiver,
     /** Nháp yêu cầu sửa của trang được sửa trong lần mở này và chưa gửi (hỏi trước khi rời trang). */
     isDirty: isDraftTouched && hasUnsubmittedDraft,
     targetTask,

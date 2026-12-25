@@ -15,6 +15,7 @@ vi.mock('@/services/assignment.service', () => ({
     approveStageTask: vi.fn(),
     approveStageTasks: vi.fn(),
     requestStageTaskChanges: vi.fn(),
+    getReworkCandidates: vi.fn(),
   },
   extractError: vi.fn(
     (err: any, fallback = '') => err?.response?.data?.message || err?.message || fallback,
@@ -102,6 +103,14 @@ describe('useStageTaskPageReview', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+    vi.mocked(assignmentService.getReworkCandidates).mockResolvedValue({
+      taskId: 'task-1',
+      holderUserId: 'user-artist',
+      holderName: 'Artist',
+      holderLeft: false,
+      suggestions: [],
+      receivers: [],
+    });
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -450,6 +459,69 @@ describe('useStageTaskPageReview', () => {
         },
       ],
     });
+  });
+
+  it('UHC-08: người nộp đã rời thì gợi ý người sửa thay, chặn khi chọn Người khác mà chưa chọn ai, và gửi đúng lựa chọn', async () => {
+    vi.mocked(assignmentService.getReworkCandidates).mockResolvedValue({
+      taskId: 'task-1',
+      holderUserId: 'user-left',
+      holderName: 'Minh Anh',
+      holderLeft: true,
+      suggestions: [{ userId: 'user-prev', fullName: 'Hùng Trần', reason: 'PreviousStage' }],
+      receivers: [
+        { userId: 'user-prev', fullName: 'Hùng Trần', role: 'Artist' },
+        { userId: 'user-other', fullName: 'Lan Phạm', role: 'Artist' },
+      ],
+    });
+    const task = makeTask({
+      id: 'task-1',
+      pageId: 'p-1',
+      status: 'UnderReview',
+      reviewerUserId: 'user-editor',
+      pipelineStageId: 'st-ink',
+    });
+    const { result } = renderHook(
+      () =>
+        useStageTaskPageReview({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 1,
+          currentUserId: 'user-editor',
+          workspaceRole: 'Editor',
+          activeTab: 'review',
+          chapterPhase: 'production',
+          taskGrid: makeGrid([task]),
+          pipelineStages: mockStages,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => expect(result.current.departedHolder).not.toBeNull());
+    expect(result.current.reworkReceiver).toEqual({ kind: 'suggested', userId: 'user-prev' });
+
+    act(() => {
+      result.current.onSelectPanel('panel-1');
+      result.current.setSelectedLayer('Artwork');
+      result.current.setComment('Sửa nét mắt');
+      result.current.setReworkReceiver({ kind: 'other', userId: '' });
+    });
+    expect(result.current.requestChangesBlockReason).toEqual({ code: 'NO_REWORK_RECEIVER' });
+
+    act(() => result.current.setReworkReceiver({ kind: 'producer', userId: '' }));
+    expect(result.current.requestChangesBlockReason).toBeNull();
+    await act(async () => {
+      await result.current.requestChanges();
+    });
+
+    expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
+      'chap-1',
+      'task-1',
+      expect.objectContaining({ leaveForProducer: true }),
+    );
+    expect(
+      vi.mocked(assignmentService.requestStageTaskChanges).mock.calls[0][2],
+    ).not.toHaveProperty('reassignToUserId');
+    expect(mockToast.info).toHaveBeenCalledWith('Đã lưu yêu cầu sửa. Chờ Producer giao người.');
   });
 
   it('chưa chọn khung thì không gọi API', async () => {

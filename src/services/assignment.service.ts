@@ -32,6 +32,7 @@ import {
   ResolveStageTaskImpactRequest,
   ReopenStageTaskResultDto,
   RequestStageTaskChangesRequest,
+  ReworkCandidatesDto,
   StageTaskChangeItemRequest,
   StageTaskSubmissionStatus,
   StageTaskSubmissionDto,
@@ -79,6 +80,7 @@ export type {
   ResolveStageTaskImpactRequest,
   ReopenStageTaskResultDto,
   RequestStageTaskChangesRequest,
+  ReworkCandidatesDto,
   StageTaskSubmissionStatus,
   StageTaskSubmissionDto,
   AiMarkDto,
@@ -779,6 +781,25 @@ export const assignmentService = {
       err.code = error?.response?.data?.code;
       err.data = error?.response?.data;
       throw err;
+    }
+  },
+
+  /** UHC-08: người nộp ô đã rời chưa, gợi ý và danh sách người nhận sửa (GET .../rework-candidates?layer=). */
+  getReworkCandidates: async (
+    chapterId: string,
+    taskId: string,
+    layer: 'Artwork' | 'Lettering',
+  ): Promise<ReworkCandidatesDto> => {
+    try {
+      const response = await axiosClient.get(
+        `/chapters/${chapterId}/task-grid/tasks/${taskId}/rework-candidates`,
+        { params: { layer } },
+      );
+      return response.data;
+    } catch (error: any) {
+      throw new Error(
+        extractError(error, translate('errors.services.assignment.reworkCandidatesFailed')),
+      );
     }
   },
 

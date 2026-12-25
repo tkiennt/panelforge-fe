@@ -84,7 +84,8 @@
       "unassignStageTasksFailed": "Không thể bỏ gán ô công việc",
       "getMyTaskLotsFailed": "Không thể tải danh sách lô công việc của bạn",
       "getTaskGridReviewQueueFailed": "Không thể tải hàng đợi xét duyệt Lưới V3",
-      "getSeriesActiveTasksFailed": "Không tải được danh sách việc đang làm."
+      "getSeriesActiveTasksFailed": "Không tải được danh sách việc đang làm.",
+      "reworkCandidatesFailed": "Không tải được người sửa thay."
     },
     "chapter": {
       "getBySeriesFailed": "Không thể tải danh sách chương của Series.",
@@ -419,6 +420,11 @@
     "collaboration": {
       "failed": "Không thực hiện được thao tác hợp tác.",
       "proposeFailed": "Không gửi được đề nghị hợp tác."
+    },
+    "memberWork": {
+      "openWorkFailed": "Không tải được việc dở của thành viên.",
+      "unassignedFailed": "Không tải được việc chưa giao.",
+      "reassignFailed": "Không giao được việc."
     }
   },
   "FILE_TOO_LARGE": "File vượt giới hạn kích thước do Quản trị viên đặt. Chọn file nhỏ hơn rồi thử lại."
