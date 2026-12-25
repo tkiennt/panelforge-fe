@@ -947,7 +947,7 @@
       "colChapter": "Chapter",
       "colTotal": "Total",
       "emptyPublished": "No published chapters yet.",
-      "emptyPublishedDesc": "No published chapters yet",
+      "emptyPublishedDesc": "Revenue and reads appear here after the first chapter is published.",
       "uniqueReadersCount": "{count} unique readers",
       "publishedChaptersCount": "{count} published chapters",
       "statusApproved": "Approved",
@@ -955,7 +955,6 @@
       "draftTitle": "Draft",
       "filterLanguageAria": "Filter by language",
       "filterStatusAll": "All statuses",
-      "colViews": "Views",
       "statusDraft": "Draft",
       "statusInReview": "In review",
       "statusEditorApproved": "Editor approved",
@@ -964,11 +963,8 @@
       "editionsError": "Could not load editions info",
       "noEdition": "No edition yet",
       "bandLabel": "Series revenue summary",
-      "revenueByChapterAria": "Revenue per chapter",
-      "readsByChapterAria": "Reads per chapter",
       "trendTitle": "Revenue by chapter",
       "trendTotal": "All languages",
-      "languageShareAria": "Revenue share by language",
       "readsCount": "{count} reads"
     },
     "seriesSettings": {

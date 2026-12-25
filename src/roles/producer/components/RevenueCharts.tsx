@@ -61,7 +61,7 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
   return (
     <div role='img' aria-label={ariaLabel} className='min-w-0' style={{ height }}>
       <ResponsiveContainer width='100%' height='100%'>
-        <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
+        <LineChart data={rows} margin={{ top: 8, right: 24, bottom: 4, left: 0 }}>
           <CartesianGrid stroke='var(--studio-line-soft)' vertical={false} />
           <XAxis
             dataKey='month'

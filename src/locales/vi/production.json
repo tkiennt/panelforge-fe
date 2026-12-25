@@ -947,7 +947,7 @@
       "colChapter": "Chương",
       "colTotal": "Tổng",
       "emptyPublished": "Chưa có chương phát hành.",
-      "emptyPublishedDesc": "Chưa có chương phát hành",
+      "emptyPublishedDesc": "Doanh thu và lượt đọc sẽ hiện ở đây sau khi chương đầu tiên phát hành.",
       "uniqueReadersCount": "{count} độc giả riêng biệt",
       "publishedChaptersCount": "{count} chương phát hành",
       "statusApproved": "Đã duyệt",
@@ -955,7 +955,6 @@
       "draftTitle": "Bản thảo",
       "filterLanguageAria": "Lọc theo ngôn ngữ",
       "filterStatusAll": "Tất cả trạng thái",
-      "colViews": "Lượt xem",
       "statusDraft": "Bản nháp",
       "statusInReview": "Chờ duyệt",
       "statusEditorApproved": "Editor duyệt",
@@ -964,11 +963,8 @@
       "editionsError": "Không thể tải thông tin ấn bản",
       "noEdition": "Chưa có bản",
       "bandLabel": "Tóm tắt doanh thu Series",
-      "revenueByChapterAria": "Doanh thu theo từng chương",
-      "readsByChapterAria": "Lượt đọc theo từng chương",
       "trendTitle": "Doanh thu theo chương",
       "trendTotal": "Mọi ngôn ngữ",
-      "languageShareAria": "Tỉ trọng doanh thu theo ngôn ngữ",
       "readsCount": "{count} lượt đọc"
     },
     "seriesSettings": {
