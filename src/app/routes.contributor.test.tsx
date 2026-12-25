@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { configure, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppRoutes } from './routes';
@@ -11,6 +11,10 @@ import { workspaceService } from '@/services/workspace.service';
 
 // TASK-42.6 #5, #6 (plan 17 §4.2): route 4 cấp của Writer / Artist / Letterer, mỗi đường cũ tới màn
 // cuối bằng đúng một lần chuyển hướng.
+
+// Lần đầu tới mỗi route, Vitest biên dịch module lazy của route đó; máy bận thì mất hơn 3 giây chờ mặc định.
+configure({ asyncUtilTimeout: 15_000 });
+vi.setConfig({ testTimeout: 40_000 });
 
 vi.mock('@/shared/features/contributor-series/ContributorSeriesOverview', () => {
   const Mock = ({ role }: { role: string }) => (

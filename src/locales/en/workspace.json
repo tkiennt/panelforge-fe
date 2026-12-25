@@ -1289,7 +1289,6 @@
   "producerStudioOverview": {
     "home": {
       "overview": "Overview",
-      "series": "Series",
       "progress": "Production progress",
       "chapters": "Chapters",
       "active": "In production",
@@ -1298,10 +1297,7 @@
       "revenue": "Monthly revenue",
       "all": "All statuses",
       "status": "Status",
-      "count": "Chapters",
-      "updated": "Updated",
       "resources": "Studio resources",
-      "today": "Today",
       "create": "+ New series",
       "meta": "{series} series · {chapters} chapters",
       "quiet": "No chapters in production.",

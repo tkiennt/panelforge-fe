@@ -60,9 +60,6 @@
     "loadErrorDesc": "Không thể tải danh sách chương",
     "viewScript": "Xem kịch bản"
   },
-  "chapterScriptMachine": {
-    "bibleGateFailed": "Rào chắn Series Bible chưa đạt: còn nhân vật/bối cảnh chưa CanonLocked."
-  },
   "bibleRefMenu": {
     "openTooltip": "Mở Series Bible (Ctrl/Cmd + Alt + B)",
     "attachNamed": "Gắn {name}"
