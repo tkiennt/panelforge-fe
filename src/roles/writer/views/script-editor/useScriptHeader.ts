@@ -19,6 +19,7 @@ export function useScriptHeader(
   versions: ScriptVersions,
   draft: ScriptDraft,
   workingCopy: ScriptWorkingCopy,
+  contentReady: boolean,
 ) {
   const {
     t,
@@ -170,7 +171,11 @@ export function useScriptHeader(
     submit: scriptAction && {
       onClick: () => void handleSubmitScript(),
       loading: submittingToEditor,
-      lockedReason: canSubmitScript ? undefined : t('scriptStudio.submit.noChangesReason'),
+      lockedReason: !contentReady
+        ? t('scriptStudio.save.contentNotLoaded')
+        : canSubmitScript
+          ? undefined
+          : t('scriptStudio.submit.noChangesReason'),
     },
     withdraw:
       isWriterRole && isScriptInReview && !isScriptFrozen

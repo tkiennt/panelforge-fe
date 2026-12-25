@@ -42,9 +42,13 @@ export function useScriptVersions(chapter: ChapterScriptInfo) {
       .then((list) => {
         if (cancelled) return;
         const latestId = list[0]?.id ?? null;
-        setExpectedRevisionId(latestId);
-        expectedRevisionIdRef.current = latestId;
-        revisionKnownForRef.current = id;
+        // Once known, the id only moves together with the text (save, submit, reload). Taking a newer id
+        // here would let the next save overwrite someone else's version without a 409.
+        if (revisionKnownForRef.current !== id) {
+          setExpectedRevisionId(latestId);
+          expectedRevisionIdRef.current = latestId;
+          revisionKnownForRef.current = id;
+        }
         setVersionsLoadError(null);
 
         const pushedId = currentChapter?.lastSubmittedVersionId;
@@ -58,11 +62,9 @@ export function useScriptVersions(chapter: ChapterScriptInfo) {
         }
       })
       .catch((err: any) => {
-        if (!cancelled) {
-          revisionKnownForRef.current = null;
-          setVersionsLoadError(err?.message ?? '');
-          setHasUnpushedChanges(false);
-        }
+        if (cancelled) return;
+        setHasUnpushedChanges(false);
+        if (revisionKnownForRef.current !== id) setVersionsLoadError(err?.message ?? '');
       });
     return () => {
       cancelled = true;

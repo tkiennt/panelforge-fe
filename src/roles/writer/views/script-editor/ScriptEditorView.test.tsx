@@ -23,6 +23,7 @@ vi.mock('./ScriptStoryStrip', () => ({ ScriptStoryStrip: () => null }));
 
 vi.mock('@/services/page.service', () => ({
   pageService: {
+    fetchPagesByChapter: vi.fn(),
     getPagesByChapter: vi.fn(),
     createPage: vi.fn(),
   },
@@ -49,6 +50,7 @@ vi.mock('@/services/chapter.service', () => ({
     getChapterById: vi.fn(),
     updateOutline: vi.fn(),
     getScriptVersions: vi.fn(),
+    getScriptVersion: vi.fn().mockResolvedValue(null),
     getScriptWorkingCopy: vi.fn(),
     getScriptWorkingCopyDraft: vi.fn(),
     saveScriptWorkingCopy: vi.fn(),
@@ -210,7 +212,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       totalPages: 1,
     });
     vi.mocked(chapterService.getChapterById).mockResolvedValue(mockChapters[0]);
-    vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
+    vi.mocked(pageService.fetchPagesByChapter).mockResolvedValue([
       {
         id: 'page-1',
         chapterId: 'chap-1',
@@ -1821,7 +1823,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       });
       renderView({ workspaceRole: 'WRITER' });
       await screen.findByTestId('script-frozen-banner');
-      expect(screen.getByTestId('line-narration-mode-select')).toBeDisabled();
+      expect(await screen.findByTestId('line-narration-mode-select')).toBeDisabled();
     });
   });
 
@@ -2188,7 +2190,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       });
       vi.mocked(chapterService.getChapterById).mockResolvedValue(chapter);
     };
-    vi.mocked(pageService.getPagesByChapter).mockResolvedValue([]);
+    vi.mocked(pageService.fetchPagesByChapter).mockResolvedValue([]);
     vi.mocked(scriptLineService.getChapterScriptLines).mockResolvedValue([]);
 
     useChapter(emptyChapter);
@@ -2277,4 +2279,237 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     );
     expect(within(dialog).getByTestId('confirm-accept-btn')).toBeEnabled();
   }, 20000);
+
+  describe('tải thiếu nội dung kịch bản thì không ghi đè (TASK-98.7)', () => {
+    const calls = {
+      trang: () => vi.mocked(pageService.fetchPagesByChapter),
+      khung: () => vi.mocked(panelService.getPanelsByPage),
+      'lời thoại': () => vi.mocked(scriptLineService.getChapterScriptLines),
+    };
+    const parts = Object.keys(calls) as (keyof typeof calls)[];
+    const failOnce = (part: keyof typeof calls) =>
+      calls[part]().mockRejectedValueOnce(new Error('503'));
+    const ctrlS = () => fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+    const editorBox = () => document.querySelector('.ProseMirror');
+    const changedElsewhere = () =>
+      act(async () => {
+        window.dispatchEvent(
+          new CustomEvent('panelforge:script-working-copy-changed', {
+            detail: { chapterId: 'chap-1' },
+          }),
+        );
+      });
+    const insertSfx = async () => {
+      await userEvent.click(screen.getByTestId('script-actions-trigger'));
+      await userEvent.click(screen.getByTestId('rail-ai-btn'));
+      await userEvent.click(await screen.findByTestId('quick-template-sfx'));
+    };
+    const expectNoWrites = () => {
+      expect(chapterService.saveChapterScript).not.toHaveBeenCalled();
+      expect(chapterService.saveScriptWorkingCopy).not.toHaveBeenCalled();
+      expect(chapterService.submitChapterScript).not.toHaveBeenCalled();
+    };
+    // The editor only sends back ids that are real GUIDs.
+    const panelId = '11111111-1111-4111-8111-111111111111';
+    const lineIds = [
+      '22222222-2222-4222-8222-222222222222',
+      '33333333-3333-4333-8333-333333333333',
+    ];
+    const sentPanels = () =>
+      vi
+        .mocked(chapterService.saveChapterScript)
+        .mock.calls.at(-1)![1]
+        .pages.flatMap((p) => p.panels);
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.mocked(chapterService.getScriptWorkingCopy).mockRejectedValue(new Error('404'));
+    });
+
+    it.each(parts)(
+      '%s lỗi: báo lỗi, chặn mọi lệnh ghi, Thử lại thì lưu đủ',
+      async (part) => {
+        vi.mocked(chapterService.getChapterById).mockResolvedValue({
+          ...mockChapters[0],
+          status: 'PreProduction',
+        } as any);
+        calls.khung().mockResolvedValue([
+          {
+            id: panelId,
+            pageId: 'page-1',
+            panelNumber: 1,
+            boundingBox: '{}',
+            readingOrder: 1,
+            createdAt: '2026-10-01',
+          },
+        ]);
+        calls['lời thoại']().mockResolvedValue(
+          mockScriptLines.map((line, i) => ({ ...line, id: lineIds[i], panelId })),
+        );
+        failOnce(part);
+        const onShowToast = vi.fn();
+        renderView({ onShowToast });
+
+        expect(await screen.findByTestId('script-content-failed')).toBeInTheDocument();
+        expect(editorBox()).toBeNull();
+        ctrlS();
+        expect(onShowToast).toHaveBeenCalledWith(
+          expect.any(String),
+          expect.stringContaining('Kịch bản chưa tải đủ'),
+        );
+        const submit = screen.queryByTestId('script-submit-btn');
+        if (submit) fireEvent.click(submit);
+        await act(() => new Promise((resolve) => setTimeout(resolve, 4300)));
+        expectNoWrites();
+
+        await userEvent.click(screen.getByTestId('script-content-retry-btn'));
+        expect(await screen.findByText(/Họ đang di chuyển/)).toBeInTheDocument();
+        expect(screen.queryByTestId('script-content-failed')).not.toBeInTheDocument();
+        ctrlS();
+        await waitFor(() => expect(chapterService.saveChapterScript).toHaveBeenCalledTimes(1));
+        expect(sentPanels().map((p) => p.id)).toEqual([panelId]);
+        expect(sentPanels().flatMap((p) => p.lines.map((l) => l.id))).toEqual(lineIds);
+      },
+      20000,
+    );
+
+    it('chương thật sự trống vẫn soạn và lưu được', async () => {
+      calls.trang().mockResolvedValue([]);
+      calls['lời thoại']().mockResolvedValue([]);
+      renderView();
+
+      await waitFor(() => expect(editorBox()).toHaveAttribute('contenteditable', 'true'));
+      expect(screen.queryByTestId('script-content-failed')).not.toBeInTheDocument();
+      ctrlS();
+      await waitFor(() => expect(chapterService.saveChapterScript).toHaveBeenCalledTimes(1));
+    });
+
+    it.each(parts)('%s lỗi khi tải lại giữa phiên: giữ chữ cũ, khoá ghi', async (part) => {
+      renderView();
+      await screen.findByText(/Họ đang di chuyển/);
+      failOnce(part);
+      await changedElsewhere();
+
+      expect(await screen.findByTestId('script-content-stale')).toBeInTheDocument();
+      expect(screen.getByText(/Họ đang di chuyển/)).toBeInTheDocument();
+      expect(editorBox()).toHaveAttribute('contenteditable', 'false');
+      ctrlS();
+      expectNoWrites();
+
+      await userEvent.click(screen.getByTestId('script-content-retry-btn'));
+      await waitFor(() =>
+        expect(screen.queryByTestId('script-content-stale')).not.toBeInTheDocument(),
+      );
+      expect(editorBox()).toHaveAttribute('contenteditable', 'true');
+    });
+
+    it('tải lại bản mới nhất bị lỗi thì chữ đang gõ vẫn còn', async () => {
+      render(
+        <ConfirmProvider>
+          <MemoryRouter initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1']}>
+            <Routes>
+              <Route
+                path='/workspaces/:workspaceId/series/:seriesId/script'
+                element={<ScriptEditorView workspaceRole='WRITER' />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </ConfirmProvider>,
+      );
+      await screen.findByText(/Họ đang di chuyển/);
+      await insertSfx();
+      const typed = editorBox()!.textContent;
+      expect(typed).not.toBe('');
+      await changedElsewhere();
+      failOnce('trang');
+      const banner = await screen.findByTestId('concurrency-error-banner');
+      await userEvent.click(within(banner).getByRole('button', { name: 'Tải bản mới nhất' }));
+      await userEvent.click(await screen.findByTestId('confirm-accept-btn'));
+
+      expect(await screen.findByTestId('script-content-stale')).toBeInTheDocument();
+      expect(editorBox()!.textContent).toBe(typed);
+      expect(screen.getByText(/Chưa lưu/)).toBeInTheDocument();
+    }, 20000);
+
+    it('gõ trong lúc đang tải lại thì giữ chữ vừa gõ và mã phiên bản cũ', async () => {
+      const version = (id: string) => ({ id, versionNumber: 1, contentHash: id }) as any;
+      vi.mocked(chapterService.getScriptVersions).mockResolvedValue([version('rev-1')]);
+      renderView();
+      await screen.findByText(/Họ đang di chuyển/);
+      let finish!: () => void;
+      calls['lời thoại']().mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = () => resolve([{ ...mockScriptLines[0], dialogueText: 'Bản của người khác' }]);
+        }),
+      );
+      // Someone else saved and submitted: the chapter refresh also refetches the version list.
+      vi.mocked(chapterService.getScriptVersions).mockResolvedValue([version('rev-2')]);
+      vi.mocked(chapterService.getChapterById).mockResolvedValue({
+        ...mockChapters[0],
+        lastSubmittedVersionId: 'rev-2',
+      } as any);
+      await changedElsewhere();
+      await insertSfx();
+      const typed = editorBox()!.textContent;
+      await act(async () => finish());
+
+      expect(await screen.findByTestId('concurrency-error-banner')).toBeInTheDocument();
+      expect(editorBox()!.textContent).toBe(typed);
+      ctrlS();
+      await waitFor(() => expect(chapterService.saveChapterScript).toHaveBeenCalledTimes(1));
+      expect(vi.mocked(chapterService.saveChapterScript).mock.calls[0][1].expectedRevisionId).toBe(
+        'rev-1',
+      );
+    }, 20000);
+
+    it('chưa biết có bản nháp hay không thì không tự lưu; Thử lại thấy nháp thì hỏi khôi phục', async () => {
+      vi.mocked(chapterService.getScriptWorkingCopyDraft)
+        .mockRejectedValueOnce(new Error('503'))
+        .mockResolvedValueOnce({
+          baseVersionId: null,
+          isBaseOutdated: false,
+          writerUserId: 'writer-1',
+          lineCount: 1,
+          updatedAt: '2026-11-28T09:20:00Z',
+          pages: [],
+        });
+      renderView();
+      await screen.findByText(/Họ đang di chuyển/);
+      await screen.findByTestId('script-draft-load-error-banner');
+      await insertSfx();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 4300)));
+      expect(chapterService.saveScriptWorkingCopy).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByTestId('script-draft-retry-btn'));
+      expect(await screen.findByTestId('script-draft-recovery-banner')).toBeInTheDocument();
+      expect(screen.queryByTestId('script-draft-load-error-banner')).not.toBeInTheDocument();
+      expect(chapterService.saveScriptWorkingCopy).not.toHaveBeenCalled();
+    }, 20000);
+
+    it('Thử lại thấy không có nháp thì tự lưu chạy tiếp', async () => {
+      vi.mocked(chapterService.getScriptWorkingCopyDraft).mockRejectedValueOnce(new Error('503'));
+      renderView();
+      await screen.findByText(/Họ đang di chuyển/);
+      await insertSfx();
+      await userEvent.click(await screen.findByTestId('script-draft-retry-btn'));
+
+      await waitFor(() => expect(chapterService.saveScriptWorkingCopy).toHaveBeenCalledTimes(1), {
+        timeout: 8000,
+      });
+    }, 20000);
+
+    it('lưu xong mà tải lại lỗi thì editor không quay về chữ cũ', async () => {
+      renderView();
+      await screen.findByText(/Họ đang di chuyển/);
+      await insertSfx();
+      const typed = editorBox()!.textContent;
+      failOnce('lời thoại');
+      ctrlS();
+
+      expect(await screen.findByTestId('script-content-stale')).toBeInTheDocument();
+      expect(chapterService.saveChapterScript).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(screen.queryByText(/Chưa lưu/)).not.toBeInTheDocument());
+      expect(editorBox()!.textContent).toBe(typed);
+    }, 20000);
+  });
 });

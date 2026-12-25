@@ -547,7 +547,12 @@
       "lockedFallback": "Producer đã bắt đầu sản xuất nên kịch bản chương này đã khoá, không sửa được nữa.",
       "versionsLoadFailed": "Chưa tải được danh sách phiên bản kịch bản, nên tạm chưa lưu để tránh ghi đè bản mới hơn.",
       "versionsRetry": "Thử lại",
-      "versionsUnknown": "Chưa biết phiên bản hiện tại của kịch bản. Bấm Thử lại ở dải báo lỗi phía trên rồi lưu lại."
+      "versionsUnknown": "Chưa biết phiên bản hiện tại của kịch bản. Bấm Thử lại ở dải báo lỗi phía trên rồi lưu lại.",
+      "contentNotLoaded": "Kịch bản chưa tải đủ nên chưa lưu hay gửi duyệt được. Bấm Thử lại ở chỗ báo lỗi.",
+      "contentFailedTitle": "Chưa tải được kịch bản",
+      "contentFailedBody": "Bàn viết tạm khoá để không lưu đè bản đầy đủ trên máy chủ. Bấm Thử lại để tải lại.",
+      "contentStaleTitle": "Chưa tải được bản mới nhất",
+      "contentStaleBody": "Chữ bạn đang soạn vẫn còn trên màn hình. Bàn viết tạm khoá sửa và lưu, bấm Thử lại để tải lại."
     },
     "autosave": {
       "saving": "Đang tự lưu nháp…",
@@ -555,6 +560,7 @@
       "pausedConflict": "Đã tạm dừng tự lưu",
       "conflictFallback": "Kịch bản vừa thay đổi ở nơi khác hoặc có Writer khác đang giữ bản nháp. Tải lại để tiếp tục.",
       "draftBannerTitle": "Có bản nháp tự lưu chưa được lưu thành phiên bản",
+      "draftLoadFailed": "Chưa kiểm tra được bạn có bản nháp tự lưu hay không, nên tạm dừng tự lưu. Bấm Lưu sẽ bỏ bản nháp đó nếu có.",
       "draftBannerMeta": "Tự lưu lúc {time} · {count} dòng",
       "draftOutdatedWarning": "Cảnh báo: Bản nháp này được dựng trên phiên bản kịch bản cũ hơn bản mới nhất hiện tại.",
       "restoreDraftBtn": "Khôi phục bản nháp",

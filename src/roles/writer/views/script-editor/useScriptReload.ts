@@ -1,6 +1,5 @@
 import { useEffect, useCallback } from 'react';
 import {
-  scriptLineService,
   type ChapterScriptLineDto,
   SCRIPT_WORKING_COPY_CHANGED_EVENT,
   type ScriptWorkingCopyChangedDetail,
@@ -11,8 +10,7 @@ import {
   type ScriptWorkingCopyDto,
 } from '@/services/chapter.service';
 import { createsScriptVersionOnAccept, type AiSuggestionKind } from '@/services/aiAgents.service';
-import { pageService, PageDto } from '@/services/page.service';
-import { panelService } from '@/services/panel.service';
+import type { PageDto } from '@/services/page.service';
 import { PanelDto } from '@/types/pipeline';
 import { assignmentService } from '@/services/assignment.service';
 import type { ChapterScriptInfo } from './useChapterScriptInfo';
@@ -179,7 +177,7 @@ export function useScriptReload(
     notify,
     refreshChapterDetail,
   } = chapter;
-  const { setChapterPages, setChapterPanels, setChapterScriptLines } = pages;
+  const { fetchContent, applyContent, getContentState } = pages;
   const {
     setDrawerRefreshTick,
     setWorkingCopySyncTick,
@@ -212,6 +210,7 @@ export function useScriptReload(
     }
   }, [isReviewRole, setActiveRightDrawer, tabFromUrl]);
 
+  /** Never replaces unsaved text unless `forceEditorSync`, which means the Writer agreed to drop it. */
   const reloadScriptWorkingCopy = useCallback(
     (chapId: string, options?: { forceEditorSync?: boolean }): Promise<void> => {
       if (!chapId) return Promise.resolve();
@@ -229,7 +228,23 @@ export function useScriptReload(
           refreshChapterDetail(chapId),
         ]);
 
-        if (shouldSync && versions) {
+        setDrawerRefreshTick((n) => n + 1);
+
+        if (!shouldSync) return;
+
+        clearAutosaveTimer();
+        autosaveGenRef.current += 1;
+
+        const loaded = await fetchContent(chapId);
+        if (!loaded) return;
+        if (!options?.forceEditorSync && flowDirtyRef.current) {
+          // Typed while this was loading: keep the text and its old revision id, so saving reports the conflict.
+          setConcurrencyError(t('scriptStudio.save.conflict'));
+          return;
+        }
+
+        // Only now: the new revision id next to the old text would let a save overwrite the newer version.
+        if (versions) {
           const latestId = versions[0]?.id ?? null;
           setExpectedRevisionId(latestId);
           expectedRevisionIdRef.current = latestId;
@@ -243,61 +258,27 @@ export function useScriptReload(
             setHasUnpushedChanges(false);
           }
         }
-        setDrawerRefreshTick((n) => n + 1);
-
-        if (!shouldSync) return;
-
         setConcurrencyError(null);
-        clearAutosaveTimer();
-        autosaveGenRef.current += 1;
         autosavePausedByConflictRef.current = false;
         lastAutosavedPagesJsonRef.current = null;
         setAutosaveStatus({ kind: 'idle' });
         setUnsavedDraftSubmitError(null);
 
-        let loadedPages: PageDto[] = [];
-        let loadedPanels: PanelDto[] = [];
-        try {
-          const pList = (await pageService.getPagesByChapter(chapId)) || [];
-          loadedPages = pList;
-          if (pList.length > 0) {
-            const panelsByPages = await Promise.all(
-              pList.map((page) => panelService.getPanelsByPage(page.id).catch(() => [])),
-            );
-            panelsByPages.forEach((list, idx) => {
-              list.forEach((p) => {
-                (p as any).pageNumber = pList[idx].pageNumber;
-                loadedPanels.push(p);
-              });
-            });
-          }
-        } catch {
-          loadedPages = [];
-          loadedPanels = [];
-        }
-
-        let loadedScriptLines: ChapterScriptLineDto[] = [];
-        try {
-          loadedScriptLines = await scriptLineService.getChapterScriptLines(chapId);
-        } catch {
-          loadedScriptLines = [];
-        }
-
         if (workingCopy && Array.isArray(workingCopy.rows)) {
           const applied = mergeWorkingCopyIntoState(
             chapId,
             workingCopy,
-            loadedPages,
-            loadedPanels,
-            loadedScriptLines,
+            loaded.pages,
+            loaded.panels,
+            loaded.lines,
           );
-          setChapterPages(applied.pages);
-          setChapterPanels(applied.panels);
-          setChapterScriptLines(applied.scriptLines);
+          applyContent(chapId, {
+            pages: applied.pages,
+            panels: applied.panels,
+            lines: applied.scriptLines,
+          });
         } else {
-          setChapterPages(loadedPages);
-          setChapterPanels(loadedPanels);
-          setChapterScriptLines(loadedScriptLines);
+          applyContent(chapId, loaded);
         }
 
         flowDirtyRef.current = false;
@@ -320,7 +301,7 @@ export function useScriptReload(
                   )
                   .map((tk) => tk.pageId!),
               );
-              const nums = loadedPages
+              const nums = loaded.pages
                 .filter((pg) => startedIds.has(pg.id))
                 .map((pg) => pg.pageNumber)
                 .sort((a, b) => a - b);
@@ -346,6 +327,9 @@ export function useScriptReload(
       refreshChapterDetail,
       loadChapterCast,
       loadConsistencyFindings,
+      fetchContent,
+      applyContent,
+      t,
     ],
   );
 
@@ -353,12 +337,11 @@ export function useScriptReload(
   // và expectedRevisionId cũ, hiện banner 409 để người dùng tự bấm "Tải lại bản mới nhất" (có hỏi xác nhận).
   const reloadAfterExternalChange = useCallback(
     async (chapId: string) => {
-      const dirty = flowDirtyRef.current;
       // Báo trước khi tải: dù tải lại lỗi, người dùng vẫn biết bản trên server đã đổi
-      if (dirty) {
+      if (flowDirtyRef.current) {
         setConcurrencyError(t('scriptStudio.save.conflict'));
       }
-      await reloadScriptWorkingCopy(chapId, { forceEditorSync: !dirty });
+      await reloadScriptWorkingCopy(chapId);
     },
     [reloadScriptWorkingCopy, t],
   );
@@ -409,19 +392,30 @@ export function useScriptReload(
     await reloadScriptWorkingCopy(currentChapter.id, { forceEditorSync: true });
   }, [currentChapter?.id, confirm, reloadScriptWorkingCopy, t]);
 
+  const retryContentLoad = async () => {
+    if (!currentChapter?.id) return;
+    // Nothing on screen to lose, so skip the "discard unsaved text" question.
+    if (getContentState(currentChapter.id) === 'failed') {
+      await reloadScriptWorkingCopy(currentChapter.id, { forceEditorSync: true });
+      return;
+    }
+    await handleReloadLatestWorkingCopy();
+  };
+
   const handleAiReload = async (acceptedKind?: AiSuggestionKind) => {
     if (!currentChapter?.id) return;
     if (createsScriptVersionOnAccept(acceptedKind)) {
       await reloadAfterExternalChange(currentChapter.id);
       return;
     }
-    await reloadScriptWorkingCopy(currentChapter.id, { forceEditorSync: !flowDirtyRef.current });
+    await reloadScriptWorkingCopy(currentChapter.id);
   };
 
   return {
     reloadScriptWorkingCopy,
     handleScriptRestored,
     handleReloadLatestWorkingCopy,
+    retryContentLoad,
     handleAiReload,
   };
 }
