@@ -34,11 +34,12 @@ const makeTask = (over: Partial<BoardTask>): BoardTask => {
   return { ...task, columnId: columnOf(task) };
 };
 
-const renderBoard = (tasks: BoardTask[], chapterWork = false) =>
+const renderBoard = (tasks: BoardTask[], chapterWork = false, compact = false) =>
   render(
     <I18nProvider>
       <TaskBoardColumns
         chapterWork={chapterWork}
+        compact={compact}
         tasks={tasks}
         lanes={groupTasks(tasks, 'chapter')}
         laneLabel={(lane) => `Ch.${lane.task.chapterNumber}`}
@@ -57,6 +58,26 @@ describe('TaskBoardColumns', () => {
     renderBoard([makeTask({ stageName: 'Ink' })], true);
     expect(screen.getAllByTestId(/^task-board-column-/)).toHaveLength(1);
     expect(screen.getByTestId('task-board-count-ink')).toHaveTextContent('1');
+  });
+
+  it('bảng studio gom cột trống thành một dòng, vẫn hiện trạng thái và công đoạn trên thẻ', () => {
+    renderBoard(
+      [
+        makeTask({ taskId: 't-1', stageName: 'Ink', status: 'Assigned' }),
+        makeTask({ taskId: 't-2', stageName: 'Letter', status: 'Submitted' }),
+      ],
+      false,
+      true,
+    );
+    expect(
+      screen.getAllByTestId(/^task-board-column-/).map((el) => el.getAttribute('data-testid')),
+    ).toEqual(['task-board-column-ink', 'task-board-column-review']);
+    expect(screen.getByTestId('task-board-empty-columns')).toHaveTextContent(
+      'Chưa có việc: Phác thảo, Lên màu, Đặt chữ, Dịch, Duyệt chương',
+    );
+    expect(screen.getByTestId('task-card-status-t-1')).toHaveTextContent('Đã giao');
+    expect(screen.getByTestId('task-card-t-2')).toHaveTextContent('Ch.1 · Tr.1 · Đặt chữ');
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('thẻ việc hiện trạng thái gọn; ẩn badge công đoạn ở cột đơn công đoạn và giữ ở cột gộp', () => {

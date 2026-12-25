@@ -563,10 +563,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
       {chapterWork ? null : eyebrow ? (
         <>
           <h1 className='sr-only'>{t('chapterBoard.title')}</h1>
-          <div className='flex flex-wrap items-center justify-between gap-3'>
-            <div className='flex flex-wrap items-center gap-2'>{viewControls}</div>
-            <div className='min-w-0 max-w-full max-sm:w-full sm:ml-auto'>{headerActions}</div>
-          </div>
+          {/* Bình thường tab góc nhìn nằm cùng hàng Series và ô tìm trong TaskBoardFilters. */}
+          {data.seriesListError && <div className='ml-auto max-w-full'>{headerActions}</div>}
         </>
       ) : (
         <BoardHeader
@@ -696,6 +694,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
               onClear={clearFilters}
               creator={creatorMode ? { flags: CREATOR_FLAGS, onWho: setWho } : undefined}
               status={{ counts: statusCounts, onToggle: toggleStatus }}
+              compact={eyebrow ? { tabs: headerActions, controls: viewControls } : undefined}
             />
           )}
 
@@ -770,6 +769,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
           ) : (
             <TaskBoardColumns
               chapterWork={chapterWork}
+              compact={eyebrow}
               tasks={boardTasks}
               lanes={lanes}
               laneLabel={laneLabel}
@@ -777,7 +777,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
               onToggleLane={toggleLane}
               isLoading={data.isLoading}
               now={now}
-              showSeries={showSeries}
+              // Tên làn đã nói Series thì thẻ không cần lặp chấm màu.
+              showSeries={showSeries && !(eyebrow && (group === 'series' || group === 'chapter'))}
               onOpen={openDrawer}
               viewerId={creatorMode ? currentUserId : undefined}
               selectedIds={canSelect ? selectedIds : undefined}

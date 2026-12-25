@@ -1791,6 +1791,7 @@
       "unknown": "Chưa rõ tên",
       "translation": "Dịch · {language}"
     },
+    "emptyColumns": "Chưa có việc: {columns}",
     "selectColumnTitle": "Bấm để chọn cả {count} việc {stage} còn giao được",
     "selectedInColumn": "Đã chọn {count}/{total}",
     "selection": {

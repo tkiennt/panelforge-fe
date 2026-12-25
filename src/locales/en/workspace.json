@@ -1791,6 +1791,7 @@
       "unknown": "Name unavailable",
       "translation": "Translation · {language}"
     },
+    "emptyColumns": "No tasks yet: {columns}",
     "selectColumnTitle": "Click to select all {count} assignable {stage} tasks",
     "selectedInColumn": "{count}/{total} selected",
     "selection": {

@@ -19,6 +19,8 @@ import { useBoardFormat } from './useBoardFormat';
 
 export interface TaskBoardColumnsProps {
   chapterWork?: boolean;
+  /** Bảng studio: cột trống gom thành một dòng chữ, cột nhiều việc rộng hơn và xếp thẻ nhiều hàng. */
+  compact?: boolean;
   tasks: BoardTask[];
   lanes: BoardLane[] | null;
   laneLabel: (lane: BoardLane) => React.ReactNode;
@@ -124,6 +126,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
   onToggleSelect,
   columnActions,
   chapterWork,
+  compact = false,
 }) => {
   const { t } = useBoardFormat();
 
@@ -137,24 +140,49 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
     : baseColumns;
 
   const columns =
-    chapterWork && !isLoading
+    (chapterWork || compact) && !isLoading
       ? allColumns.filter((id) => tasks.some((task) => task.columnId === id))
-      : allColumns;
-  const layout = chapterWork
-    ? 'grid grid-flow-col auto-cols-[minmax(12.5rem,1fr)] gap-4'
-    : gridClass(columns.length);
+      : compact
+        ? allColumns.slice(0, 3)
+        : allColumns;
+  const emptyColumns =
+    compact && !isLoading ? allColumns.filter((id) => !columns.includes(id)) : [];
+  const layout =
+    chapterWork || compact
+      ? 'grid grid-flow-col auto-cols-[minmax(12.5rem,1fr)] gap-4'
+      : gridClass(columns.length);
+  /** Cột chia bề ngang theo số thẻ của làn đông nhất, tối đa gấp ba cột ít việc. */
+  const columnWeight = (id: BoardColumnId) => {
+    const most = Math.max(
+      0,
+      ...(lanes?.map((lane) => lane.tasks) ?? [tasks]).map((list) => byColumn(list, id).length),
+    );
+    return most > 6 ? 3 : most > 2 ? 2 : 1;
+  };
+  const layoutStyle = compact
+    ? {
+        gridTemplateColumns: columns
+          .map((id) => `minmax(12.5rem, ${columnWeight(id)}fr)`)
+          .join(' '),
+      }
+    : undefined;
   const renderCells = (list: BoardTask[], skeletonCount: number) => (
-    <div className={layout}>
+    <div className={layout} style={layoutStyle}>
       {columns.map((column) => {
         const cells = byColumn(list, column);
         return (
           <div
             key={column}
-            className='flex min-h-16 min-w-0 flex-col gap-1.5 border-l border-studio-line-soft py-1 pl-1.5'
+            className={
+              compact
+                ? 'grid min-w-0 grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] content-start gap-2'
+                : 'flex min-h-16 min-w-0 flex-col gap-1.5 border-l border-studio-line-soft py-1 pl-1.5'
+            }
           >
             {cells.map((task) => (
               <TaskCard
                 chapterWork={chapterWork}
+                compact={compact}
                 key={`${task.seriesId}-${task.taskId}`}
                 task={task}
                 now={now}
@@ -179,10 +207,12 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
         className={
           chapterWork
             ? 'flex min-w-0 flex-col gap-3 [&_button]:rounded-none [&_button]:shadow-none motion-reduce:[&_button]:transition-none [&_input]:accent-studio-ink'
-            : 'flex min-w-max flex-col gap-4 lg:min-w-0'
+            : compact
+              ? 'flex min-w-0 flex-col gap-4'
+              : 'flex min-w-max flex-col gap-4 lg:min-w-0'
         }
       >
-        <div className={layout}>
+        <div className={layout} style={layoutStyle}>
           {columns.map((column) => {
             const cells = byColumn(tasks, column);
             const overdue = cells.filter((task) => task.isOverdue).length;
@@ -268,15 +298,23 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
 
         {lanes === null
           ? renderCells(tasks, 3)
-          : lanes.map((lane) => {
+          : lanes.map((lane, index) => {
               const open = !collapsedLanes.has(lane.key);
               return (
                 <section
                   key={lane.key}
                   data-testid={`task-board-lane-section-${lane.key || 'none'}`}
-                  className='flex flex-col gap-2 border-t border-studio-line pt-3'
+                  className={cn(
+                    'flex flex-col gap-2',
+                    (!compact || index > 0) && 'border-t border-studio-line pt-3',
+                  )}
                 >
-                  <div className='sticky left-2 flex w-fit max-w-[calc(100vw-4rem)] flex-wrap items-center gap-x-3 gap-y-1'>
+                  <div
+                    className={cn(
+                      'sticky flex w-fit max-w-[calc(100vw-4rem)] flex-wrap items-center gap-x-3 gap-y-1',
+                      compact ? 'left-0' : 'left-2',
+                    )}
+                  >
                     <button
                       type='button'
                       aria-expanded={open}
@@ -292,13 +330,21 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                       {laneLabel(lane)}
                       <CountChip>{lane.tasks.length}</CountChip>
                     </button>
-                    <LaneStatusSummary tasks={lane.tasks} />
+                    {/* Chỉ một làn thì số theo trạng thái đã có ở hàng lọc. */}
+                    {(!compact || lanes.length > 1) && <LaneStatusSummary tasks={lane.tasks} />}
                   </div>
                   {open && renderCells(lane.tasks, 0)}
                 </section>
               );
             })}
         {lanes !== null && isLoading && renderCells([], 2)}
+        {emptyColumns.length > 0 && (
+          <p className='text-xs text-studio-ink-muted' data-testid='task-board-empty-columns'>
+            {t('taskBoard.emptyColumns', {
+              columns: emptyColumns.map((id) => t(`taskBoard.columns.${id}`)).join(', '),
+            })}
+          </p>
+        )}
       </div>
     </div>
   );

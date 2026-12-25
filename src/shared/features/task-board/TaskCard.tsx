@@ -37,6 +37,8 @@ export interface TaskCardProps {
   /** Ẩn badge công đoạn khi thẻ nằm trong cột đã phân theo đúng công đoạn đó. */
   hideStage?: boolean;
   chapterWork?: boolean;
+  /** Thẻ hai dòng: tên việc, rồi trạng thái · người làm · hạn. */
+  compact?: boolean;
 }
 
 export const DueChip: React.FC<{ task: BoardTask; now: number }> = ({ task, now }) => {
@@ -75,6 +77,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   mine = false,
   hideStage = false,
   chapterWork,
+  compact = false,
 }) => {
   const { t, cellLabel, statusLabel, formatDayMonth } = useBoardFormat();
   const { lang } = useTranslation();
@@ -83,7 +86,13 @@ export const TaskCard: React.FC<TaskCardProps> = ({
     Boolean(task.awaitingStageName) && (task.status === 'Unassigned' || task.status === 'Assigned');
   const hasRework =
     (task.openChangeRequests > 0 || (task.reworkRound ?? 0) > 0) && task.status !== 'Approved';
-  const showMetaRow = !hideStage || hasRework || task.isInputOutdated || isWaiting;
+  // Thẻ gọn ghi công đoạn ngay sau tên việc nên không cần thêm dòng.
+  const showStageBadge = !hideStage && !compact;
+  const stageText =
+    task.columnId === 'translate' && task.languageCode
+      ? task.languageCode.toUpperCase()
+      : workStageLabel(task.stageName, lang);
+  const showMetaRow = showStageBadge || hasRework || task.isInputOutdated || isWaiting;
   const statusStyle = STATUS_DOT_TEXT[task.status] ?? STATUS_DOT_TEXT.Unassigned;
   // TASK-44.4: thẻ Bible ghi loại việc thay cho trạng thái lưới, kèm số mục chặn Gate 1.
   const bibleStatus = task.bibleCell
@@ -95,7 +104,22 @@ export const TaskCard: React.FC<TaskCardProps> = ({
     : null;
   const resolvedStatus = bibleStatus ?? statusLabel(task.status);
   // "Đã giao" là trạng thái thường gặp nhất: chỉ giữ chấm màu, chữ dành cho trình đọc màn hình.
-  const plainStatus = !bibleStatus && task.status === 'Assigned';
+  const plainStatus = !compact && !bibleStatus && task.status === 'Assigned';
+
+  const status = (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1 text-xs font-medium whitespace-nowrap',
+        statusStyle.text,
+      )}
+      title={resolvedStatus}
+      data-testid={`task-card-status-${task.taskId}`}
+    >
+      <span className={cn('size-1.5 shrink-0 rounded-full', statusStyle.dot)} aria-hidden='true' />
+      <span className={plainStatus ? 'sr-only' : undefined}>{resolvedStatus}</span>
+    </span>
+  );
+  const bible = task.bibleCell?.kind === 'GateBlock' ? undefined : task.bibleCell;
 
   const card = (
     <button
@@ -121,25 +145,24 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               <span className='sr-only'>{task.seriesTitle}</span>
             </>
           )}
-          <span className='min-w-0 font-mono text-xs font-semibold break-words text-studio-ink'>
-            {cellLabel(task)}
-          </span>
+          {compact ? (
+            <span className='min-w-0 text-[13px] leading-snug font-semibold break-words text-studio-ink'>
+              {bible ? bible.entryName : cellLabel(task)}
+              {(bible ? bible.stageName : !hideStage) && (
+                <span className='font-normal text-studio-ink-muted'>
+                  {' · '}
+                  {bible ? bible.stageName : stageText}
+                </span>
+              )}
+            </span>
+          ) : (
+            <span className='min-w-0 font-mono text-xs font-semibold break-words text-studio-ink'>
+              {cellLabel(task)}
+            </span>
+          )}
         </span>
         {mine && <span className='sr-only'>{t('taskBoard.cell.mine')}</span>}
-        <span
-          className={cn(
-            'inline-flex shrink-0 items-center gap-1 text-xs font-medium whitespace-nowrap',
-            statusStyle.text,
-          )}
-          title={resolvedStatus}
-          data-testid={`task-card-status-${task.taskId}`}
-        >
-          <span
-            className={cn('size-1.5 shrink-0 rounded-full', statusStyle.dot)}
-            aria-hidden='true'
-          />
-          <span className={plainStatus ? 'sr-only' : undefined}>{resolvedStatus}</span>
-        </span>
+        {!compact && status}
       </span>
       {chapterWork && !task.assigneeUserId && !task.gridTask && !task.isInputOutdated && (
         <span className='text-xs text-studio-ink-muted'>
@@ -148,7 +171,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       )}
       {showMetaRow && (
         <span className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
-          {!hideStage && (
+          {showStageBadge && (
             <StageBadge
               // Cột Dịch đã nói công đoạn, thẻ chỉ cần ngôn ngữ đích.
               stageName={
@@ -204,6 +227,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       )}
       {/* Người làm và hạn chung một hàng khi đủ chỗ; cột hẹp thì hạn xuống dòng để tên không bị cắt còn một chữ. */}
       <span className='flex min-w-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-1'>
+        {compact && status}
         <span className='flex min-w-0 items-center gap-1.5'>
           {task.assigneeName ? (
             <>
@@ -223,7 +247,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 {task.assigneeName}
               </span>
             </>
-          ) : (
+          ) : compact && !bibleStatus && task.status === 'Unassigned' ? null : (
             <span className='truncate text-xs text-studio-ink-subtle'>
               {t('taskBoard.cell.unassigned')}
             </span>

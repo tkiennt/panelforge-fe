@@ -42,10 +42,10 @@ describe('buildNav · cấp studio', () => {
     expect(ids(studio(role))).toEqual(expected);
   });
 
-  it('mục ② "Việc của tôi" chỉ ở Producer/Editor; vai sáng tác dùng Việc của tôi cấp tài khoản (TASK-77.8)', () => {
+  it('mục ② chỉ ở Producer (Bảng việc) và Editor (Việc của tôi); vai sáng tác dùng Việc của tôi cấp tài khoản (TASK-77.8)', () => {
     const href = (role: NavRole) => item(studio(role), 'myWork');
     expect(href('PRODUCER')).toMatchObject({
-      label: 'navigation.nav.items.myWork',
+      label: 'navigation.nav.items.taskBoard',
       href: `/workspaces/${ws}/board`,
     });
     expect(href('EDITOR')).toMatchObject({

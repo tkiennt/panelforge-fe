@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button, SearchInput } from '@/shared/ui';
+import { Button, Input, SearchInput, Select } from '@/shared/ui';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import {
@@ -44,14 +44,25 @@ export interface TaskBoardFiltersProps {
     counts: Record<StatusLane, number> | null;
     onToggle: (lane: StatusLane) => void;
   };
+  /**
+   * Bảng studio: hai hàng. Hàng đầu là Series, ô tìm và tab góc nhìn, cùng chỗ với các góc nhìn khác;
+   * hàng sau là bộ lọc còn lại và kiểu xem.
+   */
+  compact?: { tabs: React.ReactNode; controls: React.ReactNode };
 }
 
-const chipClass = (pressed: boolean) =>
+const chipClass = (pressed: boolean, flat: boolean) =>
   cn(
-    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-accent',
+    'inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-accent',
+    flat ? 'min-h-8 rounded-none' : 'rounded-full',
     pressed
       ? 'border-studio-ink bg-studio-ink font-semibold text-studio-paper-pure'
-      : 'border-studio-line-soft font-medium text-studio-ink-muted hover:border-studio-line-control',
+      : cn(
+          'font-medium text-studio-ink-muted',
+          flat
+            ? 'border-transparent hover:bg-studio-hover'
+            : 'border-studio-line-soft hover:border-studio-line-control',
+        ),
   );
 
 const fieldClass =
@@ -65,8 +76,27 @@ const FilterSelect: React.FC<{
   disabled?: boolean;
   testId: string;
   onChange: (value: string) => void;
-}> = ({ label, allLabel, value, options, disabled, testId, onChange }) => {
+  flat?: string;
+}> = ({ label, allLabel, value, options, disabled, testId, onChange, flat }) => {
   const id = useId();
+  if (flat)
+    return (
+      <Select
+        aria-label={label}
+        data-testid={testId}
+        className={cn('min-w-0 rounded-none', flat)}
+        value={value ?? ''}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value=''>{allLabel}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </Select>
+    );
   return (
     <div className='min-w-0'>
       <label htmlFor={id} className='sr-only'>
@@ -106,11 +136,170 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
   hideChapterAndStage = false,
   creator,
   status,
+  compact,
 }) => {
   const { t } = useBoardFormat();
   const flags = creator?.flags ?? QUICK_FLAGS;
   const searchId = useId();
   const chapterLocked = scope === 'studio' && !filters.seriesId;
+
+  const seriesSelect = (
+    <FilterSelect
+      label={t('taskBoard.filters.series')}
+      allLabel={t('taskBoard.filters.allSeries')}
+      value={filters.seriesId}
+      options={seriesOptions}
+      testId='task-board-filter-series'
+      onChange={(value) => onChange({ series: value, chapter: '', stage: '', assignee: '' })}
+      flat={compact && 'w-full'}
+    />
+  );
+  const chapterSelect = (
+    <FilterSelect
+      label={t('taskBoard.filters.chapter')}
+      allLabel={
+        chapterLocked
+          ? t('taskBoard.filters.chapterNeedsSeries')
+          : t('taskBoard.filters.allChapters')
+      }
+      value={filters.chapterId}
+      options={chapterOptions}
+      disabled={chapterLocked}
+      testId='task-board-filter-chapter'
+      onChange={(value) => onChange({ chapter: value })}
+      flat={compact && 'w-44 max-w-full max-sm:w-auto max-sm:flex-1 max-sm:basis-32'}
+    />
+  );
+  const stageSelect = (
+    <FilterSelect
+      label={t('taskBoard.filters.stage')}
+      allLabel={t('taskBoard.filters.allStages')}
+      value={filters.stage}
+      options={stageOptions}
+      testId='task-board-filter-stage'
+      onChange={(value) => onChange({ stage: value })}
+      flat={compact && 'w-44 max-w-full max-sm:w-auto max-sm:flex-1 max-sm:basis-32'}
+    />
+  );
+  const personSelect = (
+    <FilterSelect
+      label={creator ? t('taskBoard.filters.person') : t('taskBoard.filters.assignee')}
+      allLabel={t('taskBoard.filters.allAssignees')}
+      value={filters.assigneeId}
+      options={assigneeOptions}
+      testId='task-board-filter-assignee'
+      onChange={(value) => onChange({ assignee: value })}
+      flat={compact && 'w-44 max-w-full max-sm:w-auto max-sm:flex-1 max-sm:basis-32'}
+    />
+  );
+  const clearButton = canClear && (
+    <Button
+      size='sm'
+      variant='ghost'
+      leadingIcon={<X className='size-3.5' />}
+      onClick={onClear}
+      data-testid='task-board-clear'
+    >
+      {t('taskBoard.filters.clear')}
+    </Button>
+  );
+  const statusChips = status && (
+    <div
+      role='group'
+      aria-label={t('taskBoard.filters.statusAria')}
+      className='flex flex-wrap items-center gap-1.5'
+    >
+      {STATUS_LANES.map((lane) => {
+        const pressed = filters.statuses.includes(lane);
+        // Bộ lọc không có ô nào thì ẩn, trừ khi đang chọn.
+        if (status.counts && !status.counts[lane] && !pressed) return null;
+        return (
+          <button
+            key={lane}
+            type='button'
+            aria-pressed={pressed}
+            data-testid={`task-board-status-${lane}`}
+            onClick={() => status.onToggle(lane)}
+            className={chipClass(pressed, Boolean(compact))}
+          >
+            <span
+              className={cn(
+                'size-2 shrink-0 rounded-full',
+                taskStatusTokens[STATUS_LANE_TONE[lane]].dot,
+              )}
+              aria-hidden='true'
+            />
+            {t(`taskBoard.lanes.${lane}`)}
+            {status.counts && (
+              <span className='tabular-nums opacity-70'>{status.counts[lane]}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+  const flagChips = (
+    <div
+      role='group'
+      aria-label={t('taskBoard.filters.quickAria')}
+      className='flex flex-wrap items-center gap-1.5'
+    >
+      {flags.map((flag) => {
+        const pressed = filters.flags.includes(flag);
+        if (flagCounts && !flagCounts[flag] && !pressed) return null;
+        return (
+          <button
+            key={flag}
+            type='button'
+            aria-pressed={pressed}
+            data-testid={`task-board-flag-${flag}`}
+            onClick={() => onToggleFlag(flag)}
+            className={chipClass(pressed, Boolean(compact))}
+          >
+            {t(`taskBoard.flags.${flag}`)}
+            {flagCounts && <span className='tabular-nums opacity-70'>{flagCounts[flag]}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  if (compact) {
+    return (
+      <div role='search' aria-label={t('taskBoard.filters.aria')} className='flex flex-col gap-3'>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
+          <div className='grid w-full min-w-0 grid-cols-1 gap-2 sm:w-auto sm:max-w-md sm:min-w-72 sm:flex-1 sm:grid-cols-2'>
+            {seriesSelect}
+            <Input
+              type='search'
+              data-testid='task-board-search'
+              aria-label={t('taskBoard.filters.search')}
+              placeholder={t('taskBoard.filters.searchPlaceholder')}
+              className='min-w-0 rounded-none'
+              defaultValue={filters.query}
+              ref={(node) => {
+                if (node && document.activeElement !== node && node.value !== filters.query)
+                  node.value = filters.query;
+              }}
+              onChange={(event) => onChange({ q: event.target.value })}
+            />
+          </div>
+          <div className='max-w-full min-w-0 max-sm:w-full sm:ml-auto'>{compact.tabs}</div>
+        </div>
+        <div className='flex flex-wrap items-center gap-2'>
+          {!chapterLocked && chapterSelect}
+          {stageSelect}
+          {personSelect}
+          {statusChips}
+          {flagChips}
+          {clearButton}
+          <div className='ml-auto flex flex-wrap items-center gap-2 max-sm:ml-0'>
+            {compact.controls}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div role='search' aria-label={t('taskBoard.filters.aria')} className='flex flex-col gap-3'>
@@ -127,49 +316,10 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
             }))}
           />
         )}
-        {scope === 'studio' && (
-          <FilterSelect
-            label={t('taskBoard.filters.series')}
-            allLabel={t('taskBoard.filters.allSeries')}
-            value={filters.seriesId}
-            options={seriesOptions}
-            testId='task-board-filter-series'
-            onChange={(value) => onChange({ series: value, chapter: '', stage: '', assignee: '' })}
-          />
-        )}
-        {!hideChapterAndStage && (
-          <FilterSelect
-            label={t('taskBoard.filters.chapter')}
-            allLabel={
-              chapterLocked
-                ? t('taskBoard.filters.chapterNeedsSeries')
-                : t('taskBoard.filters.allChapters')
-            }
-            value={filters.chapterId}
-            options={chapterOptions}
-            disabled={chapterLocked}
-            testId='task-board-filter-chapter'
-            onChange={(value) => onChange({ chapter: value })}
-          />
-        )}
-        {!hideChapterAndStage && (
-          <FilterSelect
-            label={t('taskBoard.filters.stage')}
-            allLabel={t('taskBoard.filters.allStages')}
-            value={filters.stage}
-            options={stageOptions}
-            testId='task-board-filter-stage'
-            onChange={(value) => onChange({ stage: value })}
-          />
-        )}
-        <FilterSelect
-          label={creator ? t('taskBoard.filters.person') : t('taskBoard.filters.assignee')}
-          allLabel={t('taskBoard.filters.allAssignees')}
-          value={filters.assigneeId}
-          options={assigneeOptions}
-          testId='task-board-filter-assignee'
-          onChange={(value) => onChange({ assignee: value })}
-        />
+        {scope === 'studio' && seriesSelect}
+        {!hideChapterAndStage && chapterSelect}
+        {!hideChapterAndStage && stageSelect}
+        {personSelect}
         <div className='min-w-0'>
           <label htmlFor={searchId} className='sr-only'>
             {t('taskBoard.filters.search')}
@@ -185,76 +335,10 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
             clearLabel={t('common.clear')}
           />
         </div>
-        {canClear && (
-          <Button
-            size='sm'
-            variant='ghost'
-            leadingIcon={<X className='size-3.5' />}
-            onClick={onClear}
-            data-testid='task-board-clear'
-          >
-            {t('taskBoard.filters.clear')}
-          </Button>
-        )}
+        {clearButton}
       </div>
-      {status && (
-        <div
-          role='group'
-          aria-label={t('taskBoard.filters.statusAria')}
-          className='flex flex-wrap items-center gap-1.5'
-        >
-          {STATUS_LANES.map((lane) => {
-            const pressed = filters.statuses.includes(lane);
-            // Bộ lọc không có ô nào thì ẩn, trừ khi đang chọn.
-            if (status.counts && !status.counts[lane] && !pressed) return null;
-            return (
-              <button
-                key={lane}
-                type='button'
-                aria-pressed={pressed}
-                data-testid={`task-board-status-${lane}`}
-                onClick={() => status.onToggle(lane)}
-                className={chipClass(pressed)}
-              >
-                <span
-                  className={cn(
-                    'size-2 shrink-0 rounded-full',
-                    taskStatusTokens[STATUS_LANE_TONE[lane]].dot,
-                  )}
-                  aria-hidden='true'
-                />
-                {t(`taskBoard.lanes.${lane}`)}
-                {status.counts && (
-                  <span className='tabular-nums opacity-70'>{status.counts[lane]}</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      <div
-        role='group'
-        aria-label={t('taskBoard.filters.quickAria')}
-        className='flex flex-wrap items-center gap-1.5'
-      >
-        {flags.map((flag) => {
-          const pressed = filters.flags.includes(flag);
-          if (flagCounts && !flagCounts[flag] && !pressed) return null;
-          return (
-            <button
-              key={flag}
-              type='button'
-              aria-pressed={pressed}
-              data-testid={`task-board-flag-${flag}`}
-              onClick={() => onToggleFlag(flag)}
-              className={chipClass(pressed)}
-            >
-              {t(`taskBoard.flags.${flag}`)}
-              {flagCounts && <span className='tabular-nums opacity-70'>{flagCounts[flag]}</span>}
-            </button>
-          );
-        })}
-      </div>
+      {statusChips}
+      {flagChips}
     </div>
   );
 };
