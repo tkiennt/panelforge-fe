@@ -1,5 +1,8 @@
 {
   "notice": "Notice",
+  "visualConsistency": {
+    "artworkLoadError": "Could not open the checked image."
+  },
   "actions": {
     "save": "Save",
     "saving": "Saving...",

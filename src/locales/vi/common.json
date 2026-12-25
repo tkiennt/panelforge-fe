@@ -1,5 +1,8 @@
 {
   "notice": "Thông báo",
+  "visualConsistency": {
+    "artworkLoadError": "Không mở được ảnh đã chấm."
+  },
   "actions": {
     "save": "Lưu",
     "saving": "Đang lưu...",

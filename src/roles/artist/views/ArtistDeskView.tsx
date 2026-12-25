@@ -22,6 +22,7 @@ import { pageService, PageDto, PageHistoryDto, isGuid } from '@/services/page.se
 import { panelService } from '@/services/panel.service';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
+import { withDesignSheets } from '@/shared/features/visual-consistency/designSheets';
 import { readMemberScriptLines } from '@/shared/features/script-review/readMemberScript';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
@@ -151,6 +152,7 @@ import {
   resolveDefaultArtworkUploadMode,
   resolvePanelOverlayDisplay,
   resolveStageKey,
+  resolveVersionScope,
 } from '../lib/artistDeskHelpers';
 import {
   changeRequestMarksForPage,
@@ -2640,6 +2642,29 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     selectedPanelId,
     isSidebarDrawerOpen: Boolean(isSidebarDrawerOpen),
   });
+  // Cảnh báo của ảnh cũ nằm trong đúng phiên bản bị chấm; chỉ cảnh báo không tìm thấy bản mới ở lại mục Vision.
+  const versionScope = resolveVersionScope({
+    versions: currentPageStageArtworks,
+    selectedPanelId,
+    panels: currentPagePanels,
+    pageIsCurrent: isPageArtworkCurrent,
+  });
+  const listedVersionIds = new Set(
+    versionStripSlot === 'none'
+      ? []
+      : [...versionScope.scoped, ...versionScope.replaced].map((v) => v.id),
+  );
+  const isListedWithVersion = (d: (typeof currentPageVisualDeviations)[number]) =>
+    replacedFindingIds.has(d.findingId) &&
+    Boolean(d.assetReferenceId && listedVersionIds.has(d.assetReferenceId));
+  // Báo cáo không kèm ảnh thiết kế: chỉ lấy từ Bible khi đúng phiên bản đã dùng để chấm.
+  const findingsWithSheet = withDesignSheets(currentPageVisualDeviations, bibleEntities ?? []);
+  const versionFindings = findingsWithSheet.filter(isListedWithVersion);
+  const visionFindings = findingsWithSheet.filter((d) => !isListedWithVersion(d));
+  const currentStageTaskId = gridTasks.find(
+    (task) =>
+      task.pipelineStageId === currentStageId && (!task.pageId || task.pageId === selectedPage?.id),
+  )?.id;
 
   const validateArtworkFile = useCallback(
     (file: File) => {
@@ -4479,21 +4504,55 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 }
                 footer={
                   isLettererRole ? undefined : (
-                    <ArtistPageBrief
-                      pageId={selectedPage.id}
-                      pageNumber={selectedPage.pageNumber}
-                      scriptLines={resolvedScriptLines ?? []}
-                      panels={allChapterPanels}
-                      bibleEntities={bibleEntities ?? []}
-                      isScriptLocked={Boolean(activeChapter?.isScriptFrozen)}
-                      isLoading={isLoadingScript}
-                      selectedPanelId={selectedPanelId}
-                      onSelectPanel={handleSelectPanelById}
-                      onOpenBible={() => {
-                        setActiveSidebarTab('bible');
-                        setIsSidebarDrawerOpen(true);
-                      }}
-                    />
+                    <>
+                      {versionStripSlot !== 'none' && currentChapterId && selectedPage && (
+                        <div className='border-b border-studio-line-soft px-4 py-3'>
+                          <ArtworkVersionStrip
+                            chapterId={currentChapterId}
+                            versions={currentPageStageArtworks}
+                            selectedPanelId={selectedPanelId}
+                            panels={currentPagePanels}
+                            pageIsCurrent={isPageArtworkCurrent}
+                            canRestore={canUploadCurrentPageArtwork}
+                            isApprovedCell={isCurrentStageCellApproved}
+                            workspaceId={workspaceId}
+                            taskId={currentStageTaskId}
+                            replacedFindings={versionFindings}
+                            onRestored={async () => {
+                              await loadPageArtworks(
+                                currentChapterId,
+                                [selectedPage],
+                                currentStageId,
+                                {
+                                  [selectedPage.id]: currentPagePanels,
+                                },
+                              );
+                            }}
+                            onPreviewArtwork={setPreviewArtwork}
+                            onToast={(kind, title, desc) =>
+                              kind === 'success'
+                                ? toast.success(title, desc)
+                                : toast.error(title, desc)
+                            }
+                          />
+                        </div>
+                      )}
+                      <ArtistPageBrief
+                        pageId={selectedPage.id}
+                        pageNumber={selectedPage.pageNumber}
+                        scriptLines={resolvedScriptLines ?? []}
+                        panels={allChapterPanels}
+                        bibleEntities={bibleEntities ?? []}
+                        isScriptLocked={Boolean(activeChapter?.isScriptFrozen)}
+                        isLoading={isLoadingScript}
+                        selectedPanelId={selectedPanelId}
+                        onSelectPanel={handleSelectPanelById}
+                        onOpenBible={() => {
+                          setActiveSidebarTab('bible');
+                          setIsSidebarDrawerOpen(true);
+                        }}
+                      />
+                    </>
                   )
                 }
                 panels={currentPagePanels}
@@ -4519,31 +4578,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 onDownloadPanelCrop={(panelId) => void handleDownloadPanelCrop(panelId)}
                 onRemoveArtwork={handleRemovePanelArtwork}
               >
-                {versionStripSlot !== 'none' && currentChapterId && selectedPage && (
-                  <ArtworkVersionStrip
-                    chapterId={currentChapterId}
-                    versions={currentPageStageArtworks}
-                    selectedPanelId={selectedPanelId}
-                    panels={currentPagePanels}
-                    pageIsCurrent={isPageArtworkCurrent}
-                    canRestore={canUploadCurrentPageArtwork}
-                    isApprovedCell={isCurrentStageCellApproved}
-                    onRestored={async () => {
-                      await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
-                        [selectedPage.id]: currentPagePanels,
-                      });
-                    }}
-                    onPreviewArtwork={setPreviewArtwork}
-                    onToast={(kind, title, desc) =>
-                      kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
-                    }
-                  />
-                )}
                 {!isLetterStage &&
                   activeSidebarTab !== 'lettering' &&
-                  currentPageVisualDeviations.length > 0 && (
+                  visionFindings.length > 0 && (
                     <ArtistVisualConsistencyPanel
-                      deviations={currentPageVisualDeviations}
+                      deviations={visionFindings}
                       replacedFindingIds={replacedFindingIds}
                       panels={currentPagePanels}
                       onPreviewArtwork={setPreviewArtwork}

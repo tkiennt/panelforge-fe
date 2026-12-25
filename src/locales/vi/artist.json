@@ -605,7 +605,22 @@
     "conflictError": "Không thể khôi phục: bản này đang mới nhất hoặc trang đã được duyệt (cần Editor mở lại).",
     "forbiddenError": "Bạn không giữ ô công việc này nên không thể khôi phục ảnh.",
     "approvedLockedHint": "Trang đã duyệt — cần Editor mở lại để khôi phục ảnh cũ",
-    "flaggedPanelsSummary": "Sửa khung {panels}"
+    "flaggedPanelsSummary": "Sửa khung {panels}",
+    "showOlder": "Xem {count} bản cũ hơn",
+    "replacedImages": "Ảnh khung cũ ({count})",
+    "origin": {
+      "uploader": "Tải lên",
+      "source": "Nguồn",
+      "basedOn": "Dựa trên",
+      "file": "Tệp",
+      "attempt": "Nộp lần {number}",
+      "attemptsError": "Không tải được lịch sử nộp. Đóng rồi mở lại để thử.",
+      "sourceUpload": "Tệp tải lên",
+      "sourceAi": "Ảnh AI dùng nguyên",
+      "sourceAiBased": "Dựa trên ảnh AI đã tải",
+      "sourceAiDeclined": "Từng tải ảnh AI, khai không dùng",
+      "sourceAiCleared": "Đã được gỡ dấu AI"
+    }
   },
   "changeRegion": {
     "markAria": "Vùng sửa {num}: {text}"
@@ -619,6 +634,7 @@
     "lockedSheetLabel": "Thiết kế đã khoá",
     "panelArtworkLabel": "Ảnh khung tranh",
     "replacedImage": "Của ảnh cũ",
+    "oldArtworkLabel": "Ảnh cũ đã chấm",
     "editorNoteLabel": "Ghi chú của Editor",
     "status": {
       "Confirmed": "Editor xác nhận cần sửa",
@@ -645,9 +661,6 @@
       "skippedBadge": "Bỏ qua",
       "resultTitle": "Kết quả tự kiểm Khung #{number}"
     }
-  },
-  "inspector": {
-    "versionsEmpty": "Chưa có phiên bản ảnh nào cho khung này."
   },
   "aiPage": {
     "openBtn": "AI vẽ trang",

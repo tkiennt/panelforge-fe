@@ -350,6 +350,56 @@ export function isDeviationOnReplacedArtwork(
   );
 }
 
+interface VersionScopeRef {
+  id: string;
+  panelId?: string | null;
+  versionNumber: number;
+}
+
+/**
+ * Phiên bản nào đang hiện trong cột phải: `scoped` là dãy chính (mới nhất trước) của cả trang hoặc của
+ * `scopePanelId`; `replaced` là ảnh riêng của khung đã bị ảnh cả trang thay.
+ */
+export function resolveVersionScope<T extends VersionScopeRef>(params: {
+  versions: ReadonlyArray<T>;
+  selectedPanelId: string | null;
+  panels: ReadonlyArray<{ id: string; panelNumber: number; readingOrder?: number }>;
+  pageIsCurrent: boolean;
+}): { scoped: T[]; scopePanelId: string | null; replaced: T[] } {
+  const { versions, selectedPanelId, panels, pageIsCurrent } = params;
+  const newestFirst = (list: T[]) => list.sort((a, b) => b.versionNumber - a.versionNumber);
+  const pageVersions = newestFirst(versions.filter((v) => !v.panelId));
+  const versionsOf = (panelId: string) =>
+    newestFirst(versions.filter((v) => v.panelId === panelId));
+  const orderedPanelIds = [...panels]
+    .sort((a, b) => (a.readingOrder || a.panelNumber) - (b.readingOrder || b.panelNumber))
+    .map((p) => p.id);
+
+  if (selectedPanelId) {
+    const own = versionsOf(selectedPanelId);
+    if (own.length > 0 && !(pageIsCurrent && pageVersions.length > 0)) {
+      return { scoped: own, scopePanelId: selectedPanelId, replaced: [] };
+    }
+    return { scoped: pageVersions, scopePanelId: null, replaced: pageVersions.length ? own : [] };
+  }
+  if (pageVersions.length > 0) {
+    return {
+      scoped: pageVersions,
+      scopePanelId: null,
+      replaced: pageIsCurrent ? orderedPanelIds.flatMap(versionsOf) : [],
+    };
+  }
+  const fallbackId =
+    orderedPanelIds.find((id) => versions.some((v) => v.panelId === id)) ??
+    versions.find((v) => v.panelId)?.panelId ??
+    null;
+  return {
+    scoped: fallbackId ? versionsOf(fallbackId) : [],
+    scopePanelId: fallbackId,
+    replaced: [],
+  };
+}
+
 export const DEFAULT_CANVAS_WIDTH_PX = 1200;
 export const DEFAULT_CANVAS_HEIGHT_PX = 1697;
 export const DEFAULT_CANVAS_HEIGHT_OVER_WIDTH = 1.414;

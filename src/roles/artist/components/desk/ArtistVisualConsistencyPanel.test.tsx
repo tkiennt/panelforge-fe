@@ -1,8 +1,19 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as renderUi, screen, fireEvent, within } from '@testing-library/react';
+import { artworkService } from '@/services/artwork.service';
 import { ArtistVisualConsistencyPanel } from './ArtistVisualConsistencyPanel';
 import type { ImageConsistencyResultDto, VisualDeviationDto } from '@/types/pipeline';
+
+const render = (ui: React.ReactElement) => {
+  const client = new QueryClient();
+  return renderUi(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+};
 
 const makeDeviation = (over: Partial<VisualDeviationDto> = {}): VisualDeviationDto => ({
   findingId: 'dev-1',
@@ -52,6 +63,39 @@ describe('ArtistVisualConsistencyPanel (TASK-419 / TASK-420)', () => {
     expect(group).not.toHaveAttribute('open');
     expect(group?.querySelectorAll('[data-status]')).toHaveLength(2);
   });
+  it('mở cảnh báo cũ thì tải và hiện đúng ảnh đã bị chấm', async () => {
+    const preview = vi.fn();
+    const access = vi.spyOn(artworkService, 'getArtworkAccessLink').mockResolvedValue({
+      url: 'https://cdn.example/old.png',
+      expiresAtUtc: '2099-01-01T00:00:00Z',
+    });
+    render(
+      <ArtistVisualConsistencyPanel
+        deviations={[makeDeviation({ artworkUrl: null, assetReferenceId: 'old-1' })]}
+        panels={panels}
+        onPreviewArtwork={preview}
+        replacedFindingIds={new Set(['dev-1'])}
+      />,
+    );
+    expect(access).not.toHaveBeenCalled();
+    const details = screen
+      .getByTestId('artist-vision-deviation-dev-1')
+      .querySelector('details') as HTMLDetailsElement;
+    details.open = true;
+    fireEvent(details, new Event('toggle'));
+    expect(await screen.findByAltText('Ảnh cũ đã chấm')).toHaveAttribute(
+      'src',
+      'https://cdn.example/old.png',
+    );
+    expect(access).toHaveBeenCalledWith('chap-1', 'old-1');
+    fireEvent.click(screen.getByAltText('Ảnh cũ đã chấm'));
+    expect(preview).toHaveBeenCalledWith({
+      imageUrl: 'https://cdn.example/old.png',
+      title: 'Kaito — Ảnh cũ đã chấm',
+    });
+    access.mockRestore();
+  });
+
   it('xếp Confirmed nổi bật trước Open, ẩn Ignored/Rejected, thu gọn Stale, so ảnh thiết kế vs ảnh panel và không có nút triage', () => {
     const deviations: VisualDeviationDto[] = [
       makeDeviation({ findingId: 'd-open', status: 'Open', panelId: 'panel-1', panelNumber: 1 }),

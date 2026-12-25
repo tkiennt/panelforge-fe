@@ -12,7 +12,7 @@ Mở `/workspaces/:workspaceId/series/:seriesId/artist/desk?chapterId=…`. Đư
 - **Danh sách trang** hiển thị ảnh thu nhỏ, số trang và trạng thái ô việc. Vạch cam đánh dấu trang đang mở. Dưới 1024 px, danh sách cuộn ngang phía trên tranh và phần chi tiết nằm dưới tranh.
 - **Trạng thái** dựa trên ô việc ở công đoạn đang xem. Trang đã nộp còn chờ duyệt cho phép thay ảnh theo khung hiện có. Muốn đổi bố cục phải rút bài trước. Trang đang duyệt, đã duyệt, chưa đến lượt và trang của người khác có thông báo riêng.
 - **Thanh công cụ** cho phép chọn Cả trang hoặc Từng khung, tải hoặc đổi ảnh, tách, cắt, mở AI, bật thoại khi có và chỉnh mức thu phóng. Tên tệp nằm trong chú thích khi rê chuột. Khi đổi trang, mức thu phóng về 100%.
-- **Trang này** lần lượt hiển thị yêu cầu sửa, khung, kịch bản trang, phiên bản ảnh và kiểm tra thiết kế. Chọn khung để xem, tải hoặc gỡ ảnh theo quyền. Kết quả từ ảnh cũ thu gọn, bấm để xem lại. Trình xem ảnh dùng phím ← → để chuyển phiên bản cùng khung hoặc cùng trang.
+- **Trang này** lần lượt hiển thị yêu cầu sửa, khung, phiên bản ảnh, kịch bản trang và kiểm tra thiết kế. Chọn khung để xem, tải hoặc gỡ ảnh theo quyền. Bấm một phiên bản ảnh để mở nguồn gốc ngay tại chỗ: người tải lên, nguồn (tệp tải lên hay AI), tệp, các lần nộp kèm quyết định, và cảnh báo thiết kế đã chấm trên đúng bản đó. Cảnh báo cũ không khớp phiên bản nào đang hiện thì thu gọn trong mục kiểm tra thiết kế. Trình xem ảnh dùng phím ← → để chuyển phiên bản cùng khung hoặc cùng trang.
 - **Hồ sơ** tra cứu nhân vật, bối cảnh và quy tắc. **Lịch sử** hiển thị sự kiện và khôi phục phiên bản trang, khác với phiên bản tệp ảnh. Menu ⋯ cạnh các thẻ mở kịch bản đầy đủ, mẫu khung và yêu cầu sửa theo quyền.
 
 ## 3. Thành phần (Components)

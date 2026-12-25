@@ -605,7 +605,22 @@
     "conflictError": "Cannot restore: this version is already latest or the page is approved (Editor must reopen it).",
     "forbiddenError": "You do not hold this task cell and cannot restore artwork.",
     "approvedLockedHint": "Page approved — Editor must reopen it before restoring an older version",
-    "flaggedPanelsSummary": "Fix panels {panels}"
+    "flaggedPanelsSummary": "Fix panels {panels}",
+    "showOlder": "Show {count} older",
+    "replacedImages": "Older panel images ({count})",
+    "origin": {
+      "uploader": "Uploaded by",
+      "source": "Source",
+      "basedOn": "Based on",
+      "file": "File",
+      "attempt": "Attempt {number}",
+      "attemptsError": "Could not load submissions. Close and reopen to retry.",
+      "sourceUpload": "Uploaded file",
+      "sourceAi": "AI image, unchanged",
+      "sourceAiBased": "Based on a downloaded AI image",
+      "sourceAiDeclined": "AI image downloaded, declared unused",
+      "sourceAiCleared": "AI mark cleared"
+    }
   },
   "changeRegion": {
     "markAria": "Change area {num}: {text}"
@@ -619,6 +634,7 @@
     "lockedSheetLabel": "Locked design sheet",
     "panelArtworkLabel": "Panel artwork",
     "replacedImage": "From an older image",
+    "oldArtworkLabel": "Older image checked",
     "editorNoteLabel": "Editor note",
     "status": {
       "Confirmed": "Editor confirmed to fix",
@@ -645,9 +661,6 @@
       "skippedBadge": "Skipped",
       "resultTitle": "Self-check result for panel #{number}"
     }
-  },
-  "inspector": {
-    "versionsEmpty": "No artwork versions for this panel yet."
   },
   "aiPage": {
     "openBtn": "AI draw page",

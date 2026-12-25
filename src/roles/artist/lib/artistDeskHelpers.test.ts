@@ -8,6 +8,7 @@ import {
   resolveDefaultArtworkUploadMode,
   resolvePanelOverlayDisplay,
   resolveStageKey,
+  resolveVersionScope,
 } from './artistDeskHelpers';
 
 const stage = (over: Partial<PipelineStageDto>): PipelineStageDto => ({
@@ -337,6 +338,42 @@ describe('resolveDefaultArtworkUploadMode', () => {
         stageArtworks: [],
       }),
     ).toBe('page');
+  });
+});
+
+describe('resolveVersionScope', () => {
+  const panels = [
+    { id: 'p1', panelNumber: 1 },
+    { id: 'p2', panelNumber: 2 },
+  ];
+  const versions = [
+    { id: 'p1v1', panelId: 'p1', versionNumber: 1 },
+    { id: 'p2v1', panelId: 'p2', versionNumber: 1 },
+    { id: 'pg1', panelId: null, versionNumber: 1 },
+    { id: 'pg2', panelId: null, versionNumber: 2 },
+  ];
+  const ids = (over: { selectedPanelId?: string | null; pageIsCurrent?: boolean }) => {
+    const r = resolveVersionScope({
+      versions,
+      panels,
+      selectedPanelId: null,
+      pageIsCurrent: true,
+      ...over,
+    });
+    return [r.scoped.map((v) => v.id), r.replaced.map((v) => v.id)];
+  };
+
+  it('ảnh cả trang đang dùng: ảnh khung là ảnh cũ, chọn khung thì chỉ còn ảnh của khung đó', () => {
+    expect(ids({})).toEqual([
+      ['pg2', 'pg1'],
+      ['p1v1', 'p2v1'],
+    ]);
+    expect(ids({ selectedPanelId: 'p2' })).toEqual([['pg2', 'pg1'], ['p2v1']]);
+  });
+
+  it('ảnh khung đang dùng thì không gọi là ảnh cũ', () => {
+    expect(ids({ pageIsCurrent: false })).toEqual([['pg2', 'pg1'], []]);
+    expect(ids({ pageIsCurrent: false, selectedPanelId: 'p1' })).toEqual([['p1v1'], []]);
   });
 });
 

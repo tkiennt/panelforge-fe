@@ -1,7 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render as renderUi, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { artworkService } from '@/services/artwork.service';
-import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
+import { assignmentService } from '@/services/assignment.service';
+import { workspaceService } from '@/services/workspace.service';
+import type { AssetReferenceDto, PanelDto, VisualDeviationDto } from '@/types/pipeline';
 import { ArtworkVersionStrip } from './ArtworkVersionStrip';
 
 vi.mock('@/services/artwork.service', () => ({
@@ -12,6 +16,15 @@ vi.mock('@/services/artwork.service', () => ({
   resolveArtworkUrl: (url: string) => `https://cdn.example.com${url}`,
   toThumbnailUrl: (url: string) => `${url}?size=thumb`,
 }));
+
+const render = (ui: React.ReactElement) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return renderUi(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+};
 
 const panels: PanelDto[] = [
   {
@@ -47,6 +60,8 @@ const mkRef = (
 describe('ArtworkVersionStrip (ART-16)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(assignmentService, 'getStageTaskSubmissions').mockResolvedValue([]);
+    vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([]);
     vi.mocked(artworkService.getArtworkAccessLink).mockImplementation(async (_c, refId) => ({
       url: `/api/assets/${refId}.png`,
       expiresAtUtc: '2026-11-28T12:00:00Z',
@@ -188,5 +203,81 @@ describe('ArtworkVersionStrip (ART-16)', () => {
     fireEvent.click(screen.getByTestId('artwork-version-item-ref-1'));
     expect(screen.getByTestId('input-freshness-outdated-badge')).toHaveTextContent('Đầu vào cũ');
     expect(screen.getByTestId('artwork-version-restore-ref-1')).not.toBeDisabled();
+  });
+
+  it('chỉ tải nguồn gốc khi mở phiên bản, rồi hiện người tải, lần nộp và cảnh báo của đúng bản đó', async () => {
+    vi.mocked(workspaceService.getMembers).mockResolvedValue([
+      { userId: 'u-1', fullName: 'Lan Artist' },
+      { userId: 'u-2', fullName: 'Minh Editor' },
+    ] as any);
+    vi.mocked(assignmentService.getStageTaskSubmissions).mockResolvedValue([
+      {
+        id: 's-1',
+        attemptNumber: 1,
+        status: 'Rejected',
+        submittedByUserId: 'u-1',
+        submittedAt: '2026-11-28T11:00:00Z',
+        artworkReferenceIds: ['ref-1'],
+        decidedByUserId: 'u-2',
+        decidedAt: '2026-11-28T12:00:00Z',
+        decisionComment: 'Sửa bàn tay',
+      },
+    ]);
+    const finding = {
+      findingId: 'f-1',
+      assetReferenceId: 'ref-1',
+      panelId: 'panel-1',
+      characterName: 'Mai',
+      similarityScore: 0.4,
+      threshold: 0.8,
+      status: 'Open',
+    } as VisualDeviationDto;
+
+    render(
+      <ArtworkVersionStrip
+        chapterId='chap-1'
+        workspaceId='ws-1'
+        taskId='task-1'
+        versions={[mkRef('ref-1', 1), mkRef('ref-2', 2)]}
+        selectedPanelId='panel-1'
+        panels={panels}
+        replacedFindings={[finding]}
+        canRestore={true}
+        onRestored={vi.fn()}
+      />,
+    );
+    expect(assignmentService.getStageTaskSubmissions).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('artwork-version-item-ref-1'));
+    const detail = within(screen.getByTestId('artwork-version-detail'));
+    expect(await detail.findByText('Lan Artist')).toBeInTheDocument();
+    expect(await detail.findByText('Bị trả về')).toBeInTheDocument();
+    expect(detail.getByText('Sửa bàn tay')).toBeInTheDocument();
+    expect(detail.getByText('Tệp tải lên')).toBeInTheDocument();
+    expect(detail.getByTestId('artist-vision-deviation-f-1')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('artwork-version-item-ref-2'));
+    expect(screen.queryByTestId('artist-vision-deviation-f-1')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sửa bàn tay')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('artwork-version-item-ref-2'));
+    expect(screen.queryByTestId('artwork-version-detail')).not.toBeInTheDocument();
+  });
+
+  it('báo lỗi khi không tải được lịch sử nộp thay vì coi như chưa nộp', async () => {
+    vi.mocked(assignmentService.getStageTaskSubmissions).mockRejectedValue(new Error('500'));
+    render(
+      <ArtworkVersionStrip
+        chapterId='chap-1'
+        taskId='task-1'
+        versions={[mkRef('ref-1', 1)]}
+        selectedPanelId='panel-1'
+        panels={panels}
+        canRestore={false}
+        onRestored={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('artwork-version-item-ref-1'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không tải được lịch sử nộp');
   });
 });

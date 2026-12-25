@@ -1,7 +1,8 @@
-import React from 'react';
-import { CheckCircle2, Eye, ScanSearch } from 'lucide-react';
+import React, { useState } from 'react';
+import { CheckCircle2, ScanSearch } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Badge, Button, CountChip, Spinner } from '@/shared/ui';
+import { VisionFindingImages } from '@/shared/features/visual-consistency/VisionFindingImages';
+import { Alert, Badge, Button, CountChip } from '@/shared/ui';
 import type {
   ImageConsistencyDeviationDto,
   ImageConsistencyResultDto,
@@ -34,6 +35,142 @@ const statusRank = (status: string): number => {
   if (status === 'NeedsClarification') return 2;
   if (status === 'Stale') return 3;
   return 4;
+};
+
+const VisionDeviationItems: React.FC<{ items?: ImageConsistencyDeviationDto[] | null }> = ({
+  items,
+}) => {
+  const { t } = useTranslation('artist');
+  if (!items || items.length === 0) return null;
+  const formatAspect = (aspect: string): string => {
+    const key = aspect.trim().toLowerCase();
+    return KNOWN_ASPECTS.has(key) ? t(`visualConsistency.aspects.${key}`) : aspect;
+  };
+  return (
+    <ul className='mt-1.5 space-y-1'>
+      {items.map((item, idx) => (
+        <li
+          key={`${item.aspect}-${idx}`}
+          className='rounded-none bg-studio-paper-pure border border-studio-line-soft px-2 py-1 text-xs text-studio-ink-muted'
+        >
+          <span className='font-semibold text-studio-ink'>{formatAspect(item.aspect)}:</span>{' '}
+          <span>{item.description}</span>
+          {item.regionHint && (
+            <span className='ml-1 text-studio-ink-subtle'>({item.regionHint})</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+export interface VisionFindingItemProps {
+  finding: VisualDeviationDto;
+  panelNumber: number | null;
+  /** Chấm trên ảnh đã bị thay: hiện mờ, gập lại, ghi độ khớp thay cho trạng thái đang mở. */
+  replaced?: boolean;
+  onPreviewArtwork?: (preview: { imageUrl: string; title: string }) => void;
+}
+
+/** Một cảnh báo Vision; dùng chung cho danh sách hiện hành và cho từng phiên bản ảnh cũ. */
+export const VisionFindingItem: React.FC<VisionFindingItemProps> = ({
+  finding: d,
+  panelNumber: panelNum,
+  replaced = false,
+  onPreviewArtwork,
+}) => {
+  const { t } = useTranslation('artist');
+  const status = String(d.status);
+  const isConfirmed = !replaced && status === 'Confirmed';
+  const isStale = replaced || status === 'Stale';
+  const [isOpen, setIsOpen] = useState(!isStale);
+  const scoreText = t('visualConsistency.scoreLabel', {
+    score: Math.round(d.similarityScore * 100),
+    threshold: Math.round(d.threshold * 100),
+  });
+
+  return (
+    <li
+      data-testid={`artist-vision-deviation-${d.findingId}`}
+      data-status={status}
+      className='border-t border-studio-line-soft py-2'
+    >
+      <details
+        open={isOpen}
+        onToggle={(event) => setIsOpen(event.currentTarget.open)}
+        className='space-y-2'
+      >
+        <summary className='focus-ring cursor-pointer list-none max-lg:min-h-10'>
+          <div className='flex items-center justify-between gap-2'>
+            <div className='min-w-0'>
+              <p className='text-xs font-bold text-studio-ink truncate'>
+                {d.characterName}
+                {d.characterSheetVersion != null && (
+                  <span className='ml-1 font-mono text-xs font-normal text-studio-ink-subtle'>
+                    {t('visualConsistency.sheetVersion', {
+                      version: d.characterSheetVersion,
+                    })}
+                  </span>
+                )}
+              </p>
+              {(!isStale || replaced) && panelNum != null && (
+                <p className='font-mono text-xs text-studio-ink-subtle'>
+                  {t('visualConsistency.panelNumber', { number: panelNum })}
+                </p>
+              )}
+            </div>
+            <span className='inline-flex shrink-0 items-center gap-1.5 text-xs text-studio-ink-muted'>
+              <span
+                aria-hidden='true'
+                className={
+                  isConfirmed
+                    ? 'size-2 bg-studio-danger'
+                    : isStale
+                      ? 'size-2 bg-studio-ink-subtle'
+                      : 'size-2 bg-studio-accent'
+                }
+              />{' '}
+              {replaced
+                ? `${Math.round(d.similarityScore * 100)}%`
+                : t(`visualConsistency.status.${status}`, status)}
+            </span>
+          </div>
+        </summary>
+
+        <p className='font-mono text-xs text-studio-ink-subtle'>{scoreText}</p>
+
+        <VisionFindingImages
+          finding={d}
+          enabled={isOpen}
+          sheetLabel={t('visualConsistency.lockedSheetLabel')}
+          artworkLabel={t(
+            replaced ? 'visualConsistency.oldArtworkLabel' : 'visualConsistency.panelArtworkLabel',
+          )}
+          onPreview={onPreviewArtwork}
+        />
+
+        {(d.summaryReason || d.message) && (
+          <p className='text-xs leading-relaxed text-studio-ink-muted'>
+            {d.summaryReason || d.message}
+          </p>
+        )}
+
+        <VisionDeviationItems items={d.detailedDeviations} />
+
+        {d.triageNote && (
+          <div
+            data-testid={`artist-vision-triage-note-${d.findingId}`}
+            className='rounded-none border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1.5 text-xs text-studio-ink-muted'
+          >
+            <span className='font-semibold text-studio-accent-text'>
+              {t('visualConsistency.editorNoteLabel')}:{' '}
+            </span>
+            <span>{d.triageNote}</span>
+          </div>
+        )}
+      </details>
+    </li>
+  );
 };
 
 /**
@@ -74,161 +211,15 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
   const olderFindings = visibleDeviations.filter(isReplaced);
   const activeCount = currentFindings.filter((d) => String(d.status) !== 'Stale').length;
 
-  const formatAspect = (aspect: string): string => {
-    const key = aspect.trim().toLowerCase();
-    return KNOWN_ASPECTS.has(key) ? t(`visualConsistency.aspects.${key}`) : aspect;
-  };
-
-  const renderDeviationItems = (items?: ImageConsistencyDeviationDto[] | null) => {
-    if (!items || items.length === 0) return null;
-    return (
-      <ul className='mt-1.5 space-y-1'>
-        {items.map((item, idx) => (
-          <li
-            key={`${item.aspect}-${idx}`}
-            className='rounded-none bg-studio-paper-pure border border-studio-line-soft px-2 py-1 text-xs text-studio-ink-muted'
-          >
-            <span className='font-semibold text-studio-ink'>{formatAspect(item.aspect)}:</span>{' '}
-            <span>{item.description}</span>
-            {item.regionHint && (
-              <span className='ml-1 text-studio-ink-subtle'>({item.regionHint})</span>
-            )}
-          </li>
-        ))}
-      </ul>
-    );
-  };
-
   const selfCheckEntries: ImageConsistencyResultDto[] = selfCheckResult
     ? selfCheckResult.characters && selfCheckResult.characters.length > 0
       ? selfCheckResult.characters
       : [selfCheckResult]
     : [];
 
-  const renderFinding = (d: VisualDeviationDto) => {
-    const status = String(d.status);
-    const replaced = isReplaced(d);
-    const isConfirmed = !replaced && status === 'Confirmed';
-    const isStale = replaced || status === 'Stale';
-    const matchedPanel = d.panelId ? panelById.get(d.panelId) : undefined;
-    const panelNum =
-      matchedPanel?.panelNumber ?? matchedPanel?.readingOrder ?? d.panelNumber ?? null;
-
-    return (
-      <li
-        key={d.findingId}
-        data-testid={`artist-vision-deviation-${d.findingId}`}
-        data-status={status}
-        className='border-t border-studio-line-soft py-2'
-      >
-        <details open={!isStale || replaced} className='space-y-2'>
-          <summary className='focus-ring cursor-pointer list-none max-lg:min-h-10'>
-            <div className='flex items-center justify-between gap-2'>
-              <div className='min-w-0'>
-                <p className='text-xs font-bold text-studio-ink truncate'>
-                  {d.characterName}
-                  {d.characterSheetVersion != null && (
-                    <span className='ml-1 font-mono text-xs font-normal text-studio-ink-subtle'>
-                      {t('visualConsistency.sheetVersion', {
-                        version: d.characterSheetVersion,
-                      })}
-                    </span>
-                  )}
-                </p>
-                {(!isStale || replaced) && panelNum != null && (
-                  <p className='font-mono text-xs text-studio-ink-subtle'>
-                    {t('visualConsistency.panelNumber', { number: panelNum })}
-                  </p>
-                )}
-              </div>
-              <span className='inline-flex shrink-0 items-center gap-1.5 text-xs text-studio-ink-muted'>
-                <span
-                  aria-hidden='true'
-                  className={
-                    isConfirmed
-                      ? 'size-2 bg-studio-danger'
-                      : isStale
-                        ? 'size-2 bg-studio-ink-subtle'
-                        : 'size-2 bg-studio-accent'
-                  }
-                />{' '}
-                {replaced
-                  ? t('visualConsistency.replacedImage')
-                  : t(`visualConsistency.status.${status}`, status)}
-              </span>
-            </div>
-          </summary>
-
-          <p className='font-mono text-xs text-studio-ink-subtle'>
-            {t('visualConsistency.scoreLabel', {
-              score: Math.round(d.similarityScore * 100),
-              threshold: Math.round(d.threshold * 100),
-            })}
-          </p>
-
-          {/* Ảnh thiết kế đã khoá cạnh ảnh panel để Artist so sánh */}
-          {(d.characterSheetImageUrl || d.artworkUrl) && (
-            <div className='grid grid-cols-2 gap-2'>
-              {[
-                {
-                  url: d.characterSheetImageUrl,
-                  label: t('visualConsistency.lockedSheetLabel'),
-                },
-                {
-                  url: d.artworkUrl,
-                  label: t('visualConsistency.panelArtworkLabel'),
-                },
-              ].map((img) => (
-                <figure key={img.label} className='text-center space-y-1'>
-                  {img.url ? (
-                    <button
-                      type='button'
-                      onClick={() =>
-                        onPreviewArtwork?.({
-                          imageUrl: img.url!,
-                          title: `${d.characterName || ''} — ${img.label}`,
-                        })
-                      }
-                      className='group relative block w-full overflow-hidden rounded-none border border-studio-line-soft bg-studio-paper-pure cursor-pointer'
-                    >
-                      <img src={img.url} alt={img.label} className='h-24 w-full object-contain' />
-                      {onPreviewArtwork && (
-                        <span className='absolute bottom-1 right-1 rounded-none bg-studio-ink/70 p-0.5 text-studio-paper-pure opacity-0 group-hover:opacity-100 transition-opacity'>
-                          <Eye className='h-3 w-3' aria-hidden='true' />
-                        </span>
-                      )}
-                    </button>
-                  ) : (
-                    <div className='h-24 rounded-none border border-dashed border-studio-line-soft bg-studio-hover' />
-                  )}
-                  <figcaption className='text-xs text-studio-ink-subtle'>{img.label}</figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
-
-          {(d.summaryReason || d.message) && (
-            <p className='text-xs leading-relaxed text-studio-ink-muted'>
-              {d.summaryReason || d.message}
-            </p>
-          )}
-
-          {renderDeviationItems(d.detailedDeviations)}
-
-          {d.triageNote && (
-            <div
-              data-testid={`artist-vision-triage-note-${d.findingId}`}
-              className='rounded-none border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1.5 text-xs text-studio-ink-muted'
-            >
-              <span className='font-semibold text-studio-accent-text'>
-                {t('visualConsistency.editorNoteLabel')}:{' '}
-              </span>
-              <span>{d.triageNote}</span>
-            </div>
-          )}
-        </details>
-      </li>
-    );
+  const panelNumberOf = (d: VisualDeviationDto) => {
+    const panel = d.panelId ? panelById.get(d.panelId) : undefined;
+    return panel?.panelNumber ?? panel?.readingOrder ?? d.panelNumber ?? null;
   };
   const Wrapper = embedded ? 'div' : 'section';
 
@@ -357,7 +348,7 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
                             {entry.summaryReason}
                           </p>
                         )}
-                        {renderDeviationItems(entry.deviations)}
+                        <VisionDeviationItems items={entry.deviations} />
                       </div>
                     ))}
                   </div>
@@ -370,14 +361,31 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
         {/* Danh sách lệch thiết kế của trang đang chọn */}
         {visibleDeviations.length > 0 && (
           <ul className='space-y-2.5' data-testid='artist-visual-deviations-list'>
-            {currentFindings.map(renderFinding)}
+            {currentFindings.map((d) => (
+              <VisionFindingItem
+                key={d.findingId}
+                finding={d}
+                panelNumber={panelNumberOf(d)}
+                onPreviewArtwork={onPreviewArtwork}
+              />
+            ))}
             {olderFindings.length > 0 && (
               <li>
                 <details className='border-t border-studio-line-soft'>
                   <summary className='focus-ring cursor-pointer py-3 text-xs font-medium text-studio-ink-muted'>
                     {t('visualConsistency.replacedImage')} ({olderFindings.length})
                   </summary>
-                  <ul>{olderFindings.map(renderFinding)}</ul>
+                  <ul>
+                    {olderFindings.map((d) => (
+                      <VisionFindingItem
+                        key={d.findingId}
+                        finding={d}
+                        panelNumber={panelNumberOf(d)}
+                        replaced
+                        onPreviewArtwork={onPreviewArtwork}
+                      />
+                    ))}
+                  </ul>
                 </details>
               </li>
             )}
