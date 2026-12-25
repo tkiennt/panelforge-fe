@@ -131,7 +131,15 @@ describe('BibleEntityDetailModal UX/UI', () => {
       },
     };
 
-    render(<BibleEntityDetailModal {...defaultProps} rawEntry={rawWithVariant} />);
+    // Một biến thể: chỉ Writer thấy thanh biến thể (TASK-483).
+    render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        isWriter
+        rawEntry={rawWithVariant}
+      />,
+    );
 
     expect(screen.getAllByText('Lúc nhỏ').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/Ch\.1–19/i)).not.toBeInTheDocument();
@@ -433,7 +441,14 @@ describe('BibleEntityDetailModal UX/UI', () => {
       },
     };
 
-    render(<BibleEntityDetailModal {...defaultProps} rawEntry={rawWithMultiRev} />);
+    render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        isWriter
+        rawEntry={rawWithMultiRev}
+      />,
+    );
 
     const variantSelector = screen.getByTestId('variant-selector');
     expect(variantSelector).toBeInTheDocument();
@@ -763,6 +778,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
     render(
       <BibleEntityDetailModal
         {...defaultProps}
+        seriesId='ser-1'
         entity={mockEntityWithImage}
         rawEntry={entryWithTwoRevisions}
         latestSavedRevision={rev2}
@@ -1234,6 +1250,8 @@ describe('BibleEntityDetailModal UX/UI', () => {
       render(
         <BibleEntityDetailModal
           {...defaultProps}
+          isProducer={false}
+          isWriter
           seriesId='ser-1'
           rawEntry={entryWithoutVariantLabel}
           latestSavedRevision={revWithoutVariantLabel}

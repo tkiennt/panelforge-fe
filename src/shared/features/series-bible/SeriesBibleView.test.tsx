@@ -159,9 +159,11 @@ describe('SeriesBibleView UX/UI improvements', () => {
       ),
     );
 
+    // Tên ở tiêu đề, ô tóm tắt chỉ ghi mô tả (TASK-483).
     const summary = await screen.findByTestId('bible-entry-summary');
-    expect(summary).toHaveTextContent('Tàn Lão Thôn');
-    expect(summary).not.toHaveTextContent('Tần Mục');
+    expect(summary).toHaveTextContent('Ngôi làng bí ẩn ở trung tâm Đại Khư.');
+    expect(screen.getByRole('heading', { level: 2, name: 'Tàn Lão Thôn' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Tần Mục' })).not.toBeInTheDocument();
     await waitFor(() =>
       expect(bibleService.getEntryHistory).toHaveBeenCalledWith('series-123', 'entry-loc-1'),
     );
