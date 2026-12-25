@@ -30,4 +30,10 @@ describe('sfxElementEdgeGap', () => {
     expect(sfxElementEdgeGap(el('SPEECH_BALLOON', 'p1'), panels, 1200, 1800)).toBeNull();
     expect(sfxElementEdgeGap(el('SOUND_EFFECT', null), panels, 1200, 1800)).toBeNull();
   });
+
+  it('measures the rotated letters, not the unrotated box', () => {
+    const tilted = { ...el('SOUND_EFFECT', 'p1'), rotation: 90 };
+    expect(sfxElementEdgeGap(tilted, panels, 1200, 1800)).toBeNull();
+    expect(sfxElementEdgeGap({ ...tilted, x: 83 }, panels, 1200, 1800)).toBeCloseTo(3);
+  });
 });
