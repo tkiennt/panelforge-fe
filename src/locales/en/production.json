@@ -132,6 +132,19 @@
     "rework": "Rework"
   },
   "review": {
+    "tools": {
+      "runVisual": "Check artwork",
+      "runScript": "Check script",
+      "visualSummary": "Artwork: {passed} match · {deviated} deviate / {total} panels",
+      "visualError": "Could not load the artwork check.",
+      "checklistTitle": "Self-check list ({done}/{total})",
+      "checklistHint": "Ticks apply to the whole chapter and stay on this device.",
+      "returnTitle": "Return a task",
+      "returnHint": "Use when only one stage needs changes, or each panel needs its own comment.",
+      "returnPlaceholder": "Choose a stage awaiting review",
+      "returnSubmit": "Return",
+      "returnSuccess": "Task returned to the assignee"
+    },
     "taskGridErrorTitle": "Failed to load grid",
     "taskGridErrorDesc": "Failed to load task grid data. Try again.",
     "crIncompleteDueToGrid": "Rework request list is incomplete due to missing task grid data.",

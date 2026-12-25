@@ -132,6 +132,19 @@
     "rework": "Cần sửa"
   },
   "review": {
+    "tools": {
+      "runVisual": "Kiểm tra nét vẽ",
+      "runScript": "Kiểm tra kịch bản",
+      "visualSummary": "Nét vẽ: {passed} khớp · {deviated} lệch / {total} khung",
+      "visualError": "Không tải được kết quả kiểm tra nét vẽ.",
+      "checklistTitle": "Danh sách tự kiểm ({done}/{total})",
+      "checklistHint": "Dấu tích dùng cho cả chương, chỉ lưu trên máy này.",
+      "returnTitle": "Trả về việc",
+      "returnHint": "Dùng khi chỉ một công đoạn cần sửa hoặc mỗi khung có nhận xét riêng.",
+      "returnPlaceholder": "Chọn công đoạn đang chờ duyệt",
+      "returnSubmit": "Trả về",
+      "returnSuccess": "Đã trả việc về cho người làm"
+    },
     "taskGridErrorTitle": "Không tải được lưới việc",
     "taskGridErrorDesc": "Không tải được lưới công việc. Thử lại sau.",
     "crIncompleteDueToGrid": "Danh sách yêu cầu sửa chưa đầy đủ do thiếu dữ liệu lưới công việc.",

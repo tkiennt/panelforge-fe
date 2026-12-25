@@ -545,6 +545,28 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     expect(location.textContent).toContain('page=3');
   });
 
+  it.each([
+    ['EDITOR', 'review', '?chapter=c1&tab=review'],
+    ['EDITOR', 'review?tab=consistency', '?chapter=c1&tab=review&sub=consistency'],
+    ['EDITOR', 'review/latest', '?chapter=c1&tab=review'],
+    ['PRODUCER', 'review', '?chapter=c1&tab=read'],
+  ])('link duyệt cả chương (%s, %s) mở màn Sản xuất chương', async (role, path, search) => {
+    const element = <ReviewView currentUserId='u-1' workspaceRole={role} />;
+    const base = '/workspaces/:workspaceId/series/:seriesId';
+    const Landing = () => <p data-testid='landing'>{useLocation().search}</p>;
+    render(
+      <MemoryRouter initialEntries={[`/workspaces/ws-1/series/s1/chapters/c1/${path}`]}>
+        <Routes>
+          <Route path={`${base}/chapters/:chapterId/review`} element={element} />
+          <Route path={`${base}/chapters/:chapterId/review/:taskId`} element={element} />
+          <Route path={`${base}/production`} element={<Landing />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByTestId('landing')).toHaveTextContent(search);
+    expect(assignmentService.getTaskGrid).not.toHaveBeenCalled();
+  });
+
   it('V3 Grid: calls openStageTaskReview when opening a Submitted cell and releaseStageTaskReview when closed without decision', async () => {
     const user = userEvent.setup();
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
