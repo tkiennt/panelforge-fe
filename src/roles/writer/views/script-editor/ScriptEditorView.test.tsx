@@ -1821,7 +1821,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       });
       renderView({ workspaceRole: 'WRITER' });
       await screen.findByTestId('script-frozen-banner');
-      expect(screen.getByTestId('line-narration-mode-select')).toBeDisabled();
+      expect(screen.queryByTestId('line-narration-mode-select')).not.toBeInTheDocument();
     });
   });
 

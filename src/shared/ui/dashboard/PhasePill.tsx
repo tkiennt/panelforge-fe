@@ -1,8 +1,15 @@
 import React, { forwardRef } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { Badge } from '../Badge';
 import { chapterStatusToPhase, phaseTokens, type ProductionPhaseKey } from './statusTokens';
+
+/** Cam là đang sản xuất; các giai đoạn khác trung tính. */
+const phaseDots: Record<ProductionPhaseKey, string> = {
+  preProduction: 'bg-studio-line-control',
+  production: 'bg-studio-accent',
+  postProduction: 'bg-studio-ink-muted',
+  published: 'bg-studio-ink',
+};
 
 export interface PhasePillProps extends React.HTMLAttributes<HTMLSpanElement> {
   phase?: ProductionPhaseKey;
@@ -28,14 +35,16 @@ export const PhasePill = forwardRef<HTMLSpanElement, PhasePillProps>(function Ph
       : t(token.fullLabelKey, token.defaultFullLabel);
 
   return (
-    <Badge
+    <span
       ref={ref}
-      size='sm'
-      dot={dot ? token.dot : false}
-      className={cn(token.chip, className)}
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-studio-ink-muted',
+        className,
+      )}
       {...props}
     >
-      <span>{displayLabel}</span>
-    </Badge>
+      {dot && <span className={cn('size-2', phaseDots[resolvedPhase])} aria-hidden='true' />}
+      {displayLabel}
+    </span>
   );
 });

@@ -21,8 +21,9 @@ export interface PanelProps extends Omit<CardProps, 'title'> {
    * `default`: thin rule under the title.
    * `attention`: thick orange rule and orange title, for the one block the user must act on.
    * `quiet`: smaller muted title, for reference blocks (others' work, progress).
+   * `frame`: khung mực vuông của Studio, tiêu đề nhỏ trên một đường kẻ, không icon.
    */
-  emphasis?: 'default' | 'attention' | 'quiet';
+  emphasis?: 'default' | 'attention' | 'quiet' | 'frame';
   /** Thân panel thành các hàng khung xương trong lúc tải. */
   loading?: boolean;
   /** Số hàng khung xương khi `loading`. */
@@ -60,6 +61,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
   const hasHeader = Boolean(title || note || actions || count != null);
   const attention = emphasis === 'attention';
   const quiet = emphasis === 'quiet';
+  const frame = emphasis === 'frame';
 
   let body = children;
   if (loading) {
@@ -76,11 +78,13 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
     );
   }
 
+  if (frame && !flush) body = <div className='px-5 py-4'>{body}</div>;
+
   return (
     <Card
       ref={ref}
       tone={tone}
-      className={cn('min-w-0', className)}
+      className={cn('min-w-0', frame && 'border border-studio-ink bg-studio-paper-pure', className)}
       data-tone={attention ? 'attention' : undefined}
       data-emphasis={emphasis}
       aria-busy={loading || undefined}
@@ -91,7 +95,8 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
           className={cn(
             'flex min-h-10 items-center justify-between gap-2 border-b pb-2',
             attention ? 'border-b-2 border-studio-accent-dark' : 'border-studio-line',
-            !flush && 'mb-3',
+            frame && 'min-h-12 border-studio-line-soft px-5 py-2',
+            !flush && !frame && 'mb-3',
             headerClassName,
           )}
           data-emphasis={attention ? 'attention' : undefined}
@@ -102,14 +107,17 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
               <Heading
                 className={cn(
                   'flex items-center gap-2 leading-6 tracking-tight',
-                  quiet
-                    ? 'text-sm font-semibold text-studio-ink-muted'
-                    : attention
-                      ? 'text-lg font-bold text-studio-accent-text'
-                      : 'text-lg font-bold text-studio-ink dark:text-stone-50',
+                  frame
+                    ? 'text-sm font-bold text-studio-ink'
+                    : quiet
+                      ? 'text-sm font-semibold text-studio-ink-muted'
+                      : attention
+                        ? 'text-lg font-bold text-studio-accent-text'
+                        : 'text-lg font-bold text-studio-ink dark:text-stone-50',
                 )}
               >
                 {Icon &&
+                  !frame &&
                   (quiet ? (
                     <Icon
                       className='size-4 shrink-0 text-studio-ink-subtle dark:text-stone-400'
@@ -139,6 +147,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
                 className={cn(
                   'tabular-nums',
                   attention && 'bg-studio-accent-dark text-studio-accent-ink',
+                  frame && 'border-0 bg-transparent p-0 text-xs text-studio-ink-muted',
                 )}
               >
                 {count}

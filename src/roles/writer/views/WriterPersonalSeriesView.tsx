@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookMarked, BookOpen, PenLine, Plus, Route as RouteIcon, Send } from 'lucide-react';
+import { PenLine, Plus, Send } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { buildScriptEditorUrl, buildSeriesPath } from '@/app/routePaths';
 import { useSeriesDetail } from '@/hooks/queries/useSeries';
@@ -296,7 +296,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
       main={
         <Panel
           headingLevel='h2'
-          icon={BookOpen}
+          emphasis='frame'
           title={t('workspace.contributorSeries.chapters.title')}
           count={chapters.length || undefined}
           note={
@@ -382,7 +382,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
                     <div className='min-w-0 flex-1 basis-56 space-y-0.5'>
                       <Link
                         to={openUrl}
-                        className='focus-ring rounded-sm font-semibold text-studio-ink hover:underline'
+                        className='focus-ring font-bold text-studio-ink hover:underline'
                       >
                         {label}
                       </Link>
@@ -445,8 +445,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
         <>
           <Panel
             headingLevel='h2'
-            emphasis='quiet'
-            icon={RouteIcon}
+            emphasis='frame'
             title={t('navigation.seriesHeader.tabs.story')}
             loading={graphQuery.isPending}
             skeletonRows={2}
@@ -495,8 +494,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
           </Panel>
           <Panel
             headingLevel='h2'
-            emphasis='quiet'
-            icon={BookMarked}
+            emphasis='frame'
             title={t('navigation.nav.items.bible')}
             loading={bibleQuery.isPending}
             skeletonRows={2}

@@ -51,18 +51,16 @@ export function ScriptOutlineColumn({
     <nav
       aria-label={t('scriptStudio.pageJump.title')}
       data-testid='script-outline'
-      className='flex w-68 shrink-0 flex-col border-r border-studio-line bg-studio-raised'
+      className='flex w-68 max-md:hidden shrink-0 flex-col border-r border-studio-line-soft bg-studio-raised'
     >
-      <div className='flex items-center justify-between gap-2 px-5 pb-1 pt-3'>
-        <h2 className='text-xs font-semibold uppercase tracking-wide text-studio-ink-muted'>
-          {t('scriptStudio.pageJump.title')}
-        </h2>
+      <div className='mb-2 flex min-h-11 items-center justify-between gap-2 border-b border-studio-line-soft pl-5 pr-3'>
+        <h2 className='text-sm font-bold text-studio-ink'>{t('scriptStudio.pageJump.title')}</h2>
         <Pressable
           aria-pressed={onlyCommented}
           aria-label={t('scriptStudio.pageJump.onlyCommented')}
           title={t('scriptStudio.pageJump.onlyCommented')}
           onClick={() => setOnlyCommented((v) => !v)}
-          className='grid size-7 place-items-center rounded-md text-studio-ink-subtle hover:bg-studio-hover aria-pressed:bg-studio-accent-soft aria-pressed:text-studio-accent-text'
+          className='grid size-7 place-items-center text-studio-ink-subtle hover:bg-studio-hover aria-pressed:bg-studio-accent-soft aria-pressed:text-studio-accent-text'
         >
           <MessageSquare className='size-4' aria-hidden='true' />
         </Pressable>
@@ -85,13 +83,13 @@ export function ScriptOutlineColumn({
                       return next;
                     })
                   }
-                  className='grid size-7 shrink-0 place-items-center rounded text-studio-ink-muted hover:bg-studio-hover'
+                  className='grid size-7 shrink-0 place-items-center text-studio-ink-muted hover:bg-studio-hover'
                 >
                   <Chevron className='size-4' aria-hidden='true' />
                 </Pressable>
                 <Pressable
                   onClick={() => onSelect({ pageNumber: page.number, panelNumber: null })}
-                  className='flex min-w-0 flex-1 items-center gap-1 rounded px-1 py-1 text-left text-xs font-semibold text-studio-ink hover:bg-studio-hover'
+                  className='flex min-w-0 flex-1 items-center gap-1 px-1 py-1 text-left text-xs font-semibold text-studio-ink hover:bg-studio-hover'
                 >
                   <span className='truncate'>
                     {name} · {t('scriptStudio.pageJump.panels', { count: page.panels })}
@@ -115,7 +113,7 @@ export function ScriptOutlineColumn({
                           aria-label={`${name}, ${t('scriptStudio.pageJump.panel', { number: panel })}`}
                           onClick={() => onSelect({ pageNumber: page.number, panelNumber: panel })}
                           className={cn(
-                            'w-full rounded-md border-l-2 px-2 py-1.5 text-left text-sm',
+                            'w-full border-l-2 px-2 py-1.5 text-left text-sm',
                             isActive
                               ? 'border-studio-accent bg-studio-accent-soft font-semibold text-studio-accent-text'
                               : 'border-transparent text-studio-ink-muted hover:bg-studio-hover',
@@ -138,7 +136,7 @@ export function ScriptOutlineColumn({
         )}
       </ul>
       {onAddPage && (
-        <div className='shrink-0 border-t border-studio-line p-3'>
+        <div className='shrink-0 border-t border-studio-line-soft p-3'>
           <Button
             className='w-full'
             data-testid='script-add-page-btn'

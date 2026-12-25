@@ -60,13 +60,13 @@ const SeriesGroup: React.FC<{
     <section
       aria-labelledby={headingId}
       aria-busy={loading || undefined}
-      className='min-w-0'
+      className='flex min-w-0 flex-col border border-studio-ink bg-studio-paper-pure'
       data-testid={testId}
     >
-      <div className='flex min-h-12 items-center justify-between gap-2 border-b border-studio-line'>
+      <div className='flex min-h-13 items-center justify-between gap-2 border-b border-studio-line-soft px-5'>
         <h2
           id={headingId}
-          className='flex min-w-0 items-baseline gap-2.5 text-lg font-bold leading-snug text-studio-ink'
+          className='flex min-w-0 items-baseline gap-2.5 text-sm font-bold leading-snug text-studio-ink'
         >
           <span className='truncate'>{title}</span>
           {!loading && !error && (
@@ -79,7 +79,7 @@ const SeriesGroup: React.FC<{
       </div>
       {rows.length > INITIAL_ROWS && (
         <SearchInput
-          className='mt-3 [&_input]:rounded-none'
+          className='px-5 pt-3 [&_input]:rounded-none'
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onClear={() => setSearch('')}
@@ -89,27 +89,27 @@ const SeriesGroup: React.FC<{
         />
       )}
       {loading ? (
-        <p role='status' className='py-4 text-sm text-studio-ink-muted'>
+        <p role='status' className='px-5 py-4 text-sm text-studio-ink-muted'>
           {t('workspace.writerDashboard.loading')}
         </p>
       ) : error ? (
-        <div className='pt-3'>
+        <div className='p-5'>
           <BlockError testId={`${testId}-error`} message={error} onRetry={onRetry} />
         </div>
       ) : rows.length === 0 ? (
-        <div className='py-4 text-sm text-studio-ink-muted'>{empty}</div>
+        <div className='px-5 py-4 text-sm text-studio-ink-muted'>{empty}</div>
       ) : (
         <>
           {shown.length === 0 && (
-            <p role='status' className='py-4 text-sm text-studio-ink-muted'>
+            <p role='status' className='px-5 py-4 text-sm text-studio-ink-muted'>
               {t('workspace.writerDashboard.noMatch')}
             </p>
           )}
-          <ul className='divide-y divide-studio-line-soft border-b border-studio-line-soft'>
+          <ul className='divide-y divide-studio-line-soft'>
             {shown.map((row) => (
               <li
                 key={row.id}
-                className='flex min-h-15 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1.5 py-2.5 transition-colors hover:bg-studio-hover motion-reduce:transition-none'
+                className='flex min-h-15 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-2.5 transition-colors hover:bg-studio-hover motion-reduce:transition-none'
                 data-testid={`writer-series-${row.id}`}
               >
                 <div className='min-w-0 flex-1 basis-44'>
@@ -158,7 +158,7 @@ const SeriesGroup: React.FC<{
               type='button'
               aria-expanded={expanded}
               onClick={() => setExpanded((value) => !value)}
-              className='focus-ring mt-3 inline-flex min-h-9 cursor-pointer items-center rounded-none border border-studio-line bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink transition-colors hover:border-studio-ink hover:bg-studio-hover'
+              className='focus-ring mt-auto min-h-11 w-full cursor-pointer border-t border-studio-line-soft px-5 text-left text-xs font-semibold text-studio-ink transition-colors hover:bg-studio-hover'
             >
               {expanded
                 ? t('workspace.writerDashboard.collapse')
@@ -262,7 +262,7 @@ export const WriterSeriesSection: React.FC<{
           onRetry={() => void collabQuery.refetch()}
         />
       )}
-      <div className='grid grid-cols-1 gap-x-10 gap-y-6 @3xl:grid-cols-2'>
+      <div className='grid grid-cols-1 gap-6 @3xl:grid-cols-2'>
         <SeriesGroup
           testId='writer-series-own'
           title={t('workspace.personal.seriesTitle')}

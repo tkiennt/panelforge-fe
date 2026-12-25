@@ -335,7 +335,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className =
 
   return (
     <div
-      className={`inline-flex items-center p-0.5 bg-studio-hover rounded-full border border-studio-line-soft shadow-2xs ${className}`}
+      className={`inline-flex items-center p-0.5 bg-studio-hover rounded-full border border-studio-line-soft shadow-2xs panel:rounded-none panel:border-studio-ink panel:bg-studio-paper-pure panel:p-0 panel:shadow-none ${className}`}
       data-testid='language-switcher'
     >
       <button
@@ -343,7 +343,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className =
         onClick={() => setLang('vi')}
         data-testid='lang-btn-vi'
         aria-pressed={lang === 'vi'}
-        className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+        className={`px-2.5 py-1 rounded-full panel:min-h-8.5 panel:rounded-none text-xs font-semibold transition-all cursor-pointer ${
           lang === 'vi'
             ? 'bg-stone-900 text-white shadow-soft-sm font-bold'
             : 'text-studio-ink-subtle hover:text-studio-ink'
@@ -357,7 +357,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className =
         onClick={() => setLang('en')}
         data-testid='lang-btn-en'
         aria-pressed={lang === 'en'}
-        className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+        className={`px-2.5 py-1 rounded-full panel:min-h-8.5 panel:rounded-none text-xs font-semibold transition-all cursor-pointer ${
           lang === 'en'
             ? 'bg-stone-900 text-white shadow-soft-sm font-bold'
             : 'text-studio-ink-subtle hover:text-studio-ink'

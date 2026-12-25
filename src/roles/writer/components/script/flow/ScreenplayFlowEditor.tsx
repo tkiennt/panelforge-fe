@@ -213,9 +213,9 @@ const SHEET_CSS = `
 [data-kit='v3'] .gn-sheet .gn-page:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 [data-kit='v3'] .gn-sheet .gn-page::before { color: var(--studio-ink-muted); font-weight: 700; }
 [data-kit='v3'] .gn-sheet .gn-panel { margin-top: 1rem; padding-top: 1rem; border-top: 0; font-size: 13px; }
-[data-kit='v3'] .gn-sheet .gn-panel, [data-kit='v3'] .gn-sheet .gn-panel::before { color: var(--studio-accent-text); }
+[data-kit='v3'] .gn-sheet .gn-panel, [data-kit='v3'] .gn-sheet .gn-panel::before { color: var(--studio-ink); }
 [data-kit='v3'] .gn-sheet .gn-action { font-style: italic; color: var(--studio-ink-muted); }
-[data-kit='v3'] .gn-sheet .gn-character.gn-char-tone-approved_artwork { color: var(--studio-status-success) !important; }
+[data-kit='v3'] .gn-sheet .gn-character.gn-char-tone-approved_artwork { color: var(--studio-ink) !important; }
 [data-kit='v3'] .gn-sheet .gn-character.gn-char-tone-defined_no_artwork { color: var(--studio-status-warning) !important; }
 [data-kit='v3'] .gn-sheet .gn-character.gn-char-tone-undefined_no_artwork { color: var(--studio-accent-text) !important; }
 [data-kit='v3'] .gn-sheet .gn-character { width: auto; margin-right: .4rem; }
@@ -1030,73 +1030,81 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   }, [isDirty]);
 
   return (
-    <div className='relative flex-1 min-h-0 flex flex-col bg-studio-paper-warm'>
+    <div className='relative flex-1 min-h-0 flex flex-col bg-studio-canvas'>
       <style>{SHEET_CSS}</style>
 
-      {/* Header thanh định dạng loại dòng (Trang, Panel, Hành động, Nhân vật, Thoại, ...) */}
+      {/* Thanh định dạng loại dòng; kịch bản chỉ đọc thì chỉ còn nút Nhất quán. */}
       <div
-        className='shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-studio-line-soft/90 bg-studio-paper-pure px-4 py-2 select-none z-20'
+        className={`z-20 flex shrink-0 select-none flex-wrap items-center gap-x-4 gap-y-1.5 px-4 ${
+          isReadOnly
+            ? 'bg-studio-canvas pt-3'
+            : 'border-b border-studio-line-soft bg-studio-paper-pure py-1.5'
+        }`}
         id='script-flow-editor-toolbar'
       >
         <div className='flex min-w-0 max-w-full items-center gap-2 overflow-x-auto custom-scrollbar'>
           {dockLeading}
-          {dockLeading && <div className='h-4 w-px bg-stone-300 mx-1' />}
-          <div
-            role='toolbar'
-            aria-label={t('scriptStudio.gn.toolbar')}
-            className='flex items-center gap-1 shrink-0'
-          >
-            {GN_ELEMENTS.map((el, i) => {
-              const isActive = active === el;
-              const pageLocked = el === 'page' && atPageLimit;
-              return (
-                <button
-                  key={el}
-                  type='button'
-                  disabled={isReadOnly || pageLocked}
-                  aria-pressed={isActive}
-                  data-element={el}
-                  title={
-                    pageLocked
-                      ? t('scriptStudio.gn.pageLimitReached')
-                      : `${t(`scriptStudio.gn.el.${el}`)} · Ctrl+${i + 1}`
-                  }
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => editor && setLineElement(editor, el)}
-                  className={`shrink-0 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
-                    isActive
-                      ? 'bg-studio-accent-soft text-studio-accent-text font-bold'
-                      : 'text-studio-ink-muted hover:bg-studio-hover'
-                  }`}
-                >
-                  {t(`scriptStudio.gn.el.${el}`)}
-                </button>
-              );
-            })}
-          </div>
-          <div className='h-4 w-px bg-stone-300 mx-1 shrink-0' aria-hidden='true' />
-          <select
-            aria-label={t('writer.scriptEditor.narrationModeLabel')}
-            title={t('writer.scriptEditor.narrationModeHint')}
-            data-testid='line-narration-mode-select'
-            disabled={isReadOnly || !narrationState.canEdit}
-            value={narrationState.mode}
-            onChange={(e) => {
-              if (!editor || isReadOnly) return;
-              setLineNarrationMode(editor, e.target.value as NarrationMode);
-            }}
-            className={`shrink-0 max-w-[13rem] rounded-md border px-2 py-1 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
-              narrationState.mode !== 'Present'
-                ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
-                : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover'
-            }`}
-          >
-            {NARRATION_MODE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {t(opt.labelKey)}
-              </option>
-            ))}
-          </select>
+          {dockLeading && <div className='mx-1 h-4 w-px bg-studio-line-soft' />}
+          {!isReadOnly && (
+            <>
+              <div
+                role='toolbar'
+                aria-label={t('scriptStudio.gn.toolbar')}
+                className='flex items-center gap-1 shrink-0'
+              >
+                {GN_ELEMENTS.map((el, i) => {
+                  const isActive = active === el;
+                  const pageLocked = el === 'page' && atPageLimit;
+                  return (
+                    <button
+                      key={el}
+                      type='button'
+                      disabled={pageLocked}
+                      aria-pressed={isActive}
+                      data-element={el}
+                      title={
+                        pageLocked
+                          ? t('scriptStudio.gn.pageLimitReached')
+                          : `${t(`scriptStudio.gn.el.${el}`)} · Ctrl+${i + 1}`
+                      }
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => editor && setLineElement(editor, el)}
+                      className={`min-h-8 shrink-0 px-2.5 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
+                        isActive
+                          ? 'bg-studio-accent-soft text-studio-accent-text font-bold'
+                          : 'text-studio-ink-muted hover:bg-studio-hover'
+                      }`}
+                    >
+                      {t(`scriptStudio.gn.el.${el}`)}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className='mx-1 h-4 w-px shrink-0 bg-studio-line-soft' aria-hidden='true' />
+              <select
+                aria-label={t('writer.scriptEditor.narrationModeLabel')}
+                title={t('writer.scriptEditor.narrationModeHint')}
+                data-testid='line-narration-mode-select'
+                disabled={!narrationState.canEdit}
+                value={narrationState.mode}
+                onChange={(e) => {
+                  if (!editor) return;
+                  setLineNarrationMode(editor, e.target.value as NarrationMode);
+                }}
+                className={`min-h-8 max-w-36 shrink-0 border px-2 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
+                  narrationState.mode !== 'Present'
+                    ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text'
+                    : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover'
+                }`}
+              >
+                {NARRATION_MODE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {t(opt.labelKey)}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
         </div>
 
         <div className='ml-auto flex min-w-0 items-center gap-2'>
@@ -1129,11 +1137,11 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 if (onOpenConsistencyDrawer) onOpenConsistencyDrawer();
                 else onToggleRightDrawer?.('consistency');
               }}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex min-h-8 items-center gap-1.5 border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                 (openFindingsCount ?? 0) > 0
                   ? blockingFindingsCount > 0
-                    ? 'bg-rose-50 text-rose-700 border-rose-300 hover:bg-rose-100'
-                    : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                    ? 'border-studio-danger bg-studio-paper-pure text-studio-danger hover:bg-studio-danger-soft'
+                    : 'border-studio-accent bg-studio-paper-pure text-studio-accent-text hover:bg-studio-accent-soft'
                   : activeRightDrawer === 'consistency'
                     ? 'bg-studio-accent-soft text-studio-accent-text border-studio-accent-border'
                     : 'bg-studio-paper-pure text-studio-ink-muted border-studio-line-soft hover:bg-studio-hover'
@@ -1158,7 +1166,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       </div>
 
       {flowAiSlot && (
-        <div className='shrink-0 border-b border-[#D4CBBF] bg-studio-paper-warm px-4 py-3'>
+        <div className='shrink-0 border-b border-studio-line-soft bg-studio-paper-pure px-4 py-3'>
           <div className='mx-auto max-w-[760px]'>{flowAiSlot}</div>
         </div>
       )}
@@ -1173,7 +1181,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       >
         <div
           data-testid='paper-editor-sheet'
-          className='gn-sheet paper-editor-sheet w-full max-w-3xl shrink-0 bg-studio-paper-pure rounded-lg border border-studio-line-soft px-6 sm:px-14 py-12 sm:py-16 my-2 sm:my-4 v3:my-0 transition-all duration-150 min-h-[960px] v3:min-h-[70vh] v3:max-w-[700px] v3:rounded-xl v3:border-studio-line v3:px-8 v3:py-8 cursor-text'
+          className='gn-sheet paper-editor-sheet w-full max-w-3xl shrink-0 bg-studio-paper-pure border border-studio-line-soft px-6 sm:px-14 py-12 sm:py-16 my-2 sm:my-4 v3:my-0 transition-all duration-150 min-h-[960px] v3:min-h-[70vh] v3:max-w-[700px] v3:rounded-none v3:border-studio-line-soft v3:px-8 v3:py-8 cursor-text'
         >
           {(manuscriptTitle || !isReadOnly) && (
             <div className='border-b border-studio-line-soft/80 pb-3 mb-6 select-none w-full space-y-1.5'>
@@ -1275,12 +1283,12 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
             setShowAiPopover(false);
             editor?.commands.focus();
           }}
-          className='absolute bottom-6 right-24 z-40 flex max-h-[calc(100%-3rem)] w-80 max-w-[calc(100%-7rem)] flex-col overflow-hidden rounded-xl border border-studio-line-strong bg-studio-paper-pure font-sans'
+          className='absolute bottom-6 right-24 z-40 flex max-h-[calc(100%-3rem)] w-80 max-w-[calc(100%-7rem)] flex-col overflow-hidden border border-studio-line-strong bg-studio-paper-pure font-sans'
         >
           <div className='px-4 py-3 border-b border-studio-line-soft/80 flex items-center justify-between'>
             <div className='flex items-center gap-2'>
               {hasRealAi ? (
-                <span className='grid size-8 place-items-center rounded-lg bg-violet-600 text-white'>
+                <span className='grid size-8 place-items-center bg-violet-600 text-white'>
                   <Sparkles className='size-4' aria-hidden='true' />
                 </span>
               ) : (
@@ -1320,9 +1328,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                     'collaboration.writerStudio.templateDialogueDesc',
                     'Dòng Nhân vật + Thoại trống',
                   )}
-                  className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-strong hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
+                  className='flex flex-col items-center justify-center gap-1 p-2 border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-strong hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
                 >
-                  <span className='grid size-7 place-items-center rounded-md bg-blue-600 text-white'>
+                  <span className='grid size-7 place-items-center text-studio-ink'>
                     <MessageSquare className='size-4' aria-hidden='true' />
                   </span>
                   <span>{t('collaboration.writerStudio.templateDialogue', 'Thoại')}</span>
@@ -1335,9 +1343,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                     'collaboration.writerStudio.templateSfxDesc',
                     'Dòng hiệu ứng âm thanh trống',
                   )}
-                  className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-strong hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
+                  className='flex flex-col items-center justify-center gap-1 p-2 border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-strong hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
                 >
-                  <span className='grid size-7 place-items-center rounded-md bg-amber-700 text-white'>
+                  <span className='grid size-7 place-items-center text-studio-ink'>
                     <Zap className='size-4' aria-hidden='true' />
                   </span>
                   <span>{t('collaboration.writerStudio.templateSfx', 'SFX')}</span>
@@ -1347,9 +1355,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                   data-testid='quick-template-action'
                   onClick={() => insertQuickTemplate('action')}
                   title={t('collaboration.writerStudio.templateActionDesc', 'Dòng lời dẫn trống')}
-                  className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-strong hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
+                  className='flex flex-col items-center justify-center gap-1 p-2 border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-strong hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
                 >
-                  <span className='grid size-7 place-items-center rounded-md bg-emerald-700 text-white'>
+                  <span className='grid size-7 place-items-center text-studio-ink'>
                     <Clapperboard className='size-4' aria-hidden='true' />
                   </span>
                   <span>{t('collaboration.writerStudio.templateAction', 'Lời dẫn')}</span>
@@ -1367,7 +1375,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                     onRewriteLineId(effectiveRewriteLineId);
                   }}
                   disabled={rewritingLineId === effectiveRewriteLineId}
-                  className='flex w-full items-center justify-between rounded-lg border border-violet-200 bg-violet-50/80 p-2.5 text-left text-xs font-semibold text-violet-800 transition-colors hover:bg-violet-100 disabled:opacity-60'
+                  className='flex w-full items-center justify-between border border-violet-200 bg-violet-50/80 p-2.5 text-left text-xs font-semibold text-violet-800 transition-colors hover:bg-violet-100 disabled:opacity-60'
                 >
                   <span className='flex items-center gap-2'>
                     {rewritingLineId === effectiveRewriteLineId ? (
@@ -1436,7 +1444,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                           afterLineId: targetAfterLineId,
                         });
                       }}
-                      className='w-full text-left p-2.5 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure hover:border-violet-500 hover:bg-violet-50/40 disabled:opacity-60 cursor-pointer transition-colors group'
+                      className='w-full text-left p-2.5 border border-studio-line-soft/80 bg-studio-paper-pure hover:border-violet-500 hover:bg-violet-50/40 disabled:opacity-60 cursor-pointer transition-colors group'
                     >
                       <div className='flex items-center justify-between mb-0.5'>
                         <span className='font-semibold text-studio-ink group-hover:text-violet-700 flex items-center gap-1.5'>
@@ -1491,7 +1499,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
           role='listbox'
           aria-label={t('scriptStudio.gn.toolbar')}
           style={{ top: menu.top, left: menu.left }}
-          className='fixed z-50 w-48 rounded-lg border border-studio-line-strong bg-studio-paper-pure py-1 text-sm'
+          className='fixed z-50 w-48 border border-studio-line-strong bg-studio-paper-pure py-1 text-sm'
         >
           {GN_ELEMENTS.map((el, i) => (
             <li

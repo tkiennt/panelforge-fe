@@ -645,44 +645,42 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
     : scriptTodo?.waitingReview || chapter.scriptStatus === 'InReview'
       ? 'production.author.scriptSubmitted'
       : 'production.author.scriptDraft';
-  const scriptStatusTone = isScriptFrozen
-    ? 'success'
-    : scriptTodo?.waitingReview || chapter.scriptStatus === 'InReview'
-      ? 'info'
-      : 'warning';
+  // Đã gửi duyệt hoặc đã khoá thì chỉ còn xem, không mời viết tiếp.
+  const isScriptDraft = scriptStatusKey === 'production.author.scriptDraft';
   const scriptDueDate = scriptTodo?.dueDate ?? null;
 
   if (!isArtist) {
     return (
-      <div className='space-y-3' data-testid='author-work-tab'>
-        <div className='flex flex-wrap items-center justify-between gap-3'>
-          <h3 className='text-sm font-bold text-studio-ink'>{t('production.author.myTasks')}</h3>
+      <div className='border border-studio-ink bg-studio-paper-pure' data-testid='author-work-tab'>
+        <h3 className='sr-only'>{t('production.author.myTasks')}</h3>
+        <div
+          className='flex min-h-15 flex-wrap items-center justify-between gap-3 px-5 py-3'
+          data-testid='writer-script-work-item'
+        >
+          <div className='min-w-0 space-y-0.5'>
+            <p className='text-sm font-bold text-studio-ink'>
+              {t('production.author.scriptTitle')}
+            </p>
+            <p className='text-xs text-studio-ink-muted'>
+              {t(scriptStatusKey)}
+              {scriptDueDate && (
+                <>
+                  {' · '}
+                  {t('production.dueDate', { date: formatWorkDeadline(scriptDueDate, lang) })}
+                </>
+              )}
+            </p>
+          </div>
           <Button
             size='sm'
-            variant='primary'
+            variant={isScriptDraft ? 'primary' : 'secondary'}
             onClick={() => navigate(deskUrl())}
             data-testid='writer-open-script-desk'
           >
-            {openLabel}
+            {isScriptDraft
+              ? openLabel
+              : t('workspace.contributorSeries.chapters.actions.viewScript')}
           </Button>
-        </div>
-        <div
-          className='border-l border-studio-line py-1 pl-3 flex flex-wrap items-center justify-between gap-3'
-          data-testid='writer-script-work-item'
-        >
-          <div className='min-w-0 space-y-1'>
-            <div className='flex flex-wrap items-center gap-2 text-sm font-semibold'>
-              <span>{t('production.author.scriptTitle')}</span>
-              <Badge tone={scriptStatusTone} size='sm'>
-                {t(scriptStatusKey)}
-              </Badge>
-            </div>
-            {scriptDueDate && (
-              <p className='text-xs text-studio-ink-subtle'>
-                {t('production.dueDate', { date: formatWorkDeadline(scriptDueDate, lang) })}
-              </p>
-            )}
-          </div>
         </div>
       </div>
     );
@@ -695,14 +693,16 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
   );
 
   return (
-    <div className='space-y-3' data-testid='author-work-tab'>
-      <div className='flex flex-wrap items-center justify-between gap-3'>
+    <div className='border border-studio-ink bg-studio-paper-pure' data-testid='author-work-tab'>
+      <div className='flex min-h-13 flex-wrap items-center justify-between gap-3 border-b border-studio-line-soft px-5 py-2'>
         <h3 className='text-sm font-bold text-studio-ink'>{t('production.author.myTasks')}</h3>
         {openDeskButton}
       </div>
-      {blockReason && <Alert tone='warning' title={t(blockReason)} />}
+      {blockReason && (
+        <Alert tone='warning' title={t(blockReason)} className='rounded-none border-0' />
+      )}
       {items.length === 0 && showEmpty && !blockReason && (
-        <p className='text-sm text-studio-ink-muted'>{t('production.author.noTasks')}</p>
+        <p className='px-5 py-4 text-sm text-studio-ink-muted'>{t('production.author.noTasks')}</p>
       )}
       {items.length > 0 && (
         <ul className='divide-y divide-studio-line-soft'>
@@ -713,7 +713,10 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
               : null;
             const isLetterLot = isLettererLot(lot);
             return (
-              <li key={task.id} className='flex flex-wrap items-center justify-between gap-3 p-3'>
+              <li
+                key={task.id}
+                className='flex min-h-15 flex-wrap items-center justify-between gap-3 px-5 py-3'
+              >
                 <div className='min-w-0 space-y-1'>
                   <div className='flex flex-wrap items-center gap-2 text-sm font-semibold'>
                     <span>

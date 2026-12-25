@@ -150,7 +150,7 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
             <Heading
               className={cn(
                 'min-w-0 break-words font-bold text-studio-ink',
-                isChapterPage ? 'basis-full font-heading text-2xl' : 'text-base',
+                isChapterPage ? 'basis-full text-lg' : 'text-base',
               )}
               data-testid='chapter-frame-title'
             >

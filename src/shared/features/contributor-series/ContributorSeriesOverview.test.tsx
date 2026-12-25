@@ -423,9 +423,10 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
 
   it('shows the ink status band; its cells add up and filter the list', async () => {
     renderOverview('WRITER');
-    await screen.findByTestId('my-todo-states');
+    await screen.findByTestId('my-todo-state-all');
+    // Trạng thái 0 việc không hiện ô.
     const counts = (['rework', 'inProgress', 'ready', 'waiting'] as const).map((state) =>
-      Number(screen.getByTestId(`my-todo-state-${state}`).textContent?.match(/\d+/)?.[0]),
+      Number(screen.queryByTestId(`my-todo-state-${state}`)?.textContent?.match(/\d+/)?.[0] ?? 0),
     );
     const total = Number(screen.getByTestId('panel-my-todos').textContent?.match(/\d+/)?.[0]);
     expect(counts.reduce((a, b) => a + b, 0)).toBe(total);

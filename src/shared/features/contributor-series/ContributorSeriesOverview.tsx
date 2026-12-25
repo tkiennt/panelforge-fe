@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Hash, ListChecks, Plus } from 'lucide-react';
+import { ArrowRight, Hash, Plus } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import {
   chapterService,
@@ -24,15 +25,12 @@ import { TaskBoardList } from '@/shared/features/task-board/TaskBoardList';
 import { sortByDue } from '@/shared/features/task-board/taskBoardModel';
 import { useTaskBoardData } from '@/shared/features/task-board/useTaskBoardData';
 import { countTodoStates, filterTodos, todoState, type MyTodoState } from '@/shared/lib/myTodos';
-import { MyTodoStateBand } from '@/shared/features/my-todos/MyTodoStateBand';
+import { MyTodoStateTabs } from '@/shared/features/my-todos/MyTodoStateTabs';
 import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
 import {
   Alert,
-  Badge,
   Button,
-  ButtonLink,
-  DataTable,
   EmptyState,
   IconButton,
   OverviewLayout,
@@ -41,7 +39,6 @@ import {
   Skeleton,
   StageLegend,
   StageStackBar,
-  StatusBadge,
   Tabs,
 } from '@/shared/ui';
 import { buildStageProgress, othersOpenTasks, type ChapterWaiting } from './contributorSeriesModel';
@@ -210,6 +207,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     () => chapterRows.filter((row) => row.isRelevant),
     [chapterRows],
   );
+  const hasDue = chapterRows.some((row) => row.dueDate);
   const effectiveScope: 'relevant' | 'all' = todosError || boardError ? 'all' : chapterScope;
   const visibleChapterRows = effectiveScope === 'all' ? chapterRows : relevantChapterRows;
   const [stateFilter, setStateFilter] = useState<MyTodoState | null>(null);
@@ -266,34 +264,41 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
       data-role={role}
       turn={
         <Panel
-          emphasis='attention'
-          icon={ListChecks}
+          emphasis='frame'
+          flush
           title={t('contributorSeries.turn.title')}
           count={todosLoading || todosError ? undefined : seriesTodos.length}
           data-testid='panel-my-todos'
           aria-busy={todosLoading || undefined}
         >
           {todosLoading ? (
-            <Skeleton className='h-24 w-full' />
+            <div className='p-5'>
+              <Skeleton className='h-16 w-full' />
+            </div>
           ) : todosError ? (
-            <LoadError
-              title={t('contributorSeries.myTodos.error')}
-              retryLabel={retry}
-              onRetry={() => {
-                void myWorkQuery.refetch();
-                void editionsQuery.refetch();
-              }}
-            />
+            <div className='p-5'>
+              <LoadError
+                title={t('contributorSeries.myTodos.error')}
+                retryLabel={retry}
+                onRetry={() => {
+                  void myWorkQuery.refetch();
+                  void editionsQuery.refetch();
+                }}
+              />
+            </div>
           ) : (
-            <div data-testid='my-todos-list' className='space-y-3'>
-              {seriesTodos.length > 0 && (
-                <MyTodoStateBand
+            <div data-testid='my-todos-list'>
+              <div className='border-b border-studio-line-soft px-5 empty:hidden'>
+                <MyTodoStateTabs
+                  flat
                   counts={stateCounts}
                   selected={stateFilter}
                   onChange={setStateFilter}
                 />
-              )}
+              </div>
               <MyTodoList
+                flat
+                className='px-5 pb-2 [&_h2]:text-xs [&_h2]:text-studio-ink-muted [&_ul]:border-b-0'
                 todos={shownTodos}
                 showRole={false}
                 showSeries={false}
@@ -313,13 +318,16 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
       }
       main={
         <Panel
-          icon={BookOpen}
+          emphasis='frame'
+          flush
           title={t('contributorSeries.chapters.title')}
           actions={createChapterButton || undefined}
           data-testid='panel-chapters'
         >
           {chaptersQuery.isPending ? (
-            <Skeleton className='h-32 w-full' />
+            <div className='p-5'>
+              <Skeleton className='h-32 w-full' />
+            </div>
           ) : chaptersQuery.isError ? (
             <LoadError
               title={t('contributorSeries.chapters.error')}
@@ -346,7 +354,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                     aria-label={t('contributorSeries.chapters.scopeLabel')}
                     value={effectiveScope}
                     onChange={setChapterScope}
-                    className='mb-3'
+                    className='px-5'
                     items={[
                       {
                         id: 'relevant',
@@ -366,7 +374,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
               {boardError && (
                 <Alert
                   tone='warning'
-                  className='mb-3'
+                  className='rounded-none border-x-0 border-t-0'
                   title={t('contributorSeries.chapters.tasksError')}
                   action={
                     <Button size='sm' variant='secondary' onClick={boardError.retry}>
@@ -394,22 +402,34 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                 />
               ) : (
                 <div
-                  className='focus-ring overflow-x-auto rounded-sm'
+                  className='focus-ring overflow-x-auto'
                   role='region'
                   aria-label={t('contributorSeries.chapters.title')}
                   tabIndex={0}
                 >
-                  <DataTable minWidth={520} wrapperClassName='overflow-visible'>
+                  <table className='w-full min-w-[32rem] border-collapse text-sm'>
                     <caption className='sr-only'>{t('contributorSeries.chapters.title')}</caption>
-                    <thead>
-                      <tr>
-                        <th scope='col'>{t('contributorSeries.chapters.col.chapter')}</th>
-                        <th scope='col'>{t('contributorSeries.chapters.col.waiting')}</th>
-                        <th scope='col'>{t('contributorSeries.chapters.col.due')}</th>
-                        <th scope='col'>{t('contributorSeries.chapters.col.action')}</th>
+                    <thead className='border-b border-studio-line-soft text-left text-xs text-studio-ink-muted'>
+                      <tr className='[&>th]:py-2 [&>th]:font-medium'>
+                        <th scope='col' className='pl-5 pr-3'>
+                          {t('contributorSeries.chapters.col.chapter')}
+                        </th>
+                        <th scope='col' className='px-3'>
+                          {t('contributorSeries.chapters.col.waiting')}
+                        </th>
+                        {hasDue && (
+                          <th scope='col' className='px-3'>
+                            {t('contributorSeries.chapters.col.due')}
+                          </th>
+                        )}
+                        <th scope='col' className='pl-3 pr-5'>
+                          <span className='sr-only'>
+                            {t('contributorSeries.chapters.col.action')}
+                          </span>
+                        </th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className='divide-y divide-studio-line-soft'>
                       {visibleChapterRows.map((row) => {
                         const label = chapterLabel(row.chapterNumber, row.title);
                         const actionLabel = t(
@@ -421,8 +441,15 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                             key={row.chapterId}
                             data-emphasis={mine ? 'turn' : undefined}
                             data-testid={`chapter-row-${row.chapterId}`}
+                            className='align-middle transition-colors hover:bg-studio-hover motion-reduce:transition-none'
                           >
-                            <th scope='row' className='space-y-1.5 text-left font-normal'>
+                            <th
+                              scope='row'
+                              className={cn(
+                                'space-y-1 border-l-4 py-3 pl-4 pr-3 text-left font-normal',
+                                mine ? 'border-l-studio-accent' : 'border-l-transparent',
+                              )}
+                            >
                               <Link
                                 to={
                                   role === 'WRITER'
@@ -433,11 +460,11 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                                         chapterId: row.chapterId,
                                       })
                                 }
-                                className='focus-ring rounded-sm font-semibold text-studio-ink hover:underline'
+                                className='focus-ring font-bold text-studio-ink hover:underline'
                               >
                                 {label}
                               </Link>
-                              <div className='flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-studio-ink-subtle'>
+                              <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-studio-ink-muted'>
                                 <PhasePill chapterStatus={row.status} variant='short' />
                                 {row.pageCount > 0 && (
                                   <span>
@@ -452,24 +479,21 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                                     })}
                                   </span>
                                 )}
-                                {row.myTotal === 0 && scriptChapterIds.has(row.chapterId) && (
-                                  <span>{t('contributorSeries.writer.title')}</span>
-                                )}
+                                {mine &&
+                                  row.myTotal === 0 &&
+                                  scriptChapterIds.has(row.chapterId) && (
+                                    <span>{t('contributorSeries.writer.title')}</span>
+                                  )}
                               </div>
                             </th>
                             <td
-                              className='text-studio-ink-muted'
+                              className='px-3 text-studio-ink-muted'
                               data-testid={`chapter-waiting-${row.chapterId}`}
                             >
                               {mine ? (
-                                <StatusBadge
-                                  kind='chapterWaiting'
-                                  status='mine'
-                                  appearance='solid'
-                                  size='sm'
-                                  showIcon={false}
-                                  label={waitingText(row.waiting)}
-                                />
+                                <span className='font-semibold text-studio-accent-text'>
+                                  {waitingText(row.waiting)}
+                                </span>
                               ) : row.waiting.kind === 'none' && board.isLoading ? (
                                 '…'
                               ) : row.waiting.kind === 'none' && boardError ? (
@@ -478,73 +502,79 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                                 waitingText(row.waiting)
                               )}
                             </td>
-                            <td data-overdue={row.isOverdue || undefined}>
-                              {row.dueDate ? (
-                                <>
-                                  <time
-                                    dateTime={row.dueDate}
-                                    className='whitespace-nowrap font-medium tabular-nums text-studio-ink'
-                                  >
-                                    {formatWorkDeadline(row.dueDate, lang)}
-                                  </time>
-                                  <p className='text-xs text-studio-ink-subtle'>
-                                    {t(
-                                      row.dueIsMine
-                                        ? 'contributorSeries.chapters.workDue'
-                                        : 'contributorSeries.chapters.releaseDue',
+                            {hasDue && (
+                              <td className='px-3' data-overdue={row.isOverdue || undefined}>
+                                {row.dueDate ? (
+                                  <>
+                                    <time
+                                      dateTime={row.dueDate}
+                                      className='whitespace-nowrap font-medium tabular-nums text-studio-ink'
+                                    >
+                                      {formatWorkDeadline(row.dueDate, lang)}
+                                    </time>
+                                    <p className='text-xs text-studio-ink-subtle'>
+                                      {t(
+                                        row.dueIsMine
+                                          ? 'contributorSeries.chapters.workDue'
+                                          : 'contributorSeries.chapters.releaseDue',
+                                      )}
+                                    </p>
+                                    {row.isOverdue && (
+                                      <span className='text-xs font-semibold text-studio-danger'>
+                                        {t('contributorSeries.chapters.overdue')}
+                                      </span>
                                     )}
-                                  </p>
-                                  {row.isOverdue && (
-                                    <Badge tone='danger' size='sm'>
-                                      {t('contributorSeries.chapters.overdue')}
-                                    </Badge>
-                                  )}
-                                </>
-                              ) : (
-                                <span
-                                  className='text-xs text-studio-ink-subtle'
-                                  aria-label={t('contributorSeries.chapters.noDue')}
+                                  </>
+                                ) : (
+                                  <span
+                                    className='text-xs text-studio-ink-subtle'
+                                    aria-label={t('contributorSeries.chapters.noDue')}
+                                  >
+                                    —
+                                  </span>
+                                )}
+                              </td>
+                            )}
+                            <td className='py-2 pl-3 pr-5'>
+                              <div className='flex items-center justify-end gap-1'>
+                                {canCreateChapter && row.status === 'PreProduction' && (
+                                  <IconButton
+                                    size='sm'
+                                    icon={<Hash aria-hidden='true' />}
+                                    aria-label={`${t('features.scriptList.renumber.button')}: ${label}`}
+                                    title={t('features.scriptList.renumber.button')}
+                                    onClick={() =>
+                                      setRenumbering(
+                                        chaptersQuery.data?.items.find(
+                                          (chapter) => chapter.id === row.chapterId,
+                                        ) ?? null,
+                                      )
+                                    }
+                                    data-testid={`chapter-renumber-${row.chapterId}`}
+                                  />
+                                )}
+                                <Link
+                                  to={row.action.href}
+                                  aria-label={t('contributorSeries.chapters.actionForChapter', {
+                                    action: actionLabel,
+                                    chapter: label,
+                                  })}
+                                  className='focus-ring inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap px-1.5 text-xs font-semibold text-studio-ink hover:underline'
+                                  data-testid={`chapter-action-${row.chapterId}`}
                                 >
-                                  —
-                                </span>
-                              )}
-                            </td>
-                            <td>
-                              <ButtonLink
-                                to={row.action.href}
-                                size='sm'
-                                variant='ghost'
-                                aria-label={t('contributorSeries.chapters.actionForChapter', {
-                                  action: actionLabel,
-                                  chapter: label,
-                                })}
-                                className='whitespace-nowrap'
-                                data-testid={`chapter-action-${row.chapterId}`}
-                              >
-                                {actionLabel}
-                              </ButtonLink>
-                              {canCreateChapter && row.status === 'PreProduction' && (
-                                <IconButton
-                                  size='sm'
-                                  icon={<Hash aria-hidden='true' />}
-                                  aria-label={`${t('features.scriptList.renumber.button')}: ${label}`}
-                                  title={t('features.scriptList.renumber.button')}
-                                  onClick={() =>
-                                    setRenumbering(
-                                      chaptersQuery.data?.items.find(
-                                        (chapter) => chapter.id === row.chapterId,
-                                      ) ?? null,
-                                    )
-                                  }
-                                  data-testid={`chapter-renumber-${row.chapterId}`}
-                                />
-                              )}
+                                  {actionLabel}
+                                  <ArrowRight
+                                    className='size-3.5 text-studio-ink-muted'
+                                    aria-hidden='true'
+                                  />
+                                </Link>
+                              </div>
                             </td>
                           </tr>
                         );
                       })}
                     </tbody>
-                  </DataTable>
+                  </table>
                 </div>
               )}
             </>
@@ -552,7 +582,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
           {effectiveScope === 'all' && (chapterPage > 1 || totalChapterPages > 1) && (
             <nav
               aria-label={t('contributorSeries.chapters.pagination.label')}
-              className='mt-4 flex flex-wrap items-center justify-end gap-2'
+              className='flex flex-wrap items-center justify-end gap-2 border-t border-studio-line-soft px-5 py-3'
             >
               <Button
                 size='sm'
@@ -585,14 +615,15 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
       reference={
         <>
           <Panel
-            emphasis='quiet'
+            emphasis='frame'
+            flush
             title={t('contributorSeries.others.title')}
             note={t('contributorSeries.others.note')}
             count={board.isLoading ? undefined : others.length}
             actions={
               <Link
                 to={workBoardHref}
-                className='focus-ring rounded text-xs font-semibold text-studio-accent-text hover:underline'
+                className='focus-ring text-xs font-semibold text-studio-ink hover:underline'
               >
                 {t('contributorSeries.others.openBoard')}
               </Link>
@@ -646,7 +677,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
           </Panel>
           {stageProgress.length > 0 && (
             <Panel
-              emphasis='quiet'
+              emphasis='frame'
               title={t('contributorSeries.progress.title')}
               note={t('contributorSeries.progress.note')}
               data-testid='panel-series-progress'

@@ -114,13 +114,13 @@ export const WriterDashboardView: React.FC = () => {
           <section
             aria-labelledby='writer-work-title'
             aria-busy={workQuery.isLoading || undefined}
-            className='min-w-0'
+            className='min-w-0 border border-studio-ink bg-studio-paper-pure'
             data-testid='writer-work'
           >
-            <div className='flex min-h-12 flex-wrap items-center justify-between gap-3 border-b border-studio-line'>
+            <div className='flex min-h-13 flex-wrap items-center justify-between gap-3 border-b border-studio-line-soft px-5 py-2'>
               <h2
                 id='writer-work-title'
-                className='flex items-baseline gap-2.5 text-lg font-bold leading-snug text-studio-ink'
+                className='flex items-baseline gap-2.5 text-sm font-bold leading-snug text-studio-ink'
               >
                 <span>{t('workspace.writerDashboard.work')}</span>
                 {!workQuery.isLoading && !(workQuery.isError && !workQuery.data) && (
@@ -152,7 +152,7 @@ export const WriterDashboardView: React.FC = () => {
               )}
             </div>
             {filterLabel && (
-              <div className='mt-3 flex flex-wrap items-center gap-3 text-xs text-studio-ink-muted'>
+              <div className='flex flex-wrap items-center gap-3 px-5 pt-3 text-xs text-studio-ink-muted'>
                 <span>{filterLabel}</span>
                 <button
                   type='button'
@@ -171,7 +171,7 @@ export const WriterDashboardView: React.FC = () => {
               </div>
             )}
             {scoped.length > 0 && (
-              <div className='border-b border-studio-line empty:hidden'>
+              <div className='border-b border-studio-line-soft px-5 empty:hidden'>
                 <MyTodoStateTabs
                   flat
                   counts={countTodoStates(scoped)}
@@ -181,11 +181,11 @@ export const WriterDashboardView: React.FC = () => {
               </div>
             )}
             {workQuery.isLoading ? (
-              <p role='status' className='py-4 text-sm text-studio-ink-muted'>
+              <p role='status' className='px-5 py-4 text-sm text-studio-ink-muted'>
                 {t('workspace.myWorkHub.loading')}
               </p>
             ) : workQuery.isError && !workQuery.data ? (
-              <div className='pt-3'>
+              <div className='p-5'>
                 <BlockError
                   testId='writer-work-error'
                   message={t('workspace.myWorkHub.loadError')}
@@ -193,7 +193,7 @@ export const WriterDashboardView: React.FC = () => {
                 />
               </div>
             ) : shown.length === 0 ? (
-              <p className='py-4 text-sm text-studio-ink-muted'>
+              <p className='px-5 py-4 text-sm text-studio-ink-muted'>
                 {t(
                   stateFilter || filterLabel || studioId
                     ? 'workspace.myWorkHub.emptyFiltered'
@@ -209,7 +209,7 @@ export const WriterDashboardView: React.FC = () => {
                 groupByChapter
                 flat
                 focusKey={focusTodo?.key ?? null}
-                className='pt-2'
+                className='px-5 pb-2 [&_h2]:text-xs [&_h2]:text-studio-ink-muted [&_ul]:border-b-0'
               />
             )}
             {matched.length > INITIAL_TODOS && (
@@ -217,7 +217,7 @@ export const WriterDashboardView: React.FC = () => {
                 type='button'
                 aria-expanded={expanded}
                 onClick={() => setExpanded((value) => !value)}
-                className='focus-ring mt-3 inline-flex min-h-9 cursor-pointer items-center rounded-none border border-studio-line bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink transition-colors hover:border-studio-ink hover:bg-studio-hover'
+                className='focus-ring min-h-11 w-full cursor-pointer border-t border-studio-line-soft px-5 text-left text-xs font-semibold text-studio-ink transition-colors hover:bg-studio-hover'
               >
                 {expanded
                   ? t('workspace.writerDashboard.collapse')
