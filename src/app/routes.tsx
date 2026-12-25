@@ -806,6 +806,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
     navigate(target && target !== '/' ? `/login?redirect=${encodeURIComponent(target)}` : '/login');
   };
 
+  const studioPath =
+    isAuthenticated && isReader === false ? defaultRedirectPath : '/catalog/open-studio';
+
   const readerLayoutElement = (
     <ReaderLayout
       userName={
@@ -815,9 +818,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       }
       onLogin={readerLoginHandler}
       onLogout={handleLogout}
-      onBackToStudio={
-        isAuthenticated && isReader === false ? () => navigate(defaultRedirectPath) : undefined
-      }
+      studioPath={studioPath}
     />
   );
 
@@ -834,11 +835,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               <HomePage
                 signedIn={isAuthenticated}
                 userId={currentUserInfo?.id ?? firebaseUser?.uid}
-                studioPath={
-                  isAuthenticated && isReader === false
-                    ? defaultRedirectPath
-                    : '/catalog/open-studio'
-                }
+                studioPath={studioPath}
                 onLogout={handleLogout}
               />
             )

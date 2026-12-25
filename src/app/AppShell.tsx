@@ -37,6 +37,7 @@ import {
   UserCircle,
   Activity,
   Grid,
+  Languages,
   LogOut,
   KeyRound,
   Menu,
@@ -58,7 +59,7 @@ import { bibleService } from '@/services/bible.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { useAccountSeries, useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
-import { getProducerBreadcrumb } from './producerBreadcrumb';
+import { type BreadcrumbItem, getProducerBreadcrumb } from './producerBreadcrumb';
 import { AppShellSidebar } from './AppShellSidebar';
 import { BreadcrumbSeparator } from './BreadcrumbSeparator';
 import { isSidebarTheme, SIDEBAR_ID, SIDEBAR_THEMES } from './sidebarTheme';
@@ -84,7 +85,8 @@ import {
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { RouteFallback } from '@/shared/components/RouteFallback';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
-import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import type { ChapterDto } from '@/services/chapter.service';
+import { allChaptersQueryKey, fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { CountChip } from '@/shared/ui';
 import { chapterStatusToPhase } from '@/shared/ui/dashboard/statusTokens';
 import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
@@ -329,8 +331,8 @@ export function AppShell({
   const isPersonal = useIsPersonalWorkspace(workspaceId);
 
   const { data: seriesChaptersData } = useQuery({
-    queryKey: ['series', seriesId, 'chapters'],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId!, 1, 100),
+    queryKey: allChaptersQueryKey(seriesId!),
+    queryFn: () => fetchAllChapters(seriesId!),
     enabled: Boolean(isSeriesContext && seriesId && isProducer),
   });
 
@@ -411,16 +413,15 @@ export function AppShell({
   }, [allWorkspaceSeries, currentUser, isEditor]);
 
   const { data: sidebarChaptersData } = useQuery({
-    queryKey: ['series', seriesId, 'chapters'],
-    queryFn: () => (seriesId ? chapterService.getChaptersBySeries(seriesId, 1, 100) : null),
+    queryKey: allChaptersQueryKey(seriesId!),
+    queryFn: () => fetchAllChapters(seriesId!),
     enabled: Boolean((isEditor || isCreatorRole) && isSeriesContext && seriesId),
   });
 
-  const sidebarChapters: ChapterDto[] = useMemo(() => {
-    if (!sidebarChaptersData) return [];
-    if (Array.isArray(sidebarChaptersData)) return sidebarChaptersData;
-    return (sidebarChaptersData as { items?: ChapterDto[] }).items || [];
-  }, [sidebarChaptersData]);
+  const sidebarChapters: ChapterDto[] = useMemo(
+    () => sidebarChaptersData ?? [],
+    [sidebarChaptersData],
+  );
 
   const defaultProductionChapter = useMemo(() => {
     if (sidebarChapters.length === 0) return null;
@@ -521,9 +522,7 @@ export function AppShell({
     let productionHref: string | undefined;
     let productionCount: number | undefined;
     if (navRole === 'PRODUCER' && isSeriesContext) {
-      const rawChapters = Array.isArray(seriesChaptersData)
-        ? seriesChaptersData
-        : seriesChaptersData?.items || [];
+      const rawChapters = seriesChaptersData ?? [];
       const producerChapters = computeProducerChaptersList(rawChapters);
       const defaultChap = getDefaultChapter(producerChapters);
       productionHref = defaultChap
@@ -908,7 +907,7 @@ export function AppShell({
         <header
           className={`pf-topbar h-16 bg-studio-paper-pure border-b border-studio-line-soft flex items-center justify-between gap-3 px-4 md:px-6 shrink-0 z-20 shadow-xs ${
             isStudioHome ? 'shadow-[inset_0_2px_0_var(--studio-accent)]' : ''
-          }`}
+          }${isAdminPortal ? '' : ' studio-header'}`}
         >
           <div
             className='flex min-w-0 flex-1 items-center gap-2 lg:hidden'
@@ -926,7 +925,14 @@ export function AppShell({
                 <Menu className='size-5' aria-hidden='true' />
               </button>
             )}
-            <span className='min-w-0 truncate text-sm font-semibold' title={compactContext}>
+            <span
+              className={`min-w-0 truncate ${
+                compactContext === t('workspace.studioHub.brand')
+                  ? 'pf-wordmark max-lg:text-base'
+                  : 'text-sm font-semibold'
+              }`}
+              title={compactContext}
+            >
               {compactContext}
             </span>
           </div>
@@ -940,7 +946,7 @@ export function AppShell({
                   aria-label={t('workspace.studioHub.brand')}
                 >
                   <BrandMark size={26} tone='current' className='shrink-0 text-studio-ink' />
-                  <span className='font-serif text-lg font-medium tracking-tight text-studio-ink'>
+                  <span className='pf-wordmark text-studio-ink'>
                     {t('workspace.studioHub.brand')}
                   </span>
                 </button>
@@ -968,7 +974,7 @@ export function AppShell({
                 </nav>
               ) : (
                 isDirectory && (
-                  <span className='wd-context'>
+                  <span className='studio-directory-label'>
                     <Briefcase size={17} />
                     {t('workspace.shelf.directory.title')}
                   </span>
@@ -1067,20 +1073,20 @@ export function AppShell({
                   }
                   onCreateNewStudio={() => navigate('/workspaces?create=true')}
                 />
-                {studioHome && (
-                  <span className='so-crumb'>
-                    <span aria-hidden='true'>/</span>
-                    {t('workspace.producerStudioOverview.home.overview')}
-                  </span>
-                )}
                 {isProducer
-                  ? (() => {
+                  ? ((): BreadcrumbItem[] => {
+                      if (studioHome) {
+                        return [
+                          {
+                            label: t('workspace.producerStudioOverview.home.overview'),
+                            current: true,
+                          },
+                        ];
+                      }
                       const search = new URLSearchParams(location.search);
                       const urlChapterId = search.get('chapter') || chapterId;
                       const urlTab = search.get('tab');
-                      const rawChapters = Array.isArray(seriesChaptersData)
-                        ? seriesChaptersData
-                        : seriesChaptersData?.items || [];
+                      const rawChapters = seriesChaptersData ?? [];
                       const targetChapter = urlChapterId
                         ? rawChapters.find((c: any) => c.id === urlChapterId)
                         : rawChapters[0];
@@ -1108,7 +1114,10 @@ export function AppShell({
                             {item.label}
                           </button>
                         ) : item.current ? (
-                          <span className='font-bold text-studio-ink px-2 py-1 truncate max-w-[200px]'>
+                          <span
+                            className='font-bold text-studio-ink px-2 py-1 truncate max-w-[200px]'
+                            title={item.label}
+                          >
                             {item.label}
                           </span>
                         ) : (
@@ -1176,9 +1185,7 @@ export function AppShell({
             )}
           </div>
 
-          <div
-            className={`flex items-center gap-2.5 md:gap-3 shrink-0${useProfileChrome ? ' profile-header-actions' : ''}`}
-          >
+          <div className='flex items-center gap-2.5 md:gap-3 shrink-0'>
             {useProfileChrome && (
               <label className='profile-theme-control' title={t('navigation.sidebar.appearance')}>
                 <Palette size={17} aria-hidden='true' />
@@ -1209,8 +1216,8 @@ export function AppShell({
               <span className='max-sm:sr-only'>{t('workspace.reader.layout.navCatalog')}</span>
             </Link>
 
-            {/* Chuyển đổi ngôn ngữ VI / EN */}
-            <LanguageSwitcher className='max-lg:hidden' />
+            {/* Chuyển đổi ngôn ngữ VI / EN; ở /workspaces nằm trong menu tài khoản */}
+            {isAdminPortal && <LanguageSwitcher className='max-lg:hidden' />}
 
             {/* Chuông thông báo thật (UC-14): số chưa đọc và danh sách lấy từ Backend */}
             <NotificationBell />
@@ -1277,16 +1284,24 @@ export function AppShell({
                       )}
                     </div>
 
-                    <div className='flex items-center justify-between gap-2 px-2 py-1.5 lg:hidden'>
+                    <div
+                      className={`flex items-center justify-between gap-2 px-2 py-1.5${isAdminPortal ? ' lg:hidden' : ''}`}
+                    >
                       <Link
                         to='/catalog'
                         onClick={() => setUserMenuOpen(false)}
-                        className='focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
+                        className='focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover lg:hidden'
                         data-testid='compact-catalog-link'
                       >
                         <BookOpen className='size-4 shrink-0' aria-hidden='true' />
                         {t('workspace.reader.layout.navCatalog')}
                       </Link>
+                      {!isAdminPortal && (
+                        <span className='studio-menu-language max-lg:hidden'>
+                          <Languages aria-hidden='true' />
+                          {t('navigation.menu.language')}
+                        </span>
+                      )}
                       <LanguageSwitcher />
                     </div>
 
@@ -1339,7 +1354,7 @@ export function AppShell({
                         <LayoutDashboard className='w-3.5 h-3.5 text-orange-600' />
                         <span>{t('navigation.menu.systemDashboard')}</span>
                       </button>
-                    ) : (
+                    ) : isDirectory ? null : (
                       <button
                         type='button'
                         data-testid='user-menu-switch-workspace'

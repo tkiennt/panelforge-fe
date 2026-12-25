@@ -34,7 +34,7 @@ function SidebarUserAvatar({ user, className }: { user: CurrentUser; className: 
   const url = user.avatarUrl && user.avatarUrl !== failedUrl ? user.avatarUrl : null;
   return (
     <div
-      className={`w-8 h-8 rounded-full overflow-hidden text-white flex items-center justify-center text-xs shrink-0 ${className}`}
+      className={`pf-sb-avatar w-8 h-8 rounded-full overflow-hidden text-white flex items-center justify-center text-xs shrink-0 ${className}`}
     >
       {url ? (
         <img
@@ -426,6 +426,8 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     return 'member';
   })();
   const memberProfile = profileAppearance && currentUser.role === 'USER';
+  const isAdminRoute = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
+  const isPanelSidebar = !isAdminRoute && !(profileAppearance && !memberProfile);
   const showBrandHeader = profileAppearance || accountLevel || studioHome;
   const savedArtwork =
     currentUser.role === 'USER' && !artworkUrl ? readStudioSidebarArtwork() : null;
@@ -624,6 +626,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
       data-sb-artwork={sidebarArtworkUrl ? true : undefined}
       data-member-profile={memberProfile || undefined}
       data-admin-profile={(profileAppearance && !memberProfile) || undefined}
+      data-panel={isPanelSidebar ? 'true' : undefined}
       style={{
         width: isMobileDrawer ? '100%' : showFullContent ? '256px' : '64px',
         ...(sidebarArtworkUrl ? { '--studio-sidebar-artwork': `url(${sidebarArtworkUrl})` } : {}),
@@ -647,7 +650,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
               {(accountLevel || studioHome) && !profileAppearance ? (
                 <span className='flex items-center gap-2 px-1.5 min-w-0 select-none'>
                   <BrandMark size={24} tone='current' className='pf-sb-text shrink-0' />
-                  <span className='truncate pf-sb-text font-serif text-base font-medium tracking-tight'>
+                  <span className='pf-wordmark truncate pf-sb-text'>
                     {t('workspace.studioHub.brand')}
                   </span>
                 </span>
@@ -655,7 +658,9 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                 <span className='profile-sidebar-brand'>
                   <BrandMark size={24} tone='current' className='pf-sb-text shrink-0' />
                   <span>
-                    {t('workspace.studioHub.brand')}
+                    <span className='pf-wordmark normal-case'>
+                      {t('workspace.studioHub.brand')}
+                    </span>
                     <small>{t('workspace.studioHub.brandTagline')}</small>
                   </span>
                 </span>
@@ -841,14 +846,14 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
         </div>
 
         {/* Footer: User Card + Unified Popover Settings Menu */}
-        <div className='pf-sb-chrome p-3 border-t shrink-0'>
+        <div className='pf-sb-chrome pf-sb-footer p-3 border-t shrink-0'>
           {level === 'account' && showFullContent && (
             <div className='pf-sb-muted px-2 pb-2 text-xs uppercase tracking-wider font-bold truncate'>
               {t('navigation.nav.groups.account')}
             </div>
           )}
           {showFullContent ? (
-            <div className='pf-sb-surface flex items-center justify-between gap-1 p-1.5 rounded-xl'>
+            <div className='pf-sb-surface pf-sb-account-card flex items-center justify-between gap-1 p-1.5 rounded-xl'>
               <button
                 type='button'
                 data-testid='sidebar-user-profile-btn'
@@ -886,10 +891,9 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
               >
                 <Settings className='w-4 h-4' aria-hidden='true' />
               </button>
-              {userMenuPopoverEl}
             </div>
           ) : (
-            <div className='flex flex-col items-center'>
+            <div className='pf-sb-rail-account flex flex-col items-center'>
               <button
                 ref={userMenuBtnRef}
                 id={userMenuTriggerId}
@@ -909,16 +913,16 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
               >
                 <SidebarUserAvatar user={currentUser} className='bg-stone-900 font-bold' />
               </button>
-              {userMenuPopoverEl}
             </div>
           )}
+          {userMenuPopoverEl}
         </div>
       </div>
 
       {tip && (
         <div
           role='tooltip'
-          className='fixed z-[70] px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap pointer-events-none shadow-lg -translate-y-1/2 bg-stone-900 text-white'
+          className='pf-sb-tooltip fixed z-[70] px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap pointer-events-none shadow-lg -translate-y-1/2 bg-stone-900 text-white'
           style={{ left: tip.left, top: tip.top }}
         >
           {tip.text}

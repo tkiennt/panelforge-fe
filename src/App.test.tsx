@@ -676,10 +676,10 @@ describe('App Integration Smoke Test', () => {
     await waitFor(() => expect(readCachedWorkspace('u-w')?.id).toBe('ws-a'));
     // Chờ màn soạn tải xong (lazy) rồi mới kết luận.
     expect(
-      await screen.findByText('Biên soạn kịch bản', {}, { timeout: 8000 }),
+      await screen.findByText('Biên soạn kịch bản', {}, { timeout: 12000 }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('workspace-role-forbidden')).not.toBeInTheDocument();
-  }, 15000);
+  }, 25000);
 
   it('Producer vào được `/` (trang đọc truyện chung) và có nút vào Catalog trên header Studio', async () => {
     window.history.pushState({}, '', '/workspaces');

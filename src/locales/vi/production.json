@@ -1,4 +1,12 @@
 {
+  "chapterHead": {
+    "more": "Thêm thao tác",
+    "history": "Lịch sử chương",
+    "newChapter": "Chương mới",
+    "noDue": "Chưa có hạn",
+    "searchChapter": "Tìm chương",
+    "steps": "Tiến độ công đoạn"
+  },
   "producerTranslation": {
     "progress": "Đã duyệt {approved}/{pages} trang · {percent}%",
     "pageStates": {
@@ -1799,7 +1807,6 @@
   },
   "producerOverview": {
     "insights": {
-      "title": "Số liệu sản xuất",
       "tabs": {
         "schedule": "Lịch phát hành",
         "firstPass": "Duyệt lần đầu",
@@ -1836,27 +1843,24 @@
           "Approved": "Đã duyệt",
           "Published": "Đã phát hành"
         }
-      }
+      },
+      "agingNote": "Tính từ ngày nộp"
     },
     "bible": {
-      "title": "Series Bible",
       "note": "{locked} trên {entries} mục đã khoá Canon",
       "draft": "Bản nháp",
       "review": "Chờ duyệt",
       "rework": "Cần sửa",
-      "canon": "Canon",
       "byEra": "Canon theo Era",
-      "openState": "{state}: {count}"
+      "openState": "{state}: {count}",
+      "empty": "Chưa có dữ liệu Bible.",
+      "open": "Mở Series Bible"
     },
     "stageLoads": {
       "open": "Đang xử lý",
       "review": "Chờ duyệt",
       "rework": "Cần sửa",
       "overdue": "Quá hạn"
-    },
-    "stageTabs": {
-      "chapter": "Theo chương",
-      "remaining": "Việc còn lại"
     },
     "createChapterBtn": "Thêm chương",
     "workBoard": "Bảng việc",
@@ -1874,53 +1878,21 @@
     },
     "kpi": {
       "inProgress": "Chương đang làm",
-      "inProgressSub": "{pre} tiền SX · {prod} sản xuất · {post} hậu kỳ",
-      "pagesDone": "Trang xong · Ch.{number}",
-      "pagesDoneNoChapter": "Trang xong",
-      "pagesDonePercent": "{percent}% trang đã xong",
-      "noChapterInProd": "Chưa có chương đang sản xuất",
-      "openCr": "Yêu cầu sửa đang mở",
-      "crDisputed": "{count} đang tranh luận",
-      "crNoDispute": "Không có tranh luận",
-      "reads": "Lượt đọc · Ch.{number}",
-      "readsNoChapter": "Lượt đọc",
-      "readsCompared": "{sign}{percent}% so với Ch.{prevNumber}",
-      "published": "Chương đã phát hành",
-      "latestRelease": "Mới nhất {date}",
-      "totalReads": "Tổng lượt đọc",
-      "totalReadsSub": "trên {count} chương"
+      "reads": "Lượt đọc · Ch.{number}"
     },
     "panels": {
-      "stageProgress": "Tiến độ công đoạn",
       "stageProgressNote": "Ch.{number} · {count} trang",
       "stageProgressNoteNoPages": "Ch.{number} · —",
       "preProductionReady": "Sẵn sàng sản xuất",
-      "preProductionAll": "Xem cả {count} chương",
-      "noPreChapters": "Không có chương ở tiền sản xuất.",
       "preReadinessError": "Lỗi tải điều kiện",
       "readyCount": "{passed}/{total} đạt",
-      "weeklyPages": "Trang hoàn thành theo tuần",
-      "weeklyPagesGoal": "mục tiêu {goal}",
-      "weeklyPagesEmpty": "Chưa có số liệu hoàn thành theo tuần.",
-      "chapterReads": "Lượt đọc theo chương",
-      "chapterReadsNote": "{count} chương gần nhất",
-      "chapterReadsEmpty": "Chưa phát hành chương nào.",
-      "chapterReadsNoData": "Chưa có số liệu lượt đọc",
-      "crReasons": "Lý do yêu cầu sửa",
       "crReasonsNote": "tháng này",
-      "crReasonsEmpty": "Chưa có yêu cầu sửa.",
       "noData": "Chưa có số liệu",
       "noTasks": "Chưa có việc",
       "pipelineStagesError": "Lỗi tải công đoạn",
-      "inProgressChapters": "Các chương đang làm",
       "noInProgressChapters": "Không có chương đang làm.",
-      "noInProgressHint": "Không còn chương đang làm. Tạo chương mới khi bắt đầu phần tiếp theo.",
-      "publishedChaptersHeader": "Chương đã phát hành",
-      "publishedChaptersCount": "{count} chương đã phát hành",
-      "noPublishedChapters": "Chưa có chương đã phát hành.",
       "openStageGrid": "Mở lưới công đoạn {stage}",
       "bibleGateBlock": "Bible chặn Gate 1",
-      "bibleGateBlockNote": "bấm để mở Tiền sản xuất",
       "bibleGateBlockChapter": "Ch.{number} · {title}",
       "bibleGateBlockChapterNoTitle": "Ch.{number}",
       "bibleGateBlockCount_one": "{count} mục đang chặn",
@@ -1954,7 +1926,6 @@
     },
     "tooltips": {
       "weeklyPages": "{count} trang",
-      "chapterReads": "{count} lượt đọc",
       "requests": "{count} yêu cầu"
     },
     "errors": {
@@ -1966,7 +1937,7 @@
       "loadChaptersFailed": "Không tải được danh sách chương"
     },
     "todos": {
-      "title": "Việc cần làm của Series",
+      "title": "Cần bạn làm",
       "note": "{count} việc",
       "empty": "Không có việc chờ bạn",
       "showAll": "Xem tất cả ({count})",
@@ -2034,10 +2005,17 @@
         "published": "Đã phát hành"
       },
       "bibleRemaining": "Bible: còn {count} mục cần chốt",
-      "pagesFinished": "Xong hết {done}/{total} trang",
-      "progressTitle": "Tiến độ sản xuất",
-      "chapterCount": "{count} chương"
-    }
+      "pagesFinished": "Xong hết {done}/{total} trang"
+    },
+    "details": {
+      "title": "Chi tiết",
+      "progress": "Công đoạn",
+      "bible": "Bible",
+      "insights": "Số liệu",
+      "ai-image": "Ảnh AI"
+    },
+    "more": "Thao tác khác",
+    "remaining": "Tất cả chương: việc còn lại"
   },
   "stageStepper": {
     "aria": "Công đoạn của chương",

@@ -78,6 +78,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={type}
       data-variant={variant}
+      data-size={size}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
@@ -124,6 +125,7 @@ export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(functio
     <Link
       ref={ref}
       data-variant={variant}
+      data-size={size}
       className={cn(
         buttonBase,
         radiusClasses[radius],

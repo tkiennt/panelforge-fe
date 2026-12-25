@@ -49,11 +49,20 @@
 }
 .pf-sidebar[data-sb-theme='plum'] {
   --sb-bg: var(--studio-sb-plum-bg);
+  --sb-surface: var(--studio-sb-plum-surface);
+  --sb-surface-hover: var(--studio-sb-plum-surface-hover);
   --sb-text: var(--studio-sb-plum-text);
   --sb-muted: var(--studio-sb-plum-muted);
   --sb-border: var(--studio-sb-plum-border);
+  --sb-hover: var(--studio-sb-plum-hover);
+  --sb-active-bg: var(--studio-sb-plum-active-bg);
   --sb-accent: var(--studio-sb-plum-accent);
   --sb-popover: var(--studio-sb-plum-popover);
+  color-scheme: light;
+}
+/* Vòng focus cam chìm trên nền cam. */
+.pf-sidebar[data-sb-theme='ocean'] {
+  --studio-focus-ring: var(--sb-text);
 }
 
 .pf-sidebar[data-sb-artwork] {
@@ -163,10 +172,442 @@
   }
 }
 
+/* Comic-panel ("Khung tranh") sidebar theme — active everywhere except /admin. */
+aside.pf-sidebar[data-panel='true'] .pf-sb-item {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  color: var(--sb-muted);
+  transition:
+    background-color 150ms,
+    color 150ms,
+    box-shadow 150ms;
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-item:not([aria-current='page']):hover {
+  background-color: transparent;
+  color: var(--sb-text);
+  box-shadow: inset 0 0 0 2px var(--sb-text);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-item:not([aria-current='page']):hover .pf-sb-icon {
+  color: var(--sb-text);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-item:focus-visible {
+  outline: 2px solid var(--studio-focus-ring);
+  outline-offset: 2px;
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-item[aria-current='page'],
+aside.pf-sidebar[data-panel='true'] .pf-sb-item[aria-current='page']:hover {
+  background-color: var(--sb-text);
+  color: var(--sb-bg);
+  border-color: transparent;
+  box-shadow: none;
+  font-weight: 700;
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-item[aria-current='page'] .pf-sb-icon,
+aside.pf-sidebar[data-panel='true'] .pf-sb-item[aria-current='page'] .pf-sb-muted {
+  color: var(--sb-bg);
+}
+aside.pf-sidebar[data-panel='true'] [data-testid='sidebar-item-color-square'] {
+  border-radius: 0;
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-item[aria-current='page']
+  [data-testid='sidebar-item-color-square'] {
+  box-shadow: 0 0 0 1px var(--sb-bg);
+}
+[data-studio-home='true'] aside.pf-sidebar[data-panel='true'] [data-initial] {
+  border-radius: 0;
+}
+[data-studio-home='true']
+  aside.pf-sidebar[data-panel='true']
+  .pf-sb-item[aria-current='page']
+  [data-initial] {
+  border-color: var(--sb-bg);
+  background-color: var(--sb-bg);
+  color: var(--sb-text);
+  box-shadow: none;
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-item[aria-current='page']
+  .pf-sb-badge
+  > span:not(.pf-sb-muted, :empty, .bg-rose-600) {
+  background-color: var(--sb-bg);
+  color: var(--sb-text);
+  border-radius: 0;
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-item[aria-current='page'] .pf-sb-badge > .bg-rose-600 {
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--sb-bg);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-item[aria-current='page'] .pf-sb-badge > span:empty {
+  background-color: var(--sb-bg);
+}
+
+/* Collapse button and back buttons (including studio home .so-back): square corners + 2px inner ink frame on hover. */
+aside.pf-sidebar[data-panel='true'] [data-testid='sidebar-rail-toggle-btn'],
+aside.pf-sidebar[data-panel='true'] [data-testid='sidebar-workspace-switcher'] {
+  border-radius: 0;
+  transition:
+    color 150ms,
+    box-shadow 150ms;
+}
+aside.pf-sidebar[data-panel='true'] .so-back {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
+  flex-shrink: 0;
+  border: 0;
+  border-bottom: 1px solid var(--sb-border);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--sb-text);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+aside.pf-sidebar[data-panel='true'] .so-back svg {
+  flex-shrink: 0;
+}
+aside.pf-sidebar[data-panel='true'][data-collapsed='true'] .so-back {
+  justify-content: center;
+  padding-inline: 0;
+}
+aside.pf-sidebar[data-panel='true'] [data-testid='sidebar-rail-toggle-btn']:hover,
+aside.pf-sidebar[data-panel='true'] [data-testid='sidebar-workspace-switcher']:hover {
+  background-color: transparent;
+  color: var(--sb-text);
+  box-shadow: inset 0 0 0 2px var(--sb-text);
+}
+aside.pf-sidebar[data-panel='true'] [data-testid='sidebar-rail-toggle-btn']:focus-visible,
+aside.pf-sidebar[data-panel='true'] [data-testid='sidebar-workspace-switcher']:focus-visible {
+  outline: 2px solid var(--studio-focus-ring);
+  outline-offset: 2px;
+}
+aside.pf-sidebar[data-panel='true'] .so-back:focus-visible {
+  outline-offset: -3px;
+}
+aside.pf-sidebar[data-panel='true'] [data-testid='sidebar-workspace-switcher'] .pf-sb-surface {
+  border-radius: 0;
+  border-color: var(--sb-text);
+  background-color: transparent;
+}
+aside.pf-sidebar[data-panel='true'] [data-testid='sidebar-workspace-switcher'] svg {
+  color: var(--sb-text);
+  transform: none;
+}
+/* Rail 64px: logo + nút mở rộng xếp chồng phải lọt hàng 52px; có nút quay lại (kể cả /admin) thì hàng tự cao thêm. */
+aside.pf-sidebar[data-panel='true'][data-collapsed='true'] > div > .pf-sb-chrome:first-child > div {
+  gap: 0;
+  padding-block: 0;
+}
+aside.pf-sidebar[data-collapsed='true']
+  > div
+  > .pf-sb-chrome:first-child:has([data-testid='sidebar-workspace-switcher']) {
+  height: auto;
+  min-height: 4rem;
+  padding-block: 0.5rem;
+}
+
+/* Trang hồ sơ: khẩu hiệu dưới logo xuống dòng và bị cắt trong hàng 52px. */
+aside.pf-sidebar[data-panel='true'] .profile-sidebar-brand small {
+  display: none;
+}
+
+/* Account card at bottom: panel border + hard shadow, flush left avatar, gear cell behind 2px divider. */
+aside.pf-sidebar[data-panel='true'] .pf-sb-footer {
+  padding: 0.75rem 1rem 1rem 0.75rem;
+}
+aside.pf-sidebar[data-panel='true'][data-collapsed='true'] .pf-sb-footer {
+  padding: 0.75rem 0.5rem 1rem;
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-account-card {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  min-height: 2.75rem;
+  border: 2px solid var(--sb-text);
+  border-radius: 0;
+  background-color: var(--sb-bg);
+  box-shadow: 4px 4px 0 var(--sb-text);
+  transition: background-color 150ms;
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-account-card:hover,
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-account-card:has(> [data-testid='sidebar-user-profile-btn'][aria-current='page']) {
+  background-color: var(--sb-bg);
+  border-color: var(--sb-text);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-account-card [data-testid='sidebar-user-profile-btn'] {
+  display: flex;
+  align-items: stretch;
+  gap: 0.625rem;
+  padding: 0 0.625rem 0 0;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--sb-text);
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-account-card
+  [data-testid='sidebar-user-profile-btn']
+  > div:last-child {
+  justify-content: center;
+  padding-block: 0.375rem;
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-account-card
+  [data-testid='sidebar-user-profile-btn']:hover {
+  background-color: var(--sb-hover);
+  color: var(--sb-text);
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-account-card
+  [data-testid='sidebar-user-profile-btn']
+  .pf-sb-avatar {
+  width: 2.75rem;
+  height: auto;
+  min-height: 2.75rem;
+  border-radius: 0;
+  border-right: 2px solid var(--sb-text);
+  background-color: var(--sb-text);
+  color: var(--sb-bg);
+  font-weight: 700;
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-account-card
+  [data-testid='sidebar-user-profile-btn'][aria-current='page'],
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-account-card
+  [data-testid='sidebar-user-profile-btn'][aria-current='page']:hover {
+  background-color: var(--sb-text);
+  color: var(--sb-bg);
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-account-card
+  [data-testid='sidebar-user-profile-btn'][aria-current='page']
+  .pf-sb-text {
+  color: var(--sb-bg);
+  font-weight: 700;
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-account-card
+  [data-testid='sidebar-user-profile-btn'][aria-current='page']
+  .pf-sb-muted {
+  color: var(--sb-bg);
+  opacity: 0.85;
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-account-card
+  [data-testid='sidebar-user-profile-btn'][aria-current='page']
+  .pf-sb-avatar {
+  background-color: var(--sb-bg);
+  color: var(--sb-text);
+  border-right-color: var(--sb-bg);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-account-card [data-testid='sidebar-user-menu-btn'] {
+  width: 2.75rem;
+  height: auto;
+  min-height: 2.75rem;
+  align-self: stretch;
+  border-radius: 0;
+  border-left: 2px solid var(--sb-text);
+  background-color: var(--sb-bg);
+  color: var(--sb-text);
+  box-shadow: none;
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-account-card [data-testid='sidebar-user-menu-btn']:hover,
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-account-card
+  [data-testid='sidebar-user-menu-btn'][aria-expanded='true'] {
+  background-color: var(--sb-text);
+  color: var(--sb-bg);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-account-card > button:focus-visible {
+  outline: 2px solid var(--studio-focus-ring);
+  outline-offset: -3px;
+}
+
+/* Collapsed rail (64px) account avatar button + tooltip. */
+aside.pf-sidebar[data-panel='true'] .pf-sb-rail-account [data-testid='sidebar-user-menu-btn'] {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 2px solid var(--sb-text);
+  border-radius: 0;
+  background-color: var(--sb-bg);
+  color: var(--sb-text);
+  box-shadow: 4px 4px 0 var(--sb-text);
+  transition: background-color 150ms;
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-rail-account
+  [data-testid='sidebar-user-menu-btn']
+  .pf-sb-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background-color: transparent;
+  color: inherit;
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-rail-account
+  [data-testid='sidebar-user-menu-btn']:not([aria-expanded='true']):hover {
+  background-color: var(--sb-hover);
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-rail-account
+  [data-testid='sidebar-user-menu-btn'][aria-expanded='true'],
+aside.pf-sidebar[data-panel='true'][data-member-profile]
+  .pf-sb-rail-account
+  [data-testid='sidebar-user-menu-btn'] {
+  background-color: var(--sb-text);
+  color: var(--sb-bg);
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-rail-account
+  [data-testid='sidebar-user-menu-btn']:focus-visible {
+  outline: 2px solid var(--studio-focus-ring);
+  outline-offset: 4px;
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-tooltip {
+  border-radius: 0;
+  border: 2px solid var(--sb-text);
+  background-color: var(--sb-text);
+  color: var(--sb-bg);
+  box-shadow: none;
+}
+
+/* Settings popover: matches header account menu (.wd-header .app-shell-user-menu). */
+aside.pf-sidebar[data-panel='true'] .pf-sb-popover {
+  width: 240px;
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+  padding: 0;
+  border: 2px solid var(--sb-text);
+  border-radius: 0;
+  background-color: var(--sb-popover);
+  color: var(--sb-text);
+  box-shadow: 4px 4px 0 var(--sb-text);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-popover [role='menu'] > div:first-child {
+  margin: 0;
+  padding: 10px 14px;
+  background-color: var(--sb-text);
+  border-bottom: 2px solid var(--sb-text);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-popover [role='menu'] > div:first-child .pf-sb-text {
+  font-size: var(--text-control);
+  color: var(--sb-bg);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-popover [role='menu'] > div:first-child .pf-sb-muted {
+  color: var(--sb-bg);
+  opacity: 0.85;
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-popover [role='menu'] hr {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--sb-border);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-popover [role='menu'] [role='group'] > .pf-sb-muted {
+  padding: 8px 14px 4px;
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-popover [role='menu'] button {
+  min-height: 40px;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: 0;
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-popover [role='menu'] button:focus-visible {
+  outline: 2px solid var(--studio-focus-ring);
+  outline-offset: -4px;
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-popover
+  [role='menu']
+  button:not([data-testid='sidebar-logout-btn']) {
+  color: var(--sb-text);
+  background-color: transparent;
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-popover
+  [role='menu']
+  button:not([data-testid='sidebar-logout-btn'])
+  svg {
+  color: inherit;
+}
+aside.pf-sidebar[data-panel='true']
+  .pf-sb-popover
+  [role='menu']
+  button:not([data-testid='sidebar-logout-btn']):hover {
+  background-color: var(--sb-text);
+  color: var(--sb-bg);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-popover [role='menuitemradio'] > span:first-child {
+  border-radius: 0;
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-popover [role='menuitemradio']:hover > span:first-child {
+  box-shadow: 0 0 0 1px var(--sb-bg);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-popover [data-testid='sidebar-logout-btn'] {
+  color: var(--studio-danger);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-popover [data-testid='sidebar-logout-btn'] svg {
+  color: inherit;
+}
+/* Chữ đỏ không đủ tương phản trên các nền màu. */
+aside.pf-sidebar[data-panel='true']:not([data-sb-theme='paper'])
+  .pf-sb-popover
+  [data-testid='sidebar-logout-btn']:not(:hover) {
+  color: var(--sb-text);
+}
+aside.pf-sidebar[data-panel='true'] .pf-sb-popover [data-testid='sidebar-logout-btn']:hover {
+  background-color: var(--studio-danger-soft);
+  color: var(--studio-danger);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  aside.pf-sidebar[data-panel='true'] .pf-sb-account-card,
+  aside.pf-sidebar[data-panel='true'] .pf-sb-rail-account [data-testid='sidebar-user-menu-btn'] {
+    transition:
+      background-color 150ms,
+      transform 150ms,
+      box-shadow 150ms;
+  }
+  aside.pf-sidebar[data-panel='true'] .pf-sb-account-card:hover,
+  aside.pf-sidebar[data-panel='true']
+    .pf-sb-rail-account
+    [data-testid='sidebar-user-menu-btn']:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--sb-text);
+  }
+  aside.pf-sidebar[data-panel='true'] .pf-sb-account-card:has(> button:active),
+  aside.pf-sidebar[data-panel='true']
+    .pf-sb-rail-account
+    [data-testid='sidebar-user-menu-btn']:active {
+    transform: translate(4px, 4px);
+    box-shadow: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pf-sidebar,
   .pf-sb-item,
-  .pf-sb-surface {
+  .pf-sb-surface,
+  aside.pf-sidebar[data-panel='true'] .pf-sb-account-card,
+  aside.pf-sidebar[data-panel='true'] .pf-sb-rail-account [data-testid='sidebar-user-menu-btn'],
+  aside.pf-sidebar[data-panel='true'] [data-testid='sidebar-rail-toggle-btn'],
+  aside.pf-sidebar[data-panel='true'] [data-testid='sidebar-workspace-switcher'] {
     transition: none;
   }
   .pf-sb-label,
@@ -180,4 +621,43 @@
 ::view-transition-new(root) {
   animation-duration: 200ms;
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Light-only tint: in dark mode the paper sidebar keeps its theme tokens. */
+:root:not([data-theme='dark']) [data-studio-home='true'] .pf-sidebar[data-sb-theme='paper'] {
+  --sb-bg: #f8f7f6;
+  --sb-muted: #393532;
+  --sb-active-bg: #e9e7e5;
+  --sb-border: #e3e1df;
+  --sb-accent: var(--sb-text);
+}
+[data-studio-home='true'] .pf-sidebar [data-initial] {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--sb-border);
+  border-radius: 5px;
+  background: var(--sb-surface);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sb-text);
+}
+[data-studio-home='true'] .pf-sidebar [data-initial]::before {
+  content: attr(data-initial);
+}
+[data-studio-home='true'] .pf-sidebar .pf-sb-label {
+  font-size: 14px;
+}
+[data-studio-home='true'] .pf-sidebar .pf-sb-item {
+  min-height: 41px;
+}
+[data-studio-home='true']
+  .pf-sidebar[data-collapsed='false']:not([data-testid='mobile-sidebar-nav']) {
+  width: clamp(228px, 18.5vw, 284px);
+}
+[data-studio-home='true'] .pf-sidebar .font-serif {
+  font-family: inherit;
+  font-weight: 750;
+  font-size: 20px;
 }

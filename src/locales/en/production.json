@@ -1,4 +1,12 @@
 {
+  "chapterHead": {
+    "more": "More actions",
+    "history": "Chapter history",
+    "newChapter": "New chapter",
+    "noDue": "No due date",
+    "searchChapter": "Find a chapter",
+    "steps": "Stage progress"
+  },
   "producerTranslation": {
     "progress": "{approved}/{pages} pages approved · {percent}%",
     "pageStates": {
@@ -1799,7 +1807,6 @@
   },
   "producerOverview": {
     "insights": {
-      "title": "Production stats",
       "tabs": {
         "schedule": "Release schedule",
         "firstPass": "First-pass approval",
@@ -1836,27 +1843,24 @@
           "Approved": "Approved",
           "Published": "Published"
         }
-      }
+      },
+      "agingNote": "Time since submission"
     },
     "bible": {
-      "title": "Series Bible",
       "note": "{locked} of {entries} entries locked as Canon",
       "draft": "Draft",
       "review": "In review",
       "rework": "Rework",
-      "canon": "Canon",
       "byEra": "Canon by era",
-      "openState": "{state}: {count}"
+      "openState": "{state}: {count}",
+      "empty": "No Bible data yet.",
+      "open": "Open Series Bible"
     },
     "stageLoads": {
       "open": "Open",
       "review": "Review",
       "rework": "Rework",
       "overdue": "Overdue"
-    },
-    "stageTabs": {
-      "chapter": "By chapter",
-      "remaining": "Outstanding"
     },
     "createChapterBtn": "Add chapter",
     "workBoard": "Task board",
@@ -1873,54 +1877,22 @@
       "vertical": "vertical scroll"
     },
     "kpi": {
-      "inProgress": "Chapters in Progress",
-      "inProgressSub": "{pre} pre-prod · {prod} production · {post} post-prod",
-      "pagesDone": "Pages Done · Ch.{number}",
-      "pagesDoneNoChapter": "Pages Done",
-      "pagesDonePercent": "{percent}% of pages done",
-      "noChapterInProd": "No chapters currently in production",
-      "openCr": "Open Change Requests",
-      "crDisputed": "{count} disputed",
-      "crNoDispute": "No disputes",
-      "reads": "Reads · Ch.{number}",
-      "readsNoChapter": "Reads",
-      "readsCompared": "{sign}{percent}% vs Ch.{prevNumber}",
-      "published": "Published chapters",
-      "latestRelease": "Latest {date}",
-      "totalReads": "Total reads",
-      "totalReadsSub": "across {count} chapters"
+      "inProgress": "Chapters in progress",
+      "reads": "Reads · Ch.{number}"
     },
     "panels": {
-      "stageProgress": "Stage Progress",
       "stageProgressNote": "Ch.{number} · {count} pages",
       "stageProgressNoteNoPages": "Ch.{number} · —",
       "preProductionReady": "Production Readiness",
-      "preProductionAll": "View all {count} chapters",
-      "noPreChapters": "No chapters in pre-production.",
       "preReadinessError": "Failed to load readiness checks",
       "readyCount": "{passed}/{total} met",
-      "weeklyPages": "Pages Completed by Week",
-      "weeklyPagesGoal": "goal {goal}",
-      "weeklyPagesEmpty": "No weekly completion data yet.",
-      "chapterReads": "Reads by Chapter",
-      "chapterReadsNote": "latest {count} chapters",
-      "chapterReadsEmpty": "No chapters published yet.",
-      "chapterReadsNoData": "No readership data yet",
-      "crReasons": "Change Request Reasons",
       "crReasonsNote": "this month",
-      "crReasonsEmpty": "No change requests yet.",
       "noData": "No data",
       "noTasks": "No tasks",
       "pipelineStagesError": "Failed to load stages",
-      "inProgressChapters": "Chapters in Progress",
       "noInProgressChapters": "No chapters currently in progress.",
-      "noInProgressHint": "No chapters in progress. Create a chapter when the next part starts.",
-      "publishedChaptersHeader": "Published chapters",
-      "publishedChaptersCount": "{count} published chapters",
-      "noPublishedChapters": "No chapters published yet.",
       "openStageGrid": "Open the {stage} stage grid",
       "bibleGateBlock": "Bible blocks Gate 1",
-      "bibleGateBlockNote": "click to open Pre-production",
       "bibleGateBlockChapter": "Ch.{number} · {title}",
       "bibleGateBlockChapterNoTitle": "Ch.{number}",
       "bibleGateBlockCount_one": "{count} entry blocking",
@@ -1954,7 +1926,6 @@
     },
     "tooltips": {
       "weeklyPages": "{count} pages",
-      "chapterReads": "{count} reads",
       "requests": "{count} requests"
     },
     "errors": {
@@ -1966,7 +1937,7 @@
       "loadChaptersFailed": "Failed to load chapters"
     },
     "todos": {
-      "title": "Series to-dos",
+      "title": "Needs you",
       "note": "{count} items",
       "empty": "Nothing is waiting on you",
       "showAll": "Show all ({count})",
@@ -2034,10 +2005,17 @@
         "published": "Published"
       },
       "bibleRemaining": "Bible: {count} left to lock",
-      "pagesFinished": "{done}/{total} pages finished",
-      "progressTitle": "Production progress",
-      "chapterCount": "{count} chapters"
-    }
+      "pagesFinished": "{done}/{total} pages finished"
+    },
+    "details": {
+      "title": "Details",
+      "progress": "Stages",
+      "bible": "Bible",
+      "insights": "Insights",
+      "ai-image": "AI images"
+    },
+    "more": "More actions",
+    "remaining": "All chapters: remaining work"
   },
   "stageStepper": {
     "aria": "Chapter stages",

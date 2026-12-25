@@ -6,7 +6,7 @@ import { BreadcrumbSeparator } from './BreadcrumbSeparator';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
 import { useTranslation } from '@/lib/i18n';
 import type { WorkspaceDto } from '@/services/workspace.service';
-import { chapterService } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { buildChapterProductionUrl } from './routePaths';
 
 export interface EditorBreadcrumbProps {
@@ -56,7 +56,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
   // Dùng useQuery với đúng key ['chapters', seriesId] và cùng queryFn của màn, chỉ bật ở route production có chapter
   const { data: chaptersData } = useQuery({
     queryKey: ['chapters', seriesId],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId!, 1, 100),
+    queryFn: () => fetchAllChapters(seriesId!),
     enabled: Boolean(isProduction && seriesId && chapterParam),
   });
 

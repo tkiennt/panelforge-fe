@@ -623,6 +623,7 @@ describe('AppShell Component', () => {
     expect(screen.getByText('TÀI NGUYÊN SERIES')).toBeInTheDocument();
 
     // Chuyển sang Tiếng Anh
+    fireEvent.click(screen.getByTestId('header-user-menu-btn'));
     const enBtn = screen.getByTestId('lang-btn-en');
     fireEvent.click(enBtn);
 

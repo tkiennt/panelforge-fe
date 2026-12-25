@@ -7,7 +7,6 @@
   "emptyUnread": "No unread notifications",
   "emptyAll": "No notifications yet",
   "all": "All notifications",
-  "allCount": "All notifications ({count})",
   "unread": "{count} unread",
   "unreadTab": "Unread",
   "loading": "Loading notifications from system...",
@@ -52,7 +51,6 @@
   "defaultLabel": "Notification",
   "viewAll": "View all notifications",
   "center": {
-    "priorityFilter": "Filter by priority",
     "completedGroup": "Completed",
     "trash": "Trash",
     "emptyTrash": "Trash is empty",
@@ -65,31 +63,18 @@
     "stuckCells": "Page {pages} ({stage})",
     "stuckChapterCell": "Whole chapter ({stage})",
     "assignee": "Assignee: {name}",
-    "lotCells": "{stage} batch",
-    "moreStuck": "and {count} more groups",
+    "noneLeft": "None left",
     "selectHint": "Select a notification to see details",
-    "selectHintDesc": "The assigned task, studio, chapter, due date and feedback appear here.",
     "backToList": "Back to list",
-    "priority": {
-      "urgent": "Urgent",
-      "action": "To do",
-      "info": "Update"
-    },
     "priorityGroup": {
       "urgent": "Needs action now",
       "action": "To do",
       "info": "Updates"
     },
-    "priorityHint": {
-      "urgent": "overdue, changes requested or reopened",
-      "action": "newly assigned, due soon, waiting for your review",
-      "info": "approved, published, comments"
-    },
-    "newCount": "{count} new",
     "new": "New",
     "chapterNo": "Chapter {number}",
-    "pagesValue": "Page {pages} ({count} pages)",
     "fields": {
+      "assignee": "Assignee",
       "studio": "Studio",
       "series": "Series",
       "chapter": "Chapter",
@@ -104,9 +89,29 @@
       "feedback": "Latest feedback"
     },
     "due": {
-      "overdue": "{count} days overdue",
       "today": "due today",
-      "left": "{count} days left"
-    }
+      "left_one": "{count} day left",
+      "left_other": "{count} days left",
+      "overdue_one": "{count} day overdue",
+      "overdue_other": "{count} days overdue"
+    },
+    "read": "Read",
+    "preview": "Preview {title}",
+    "readError": "Could not mark as read. Try again.",
+    "loadError": "Could not load notifications.",
+    "canon_one": "{count} design awaiting Canon lock",
+    "canon_other": "{count} designs awaiting Canon lock",
+    "times_one": "{count} time",
+    "times_other": "{count} times",
+    "repeat_one": "{title} · {count} time",
+    "repeat_other": "{title} · {count} times",
+    "readGroup_one": "Mark group as read ({count})",
+    "readGroup_other": "Mark group as read ({count})",
+    "trashGroup_one": "Move group to trash ({count})",
+    "trashGroup_other": "Move group to trash ({count})",
+    "restoreGroup_one": "Restore group ({count})",
+    "restoreGroup_other": "Restore group ({count})",
+    "pagesValue_one": "Page {pages} ({count} page)",
+    "pagesValue_other": "Page {pages} ({count} pages)"
   }
 }

@@ -697,7 +697,6 @@
   "seriesShelf": {
     "emptyTitle": "No series yet",
     "emptyDesc": "Create a series to set genre and reading direction, then invite your team.",
-    "createNow": "Create series now",
     "noMatchTitle": "No matching series",
     "noMatchDesc": "No series match your search query or selected filters.",
     "clearAllFilters": "Clear all filters"
@@ -727,39 +726,12 @@
     "optionsMenuAria": "Options for {title}"
   },
   "governance": {
-    "resourcesLabel": "Studio Resources:",
-    "unlimitedStorageTitle": "Unlimited storage",
-    "usedPercentTitle": "Used {percent}% storage",
-    "storageShort": "Storage:",
-    "unlimited": "Unlimited",
-    "aiTokenShort": "AI Tokens:",
     "noQuota": "No quota assigned",
-    "auditTitle": "View studio audit history",
-    "collapse": "Collapse",
-    "expandDetails": "Resource details",
-    "storageHeading": "Storage capacity",
-    "storageUnlimitedText": "Unlimited storage",
-    "unlimitedPlan": "Unlimited storage plan",
-    "usedPercent": "Used {percent}%",
-    "blockAt100": "Blocked at 100%",
-    "aiTokenHeading": "AI token quota",
-    "aiTokenUnlimitedText": "Unlimited AI tokens",
-    "monthlyTokens": "Monthly tokens",
-    "aiOn": "● AI Enabled",
-    "contactAdminQuota": "Contact Admin to configure Studio AI quota",
-    "aiImageHeading": "AI image generation quota",
-    "imageQuotaCount": "{count} images",
-    "imageUnlimitedText": "Unlimited image generation",
-    "unlimitedImages": "Unlimited images",
-    "imageActive": "● Active",
-    "imageNotEnabled": "AI image generation pipeline is not enabled (used: 0).",
+    "contactAdminQuota": "Contact an administrator to set a quota.",
+    "aiImageHeading": "AI images",
     "auditTrail": "Audit Trail",
-    "aiRequestHeading": "AI request quota",
-    "requestQuotaCount": "{count} requests",
-    "unlimitedRequests": "Unlimited requests",
+    "aiRequestHeading": "AI requests",
     "perMinuteLimit": "Up to {count} requests/minute",
-    "perMinuteUnlimited": "No per-minute limit",
-    "monthlyRequests": "Monthly requests",
     "sharedTokenPool": "Shared token pool"
   },
   "notifications": {
@@ -890,8 +862,6 @@
       "ltrOption": "Left to Right (LTR)",
       "verticalOption": "Vertical Scroll (Webtoon)",
       "clearFilters": "Clear filters",
-      "metaContent": "{series} series · {chapters} chapters",
-      "metaMembers": "{members} members",
       "searchShortcutHint": "Press / to search",
       "filtersButton": "Filters",
       "genreLabel": "Genre",
@@ -982,7 +952,8 @@
     "emptyFiltered": "No tasks match this filter.",
     "unreadTitle": "Unread notifications",
     "myStudios": "My studios",
-    "activeStudios": "Active studios",
+    "activeStudios": "Your studios",
+    "allKinds": "All work types",
     "openCount": "{count} open",
     "enterStudio": "Open studio",
     "studiosLoadError": "Could not load your studios",
@@ -1012,7 +983,8 @@
       "EDITOR": "review",
       "PRODUCER": "production"
     },
-    "clearDeadline": "Clear filter: {label}"
+    "clearDeadline": "Clear filter: {label}",
+    "clearFilter": "Clear filter"
   },
   "contributorSeries": {
     "turn": {
@@ -1138,7 +1110,13 @@
       },
       "waitingChapters": "Waiting chapters: {chapters}",
       "reworkReason": "Rework reason: {reason}",
-      "foldedFlat": "Series Bible ({count} tasks)"
+      "foldedFlat": "Series Bible ({count} tasks)",
+      "groupDesign_one": "Character & world design · {count} item",
+      "groupDesign_other": "Character & world design · {count} items",
+      "groupLock_one": "Lock Series Bible Canon · {count} item",
+      "groupLock_other": "Lock Series Bible Canon · {count} items",
+      "groupDraft_one": "Complete Series Bible entry · {count} item",
+      "groupDraft_other": "Complete Series Bible entries · {count} items"
     },
     "deadline": {
       "none": "No deadline",
@@ -1252,6 +1230,7 @@
       "bible": "{count} Bible",
       "script": "{count} scripts",
       "layout": "{count} layouts",
+      "pencil": "{count} pencil batches",
       "page": "{count} page batches",
       "resubmitted": "{count} resubmitted",
       "dispute": "{count} disputes",
@@ -1308,15 +1287,17 @@
       "empty": "No series yet."
     },
     "dashboard": {
-      "title": "Detailed dashboard",
-      "note": "chapter progress · members · sales",
+      "title": "Details",
       "seriesFilter": "Filter by series",
       "allSeries": "All series",
       "loadError": "Could not load progress for some series.",
       "tabs": {
-        "chapters": "Chapter progress",
-        "members": "Member progress",
-        "sales": "Purchases & revenue"
+        "progress": "Progress",
+        "chapters": "Chapters",
+        "members": "Members",
+        "sales": "Revenue",
+        "activity": "Activity",
+        "resources": "Resources"
       },
       "chapters": {
         "unit": "chapters",
@@ -1375,13 +1356,7 @@
       }
     },
     "risks": {
-      "title": "Series at risk",
-      "overdueChapters": "{count} overdue chapters",
-      "overdueTasks": "{count} overdue tasks",
-      "dueSoon": "{count} chapters due within 7 days",
-      "empty": "No series are overdue or due soon.",
-      "loadError": "Some risk data could not be loaded.",
-      "incomplete": "Some series lack chapter data for a complete assessment."
+      "loadError": "Some risk data could not be loaded."
     },
     "header": {
       "defaultTitle": "Studio overview",
@@ -1389,7 +1364,6 @@
       "eyebrow": "Studio"
     },
     "kpi": {
-      "inProgressSub": "{pre} pre-prod · {prod} production · {post} post-prod",
       "missingData": "Missing data for {count} series",
       "retry": "Retry",
       "seriesListError": "Could not load the series list",
@@ -1397,8 +1371,7 @@
       "overdue": "Overdue tasks",
       "overdueCr": "{count} change requests overdue",
       "waitingReview": "Waiting for review",
-      "dueSoon": "Chapters due soon",
-      "noDue": "{count} chapters without a due date"
+      "dueSoon": "Chapters due soon"
     },
     "todos": {
       "panelTitle": "Needs your action",
@@ -1428,7 +1401,6 @@
     },
     "status": {
       "noProdChapter": "No chapter in production",
-      "quietStrip": "Nothing needs your decision · no series has a chapter in production",
       "mostFix": "{series} Ch.{chapter} currently has the most rework required.",
       "loadError": "Failed to load progress",
       "gridError": "Failed to load"
@@ -1458,32 +1430,23 @@
       "nearLimit": "Close to the limit: {items}"
     },
     "progress": {
-      "title": "Production progress",
-      "headline": "{count} chapters",
-      "boardLink": "Task board",
-      "tabsAria": "View progress by",
-      "tabStages": "By stage"
+      "headline": "{count} chapters in progress",
+      "empty": "No chapters in progress.",
+      "boardLink": "Task board"
     },
     "band": {
       "label": "Studio work",
-      "revenue": "Chapter revenue this month",
-      "toDate": "to date",
-      "detailZone": "Risks and resources",
+      "revenue": "Revenue this month",
       "ofOpen": "{value} of {max} open tasks",
       "ofActiveChapters": "{value} of {max} unpublished chapters",
-      "revenueTrend": "Chapter revenue, last 6 months"
+      "revenueError": "Could not load this month’s revenue."
     },
     "resources": {
       "title": "Studio resources",
       "settingsLink": "Settings"
     },
-    "chaptersChart": {
-      "title": "Chapters by series",
-      "empty": "No chapters yet."
-    },
     "activity": {
       "title": "Recent studio activity",
-      "viewAll": "Open log",
       "loadError": "Could not load recent activity.",
       "times": "({count} times)"
     },
@@ -1806,6 +1769,28 @@
     }
   },
   "taskBoard": {
+    "chapterWork": {
+      "page": "Page {range}",
+      "single": "{stage} page {range}",
+      "assignOne": "Assign 1 task",
+      "find": "Find a page",
+      "view": "View by",
+      "need": "Who needs to act",
+      "board": "Columns",
+      "assign": "Needs assignment",
+      "fix": "Artist revising",
+      "review": "Awaiting editor review",
+      "doing": "In progress",
+      "done": "Done",
+      "pages": "Pages {range}",
+      "pageCount": "{count} pages",
+      "summary": "{stage} pages {range}",
+      "count_one": "{count} task",
+      "count_other": "{count} tasks",
+      "unavailable": "No assignable grid task",
+      "unknown": "Name unavailable",
+      "translation": "Translation · {language}"
+    },
     "selectColumnTitle": "Click to select all {count} assignable {stage} tasks",
     "selectedInColumn": "{count}/{total} selected",
     "selection": {
@@ -2143,6 +2128,7 @@
     "tabs": {
       "chapters": "By chapter",
       "tasks": "By task",
+      "members": "By member",
       "schedule": "Deadlines"
     },
     "eyebrow": "Studio coordination",
@@ -2156,8 +2142,7 @@
       "lettering": "Lettering & page review",
       "ready": "Ready to release"
     },
-    "columnEmpty": "No chapters.",
-    "showMore": "Show {count} more",
+    "showMore": "Show more ({count} remaining)",
     "empty": "No chapters in production",
     "loadError": "Could not load chapters of some series",
     "status": {
@@ -2173,14 +2158,20 @@
       "handedOff": "Handed to Publisher"
     },
     "load": {
-      "title": "Workload by member",
-      "note": "{count} members with open work",
+      "title": "Members",
       "role": "Filter by role",
       "allRoles": "All roles",
       "empty": "Nobody has open work.",
       "open": "{count} open",
       "waiting": "{count} waiting for review",
       "overdue": "{count} overdue"
-    }
+    },
+    "find": "Find a chapter",
+    "all": "All",
+    "steps": "Filter by step",
+    "noMatches": "No matching chapters.",
+    "clear": "Clear filters",
+    "membersError": "Could not load members.",
+    "workloadError": "Could not load workload for some series"
   }
 }

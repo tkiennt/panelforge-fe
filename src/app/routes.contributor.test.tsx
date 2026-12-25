@@ -378,7 +378,7 @@ describe('spec V3 §13 — Writer không có tầng Studio', () => {
       mine({});
       renderAs('WRITER', `/workspaces/ws-1${page}`, false);
       expect(await screen.findByTestId('writer-dashboard')).toBeInTheDocument();
-      expect(visited.at(-1)).toBe('/writer?studio=ws-1');
+      await waitFor(() => expect(visited.at(-1)).toBe('/writer?studio=ws-1'));
     },
   );
 

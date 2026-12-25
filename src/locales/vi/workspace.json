@@ -697,7 +697,6 @@
   "seriesShelf": {
     "emptyTitle": "Chưa có Series nào",
     "emptyDesc": "Tạo Series đầu tiên để chọn thể loại và chiều đọc, rồi mời Writer, Artist vào.",
-    "createNow": "Tạo Series ngay",
     "noMatchTitle": "Không có kết quả",
     "noMatchDesc": "Không có Series nào khớp với từ khoá tìm kiếm hoặc bộ lọc đã chọn.",
     "clearAllFilters": "Xoá tất cả bộ lọc"
@@ -727,39 +726,12 @@
     "optionsMenuAria": "Tùy chọn {title}"
   },
   "governance": {
-    "resourcesLabel": "Tài nguyên Studio:",
-    "unlimitedStorageTitle": "Không giới hạn dung lượng",
-    "usedPercentTitle": "Đã dùng {percent}% dung lượng",
-    "storageShort": "Lưu trữ:",
-    "unlimited": "Không giới hạn",
-    "aiTokenShort": "Token AI:",
-    "noQuota": "Chưa cấp quota",
-    "auditTitle": "Xem lịch sử audit studio",
-    "collapse": "Thu gọn",
-    "expandDetails": "Chi tiết tài nguyên",
-    "storageHeading": "Dung lượng lưu trữ",
-    "storageUnlimitedText": "Lưu trữ không giới hạn",
-    "unlimitedPlan": "Gói vô hạn dung lượng",
-    "usedPercent": "Đã dùng {percent}%",
-    "blockAt100": "Chặn khi chạm 100%",
-    "aiTokenHeading": "Hạn Mức AI Tokens",
-    "aiTokenUnlimitedText": "Token AI không giới hạn",
-    "monthlyTokens": "Token theo tháng",
-    "aiOn": "● AI Đang bật",
-    "contactAdminQuota": "Liên hệ Admin để cấu hình quota AI Studio",
-    "aiImageHeading": "Hạn mức sinh ảnh AI",
-    "imageQuotaCount": "{count} ảnh",
-    "imageUnlimitedText": "Sinh ảnh không giới hạn",
-    "unlimitedImages": "Ảnh không giới hạn",
-    "imageActive": "● Đang kích hoạt",
-    "imageNotEnabled": "Pipeline sinh ảnh AI chưa bật (đã dùng: 0).",
+    "noQuota": "Chưa có hạn mức",
+    "contactAdminQuota": "Liên hệ quản trị viên để cấp hạn mức.",
+    "aiImageHeading": "Ảnh AI",
     "auditTrail": "Nhật ký kiểm toán",
-    "aiRequestHeading": "Hạn mức lượt gọi AI",
-    "requestQuotaCount": "{count} lượt",
-    "unlimitedRequests": "Lượt gọi không giới hạn",
+    "aiRequestHeading": "Lượt gọi AI",
     "perMinuteLimit": "Tối đa {count} lượt/phút",
-    "perMinuteUnlimited": "Không giới hạn lượt/phút",
-    "monthlyRequests": "Lượt gọi theo tháng",
     "sharedTokenPool": "Kho token chung"
   },
   "notifications": {
@@ -890,8 +862,6 @@
       "ltrOption": "Đọc trái → phải (LTR)",
       "verticalOption": "Cuộn dọc (Webtoon)",
       "clearFilters": "Xoá bộ lọc",
-      "metaContent": "{series} bộ · {chapters} chương",
-      "metaMembers": "{members} thành viên",
       "searchShortcutHint": "Nhấn / để tìm",
       "filtersButton": "Bộ lọc",
       "genreLabel": "Thể loại",
@@ -982,7 +952,8 @@
     "emptyFiltered": "Không có việc nào khớp bộ lọc.",
     "unreadTitle": "Thông báo chưa đọc",
     "myStudios": "Studio của tôi",
-    "activeStudios": "Studio có việc",
+    "activeStudios": "Studio của bạn",
+    "allKinds": "Mọi loại việc",
     "openCount": "{count} việc",
     "enterStudio": "Vào studio",
     "studiosLoadError": "Không tải được danh sách studio của bạn",
@@ -1012,7 +983,8 @@
       "EDITOR": "phần duyệt",
       "PRODUCER": "sản xuất"
     },
-    "clearDeadline": "Bỏ lọc: {label}"
+    "clearDeadline": "Bỏ lọc: {label}",
+    "clearFilter": "Xoá lọc"
   },
   "contributorSeries": {
     "turn": {
@@ -1138,7 +1110,13 @@
       },
       "waitingChapters": "Chương chờ: {chapters}",
       "reworkReason": "Lý do vẽ lại: {reason}",
-      "foldedFlat": "Series Bible ({count} việc)"
+      "foldedFlat": "Series Bible ({count} việc)",
+      "groupDesign_one": "Thiết kế nhân vật và bối cảnh · {count} mục",
+      "groupDesign_other": "Thiết kế nhân vật và bối cảnh · {count} mục",
+      "groupLock_one": "Khoá Canon Series Bible · {count} mục",
+      "groupLock_other": "Khoá Canon Series Bible · {count} mục",
+      "groupDraft_one": "Hoàn thiện mục Series Bible · {count} mục",
+      "groupDraft_other": "Hoàn thiện mục Series Bible · {count} mục"
     },
     "deadline": {
       "none": "Chưa có hạn",
@@ -1252,6 +1230,7 @@
       "bible": "{count} Bible",
       "script": "{count} kịch bản",
       "layout": "{count} bố cục",
+      "pencil": "{count} phác thảo",
       "page": "{count} đợt trang",
       "resubmitted": "{count} nộp lại",
       "dispute": "{count} tranh luận",
@@ -1308,15 +1287,17 @@
       "empty": "Không có Series nào."
     },
     "dashboard": {
-      "title": "Bảng điều khiển chi tiết",
-      "note": "tiến độ chương · thành viên · bán hàng",
+      "title": "Chi tiết",
       "seriesFilter": "Lọc theo Series",
       "allSeries": "Tất cả Series",
       "loadError": "Chưa tải được tiến độ của một số Series.",
       "tabs": {
-        "chapters": "Tiến độ chương",
-        "members": "Tiến độ thành viên",
-        "sales": "Lượt mua & doanh thu"
+        "progress": "Tiến độ",
+        "chapters": "Chương",
+        "members": "Thành viên",
+        "sales": "Doanh thu",
+        "activity": "Hoạt động",
+        "resources": "Kho"
       },
       "chapters": {
         "unit": "chương",
@@ -1375,13 +1356,7 @@
       }
     },
     "risks": {
-      "title": "Series có rủi ro",
-      "overdueChapters": "{count} chương quá hạn",
-      "overdueTasks": "{count} việc quá hạn",
-      "dueSoon": "{count} sắp đến hạn",
-      "empty": "Không có Series nào quá hạn hoặc sắp đến hạn.",
-      "loadError": "Chưa tải được một phần dữ liệu rủi ro.",
-      "incomplete": "Một số Series chưa có đủ dữ liệu chương để đánh giá."
+      "loadError": "Chưa tải được một phần dữ liệu rủi ro."
     },
     "header": {
       "defaultTitle": "Tổng quan studio",
@@ -1389,7 +1364,6 @@
       "eyebrow": "Studio"
     },
     "kpi": {
-      "inProgressSub": "{pre} tiền SX · {prod} sản xuất · {post} hậu kỳ",
       "missingData": "Thiếu dữ liệu của {count} Series",
       "retry": "Thử lại",
       "seriesListError": "Không tải được danh sách Series",
@@ -1397,8 +1371,7 @@
       "overdue": "Việc trễ hạn",
       "overdueCr": "{count} quá hạn",
       "waitingReview": "Chờ duyệt",
-      "dueSoon": "Chương sắp đến hạn",
-      "noDue": "{count} chương chưa có hạn"
+      "dueSoon": "Chương sắp đến hạn"
     },
     "todos": {
       "panelTitle": "Cần bạn làm",
@@ -1428,7 +1401,6 @@
     },
     "status": {
       "noProdChapter": "Chưa có chương sản xuất",
-      "quietStrip": "Không có việc cần bạn quyết định · chưa Series nào có chương đang sản xuất",
       "mostFix": "{series} Ch.{chapter} đang có nhiều việc cần sửa nhất.",
       "loadError": "Không thể tải tiến độ",
       "gridError": "Lỗi tải"
@@ -1458,32 +1430,23 @@
       "nearLimit": "Sắp chạm giới hạn: {items}"
     },
     "progress": {
-      "title": "Tiến độ sản xuất",
-      "headline": "{count} chương",
-      "boardLink": "Bảng việc",
-      "tabsAria": "Xem tiến độ theo",
-      "tabStages": "Theo công đoạn"
+      "headline": "{count} chương đang làm",
+      "empty": "Chưa có chương nào đang làm.",
+      "boardLink": "Bảng việc"
     },
     "band": {
       "label": "Việc trong Studio",
-      "revenue": "Doanh thu chương tháng này",
-      "toDate": "đến hôm nay",
-      "detailZone": "Rủi ro và tài nguyên",
+      "revenue": "Doanh thu tháng này",
       "ofOpen": "{value} trên {max} việc đang mở",
       "ofActiveChapters": "{value} trên {max} chương chưa xuất bản",
-      "revenueTrend": "Doanh thu chương 6 tháng gần nhất"
+      "revenueError": "Chưa tải được doanh thu tháng này."
     },
     "resources": {
       "title": "Kho Studio",
       "settingsLink": "Cài đặt"
     },
-    "chaptersChart": {
-      "title": "Chương theo Series",
-      "empty": "Chưa có chương nào."
-    },
     "activity": {
       "title": "Hoạt động Studio gần đây",
-      "viewAll": "Xem nhật ký",
       "loadError": "Chưa tải được hoạt động gần đây.",
       "times": "({count} lần)"
     },
@@ -1806,6 +1769,28 @@
     }
   },
   "taskBoard": {
+    "chapterWork": {
+      "page": "Trang {range}",
+      "single": "{stage} trang {range}",
+      "assignOne": "Giao 1 việc",
+      "find": "Tìm trang",
+      "view": "Xem theo",
+      "need": "Ai cần làm",
+      "board": "Bảng cột",
+      "assign": "Cần bạn giao",
+      "fix": "Người vẽ đang sửa",
+      "review": "Chờ Editor duyệt",
+      "doing": "Đang làm",
+      "done": "Đã xong",
+      "pages": "Trang {range}",
+      "pageCount": "{count} trang",
+      "summary": "{stage} trang {range}",
+      "count_one": "{count} việc",
+      "count_other": "{count} việc",
+      "unavailable": "Không có ô giao việc trong lưới",
+      "unknown": "Chưa rõ tên",
+      "translation": "Dịch · {language}"
+    },
     "selectColumnTitle": "Bấm để chọn cả {count} việc {stage} còn giao được",
     "selectedInColumn": "Đã chọn {count}/{total}",
     "selection": {
@@ -2143,6 +2128,7 @@
     "tabs": {
       "chapters": "Theo chương",
       "tasks": "Theo ô việc",
+      "members": "Theo thành viên",
       "schedule": "Lịch hạn chót"
     },
     "eyebrow": "Điều phối Studio",
@@ -2156,8 +2142,7 @@
       "lettering": "Đặt chữ và duyệt trang",
       "ready": "Sẵn sàng phát hành"
     },
-    "columnEmpty": "Chưa có chương.",
-    "showMore": "Xem thêm {count} chương",
+    "showMore": "Xem thêm (còn {count} chương)",
     "empty": "Không có chương nào đang sản xuất",
     "loadError": "Chưa tải được chương của một số Series",
     "status": {
@@ -2173,14 +2158,20 @@
       "handedOff": "Đã giao Publisher"
     },
     "load": {
-      "title": "Tải công việc theo thành viên",
-      "note": "{count} thành viên đang nhận việc",
+      "title": "Thành viên",
       "role": "Lọc theo vai trò",
       "allRoles": "Tất cả vai trò",
       "empty": "Chưa có ai nhận việc.",
       "open": "{count} việc mở",
       "waiting": "{count} chờ duyệt",
       "overdue": "{count} trễ"
-    }
+    },
+    "find": "Tìm chương",
+    "all": "Tất cả",
+    "steps": "Lọc theo công đoạn",
+    "noMatches": "Không có chương phù hợp.",
+    "clear": "Xoá bộ lọc",
+    "membersError": "Không tải được danh sách thành viên.",
+    "workloadError": "Không tải được công việc của một số Series"
   }
 }

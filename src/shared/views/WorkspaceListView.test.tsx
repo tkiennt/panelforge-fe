@@ -25,6 +25,8 @@ const ws = (over: Partial<WorkspaceDto> = {}): WorkspaceDto => ({
   ...over,
 });
 
+const MORE = /Chi tiết Studio|Studio details/i;
+
 const renderView = (props: Partial<React.ComponentProps<typeof WorkspaceListView>> = {}) =>
   render(
     <QueryClientProvider
@@ -87,13 +89,13 @@ describe('WorkspaceListView Component', () => {
     renderView();
 
     const strip = await screen.findByTestId('ws-card-chapter-progress-ws-1');
-    await waitFor(() => expect(within(strip).getByText('Moon · Ch.3')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Moon · Ch.3')).toBeInTheDocument());
     expect(
       within(strip).getByRole('progressbar', { name: /Tiến độ trung bình|Average progress/ }),
     ).toHaveValue(42);
     fireEvent.click(within(strip).getByText(/1 chương đang làm|Chapters in progress: 1/));
-    expect(within(strip).getAllByText('42%')).toHaveLength(2);
-    expect(within(strip).queryByText('Moon · Ch.1')).not.toBeInTheDocument();
+    expect(screen.getAllByText('42%')).toHaveLength(2);
+    expect(screen.queryByText('Moon · Ch.1')).not.toBeInTheDocument();
   });
 
   it('renders loading state initially and then displays real workspace cards', async () => {
@@ -214,11 +216,17 @@ describe('WorkspaceListView Component', () => {
       expect(screen.getByText('Artist Studio')).toBeInTheDocument();
     });
 
-    // Owner/Producer has change cover button
-    const changeCoverBtns = screen.getAllByRole('button', {
-      name: /Đổi ảnh bìa Studio|Change studio cover/i,
-    });
-    expect(changeCoverBtns.length).toBe(1);
+    // Đổi ảnh bìa nằm trong menu "…" của hàng; hàng của Artist không có mục này
+    const cover = { name: /Đổi ảnh bìa Studio|Change studio cover/i };
+    const openInfo = (name: string) =>
+      fireEvent.click(
+        within(screen.getByRole('article', { name })).getByRole('button', { name: MORE }),
+      );
+    // Mỗi lúc chỉ một menu mở, nên mở từng hàng.
+    openInfo('Artist Studio');
+    expect(screen.queryByRole('button', cover)).not.toBeInTheDocument();
+    openInfo('Owner Studio');
+    expect(screen.getAllByRole('button', cover)).toHaveLength(1);
   });
 
   it('renders member previews and +N badge when more members exist', async () => {
@@ -262,6 +270,7 @@ describe('WorkspaceListView Component', () => {
     });
 
     // Click change cover
+    fireEvent.click(screen.getByRole('button', { name: MORE }));
     const changeCoverBtn = screen.getByRole('button', {
       name: /Đổi ảnh bìa Studio|Change studio cover/i,
     });
@@ -298,6 +307,7 @@ describe('WorkspaceListView Component', () => {
       expect(screen.getByText('Error Studio')).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: MORE }));
     fireEvent.click(
       screen.getByRole('button', { name: /Đổi ảnh bìa Studio|Change studio cover/i }),
     );

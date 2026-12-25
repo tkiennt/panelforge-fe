@@ -5,11 +5,12 @@ export const DEFAULT_SIDEBAR_THEME: SidebarTheme = 'ink';
 export const SIDEBAR_THEME_STORAGE_KEY = 'pf.sidebar.theme';
 export const SIDEBAR_THEME_CHANGE_EVENT = 'pf:sidebar-theme-change';
 
+// Id giữ nguyên vì đã lưu trong localStorage; màu đổi 2026-12-25: plum = kem, ocean = cam, ink = nâu.
 export const SIDEBAR_THEMES: Array<{ id: SidebarTheme; bg: string; accent: string }> = [
   { id: 'paper', bg: '#F7F3EA', accent: '#C2410C' },
-  { id: 'ink', bg: '#1C1917', accent: '#F97316' },
-  { id: 'ocean', bg: '#0F1B2D', accent: '#2DD4BF' },
-  { id: 'plum', bg: '#241B2F', accent: '#C4B5FD' },
+  { id: 'plum', bg: '#F8EAD6', accent: '#B23A0A' },
+  { id: 'ocean', bg: '#B23A0A', accent: '#FFD9B8' },
+  { id: 'ink', bg: '#2A1A12', accent: '#FB923C' },
 ];
 export const SIDEBAR_ID = 'app-shell-sidebar';
 
