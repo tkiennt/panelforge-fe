@@ -22,6 +22,7 @@ import {
   onShiftTab,
   onTab,
 } from '../grammar/scriptGrammar';
+import { MAX_PANELS_PER_PAGE, countWords } from '../scriptStats';
 
 export const GN_LINE = 'scriptLine';
 
@@ -30,11 +31,13 @@ export interface BibleSpeakerRef {
 }
 
 export interface GnLabels {
-  page: (pageNumber: number, panelCount: number) => string;
+  page: (pageNumber: number, panelCount: number, dialogueWords: number) => string;
   panel: (panelNumber: number) => string;
   caption: string;
   sfx: string;
   acceptHint: string;
+  /** BIB-16: chữ và lời giải thích của nhãn khi tên chưa có trong Series Bible; null thì không hiện. */
+  newDraft?: (name: string, isTyping: boolean) => { label: string; hint: string } | null;
 }
 
 /** Mark tham chiếu Series Bible trên dòng action / caption / sfx (BIB-16, 1A, 2A, 5A). */
@@ -763,7 +766,9 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
         props: {
           decorations(state) {
             const decos: Decoration[] = [];
-            const pages: { pos: number; size: number; n: number; panels: number }[] = [];
+            const pages: { pos: number; size: number; n: number; panels: number; words: number }[] =
+              [];
+            const cursorPos = currentLine(state)?.pos;
             let pageNo = 0;
             let panelNo = 0;
             type PanelCastRev = {
@@ -783,7 +788,7 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
                 pageNo += 1;
                 panelNo = 0;
                 currentPanelCast = null;
-                pages.push({ pos: offset, size: node.nodeSize, n: pageNo, panels: 0 });
+                pages.push({ pos: offset, size: node.nodeSize, n: pageNo, panels: 0, words: 0 });
               } else if (el === 'panel') {
                 panelNo += 1;
                 if (pages.length) pages[pages.length - 1].panels += 1;
@@ -793,6 +798,8 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
                 decos.push(range(labels.caption));
               } else if (el === 'sfx') {
                 decos.push(range(labels.sfx));
+              } else if (el === 'dialogue') {
+                if (pages.length) pages[pages.length - 1].words += countWords(node.textContent);
               } else if (el === 'action' && node.content.size === 0) {
                 decos.push(
                   Decoration.node(offset, offset + node.nodeSize, {
@@ -852,6 +859,24 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
                     eraEl.textContent = ` (${eraText})`;
                     decos.push(Decoration.widget(widgetPos, eraEl, { side: -1 }));
                   }
+
+                  const draft = labels.newDraft?.(name, offset === cursorPos);
+                  if (draft) {
+                    decos.push(
+                      Decoration.widget(
+                        offset + 1 + node.content.size,
+                        () => {
+                          const chip = document.createElement('span');
+                          chip.className = 'gn-new-draft';
+                          chip.setAttribute('contenteditable', 'false');
+                          chip.title = draft.hint;
+                          chip.textContent = draft.label;
+                          return chip;
+                        },
+                        { side: 2, key: `new-draft-${draft.label}` },
+                      ),
+                    );
+                  }
                 }
               }
               const narrationMode = node.attrs.narrationMode as NarrationMode | null | undefined;
@@ -893,7 +918,8 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
             for (const p of pages) {
               decos.push(
                 Decoration.node(p.pos, p.pos + p.size, {
-                  'data-label': labels.page(p.n, p.panels),
+                  'data-label': labels.page(p.n, p.panels, p.words),
+                  ...(p.panels > MAX_PANELS_PER_PAGE ? { 'data-too-many-panels': '' } : {}),
                 }),
               );
             }

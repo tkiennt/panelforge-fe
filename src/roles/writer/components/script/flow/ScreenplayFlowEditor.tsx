@@ -19,6 +19,7 @@ import {
   MessageSquare,
   Plus,
   Save,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -27,7 +28,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Spinner } from '@/shared/ui/Spinner';
-import { Badge, CountChip } from '@/shared/ui';
+import { Badge, CountChip, IconButton } from '@/shared/ui';
 import type { ChapterScriptLineDto, NarrationMode } from '@/services/scriptLine.service';
 import type { NextLineKind } from '@/services/aiAgents.service';
 import { PageDto } from '@/services/page.service';
@@ -36,7 +37,10 @@ import { OPEN_FINDING_STATUSES } from '@/shared/features/script-review/reviewMod
 import { ScriptCommentDto } from '@/services/chapter.service';
 import { MAX_CHAPTER_PAGES } from '@/shared/features/script-list/scriptListModel';
 import { BibleCategory, BibleEntryDto } from '@/services/bible.service';
-import { GN_ELEMENTS, GnElement } from './grammar/scriptGrammar';
+import { GN_ELEMENTS, GnElement, completeCharacterName } from './grammar/scriptGrammar';
+import { ScriptFindBar } from './ScriptFindBar';
+import { createScriptFindPlugin } from './scriptFind';
+import { MAX_PANELS_PER_PAGE } from './scriptStats';
 import { ScriptActionMenu } from './ScriptActionMenu';
 import { readScriptOutline, type ScriptOutlinePage } from './scriptOutline';
 import {
@@ -118,6 +122,8 @@ interface ScreenplayFlowEditorProps {
   activeLineId?: string | null;
   activePanel?: { pageNumber?: number | null; panelNumber?: number | null } | null;
   allBibleEntries?: BibleEntryDto[];
+  /** Đã tải xong Series Bible: khi chưa xong thì chưa biết tên nào là mới. */
+  bibleLoaded?: boolean;
   onRewriteLineId?: (lineId: string) => void;
   rewritingLineId?: string | null;
   flowAiSlot?: React.ReactNode;
@@ -221,10 +227,35 @@ const SHEET_CSS = `
 [data-kit='v3'] .gn-sheet .gn-character { width: auto; margin-right: .4rem; }
 [data-kit='v3'] .gn-sheet :is(.gn-dialogue, .gn-parens) { margin-left: 0; }
 [data-kit='v3'] .gn-sheet :is(.gn-caption, .gn-sfx) { grid-template-columns: 7rem 1fr; }
+.gn-sheet .gn-filtered { display: none; }
+.gn-sheet .gn-find { background: var(--studio-status-warning-soft); border-radius: 2px; }
+.gn-sheet .gn-find-current { background: var(--studio-accent-soft); outline: 2px solid var(--studio-accent); }
+.gn-sheet .gn-page[data-too-many-panels]::before { color: var(--studio-status-warning) !important; }
+.gn-sheet .gn-new-draft { margin-left: .5rem; padding: 0 .45rem; border-radius: 9999px; background: var(--studio-status-warning-soft); color: var(--studio-status-warning); font-family: var(--font-sans); font-size: 12px; font-weight: 600; text-transform: none; white-space: nowrap; user-select: none; }
 .gn-sheet .gn-ghost { color: var(--studio-legacy-muted-soft); pointer-events: none; user-select: none; }
 .gn-sheet .gn-line[data-narration-mode] { background-color: #EEF2FF; border-radius: 4px; box-shadow: inset 3px 0 #6366F1; padding-left: 0.4rem; }
 .gn-sheet .gn-narration-badge { display: inline-flex; align-items: center; margin-left: 0.5rem; padding: 0 0.45rem; border-radius: 9999px; background: #E0E7FF; color: #3730A3; border: 1px solid #C7D2FE; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11px; font-weight: 600; line-height: 1.4; vertical-align: middle; user-select: none; }
 `;
+
+/** Cùng luật khớp tên với ChapterCastService của BE: chỉ so tên nhân vật, không so bí danh. */
+const normalizeSpeaker = (name: string) =>
+  name.trim().replace(/\s+/g, ' ').normalize('NFC').toLowerCase();
+
+/** Khớp SpeakerResolver.NonCharacterSpeakers: các nhãn này không tạo nhân vật. */
+const NON_CHARACTER_SPEAKERS = new Set([
+  'narration',
+  'narrator',
+  'caption',
+  'sfx',
+  'n/a',
+  'lời dẫn',
+  'dẫn truyện',
+  'dẫn chuyện',
+  'người dẫn truyện',
+  'người dẫn chuyện',
+  'thuyết minh',
+  'chú thích',
+]);
 
 const NARRATION_MODE_OPTIONS: ReadonlyArray<{ value: NarrationMode; labelKey: string }> = [
   { value: 'Present', labelKey: 'writer.scriptEditor.lineNarrationPresent' },
@@ -265,6 +296,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   activeLineId,
   activePanel,
   allBibleEntries,
+  bibleLoaded = false,
   onRewriteLineId,
   rewritingLineId,
   flowAiSlot,
@@ -295,6 +327,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   }>({ mode: 'Present', canEdit: false });
   const [showAiPopover, setShowAiPopover] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [showFind, setShowFind] = useState(false);
   /** Menu chọn loại dòng (Enter trên dòng trống): vị trí neo theo con trỏ + mục đang chọn. */
   const [menu, setMenu] = useState<{ index: number; top: number; left: number } | null>(null);
   const [cursorAnchor, setCursorAnchor] = useState<{
@@ -353,6 +386,11 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       .filter((entry) => mapCategoryToTab(entry.category) === 'characters')
       .map((e) => ({ name: e.name }));
   }, [allBibleEntries]);
+
+  const knownSpeakers = useMemo(
+    () => new Set(bibleSpeakers.map((s) => normalizeSpeaker(s.name))),
+    [bibleSpeakers],
+  );
 
   const commentsRef = useRef<ScriptCommentDto[]>([]);
   commentsRef.current = comments || [];
@@ -512,11 +550,36 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
     acceptHint: '',
   });
   Object.assign(labelsRef.current, {
-    page: (n: number, k: number) => t('scriptStudio.gn.page', { n, k }),
+    page: (n: number, k: number, words: number) =>
+      [
+        t('scriptStudio.gn.page', { n, k }),
+        t('scriptStudio.gn.dialogueWords', { count: words }),
+        k > MAX_PANELS_PER_PAGE && t('scriptStudio.gn.tooManyPanels', { max: MAX_PANELS_PER_PAGE }),
+      ]
+        .filter(Boolean)
+        .join(' · '),
     panel: (n: number) => t('scriptStudio.gn.panel', { n }),
     caption: t('scriptStudio.gn.caption'),
     sfx: t('scriptStudio.gn.sfx'),
     acceptHint: t('scriptStudio.gn.accept'),
+    newDraft: (name: string, isTyping: boolean) => {
+      const key = normalizeSpeaker(name);
+      if (isReadOnly || !bibleLoaded || knownSpeakers.has(key) || NON_CHARACTER_SPEAKERS.has(key))
+        return null;
+      // Đang gõ dở một tên có sẵn thì đã có gợi ý tên, chưa phải tên mới.
+      if (
+        isTyping &&
+        completeCharacterName(
+          name,
+          bibleSpeakers.map((s) => s.name),
+        )
+      )
+        return null;
+      return {
+        label: t('scriptStudio.gn.newDraft'),
+        hint: t('scriptStudio.gn.newDraftHint'),
+      };
+    },
   });
   const labels = labelsRef.current;
 
@@ -580,7 +643,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
         Extension.create({
           name: 'scriptCommentHighlights',
           addProseMirrorPlugins() {
-            return [commentsPlugin, findingsPlugin];
+            return [commentsPlugin, findingsPlugin, createScriptFindPlugin()];
           },
         }),
       ],
@@ -696,11 +759,11 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
     editor?.setEditable(!isReadOnly);
   }, [editor, isReadOnly]);
 
-  // Đổi ngôn ngữ: vẽ lại nhãn (decoration tính lại ở mỗi transaction).
+  // Đổi ngôn ngữ, tải xong Bible: vẽ lại nhãn (decoration tính lại ở mỗi transaction).
   useEffect(() => {
     if (editor && !editor.isDestroyed)
       editor.view.dispatch(editor.state.tr.setMeta('labels', true));
-  }, [editor, t]);
+  }, [editor, t, knownSpeakers, bibleLoaded, isReadOnly]);
 
   // Cập nhật highlights khi danh sách comments thay đổi
   useEffect(() => {
@@ -1106,6 +1169,16 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               {t('collaboration.writerStudio.unsavedBadge')}
             </Badge>
           )}
+          <IconButton
+            size='sm'
+            variant='ghost'
+            data-testid='script-find-toggle'
+            icon={<Search aria-hidden='true' />}
+            aria-pressed={showFind}
+            aria-label={t('scriptStudio.find.title')}
+            title={t('scriptStudio.find.title')}
+            onClick={() => setShowFind((v) => !v)}
+          />
           {(openFindingsCount !== undefined || onOpenConsistencyDrawer || onToggleRightDrawer) && (
             <button
               type='button'
@@ -1156,6 +1229,14 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
           )}
         </div>
       </div>
+
+      {showFind && editor && (
+        <ScriptFindBar
+          editor={editor}
+          canReplace={!isReadOnly}
+          onClose={() => setShowFind(false)}
+        />
+      )}
 
       {flowAiSlot && (
         <div className='shrink-0 border-b border-[#D4CBBF] bg-studio-paper-warm px-4 py-3'>

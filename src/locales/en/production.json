@@ -531,7 +531,11 @@
       "keyboardHint": "Enter: next line · Tab: character / ( ) · Ctrl+1..7: change line type · Ctrl+S: save",
       "reloadLatest": "Load latest version",
       "saveTooltip": "Save script (Ctrl+S)",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "dialogueWords": "{count} dialogue words",
+      "tooManyPanels": "over {max} panels",
+      "newDraft": "Will create a draft",
+      "newDraftHint": "This name is not in the Series Bible. Saving the script creates a draft character."
     },
     "save": {
       "lostRefsWarning": "Series Bible reference warning",
@@ -670,6 +674,49 @@
     },
     "toolbar": {
       "draftDiffers": "Draft differs from v{number}"
+    },
+    "find": {
+      "title": "Find and filter",
+      "query": "Find in script",
+      "count": "{current}/{total}",
+      "previous": "Previous match",
+      "next": "Next match",
+      "replacement": "Replace with",
+      "replace": "Replace",
+      "replaceAll": "Replace all",
+      "replaced": "Replaced {count}.",
+      "skipped": "Skipped {count} linked to the Bible.",
+      "filter": "Filter lines",
+      "all": "All lines",
+      "dialogue": "Dialogue only",
+      "narration": "Narration only",
+      "sfx": "SFX only",
+      "speaker": "Lines by {name}",
+      "close": "Close find"
+    },
+    "stats": {
+      "title": "Script statistics",
+      "close": "Close",
+      "lines": "{dialogue} dialogue, {thought} thought, {narration} narration, {sfx} SFX lines",
+      "speakers": "Speaking characters",
+      "pages": "By page",
+      "tooManyPanels": "Over {max} panels",
+      "col": {
+        "speaker": "Character",
+        "lines": "Lines",
+        "words": "Dialogue words",
+        "page": "Page",
+        "panels": "Panels"
+      }
+    },
+    "export": {
+      "title": "Export script",
+      "print": "Print or save as PDF",
+      "txt": "Text file (.txt)",
+      "csv": "Dialogue table (.csv)",
+      "page": "PAGE {n}",
+      "panel": "PANEL {n}",
+      "thought": "thinking"
     }
   },
   "seriesChaptersModal": {

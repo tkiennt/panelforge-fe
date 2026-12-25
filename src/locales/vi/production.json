@@ -531,7 +531,11 @@
       "keyboardHint": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..7: đổi loại dòng · Ctrl+S: lưu",
       "reloadLatest": "Tải bản mới nhất",
       "saveTooltip": "Lưu kịch bản (Ctrl+S)",
-      "saving": "Đang lưu…"
+      "saving": "Đang lưu…",
+      "dialogueWords": "{count} chữ thoại",
+      "tooManyPanels": "quá {max} khung",
+      "newDraft": "Sẽ tạo bản nháp",
+      "newDraftHint": "Tên này chưa có trong Series Bible. Lưu kịch bản sẽ tạo một bản nháp nhân vật."
     },
     "save": {
       "lostRefsWarning": "Cảnh báo tham chiếu Series Bible",
@@ -670,6 +674,49 @@
     },
     "toolbar": {
       "draftDiffers": "Bản nháp khác v{number}"
+    },
+    "find": {
+      "title": "Tìm và lọc",
+      "query": "Tìm trong kịch bản",
+      "count": "{current}/{total}",
+      "previous": "Chỗ trước",
+      "next": "Chỗ sau",
+      "replacement": "Thay bằng",
+      "replace": "Thay",
+      "replaceAll": "Thay hết",
+      "replaced": "Đã thay {count} chỗ.",
+      "skipped": "Bỏ qua {count} chỗ đã gắn Bible.",
+      "filter": "Lọc dòng",
+      "all": "Mọi dòng",
+      "dialogue": "Chỉ thoại",
+      "narration": "Chỉ lời dẫn",
+      "sfx": "Chỉ SFX",
+      "speaker": "Thoại của {name}",
+      "close": "Đóng tìm kiếm"
+    },
+    "stats": {
+      "title": "Thống kê kịch bản",
+      "close": "Đóng",
+      "lines": "{dialogue} dòng thoại, {thought} suy nghĩ, {narration} lời dẫn, {sfx} SFX",
+      "speakers": "Nhân vật nói",
+      "pages": "Từng trang",
+      "tooManyPanels": "Quá {max} khung",
+      "col": {
+        "speaker": "Nhân vật",
+        "lines": "Số dòng",
+        "words": "Chữ thoại",
+        "page": "Trang",
+        "panels": "Khung"
+      }
+    },
+    "export": {
+      "title": "Xuất kịch bản",
+      "print": "In hoặc lưu PDF",
+      "txt": "Tệp chữ (.txt)",
+      "csv": "Bảng lời thoại (.csv)",
+      "page": "TRANG {n}",
+      "panel": "KHUNG {n}",
+      "thought": "nghĩ"
     }
   },
   "seriesChaptersModal": {

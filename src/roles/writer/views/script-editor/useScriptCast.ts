@@ -358,6 +358,7 @@ export function useScriptCast(chapter: ChapterScriptInfo, pages: ScriptPages) {
     setCharacters,
     allBibleEntries,
     setAllBibleEntries,
+    bibleLoaded,
     setBibleLoaded,
     isPanelStageModalOpen,
     setIsPanelStageModalOpen,
