@@ -177,7 +177,7 @@ describe('ProducerBibleLayout (P07)', () => {
     );
   };
 
-  it('renders all 6 category tabs with correct labels and pending count', () => {
+  it('renders non-empty category tabs with correct labels and pending count', () => {
     renderComponent();
 
     // Verify 6 tabs
@@ -186,7 +186,8 @@ describe('ProducerBibleLayout (P07)', () => {
     expect(screen.getByRole('tab', { name: /Đạo cụ/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /Thuật ngữ/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /Quy tắc phong cách/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Sự kiện cốt truyện/i })).toBeInTheDocument();
+    // Loại chưa có mục nào thì không hiện tab (TASK-483).
+    expect(screen.queryByRole('tab', { name: /Sự kiện cốt truyện/i })).not.toBeInTheDocument();
 
     // Verify pending badge for Character tab (1 pending)
     expect(screen.getByRole('tab', { name: /Nhân vật/ })).toHaveTextContent('1 chờ');
