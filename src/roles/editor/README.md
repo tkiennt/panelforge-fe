@@ -10,12 +10,12 @@ Biên tập viên kiểm soát chất lượng tại các cổng duyệt (CF3): 
 | -------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `editor/dashboard`                                       | `EditorSeriesDashboardView`  | Tổng quan duyệt cả Series: chờ duyệt, chờ xác minh, yêu cầu sửa mở, lỗi nhất quán, tỉ lệ duyệt lần đầu theo chương (`GET /series/{id}/editor/review-stats`) |
 | `editor/dashboard/:chapterId`                            | `EditorChapterDashboardView` | Tổng quan duyệt một chương: yêu cầu sửa chờ xác minh / còn mở, lỗi nhất quán chưa xử lý                                                                     |
-| `review-queue` (cấp workspace)                           | `EditorReviewQueueView`      | Hàng đợi bài chờ duyệt phân loại theo giai đoạn (E02)                                                                        |
-| `editor/desk`                                            | `EditorDeskView`             | Bàn duyệt cũ cấp Series cho Producer; Editor được chuyển sang `review-queue`                                                                                  |
-| `script`                                                 | `ScriptChapterList` (shared) | Danh sách kịch bản chung (bảng gọn, có sắp xếp); bấm chương mở `ScriptReviewView` |
+| `review-queue` (cấp workspace)                           | `EditorReviewQueueView`      | Hàng đợi bài chờ duyệt phân loại theo giai đoạn (E02)                                                                                                       |
+| `editor/desk`                                            | `EditorDeskView`             | Bàn duyệt cũ cấp Series cho Producer; Editor được chuyển sang `review-queue`                                                                                |
+| `script`                                                 | `ScriptChapterList` (shared) | Danh sách kịch bản chung (bảng gọn, có sắp xếp); bấm chương mở `ScriptReviewView`                                                                           |
 | `chapters/:chapterId/script/review?assignmentId=`        | `ScriptReviewView`           | Duyệt kịch bản: nhận xét theo dòng/phân cảnh                                                                                                                |
 | `chapters/:chapterId/review/:taskId`                     | `ReviewView`                 | Duyệt tranh của một việc Page/Panel; việc Review cả chương chuyển sang `ChapterReviewView`                                                                  |
-| `editor/bible`                                           | chuyển hướng `../bible` | Duyệt thiết kế Series Bible: Artist nộp concept → Editor xác nhận (`WriterEndorsed`) hoặc yêu cầu vẽ lại (`ReworkRequired`); Producer khoá canon            |
+| `editor/bible`                                           | chuyển hướng `../bible`      | Duyệt thiết kế Series Bible: Artist nộp concept → Editor xác nhận (`WriterEndorsed`) hoặc yêu cầu vẽ lại (`ReworkRequired`); Producer khoá canon            |
 
 ## 2B. Cấp Studio (Editor UI v2, TASK-19 lượt 2)
 
@@ -62,4 +62,5 @@ Bố cục theo màn Producer (`ChapterProductionView`):
 
 - `views/review-shared/`: trạng thái yêu cầu sửa, lưu nháp theo lần nộp, `ReasonForm`, `DecisionBar`.
 - `views/script-review/`: bản thảo đọc theo cảnh, tab Nhận xét, tab Kiểm tra (Bible Gate, nhất quán, đóng băng của Producer).
-- `views/artwork-review/`: `useSubmissionArtworks` (ghép trang từ ảnh Panel, lớp chữ của việc Letter, link ảnh ngắn hạn BR-16), canvas khoanh vùng, tab Nhận xét, tab Nhất quán hình ảnh.
+- `views/artwork-review/`: `useSubmissionArtworks` (ghép trang từ ảnh Panel, lớp chữ của việc Letter, link ảnh ngắn hạn BR-16), canvas khoanh vùng, tab Nhận xét, tab Nhất quán hình ảnh (`VisualChecksTab`).
+- Đối chiếu ảnh Vision (`ReviewView` / `VisualChecksTab` và `ChapterReviewView`): dùng chung `VisionFindingImages` + `withDesignSheets` (`src/shared/features/visual-consistency/`). Series Bible chỉ tải qua `useQuery` khi tab Kiểm tra/Nhất quán có phát hiện (lỗi tải Bible vẫn hiện ảnh đã chấm, không vỡ tab). Phát hiện `Stale` gập sẵn trong `<details>` và chỉ gọi lấy link ảnh khi mở (`enabled` theo trạng thái mở). Bấm ảnh phóng to bằng `ImageViewerLightbox`.

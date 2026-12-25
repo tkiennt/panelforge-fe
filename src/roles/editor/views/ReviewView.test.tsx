@@ -1,7 +1,18 @@
+import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render as renderUi, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+
+const render = (ui: React.ReactElement) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return renderUi(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+};
 
 function LocationProbe() {
   const location = useLocation();
@@ -10,9 +21,14 @@ function LocationProbe() {
 import { ReviewView } from './ReviewView';
 import { assignmentService } from '@/services/assignment.service';
 import { artworkService } from '@/services/artwork.service';
+import { bibleService } from '@/services/bible.service';
 import { panelService } from '@/services/panel.service';
 import { chapterService } from '@/services/chapter.service';
 import type { RequestStageTaskChangesRequest } from '@/types/pipeline';
+
+vi.mock('@/services/bible.service', () => ({
+  bibleService: { getSeriesBible: vi.fn() },
+}));
 
 vi.mock('@/services/panel.service', () => ({
   panelService: { getPanelsByPage: vi.fn() },
@@ -157,6 +173,7 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([]);
     vi.mocked(assignmentService.getStageTaskSubmissions).mockResolvedValue(submissions as any);
     vi.mocked(assignmentService.getVisualConsistencyReport).mockResolvedValue(null as any);
+    vi.mocked(bibleService.getSeriesBible).mockResolvedValue({ entries: [] } as any);
     vi.mocked(assignmentService.requestStageTaskChanges).mockResolvedValue({
       id: 'a1',
       status: 'ReworkRequired',
@@ -960,5 +977,147 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     expect(await screen.findByTestId('review-artwork-input-outdated-badge')).toHaveTextContent(
       'Đầu vào cũ',
     );
+  });
+
+  it('chỉ tải Bible khi mở tab Kiểm tra có phát hiện, ghép đúng phiên bản sheet và bỏ qua bản lệch', async () => {
+    const user = userEvent.setup();
+    vi.mocked(bibleService.getSeriesBible).mockResolvedValue({
+      entries: [
+        {
+          id: 'ch-match',
+          isActive: true,
+          referenceImageUrl: 'https://cdn.example/mai-v2.png',
+          effectiveRevision: { versionNumber: 2 },
+        },
+        {
+          id: 'ch-mismatch',
+          isActive: true,
+          referenceImageUrl: 'https://cdn.example/sora-v3.png',
+          effectiveRevision: { versionNumber: 3 },
+        },
+      ],
+    } as any);
+    vi.mocked(assignmentService.getVisualConsistencyReport).mockResolvedValue({
+      chapterId: 'c1',
+      threshold: 0.75,
+      deviations: [
+        {
+          findingId: 'vf-match',
+          chapterId: 'c1',
+          characterId: 'ch-match',
+          characterName: 'Mai',
+          characterSheetVersion: 2,
+          characterSheetImageUrl: null,
+          pageId: 'p1',
+          assetReferenceId: 'art-match',
+          artworkUrl: null,
+          similarityScore: 0.5,
+          threshold: 0.75,
+          isDeviation: true,
+          severity: 'Warning',
+          message: 'Sai màu tóc Mai',
+          status: 'Open',
+          detectedAt: '2026-12-25T08:00:00Z',
+        },
+        {
+          findingId: 'vf-mismatch',
+          chapterId: 'c1',
+          characterId: 'ch-mismatch',
+          characterName: 'Sora',
+          characterSheetVersion: 1,
+          characterSheetImageUrl: null,
+          pageId: 'p1',
+          assetReferenceId: 'art-mismatch',
+          artworkUrl: null,
+          similarityScore: 0.55,
+          threshold: 0.75,
+          isDeviation: true,
+          severity: 'Warning',
+          message: 'Sai trang phục Sora',
+          status: 'Open',
+          detectedAt: '2026-12-25T08:00:00Z',
+        },
+      ],
+    } as any);
+
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/s1/chapters/c1/review/a1']}>
+        <Routes>
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/review/:taskId'
+            element={<ReviewView currentUserId='editor-1' workspaceRole='EDITOR' />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByTestId('review-current-image');
+    expect(bibleService.getSeriesBible).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('tab', { name: 'Kiểm tra' }));
+    await waitFor(() => {
+      expect(bibleService.getSeriesBible).toHaveBeenCalledWith('s1');
+    });
+
+    const sheetImgs = await screen.findAllByAltText('Character sheet');
+    expect(sheetImgs).toHaveLength(1);
+    expect(sheetImgs[0]).toHaveAttribute('src', 'https://cdn.example/mai-v2.png');
+
+    const artworkImgs = await screen.findAllByAltText('Bản vẽ');
+    expect(artworkImgs).toHaveLength(2);
+    expect(artworkImgs[0]).toHaveAttribute('src', 'http://api/assets/art-match');
+    expect(artworkImgs[1]).toHaveAttribute('src', 'http://api/assets/art-mismatch');
+  });
+
+  it('lỗi tải Bible không làm vỡ tab Kiểm tra và vẫn hiện ảnh đã chấm', async () => {
+    const user = userEvent.setup();
+    vi.mocked(bibleService.getSeriesBible).mockRejectedValue(new Error('Bible unavailable'));
+    vi.mocked(assignmentService.getVisualConsistencyReport).mockResolvedValue({
+      chapterId: 'c1',
+      threshold: 0.75,
+      deviations: [
+        {
+          findingId: 'vf-only-art',
+          chapterId: 'c1',
+          characterId: 'ch-1',
+          characterName: 'Mai',
+          characterSheetVersion: 1,
+          characterSheetImageUrl: null,
+          pageId: 'p1',
+          assetReferenceId: 'art-only-1',
+          artworkUrl: null,
+          similarityScore: 0.45,
+          threshold: 0.75,
+          isDeviation: true,
+          severity: 'Warning',
+          message: 'Khác kiểu tóc',
+          status: 'Open',
+          detectedAt: '2026-12-25T08:00:00Z',
+        },
+      ],
+    } as any);
+
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/s1/chapters/c1/review/a1']}>
+        <Routes>
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/review/:taskId'
+            element={<ReviewView currentUserId='editor-1' workspaceRole='EDITOR' />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.click(await screen.findByRole('tab', { name: 'Kiểm tra' }));
+    await waitFor(() => {
+      expect(bibleService.getSeriesBible).toHaveBeenCalledWith('s1');
+    });
+
+    expect(await screen.findByAltText('Bản vẽ')).toHaveAttribute(
+      'src',
+      'http://api/assets/art-only-1',
+    );
+    expect(screen.queryByAltText('Character sheet')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Xác nhận lỗi' })).toBeInTheDocument();
   });
 });

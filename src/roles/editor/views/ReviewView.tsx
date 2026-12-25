@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -43,8 +44,13 @@ import {
   type VisualDeviationDto,
 } from '@/types';
 import { assignmentService } from '@/services/assignment.service';
+import { bibleService } from '@/services/bible.service';
 import { chapterService } from '@/services/chapter.service';
 import { pageService } from '@/services/page.service';
+import {
+  toDesignSheets,
+  withDesignSheets,
+} from '@/shared/features/visual-consistency/designSheets';
 import {
   countUnclosed,
   errorMessage,
@@ -144,6 +150,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [changeRequests, setChangeRequests] = useState<ChangeRequestDto[]>([]);
   const [visualReport, setVisualReport] = useState<VisualConsistencyReportDto | null>(null);
   const [triageConflict, setTriageConflict] = useState<string | null>(null);
+  const [chapterSeriesId, setChapterSeriesId] = useState<string>('');
   const [chapterNumber, setChapterNumber] = useState<number | null>(null);
   const [pageNumber, setPageNumber] = useState<number | null>(null);
 
@@ -310,7 +317,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         setGridReopenReason(cell.reopenReason?.trim() || null);
         setAssignment(
           toReviewTask({
-            seriesId: seriesId || '',
+            seriesId: seriesId || chapter?.seriesId || '',
             chapterId,
             task: cell,
             stage: stg,
@@ -322,6 +329,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         setChangeRequests([]);
         setSubmissions(toReviewSubmissions(cell.id, rawSubs));
         setVisualReport(report);
+        setChapterSeriesId(chapter?.seriesId ?? '');
         setChapterNumber(chapter?.chapterNumber ?? null);
         if (pg?.pageNumber != null) setPageNumber(pg.pageNumber);
         return;
@@ -345,6 +353,34 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const arts = useSubmissionArtworks(chapterId, isChapterReview ? null : assignment, submissions);
   const current = arts.artworks.find((x) => x.id === arts.currentId) ?? null;
   const previous = arts.artworks.find((x) => x.id === arts.previousId) ?? null;
+
+  const effectiveSeriesId = seriesId || assignment?.seriesId || chapterSeriesId;
+  const hasVisualTabFindings = useMemo(() => {
+    const panelIdSet = new Set(arts.panels.map((p) => p.id));
+    return (visualReport?.deviations ?? []).some(
+      (d) =>
+        d.isDeviation &&
+        (OPEN_FINDING_STATUSES.includes(String(d.status)) || String(d.status) === 'Stale') &&
+        deviationMatchesPage(d, arts.pageId, panelIdSet, null),
+    );
+  }, [visualReport, arts.pageId, arts.panels]);
+  const bibleQuery = useQuery({
+    queryKey: ['series', effectiveSeriesId, 'bible'],
+    queryFn: () => bibleService.getSeriesBible(effectiveSeriesId),
+    enabled: Boolean(
+      !isChapterReview && tab === 'checks' && effectiveSeriesId && hasVisualTabFindings,
+    ),
+    retry: false,
+  });
+  const visualReportWithSheets = useMemo(() => {
+    if (!visualReport) return null;
+    const designs = toDesignSheets(bibleQuery.data?.entries);
+    if (designs.length === 0) return visualReport;
+    return {
+      ...visualReport,
+      deviations: withDesignSheets(visualReport.deviations ?? [], designs),
+    };
+  }, [visualReport, bibleQuery.data?.entries]);
 
   const [pageFlags, setPageFlags] = useState<{
     hasAiInFinal?: boolean;
@@ -981,7 +1017,6 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const declinedAiDownloadRefs = formatAiDownloadRefs(
     stageArtworksForAi.filter(hasDeclinedAiDownload).flatMap((a) => a.aiDownloadDraftIds ?? []),
   );
-  const effectiveSeriesId = seriesId || assignment.seriesId || '';
   const reviewPanelChoices = [...arts.panels]
     .sort((a, b) => a.panelNumber - b.panelNumber)
     .map((p) => ({
@@ -1420,7 +1455,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               />
             ) : (
               <VisualChecksTab
-                report={visualReport}
+                report={visualReportWithSheets}
                 pageId={arts.pageId}
                 panels={arts.panels}
                 canTriage={!!work?.isReviewer}

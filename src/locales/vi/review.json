@@ -222,6 +222,7 @@
       "similarity": "Tương đồng {score}% (ngưỡng {threshold}%)",
       "sheet": "Character sheet",
       "artwork": "Bản vẽ",
+      "oldArtwork": "Ảnh cũ đã chấm",
       "clarifyQuestion": "Câu hỏi cần Artist làm rõ",
       "runAi": "Chạy kiểm tra AI",
       "staleVisualBadge": "Ảnh cũ"

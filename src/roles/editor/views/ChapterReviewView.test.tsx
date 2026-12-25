@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as renderUi, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ChapterReviewView } from './ChapterReviewView';
@@ -9,9 +10,25 @@ import { pageService } from '@/services/page.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { assignmentService } from '@/services/assignment.service';
 import { artworkService } from '@/services/artwork.service';
+import { bibleService } from '@/services/bible.service';
 import { panelService } from '@/services/panel.service';
 import { elementService } from '@/services/element.service';
 import { workspaceService } from '@/services/workspace.service';
+
+const render = (ui: React.ReactElement) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return renderUi(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+};
+
+vi.mock('@/services/bible.service', () => ({
+  bibleService: {
+    getSeriesBible: vi.fn(),
+  },
+}));
 
 vi.mock('@/services/page.service', () => ({
   pageService: {
@@ -185,8 +202,13 @@ describe('ChapterReviewView Component', () => {
     (assignmentService.getConsistencyFindings as any).mockResolvedValue([]);
     (assignmentService.getStageTaskSubmissions as any).mockResolvedValue([]);
     (assignmentService.getVisualConsistencyReport as any).mockResolvedValue(null);
+    (bibleService.getSeriesBible as any).mockResolvedValue({ entries: [] });
     (assignmentService.verifyChangeRequest as any).mockResolvedValue({});
     (artworkService.getArtworks as any).mockResolvedValue([]);
+    (artworkService.getArtworkAccessLink as any).mockResolvedValue({
+      url: '/assets/mock',
+      expiresAtUtc: '2099-01-01T00:00:00Z',
+    });
     (panelService.getPanelsByPage as any).mockResolvedValue(mockPanelsPage1);
     (elementService.getPageSnapshot as any).mockResolvedValue({ elements: [] });
     (workspaceService.getMembers as any).mockResolvedValue([
@@ -830,5 +852,145 @@ describe('ChapterReviewView Component', () => {
       'Ảnh cũ',
     );
     expect(screen.getAllByText('Ảnh cũ').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('mục Vision hiện hai ảnh cho phát hiện mở, gập ảnh cũ tới khi mở và vẫn hiện ảnh đã chấm khi Bible lỗi', async () => {
+    vi.mocked(artworkService.getArtworkAccessLink).mockImplementation(async (_chap, id) => ({
+      url: `https://cdn.example/${id}.png`,
+      expiresAtUtc: '2099-01-01T00:00:00Z',
+    }));
+    vi.mocked(bibleService.getSeriesBible).mockResolvedValueOnce({
+      entries: [
+        {
+          id: 'char-1',
+          isActive: true,
+          referenceImageUrl: 'https://cdn.example/sheet-v1.png',
+          effectiveRevision: { versionNumber: 1 },
+        },
+      ],
+    } as any);
+    (assignmentService.getVisualConsistencyReport as any).mockResolvedValue({
+      chapterId: 'chap-1',
+      chapterNumber: 1,
+      chapterTitle: 'Chương 1',
+      checkedAt: '2026-12-25T08:00:00Z',
+      threshold: 0.75,
+      totalEvaluated: 2,
+      passedCount: 0,
+      deviationCount: 2,
+      openDeviationCount: 1,
+      blockingDeviationCount: 0,
+      deviations: [
+        {
+          findingId: 'f-open-img',
+          chapterId: 'chap-1',
+          characterId: 'char-1',
+          characterName: 'Mai',
+          characterSheetVersion: 1,
+          characterSheetImageUrl: null,
+          pageId: 'page-1',
+          pageNumber: 1,
+          panelId: 'panel-1',
+          panelNumber: 1,
+          assetReferenceId: 'art-open',
+          artworkUrl: null,
+          similarityScore: 0.52,
+          threshold: 0.75,
+          isDeviation: true,
+          severity: 'Warning',
+          message: 'Áo lệch màu',
+          status: 'Open',
+          detectedAt: '2026-12-25T08:00:00Z',
+        },
+        {
+          findingId: 'f-stale-img',
+          chapterId: 'chap-1',
+          characterId: 'char-1',
+          characterName: 'Mai',
+          characterSheetVersion: 1,
+          characterSheetImageUrl: null,
+          pageId: 'page-1',
+          pageNumber: 1,
+          panelId: 'panel-2',
+          panelNumber: 2,
+          assetReferenceId: 'art-stale',
+          artworkUrl: null,
+          similarityScore: 0.4,
+          threshold: 0.75,
+          isDeviation: true,
+          severity: 'Warning',
+          message: 'Ảnh cũ cần kiểm lại',
+          status: 'Stale',
+          detectedAt: '2026-12-25T07:00:00Z',
+        },
+      ],
+    });
+
+    const { unmount } = render(
+      <MemoryRouter
+        initialEntries={['/workspaces/ws-1/series/ser-1/chapters/chap-1/review?tab=consistency']}
+      >
+        <ChapterReviewView
+          assignment={mockAssignment}
+          chapterId='chap-1'
+          seriesId='ser-1'
+          effectiveWsId='ws-1'
+          effectiveRole='EDITOR'
+        />
+      </MemoryRouter>,
+    );
+
+    const openItem = await screen.findByTestId('visual-deviation-f-open-img');
+    expect(await within(openItem).findByAltText('Character sheet')).toHaveAttribute(
+      'src',
+      'https://cdn.example/sheet-v1.png',
+    );
+    expect(await within(openItem).findByAltText('Bản vẽ')).toHaveAttribute(
+      'src',
+      'https://cdn.example/art-open.png',
+    );
+
+    const staleItem = screen.getByTestId('visual-deviation-f-stale-img');
+    const details = staleItem.querySelector('details') as HTMLDetailsElement;
+    expect(details).not.toHaveAttribute('open');
+    expect(artworkService.getArtworkAccessLink).not.toHaveBeenCalledWith('chap-1', 'art-stale');
+    expect(within(staleItem).queryByRole('img')).not.toBeInTheDocument();
+
+    details.open = true;
+    fireEvent(details, new Event('toggle'));
+
+    expect(await within(staleItem).findByAltText('Character sheet')).toHaveAttribute(
+      'src',
+      'https://cdn.example/sheet-v1.png',
+    );
+    expect(await within(staleItem).findByAltText('Ảnh cũ đã chấm')).toHaveAttribute(
+      'src',
+      'https://cdn.example/art-stale.png',
+    );
+    expect(artworkService.getArtworkAccessLink).toHaveBeenCalledWith('chap-1', 'art-stale');
+
+    unmount();
+
+    vi.mocked(bibleService.getSeriesBible).mockRejectedValueOnce(new Error('Bible error'));
+    render(
+      <MemoryRouter
+        initialEntries={['/workspaces/ws-1/series/ser-1/chapters/chap-1/review?tab=consistency']}
+      >
+        <ChapterReviewView
+          assignment={mockAssignment}
+          chapterId='chap-1'
+          seriesId='ser-1'
+          effectiveWsId='ws-1'
+          effectiveRole='EDITOR'
+        />
+      </MemoryRouter>,
+    );
+
+    const fallbackOpenItem = await screen.findByTestId('visual-deviation-f-open-img');
+    expect(await within(fallbackOpenItem).findByAltText('Bản vẽ')).toHaveAttribute(
+      'src',
+      'https://cdn.example/art-open.png',
+    );
+    expect(within(fallbackOpenItem).queryByAltText('Character sheet')).not.toBeInTheDocument();
   });
 });

@@ -222,6 +222,7 @@
       "similarity": "Similarity {score}% (threshold {threshold}%)",
       "sheet": "Character sheet",
       "artwork": "Artwork",
+      "oldArtwork": "Older image checked",
       "clarifyQuestion": "Question for the artist",
       "runAi": "Run AI check",
       "staleVisualBadge": "Stale – needs image re-check"

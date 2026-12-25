@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import {
@@ -39,11 +40,22 @@ import { pageService, type PageDto } from '@/services/page.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { assignmentService, extractError } from '@/services/assignment.service';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
+import { bibleService } from '@/services/bible.service';
 import { elementService, type ElementSnapshotDto } from '@/services/element.service';
 import { panelService } from '@/services/panel.service';
 import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
 import { chapterService } from '@/services/chapter.service';
-import type { StageTaskChangeItemRequest, ChangeRequestLayer } from '@/types/pipeline';
+import type {
+  StageTaskChangeItemRequest,
+  ChangeRequestLayer,
+  VisualDeviationDto,
+} from '@/types/pipeline';
+import { ImageViewerLightbox } from '@/shared/components/image-viewer/ImageViewerLightbox';
+import { VisionFindingImages } from '@/shared/features/visual-consistency/VisionFindingImages';
+import {
+  toDesignSheets,
+  withDesignSheets,
+} from '@/shared/features/visual-consistency/designSheets';
 import { useTranslation } from '@/lib/i18n';
 import {
   getActivePipelineStages,
@@ -146,6 +158,87 @@ const SEVERITY_STYLE: Record<string, string> = {
   Info: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
 };
 
+const ChapterStaleVisualDeviationItem: React.FC<{
+  finding: VisualDeviationDto;
+  panelLabel: string | null;
+  targetPageId: string | null;
+  onSelectTarget: (pageId: string, panelId?: string | null) => void;
+  onPreview: (preview: { imageUrl: string; title: string }) => void;
+}> = ({ finding: d, panelLabel, targetPageId, onSelectTarget, onPreview }) => {
+  const { t } = useTranslation('review');
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <li
+      data-testid={`visual-deviation-${d.findingId}`}
+      data-panel-id={d.panelId ?? undefined}
+      data-status={String(d.status)}
+      className='border-b border-studio-line-soft py-2.5'
+    >
+      <details
+        open={isOpen}
+        onToggle={(event) => setIsOpen(event.currentTarget.open)}
+        className='group space-y-2'
+      >
+        <summary className='focus-ring flex cursor-pointer list-none items-start justify-between gap-2 max-lg:min-h-10 [&::-webkit-details-marker]:hidden'>
+          <div className='flex min-w-0 items-start gap-1.5'>
+            <ChevronRight
+              className='mt-0.5 size-3.5 shrink-0 text-studio-ink-subtle transition-transform group-open:rotate-90'
+              aria-hidden='true'
+            />
+            <span className='min-w-0'>
+              <span className='font-semibold text-studio-ink'>{d.characterName}</span>
+              {panelLabel && (
+                <span
+                  data-testid={`visual-deviation-panel-${d.findingId}`}
+                  data-panel-id={d.panelId ?? undefined}
+                  className='ml-1.5 font-mono text-xs text-studio-ink-subtle'
+                >
+                  {panelLabel}
+                </span>
+              )}
+            </span>
+          </div>
+          <span
+            data-testid={`visual-deviation-stale-${d.findingId}`}
+            className='inline-flex shrink-0 items-center gap-1.5 text-xs text-studio-ink-muted'
+          >
+            <span aria-hidden='true' className='size-2 bg-studio-ink-subtle' />
+            {t('chapterReview.staleVisualBadge')}
+          </span>
+        </summary>
+        <div className='space-y-2 pl-5'>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <p className='font-mono text-xs text-studio-ink-subtle'>
+              {t('artworkReview.checks.similarity', {
+                score: Math.round(d.similarityScore * 100),
+                threshold: Math.round(d.threshold * 100),
+              })}
+            </p>
+            {panelLabel && targetPageId && (
+              <button
+                type='button'
+                onClick={() => onSelectTarget(targetPageId, d.panelId)}
+                className='font-mono text-xs font-semibold text-studio-ink-muted underline hover:text-studio-ink cursor-pointer'
+              >
+                {panelLabel}
+              </button>
+            )}
+          </div>
+          <VisionFindingImages
+            finding={d}
+            enabled={isOpen}
+            sheetLabel={t('artworkReview.checks.sheet')}
+            artworkLabel={t('artworkReview.checks.oldArtwork')}
+            onPreview={onPreview}
+          />
+          <p className='text-xs leading-relaxed text-studio-ink-muted'>{d.message}</p>
+        </div>
+      </details>
+    </li>
+  );
+};
+
 export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   assignment,
   chapterId,
@@ -191,6 +284,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   const [findings, setFindings] = useState<ConsistencyFindingDto[]>([]);
   const [visualReport, setVisualReport] = useState<VisualConsistencyReportDto | null>(null);
   const [visualThreshold, setVisualThreshold] = useState<number>(0.75);
+  const [visualPreview, setVisualPreview] = useState<{ imageUrl: string; title: string } | null>(
+    null,
+  );
+  const [chapterSeriesId, setChapterSeriesId] = useState<string>('');
   const [reopenPromptCrId, setReopenPromptCrId] = useState<string | null>(null);
   const [triagePrompt, setTriagePrompt] = useState<{
     finding: ConsistencyFindingDto;
@@ -258,6 +355,30 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       spelling: false,
     };
   });
+
+  const effectiveSeriesId = seriesId || chapterSeriesId;
+  const visibleVisualDeviations = useMemo(
+    () =>
+      (visualReport?.deviations ?? []).filter(
+        (d) =>
+          d.isDeviation &&
+          (OPEN_FINDING_STATUSES.includes(String(d.status)) || String(d.status) === 'Stale'),
+      ),
+    [visualReport],
+  );
+  const visualBibleQuery = useQuery({
+    queryKey: ['series', effectiveSeriesId, 'bible'],
+    queryFn: () => bibleService.getSeriesBible(effectiveSeriesId),
+    enabled: Boolean(
+      activeTab === 'consistency' && effectiveSeriesId && visibleVisualDeviations.length > 0,
+    ),
+    retry: false,
+  });
+  const visualDeviationsWithSheets = useMemo(() => {
+    const designs = toDesignSheets(visualBibleQuery.data?.entries);
+    if (designs.length === 0) return visibleVisualDeviations;
+    return withDesignSheets(visibleVisualDeviations, designs);
+  }, [visibleVisualDeviations, visualBibleQuery.data?.entries]);
 
   // Action status / Global 409
   const [actionBusy, setActionBusy] = useState(false);
@@ -448,6 +569,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           .getChapterById(chapterId)
           .then((ch) => {
             if (ch) {
+              if (ch.seriesId) setChapterSeriesId(ch.seriesId);
               setChapterTitle(
                 ch.title || t('scriptReview.header.title', { number: ch.chapterNumber }),
               );
@@ -3214,16 +3336,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                       </div>
                     </div>
                     {(() => {
-                      const visibleVisualDeviations = (visualReport.deviations ?? []).filter(
-                        (d) =>
-                          d.isDeviation &&
-                          (OPEN_FINDING_STATUSES.includes(String(d.status)) ||
-                            String(d.status) === 'Stale'),
-                      );
-                      if (visibleVisualDeviations.length === 0) return null;
+                      if (visualDeviationsWithSheets.length === 0) return null;
                       return (
-                        <ul className='space-y-2 pt-2 border-t border-studio-line-soft'>
-                          {visibleVisualDeviations.map((d) => {
+                        <ul className='border-t border-studio-line-soft pt-2'>
+                          {visualDeviationsWithSheets.map((d) => {
                             const isStale = String(d.status) === 'Stale';
                             const panelLoc = d.panelId ? panelLookupById.get(d.panelId) : undefined;
                             const panelLabel = panelLoc
@@ -3244,32 +3360,34 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                       })
                                     : null;
                             const targetPageId = panelLoc?.pageId ?? d.pageId ?? null;
+                            if (isStale) {
+                              return (
+                                <ChapterStaleVisualDeviationItem
+                                  key={d.findingId}
+                                  finding={d}
+                                  panelLabel={panelLabel}
+                                  targetPageId={targetPageId}
+                                  onSelectTarget={(pageId, panelId) => {
+                                    setSelectedPageId(pageId);
+                                    if (panelId) setSelectedPanelId(panelId);
+                                  }}
+                                  onPreview={setVisualPreview}
+                                />
+                              );
+                            }
                             return (
                               <li
                                 key={d.findingId}
                                 data-testid={`visual-deviation-${d.findingId}`}
                                 data-panel-id={d.panelId ?? undefined}
                                 data-status={String(d.status)}
-                                className={`border-b border-l-2 border-studio-line-soft px-2 py-3 space-y-1 ${
-                                  isStale
-                                    ? 'border-l-studio-warning opacity-75'
-                                    : 'border-l-violet-500'
-                                }`}
+                                className='border-b border-l-2 border-studio-line-soft border-l-violet-500 px-2 py-3 space-y-1'
                               >
                                 <div className='flex items-center justify-between gap-2'>
                                   <div className='flex items-center gap-1.5 flex-wrap'>
                                     <span className='font-semibold text-studio-ink'>
                                       {d.characterName}
                                     </span>
-                                    {isStale && (
-                                      <Badge
-                                        tone='warning'
-                                        size='sm'
-                                        data-testid={`visual-deviation-stale-${d.findingId}`}
-                                      >
-                                        {t('chapterReview.staleVisualBadge')}
-                                      </Badge>
-                                    )}
                                   </div>
                                   {panelLabel &&
                                     (targetPageId ? (
@@ -3301,6 +3419,18 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                     threshold: Math.round(d.threshold * 100),
                                   })}
                                 </p>
+                                {(d.characterSheetImageUrl ||
+                                  d.artworkUrl ||
+                                  d.assetReferenceId) && (
+                                  <div className='mt-2'>
+                                    <VisionFindingImages
+                                      finding={d}
+                                      sheetLabel={t('artworkReview.checks.sheet')}
+                                      artworkLabel={t('artworkReview.checks.artwork')}
+                                      onPreview={setVisualPreview}
+                                    />
+                                  </div>
+                                )}
                                 <p className='text-studio-ink'>{d.message}</p>
                               </li>
                             );
@@ -3341,6 +3471,23 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       >
         <SubmissionHistory submissions={submissions} />
       </Drawer>
+
+      <ImageViewerLightbox
+        isOpen={visualPreview !== null}
+        onClose={() => setVisualPreview(null)}
+        showCaptions
+        slides={
+          visualPreview
+            ? [
+                {
+                  src: visualPreview.imageUrl,
+                  title: visualPreview.title,
+                  alt: visualPreview.title,
+                },
+              ]
+            : []
+        }
+      />
 
       {canvasChangedState && (
         <CanvasChangedConfirmModal
