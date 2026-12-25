@@ -328,7 +328,9 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                               onClick={() => onRemoveArtwork(selected.panel.id, selected.panelNum)}
                               data-testid={`split-strip-remove-${selected.panelNum}`}
                               title={t('panelFrame.removeTitle')}
-                              aria-label={t('panelFrame.removeAria', { panelNum: selected.panelNum })}
+                              aria-label={t('panelFrame.removeAria', {
+                                panelNum: selected.panelNum,
+                              })}
                               className={`${ACTION} text-studio-danger hover:bg-studio-danger-soft`}
                             >
                               <Trash2 className='h-3.5 w-3.5' aria-hidden='true' />

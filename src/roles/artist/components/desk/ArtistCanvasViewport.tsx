@@ -126,7 +126,9 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
           onSplitPanels={onSplitPanels}
           onRecutPanels={onRecutPanels}
           panelCount={panelCount}
-          originalFileName={sketch && !showSplitResult ? (referenceLabel ?? sketch.fileName) : undefined}
+          originalFileName={
+            sketch && !showSplitResult ? (referenceLabel ?? sketch.fileName) : undefined
+          }
           controls={controls}
           splitFailed={splitFailed}
           onOpenAiPageDrawer={onOpenAiPageDrawer}
