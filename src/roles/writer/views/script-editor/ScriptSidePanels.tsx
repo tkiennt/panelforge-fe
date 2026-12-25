@@ -62,8 +62,7 @@ export function ScriptSidePanels({
     notify,
     isWriterRole,
   } = chapter;
-  const { versionsTick, drawerRefreshTick, flowDirtyRef, hasFlowDirty, expectedRevisionId } =
-    versions;
+  const { versionsTick, drawerRefreshTick, hasFlowDirty, expectedRevisionId } = versions;
   const {
     scriptComments,
     openScriptComments,
@@ -314,9 +313,7 @@ export function ScriptSidePanels({
           onConflict={async (msg) => {
             setConcurrencyError(msg);
             notify(msg, '');
-            await reloadScriptWorkingCopy(currentChapter.id, {
-              forceEditorSync: !flowDirtyRef.current,
-            });
+            await reloadScriptWorkingCopy(currentChapter.id);
           }}
           onShowComments={(v, kind) => {
             setCommentFilter({ versionId: v.id, versionNumber: v.versionNumber, kind });

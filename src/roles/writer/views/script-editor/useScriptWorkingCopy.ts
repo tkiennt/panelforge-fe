@@ -45,13 +45,12 @@ export function useScriptWorkingCopy(
   } = chapter;
   const {
     chapterPages,
-    setChapterPages,
     chapterPanels,
-    setChapterPanels,
     chapterScriptLines,
-    setChapterScriptLines,
-    fetchPagesAndPanels,
-    fetchScriptLines,
+    getContentState,
+    openContent,
+    fetchContent,
+    applyContent,
   } = pages;
   const {
     setVersionsTick,
@@ -68,6 +67,8 @@ export function useScriptWorkingCopy(
     setSubmittingToEditor,
     setPendingDraft,
     pendingDraftRef,
+    draftKnownForRef,
+    clearDraftAfterSave,
     setDiscardingDraft,
     setAutosaveStatus,
     setUnsavedDraftSubmitError,
@@ -86,7 +87,6 @@ export function useScriptWorkingCopy(
   } = draft;
   const { loadConsistencyFindings } = consistency;
 
-  const [loadingScript, setLoadingScript] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const handleLockedSaveConflict = useCallback(
@@ -115,13 +115,17 @@ export function useScriptWorkingCopy(
     [clearAutosaveTimer, notify, t],
   );
 
-  const ensureRevisionKnown = useCallback(
+  const ensureWritable = useCallback(
     (chapId: string): boolean => {
+      if (getContentState(chapId) !== 'ready') {
+        notify(t('scriptStudio.gn.saveFailed'), t('scriptStudio.save.contentNotLoaded'));
+        return false;
+      }
       if (revisionKnownForRef.current === chapId) return true;
       notify(t('scriptStudio.gn.saveFailed'), t('scriptStudio.save.versionsUnknown'));
       return false;
     },
-    [notify, t],
+    [getContentState, notify, t],
   );
 
   const buildFallbackScriptTree = useCallback((): ChapterScriptBody => {
@@ -188,7 +192,7 @@ export function useScriptWorkingCopy(
     async (snapshotOrBody: ScriptDocSnapshot | ChapterScriptBody) => {
       if (!currentChapter) return;
       const chapterId = currentChapter.id;
-      if (!ensureRevisionKnown(chapterId)) return false;
+      if (!ensureWritable(chapterId)) return false;
 
       const body: ChapterScriptBody =
         'pages' in snapshotOrBody && !('lines' in snapshotOrBody)
@@ -210,8 +214,7 @@ export function useScriptWorkingCopy(
         autosavePausedByConflictRef.current = false;
         lastAutosavedPagesJsonRef.current = null;
         setAutosaveStatus({ kind: 'idle' });
-        setPendingDraft(null);
-        pendingDraftRef.current = null;
+        clearDraftAfterSave(chapterId);
         setUnsavedDraftSubmitError(null);
         setExpectedRevisionId(res.revisionId);
         expectedRevisionIdRef.current = res.revisionId;
@@ -230,15 +233,9 @@ export function useScriptWorkingCopy(
 
         // Nạp lại dữ liệu sau khi lưu đồng thời bằng Promise.all (tránh desync state giữa panels và scenes)
         try {
-          const [freshPagesAndPanels, freshScriptLines] = await Promise.all([
-            fetchPagesAndPanels(chapterId),
-            fetchScriptLines(chapterId),
-            loadChapterCast(chapterId),
-          ]);
+          const [fresh] = await Promise.all([fetchContent(chapterId), loadChapterCast(chapterId)]);
           setHasFlowDirty(false);
-          setChapterPages(freshPagesAndPanels.pages);
-          setChapterPanels(freshPagesAndPanels.panels);
-          setChapterScriptLines(freshScriptLines);
+          if (fresh) applyContent(chapterId, fresh);
           if (seriesId) {
             const freshBible = await bibleService.getSeriesBible(seriesId);
             setAllBibleEntries(freshBible.entries);
@@ -300,10 +297,11 @@ export function useScriptWorkingCopy(
     [
       chapterPages,
       clearAutosaveTimer,
-      ensureRevisionKnown,
+      ensureWritable,
+      clearDraftAfterSave,
       handleLockedSaveConflict,
-      fetchPagesAndPanels,
-      fetchScriptLines,
+      fetchContent,
+      applyContent,
       currentChapter,
       buildFallbackScriptTree,
       seriesId,
@@ -316,6 +314,8 @@ export function useScriptWorkingCopy(
 
   const triggerManualSave = useCallback(() => {
     if (!canEditScript || isChapterLocked) return;
+    // A read-only editor reports "saved" without sending anything, so stop here with the reason.
+    if (currentChapter && !ensureWritable(currentChapter.id)) return;
     if (editorSaveRef.current) {
       void editorSaveRef.current();
     } else {
@@ -323,7 +323,14 @@ export function useScriptWorkingCopy(
         editorGetPayloadRef.current ? editorGetPayloadRef.current() : buildFallbackScriptTree(),
       );
     }
-  }, [canEditScript, isChapterLocked, handleSaveScript, buildFallbackScriptTree]);
+  }, [
+    canEditScript,
+    isChapterLocked,
+    currentChapter,
+    ensureWritable,
+    handleSaveScript,
+    buildFallbackScriptTree,
+  ]);
 
   // D9c: lên lịch tự lưu bản nháp 4s sau lần sửa cuối (không chạy khi không đổi gì hoặc đang tạm dừng vì 409)
   const scheduleAutosave = useCallback(() => {
@@ -354,7 +361,13 @@ export function useScriptWorkingCopy(
       ) {
         return;
       }
-      if (revisionKnownForRef.current !== chapId) return;
+      if (
+        revisionKnownForRef.current !== chapId ||
+        draftKnownForRef.current !== chapId ||
+        getContentState(chapId) !== 'ready'
+      ) {
+        return;
+      }
       const readPagesJson = () =>
         JSON.stringify(
           (editorGetPayloadRef.current ? editorGetPayloadRef.current() : buildFallbackScriptTree())
@@ -411,6 +424,7 @@ export function useScriptWorkingCopy(
     canEditScript,
     isChapterLocked,
     clearAutosaveTimer,
+    getContentState,
     buildFallbackScriptTree,
     handleLockedSaveConflict,
     notify,
@@ -474,31 +488,15 @@ export function useScriptWorkingCopy(
   }, [triggerManualSave]);
 
   const loadScript = useCallback(async () => {
-    if (!currentChapter?.id) {
-      setChapterScriptLines([]);
-      setChapterPages([]);
-      setChapterPanels([]);
-      return;
-    }
-    setLoadingScript(true);
-    try {
-      const [freshPagesAndPanels, freshScriptLines] = await Promise.all([
-        fetchPagesAndPanels(currentChapter.id),
-        fetchScriptLines(currentChapter.id),
-      ]);
-      setChapterPages(freshPagesAndPanels.pages);
-      setChapterPanels(freshPagesAndPanels.panels);
-      setChapterScriptLines(freshScriptLines);
-    } catch (err: any) {
-      console.error('Lỗi tải kịch bản và cấu trúc khung:', err);
-      notify(
-        t('writer.scriptEditor.loadScriptErrorTitle'),
-        err?.message || t('writer.scriptEditor.loadScriptErrorFallback'),
-      );
-    } finally {
-      setLoadingScript(false);
-    }
-  }, [currentChapter?.id, notify, fetchPagesAndPanels, fetchScriptLines, t]);
+    const chapId = currentChapter?.id ?? null;
+    openContent(chapId);
+    if (!chapId) return;
+    const loaded = await fetchContent(chapId);
+    if (loaded) applyContent(chapId, loaded);
+  }, [currentChapter?.id, openContent, fetchContent, applyContent]);
+
+  // The page state outlives this workspace (chapter list and back), so reopening a chapter must load it again.
+  useEffect(() => () => openContent(null), [openContent]);
 
   useEffect(() => {
     loadScript();
@@ -552,7 +550,7 @@ export function useScriptWorkingCopy(
           : undefined,
     });
     if (!confirmed) return;
-    if (!ensureRevisionKnown(currentChapter.id)) return;
+    if (!ensureWritable(currentChapter.id)) return;
 
     const body: ChapterScriptBody = editorGetPayloadRef.current
       ? editorGetPayloadRef.current()
@@ -569,8 +567,7 @@ export function useScriptWorkingCopy(
       autosavePausedByConflictRef.current = false;
       lastAutosavedPagesJsonRef.current = null;
       setAutosaveStatus({ kind: 'idle' });
-      setPendingDraft(null);
-      pendingDraftRef.current = null;
+      clearDraftAfterSave(currentChapter.id);
       setUnsavedDraftSubmitError(null);
       setExpectedRevisionId(res.revisionId);
       expectedRevisionIdRef.current = res.revisionId;
@@ -592,13 +589,8 @@ export function useScriptWorkingCopy(
       setVersionsTick((v) => v + 1);
 
       try {
-        const [freshPagesAndPanels, freshScriptLines] = await Promise.all([
-          fetchPagesAndPanels(currentChapter.id),
-          fetchScriptLines(currentChapter.id),
-        ]);
-        setChapterPages(freshPagesAndPanels.pages);
-        setChapterPanels(freshPagesAndPanels.panels);
-        setChapterScriptLines(freshScriptLines);
+        const fresh = await fetchContent(currentChapter.id);
+        if (fresh) applyContent(currentChapter.id, fresh);
         void loadChapterCast(currentChapter.id);
       } catch (refreshErr) {
         console.error('Lỗi làm mới kịch bản sau khi submit:', refreshErr);
@@ -681,7 +673,6 @@ export function useScriptWorkingCopy(
   }, [currentChapter?.id, currentChapter?.chapterNumber, isRecalling, notify, t, confirm]);
 
   return {
-    loadingScript,
     handleSaveScript,
     triggerManualSave,
     scheduleAutosave,

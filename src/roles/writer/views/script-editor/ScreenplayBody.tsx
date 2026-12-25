@@ -9,7 +9,7 @@ import { SubmittedScriptPane } from '@/shared/features/script-review/SubmittedSc
 import { Spinner } from '@/shared/ui';
 import type { ScriptOutlinePage } from '../../components/script/flow/scriptOutline';
 import type { ScriptEditorViewProps, SelectedChapterScriptInfo } from './useChapterScriptInfo';
-import type { ScriptPages } from './useScriptPages';
+import type { ScriptContentState, ScriptPages } from './useScriptPages';
 import type { ScriptVersions } from './useScriptVersions';
 import type { ScriptComments } from './useScriptComments';
 import type { ScriptCast } from './useScriptCast';
@@ -17,7 +17,9 @@ import type { ScriptDraft } from './useScriptDraft';
 import type { ScriptConsistency } from './useScriptConsistency';
 import type { ScriptWorkingCopy } from './useScriptWorkingCopy';
 import type { ScriptCopilot } from './useScriptCopilot';
+import type { ScriptReload } from './useScriptReload';
 import { formatAutosaveTime } from './formatAutosaveTime';
+import { ScriptContentLoadAlert } from './ScriptContentLoadAlert';
 
 interface ScreenplayBodyProps {
   onShowToast?: ScriptEditorViewProps['onShowToast'];
@@ -30,6 +32,8 @@ interface ScreenplayBodyProps {
   consistency: ScriptConsistency;
   workingCopy: ScriptWorkingCopy;
   copilot: ScriptCopilot;
+  reload: ScriptReload;
+  contentState: ScriptContentState;
   /** Chế độ Theo khung đang mở: ẩn bàn viết nhưng giữ nó sống để chỉ có một trình soạn. */
   hidden?: boolean;
   registerLinkNewEntry?: (link: LinkNewEntry | null) => void;
@@ -48,6 +52,8 @@ export function ScreenplayBody({
   consistency,
   workingCopy,
   copilot,
+  reload,
+  contentState,
   hidden = false,
   registerLinkNewEntry,
   onOutlineChange,
@@ -62,14 +68,13 @@ export function ScreenplayBody({
     scriptStatus,
     isChapterLocked,
     setActiveRightDrawer,
-    canEditScript,
     chapterCast,
-    loadingChapters,
     activeRightDrawer,
     columnTab,
     toggleRightDrawer,
     isWriterRole,
   } = chapter;
+  const canEditScript = chapter.canEditScript && contentState === 'ready';
   const { chapterPages, chapterScriptLines } = pages;
   const {
     workingCopySyncTick,
@@ -109,7 +114,7 @@ export function ScreenplayBody({
     openConsistencyFindings,
     blockingFindingsCount,
   } = consistency;
-  const { loadingScript, handleSaveScript, scheduleAutosave } = workingCopy;
+  const { handleSaveScript, scheduleAutosave } = workingCopy;
   const {
     rewritingLineId,
     runningNextLineKind,
@@ -164,7 +169,15 @@ export function ScreenplayBody({
             bibleEntries={allBibleEntries}
           />
         </main>
-      ) : (loadingScript || loadingChapters) && chapterScriptLines.length === 0 ? (
+      ) : contentState === 'failed' ? (
+        <div className='mx-auto w-full max-w-[740px] p-6'>
+          <ScriptContentLoadAlert
+            chapter={chapter}
+            state='failed'
+            onRetry={reload.retryContentLoad}
+          />
+        </div>
+      ) : contentState === 'loading' ? (
         <div className='flex-1 flex flex-col items-center justify-center text-center p-12 text-studio-ink-subtle'>
           <Spinner size='lg' tone='brand' className='mx-auto mb-3 flex w-fit' />
           <p className='text-base font-semibold text-studio-ink'>
@@ -259,6 +272,7 @@ export function ScreenplayBody({
           }
           onSave={handleSaveScript}
           syncRevision={workingCopySyncTick}
+          holdServerSync={contentState === 'stale'}
           onDirtyChange={(dirty) => {
             flowDirtyRef.current = dirty;
             setHasFlowDirty(dirty);

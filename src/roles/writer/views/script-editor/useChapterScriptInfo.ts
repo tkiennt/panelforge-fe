@@ -13,7 +13,6 @@ import { normalizeWorkspaceRole } from '@/types/auth';
 import { useScriptDrawers } from '../../components/script/useScriptDrawers';
 import { useTranslation } from '@/lib/i18n';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import type { ScriptPages } from './useScriptPages';
 
 export interface ScriptEditorViewProps {
   onShowToast?: (
@@ -25,9 +24,8 @@ export interface ScriptEditorViewProps {
   currentUserId?: string | null;
 }
 
-export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: ScriptPages) {
+export function useChapterScriptInfo(props: ScriptEditorViewProps) {
   const { onShowToast, workspaceRole, currentUserId } = props;
-  const { setChapterScriptLines } = pages;
 
   const { t, lang } = useTranslation('production');
   const { t: tReview } = useTranslation('review');
@@ -179,7 +177,6 @@ export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: Script
           handleSelectChapter(remainingChapters[0].id);
         } else {
           setCurrentChapter(null);
-          setChapterScriptLines([]);
         }
       }
     } catch (err: any) {
@@ -213,7 +210,6 @@ export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: Script
   // Quay lại màn hình chọn chương
   const handleBackToChapterSelection = () => {
     setCurrentChapter(null);
-    setChapterScriptLines([]);
     if (workspaceId && seriesId) {
       navigate(`/workspaces/${workspaceId}/series/${seriesId}/script`);
       return;

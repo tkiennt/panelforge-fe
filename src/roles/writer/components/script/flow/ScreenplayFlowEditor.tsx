@@ -88,6 +88,8 @@ interface ScreenplayFlowEditorProps {
   onShowToast?: (title: string, description?: string) => void;
   /** Tăng giá trị để buộc đồng bộ nội dung mới từ máy chủ (sau khôi phục / duyệt AI / tải lại thủ công). */
   syncRevision?: number;
+  /** The last reload failed, so the script props are older than the text on screen: do not load them. */
+  holdServerSync?: boolean;
   /** Báo trạng thái có thay đổi chưa lưu lên màn cha để giữ thay đổi khi xung đột 409. */
   onDirtyChange?: (dirty: boolean) => void;
   /** D9c: gọi mỗi khi nội dung người dùng chỉnh sửa (để cha đặt lịch tự lưu nháp debounce). */
@@ -246,6 +248,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   onSave,
   onShowToast,
   syncRevision,
+  holdServerSync = false,
   onDirtyChange,
   onContentChange,
   autosaveStatusNode,
@@ -811,7 +814,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
 
   // Nạp lại từ máy chủ khi dữ liệu đổi (sau khi lưu, đổi chương, khôi phục hoặc duyệt AI) — giữ nguyên khi còn chữ chưa lưu trừ lúc buộc đồng bộ.
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || holdServerSync) return;
     const forced = syncRevision !== undefined && syncRevision !== lastSyncRevisionRef.current;
     if (forced) {
       lastSyncRevisionRef.current = syncRevision;
@@ -839,7 +842,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       loadingRef.current = false;
     }
     // isDirty: server data that arrived during a save is applied once the save clears the dirty flag.
-  }, [editor, serverDocJson, syncRevision, markDirty, isDirty]);
+  }, [editor, serverDocJson, syncRevision, holdServerSync, markDirty, isDirty]);
 
   const handleSave = useCallback(
     async (force = false): Promise<boolean> => {

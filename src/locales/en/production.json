@@ -562,7 +562,12 @@
       "lockedFallback": "The Producer started production, so this chapter script is locked and can no longer be edited.",
       "versionsLoadFailed": "Could not load the script version list, so saving is paused to avoid overwriting a newer version.",
       "versionsRetry": "Retry",
-      "versionsUnknown": "The current script version is unknown. Press Retry in the error bar above, then save again."
+      "versionsUnknown": "The current script version is unknown. Press Retry in the error bar above, then save again.",
+      "contentNotLoaded": "The script has not fully loaded, so it cannot be saved or submitted yet. Press Retry in the error message.",
+      "contentFailedTitle": "Could not load the script",
+      "contentFailedBody": "Editing is paused so the full script on the server is not overwritten. Press Retry to load it again.",
+      "contentStaleTitle": "Could not load the latest version",
+      "contentStaleBody": "Your text is still on screen. Editing and saving are paused. Press Retry to load it again."
     },
     "autosave": {
       "saving": "Autosaving draft…",
@@ -570,6 +575,7 @@
       "pausedConflict": "Autosave paused",
       "conflictFallback": "The script was updated elsewhere or another Writer holds an active draft. Reload to continue.",
       "draftBannerTitle": "An autosaved draft has not been saved as a version yet",
+      "draftLoadFailed": "Could not check whether you have an autosaved draft, so autosave is paused. Saving now discards that draft if there is one.",
       "draftBannerMeta": "Autosaved at {time} · {count} lines",
       "draftOutdatedWarning": "Warning: This draft was based on an older script version than the latest version.",
       "restoreDraftBtn": "Restore draft",
