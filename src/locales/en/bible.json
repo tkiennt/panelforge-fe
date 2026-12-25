@@ -97,7 +97,8 @@
     "reasonHelp": "This feedback will be sent immediately to the Artist's drawing queue for the next update.",
     "cancel": "Cancel",
     "submitting": "Submitting...",
-    "submit": "Request redraw"
+    "submit": "Request redraw",
+    "conceptAlt": "Concept v{version} of {name}"
   },
   "defineStub": {
     "action": "Define",

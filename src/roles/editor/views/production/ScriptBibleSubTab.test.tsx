@@ -187,7 +187,12 @@ describe('E08 · ScriptBibleSubTab (Series Bible theo chương)', () => {
   it('mục đang ConceptSubmitted: hiện câu đang chặn chương và xác nhận gọi confirmRevision', async () => {
     renderSub();
     expect(screen.getByText('Mục này đang chặn Ch.13 bắt đầu sản xuất.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Khoá Canon' }));
+    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    const lock = screen.getByRole('button', { name: 'Khoá Canon' });
+    fireEvent.click(lock);
+    await waitFor(() => expect(ask).toHaveBeenCalledWith(expect.stringContaining('Kai')));
+    expect(bibleService.confirmRevision).not.toHaveBeenCalled();
+    fireEvent.click(lock);
     await waitFor(() =>
       expect(bibleService.confirmRevision).toHaveBeenCalledWith('ser-ksg', 'kai', 'rev-kai-2', {
         conceptEventId: undefined,
