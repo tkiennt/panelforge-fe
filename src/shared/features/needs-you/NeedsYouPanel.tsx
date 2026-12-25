@@ -16,6 +16,7 @@ import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { Pressable } from '@/shared/ui/Pressable';
 import { InlineRetry } from './InlineRetry';
 
 export type NeedsYouSeverity = 'bad' | 'warn' | 'info';
@@ -206,19 +207,17 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
     }
     if (rowAction) {
       return (
-        <Button
-          size='sm'
-          variant='ghost'
+        <Pressable
           disabled={item.actionDisabled}
           onClick={() => runAction(item)}
           className={cn(
-            'min-h-0 shrink-0 gap-1 rounded-none px-0 py-0 text-xs font-semibold text-studio-ink hover:bg-transparent focus-visible:outline-studio-focus-ring focus:[&>span]:underline [&_svg]:size-3.5 motion-reduce:transition-none',
+            'inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-studio-ink focus:[&>span]:underline [&_svg]:size-3.5',
             !item.actionDisabled && 'group-hover:[&>span]:underline',
           )}
         >
           <span className='underline-offset-4'>{item.actionLabel}</span>
           <ArrowRight aria-hidden='true' />
-        </Button>
+        </Pressable>
       );
     }
     return (

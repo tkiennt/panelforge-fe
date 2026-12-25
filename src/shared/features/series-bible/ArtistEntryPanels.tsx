@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { buildSeriesPath } from '@/app/routePaths';
 import type { BibleEntryUsageDto, BibleReviewStatus } from '@/services/bible.service';
 import { Badge } from '@/shared/ui';
+import { Pressable } from '@/shared/ui/Pressable';
 
 const cardClass =
   'flex min-w-0 flex-col rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm';
@@ -52,7 +53,7 @@ export const ArtistEntryContext: React.FC<{
             <p
               className={cn(
                 'text-studio-ink-muted',
-                flat ? 'px-4 pb-4 text-[13px]' : 'p-3 text-xs',
+                flat ? 'px-4 pb-4 text-control' : 'p-3 text-xs',
               )}
             >
               {usages === null
@@ -254,14 +255,13 @@ export const ArtistEntryProgress: React.FC<{
               <span className='break-words'>{next.text}</span>
             </p>
             {next.canUpload && onUpload && (
-              <button
-                type='button'
+              <Pressable
                 onClick={onUpload}
                 className='inline-flex shrink-0 items-center gap-1.5 bg-studio-action px-3 py-1.5 text-xs font-bold text-studio-accent-ink hover:bg-studio-action-hover'
               >
                 <Upload className='size-3.5' aria-hidden='true' />
                 {t('bible.detailModal.chooseArtworkInline')}
-              </button>
+              </Pressable>
             )}
           </div>
         </section>
@@ -272,18 +272,17 @@ export const ArtistEntryProgress: React.FC<{
           {!flat && <History className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />}
           <span>{t('bible.detailModal.approvalHistoryTitle', 'Lịch sử duyệt')}</span>
           {onOpenHistory && (
-            <button
-              type='button'
+            <Pressable
               onClick={onOpenHistory}
-              className='focus-ring ml-auto cursor-pointer text-[13px] font-semibold text-studio-ink-muted underline hover:text-studio-ink'
+              className='focus-ring ml-auto cursor-pointer text-control font-semibold text-studio-ink-muted underline hover:text-studio-ink'
             >
               {t('bible.detailModal.historyAll')}
-            </button>
+            </Pressable>
           )}
         </div>
         {history.length === 0 ? (
           <p
-            className={cn('text-studio-ink-muted', flat ? 'px-4 pb-4 text-[13px]' : 'p-3 text-xs')}
+            className={cn('text-studio-ink-muted', flat ? 'px-4 pb-4 text-control' : 'p-3 text-xs')}
           >
             {t('bible.detailModal.emptyApprovalHistory')}
           </p>
@@ -291,7 +290,7 @@ export const ArtistEntryProgress: React.FC<{
           <ol
             className={
               flat
-                ? 'divide-y divide-studio-line-soft px-4 pb-2 text-[13px]'
+                ? 'divide-y divide-studio-line-soft px-4 pb-2 text-control'
                 : 'space-y-1.5 p-3 text-xs'
             }
           >

@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { MyTodoState } from '@/shared/lib/myTodos';
+import { Pressable } from '@/shared/ui/Pressable';
 
 const ORDER: readonly MyTodoState[] = ['inProgress', 'ready', 'waiting', 'rework'];
 
@@ -24,9 +25,8 @@ export const MyTodoStateTabs: React.FC<{
     const active = selected === state;
     if (flat) {
       return (
-        <button
+        <Pressable
           key={state ?? 'all'}
-          type='button'
           aria-pressed={active}
           onClick={() => onChange(active ? null : state)}
           data-testid={`my-todo-state-${state ?? 'all'}`}
@@ -50,13 +50,12 @@ export const MyTodoStateTabs: React.FC<{
           >
             {count}
           </span>
-        </button>
+        </Pressable>
       );
     }
     return (
-      <button
+      <Pressable
         key={state ?? 'all'}
-        type='button'
         aria-pressed={active}
         onClick={() => onChange(active ? null : state)}
         data-testid={`my-todo-state-${state ?? 'all'}`}
@@ -69,7 +68,7 @@ export const MyTodoStateTabs: React.FC<{
       >
         {label}
         <span className={cn('tabular-nums', !active && 'text-studio-ink-muted')}>{count}</span>
-      </button>
+      </Pressable>
     );
   };
   return (

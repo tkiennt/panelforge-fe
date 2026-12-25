@@ -4,7 +4,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { Inbox, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { Alert, Button, CountChip, EmptyState, Input, Select, Skeleton } from '@/shared/ui';
+import { Alert, Button, EmptyState, Input, Select, Skeleton } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
@@ -15,6 +15,7 @@ import { StudioBoardTabs } from '../components/StudioBoardTabs';
 import { BoardChapterRow } from '../components/BoardChapterRow';
 import { BoardMemberList } from '../components/BoardMemberList';
 import { allChaptersQueryKey, fetchAllChapters } from '@/shared/lib/fetchAllChapters';
+import { Pressable } from '@/shared/ui/Pressable';
 import { CHAPTER_COLUMNS, groupBoardChapters } from '../lib/chapterBoard';
 import { computeProducerChaptersList } from '../lib/chapterProduction';
 import { aggregateWorkload } from '../lib/studioDashboard';
@@ -287,9 +288,8 @@ const ChapterBoard: React.FC<{ workspaceId: string; members: boolean }> = ({
                 {STEPS.map((key, i) => {
                   const selected = key === (step ?? 'all');
                   return (
-                    <button
+                    <Pressable
                       key={key}
-                      type='button'
                       data-testid={'chapter-column-' + key}
                       aria-pressed={selected}
                       onClick={() => changeFilters({ step: key === 'all' || selected ? '' : key })}
@@ -315,7 +315,7 @@ const ChapterBoard: React.FC<{ workspaceId: string; members: boolean }> = ({
                       <span className='min-w-0 [overflow-wrap:anywhere]'>
                         {t(key === 'all' ? 'chapterBoard.all' : 'chapterBoard.columns.' + key)}
                       </span>
-                    </button>
+                    </Pressable>
                   );
                 })}
               </div>
@@ -328,8 +328,7 @@ const ChapterBoard: React.FC<{ workspaceId: string; members: boolean }> = ({
                   return (
                     <section key={id} className='min-w-0' data-testid={'chapter-group-' + id}>
                       <h2>
-                        <button
-                          type='button'
+                        <Pressable
                           aria-expanded={isOpen}
                           onClick={() => setOpen((prev) => ({ ...prev, [id]: !isOpen }))}
                           className='focus-ring flex min-h-12 w-full cursor-pointer items-center gap-2 border-b border-studio-line text-left text-lg font-bold text-studio-ink hover:bg-studio-hover'
@@ -339,10 +338,10 @@ const ChapterBoard: React.FC<{ workspaceId: string; members: boolean }> = ({
                             className={cn('size-4 shrink-0', isOpen && 'rotate-90')}
                           />
                           <span className='min-w-0 [overflow-wrap:anywhere]'>{title}</span>
-                          <CountChip className='rounded-none bg-transparent px-0 text-studio-ink-muted tabular-nums'>
+                          <span className='text-xs font-semibold text-studio-ink-muted tabular-nums'>
                             {rows.length}
-                          </CountChip>
-                        </button>
+                          </span>
+                        </Pressable>
                       </h2>
                       {isOpen && (
                         <>

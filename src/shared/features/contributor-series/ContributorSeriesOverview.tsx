@@ -40,6 +40,7 @@ import {
   StageLegend,
   StageStackBar,
   Tabs,
+  DataTable,
 } from '@/shared/ui';
 import { buildStageProgress, othersOpenTasks, type ChapterWaiting } from './contributorSeriesModel';
 import { buildChapterQueue } from './contributorChapterQueue';
@@ -407,29 +408,21 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                   aria-label={t('contributorSeries.chapters.title')}
                   tabIndex={0}
                 >
-                  <table className='w-full min-w-[32rem] border-collapse text-sm'>
+                  <DataTable minWidth={512} wrapperClassName='overflow-visible'>
                     <caption className='sr-only'>{t('contributorSeries.chapters.title')}</caption>
-                    <thead className='border-b border-studio-line-soft text-left text-xs text-studio-ink-muted'>
-                      <tr className='[&>th]:py-2 [&>th]:font-medium'>
-                        <th scope='col' className='pl-5 pr-3'>
-                          {t('contributorSeries.chapters.col.chapter')}
-                        </th>
-                        <th scope='col' className='px-3'>
-                          {t('contributorSeries.chapters.col.waiting')}
-                        </th>
-                        {hasDue && (
-                          <th scope='col' className='px-3'>
-                            {t('contributorSeries.chapters.col.due')}
-                          </th>
-                        )}
-                        <th scope='col' className='pl-3 pr-5'>
+                    <thead>
+                      <tr>
+                        <th scope='col'>{t('contributorSeries.chapters.col.chapter')}</th>
+                        <th scope='col'>{t('contributorSeries.chapters.col.waiting')}</th>
+                        {hasDue && <th scope='col'>{t('contributorSeries.chapters.col.due')}</th>}
+                        <th scope='col'>
                           <span className='sr-only'>
                             {t('contributorSeries.chapters.col.action')}
                           </span>
                         </th>
                       </tr>
                     </thead>
-                    <tbody className='divide-y divide-studio-line-soft'>
+                    <tbody>
                       {visibleChapterRows.map((row) => {
                         const label = chapterLabel(row.chapterNumber, row.title);
                         const actionLabel = t(
@@ -441,15 +434,8 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                             key={row.chapterId}
                             data-emphasis={mine ? 'turn' : undefined}
                             data-testid={`chapter-row-${row.chapterId}`}
-                            className='align-middle transition-colors hover:bg-studio-hover motion-reduce:transition-none'
                           >
-                            <th
-                              scope='row'
-                              className={cn(
-                                'space-y-1 border-l-4 py-3 pl-4 pr-3 text-left font-normal',
-                                mine ? 'border-l-studio-accent' : 'border-l-transparent',
-                              )}
-                            >
+                            <td role='rowheader' className='space-y-1'>
                               <Link
                                 to={
                                   role === 'WRITER'
@@ -485,7 +471,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                                     <span>{t('contributorSeries.writer.title')}</span>
                                   )}
                               </div>
-                            </th>
+                            </td>
                             <td
                               className='px-3 text-studio-ink-muted'
                               data-testid={`chapter-waiting-${row.chapterId}`}
@@ -574,7 +560,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                         );
                       })}
                     </tbody>
-                  </table>
+                  </DataTable>
                 </div>
               )}
             </>

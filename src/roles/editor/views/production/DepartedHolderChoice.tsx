@@ -2,7 +2,8 @@ import React, { useId } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import type { ReworkCandidatesDto } from '@/types/pipeline';
 import type { ReworkReceiverChoice } from '@/roles/editor/hooks/useStageTaskPageReview';
-import { Alert, MemberSelect, Radio } from '@/shared/ui';
+import { Alert, MemberSelect } from '@/shared/ui';
+import { ChoiceInput } from '@/shared/ui/Pressable';
 
 /**
  * UHC-08 (spec V3 §12.2): người nộp ô đã rời Studio. Editor chọn người được gợi ý, người khác
@@ -34,7 +35,8 @@ export const DepartedHolderChoice: React.FC<{
     hint?: string,
   ) => (
     <label key={key} className='flex cursor-pointer items-start gap-2 text-sm text-studio-ink'>
-      <Radio
+      <ChoiceInput
+        type='radio'
         name={name}
         checked={checked}
         disabled={disabled}

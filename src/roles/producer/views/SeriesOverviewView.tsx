@@ -62,6 +62,7 @@ import { NeedsYouPanel, type NeedsYouSourceError } from '@/shared/features/needs
 import { StageGateMarker } from '@/shared/features/production/StageGateMarker';
 import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
 import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
+import { Pressable } from '@/shared/ui/Pressable';
 
 const CHAPTER_PREVIEW = 8;
 const PROGRESS_ROW =
@@ -99,8 +100,7 @@ const PreProductionRow: React.FC<{
     t,
   );
   return (
-    <button
-      type='button'
+    <Pressable
       className={PROGRESS_ROW + ' focus-ring w-full cursor-pointer text-left hover:bg-studio-hover'}
       data-testid={'pre-row-' + chapter.id}
       onClick={() => onNavigate(chapter.id)}
@@ -126,7 +126,7 @@ const PreProductionRow: React.FC<{
           total: totalMandatoryCount,
         })}
       </span>
-    </button>
+    </Pressable>
   );
 };
 
@@ -470,14 +470,13 @@ export const SeriesOverviewView: React.FC = () => {
       className={PROGRESS_ROW}
       data-testid={`stage-bar-${stg.id}`}
       label={
-        <button
-          type='button'
+        <Pressable
           onClick={() => openStageGrid(chapterId, stg.id)}
           title={t('producerOverview.panels.openStageGrid', { stage: stg.name })}
           className='focus-ring max-w-full truncate rounded text-left hover:text-studio-ink hover:underline cursor-pointer'
         >
           {stg.name}
-        </button>
+        </Pressable>
       }
       tooltipTitle={stg.name}
       stages={{
@@ -787,22 +786,20 @@ export const SeriesOverviewView: React.FC = () => {
                   }
                 }}
                 trigger={(props) => (
-                  <button
+                  <Pressable
                     {...props}
-                    type='button'
                     className='focus-ring grid size-9 cursor-pointer place-items-center hover:bg-studio-hover'
                     aria-label={t('producerOverview.more')}
                     data-testid='series-chapter-menu'
                   >
                     <MoreVertical className='size-5' aria-hidden='true' />
-                  </button>
+                  </Pressable>
                 )}
               >
                 {({ close }) => (
                   <>
-                    <button
+                    <Pressable
                       ref={coverRef}
-                      type='button'
                       className={MENU_ITEM}
                       data-testid='btn-change-cover'
                       onClick={() => {
@@ -815,7 +812,7 @@ export const SeriesOverviewView: React.FC = () => {
                           ? 'workspace.studioHub.series.menuChangeCover'
                           : 'workspace.studioHub.series.menuAddCover',
                       )}
-                    </button>
+                    </Pressable>
                     <Link
                       ref={boardRef}
                       className={MENU_ITEM}

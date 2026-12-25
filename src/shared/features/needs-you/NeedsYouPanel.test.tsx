@@ -71,7 +71,6 @@ describe('NeedsYouPanel', () => {
 
     const row = screen.getByTestId('needs-item-1');
     const actionBtn = within(row).getByRole('button', { name: 'Mở' });
-    expect(actionBtn).toHaveAttribute('data-variant', 'ghost');
     expect(actionBtn).not.toHaveAttribute('data-variant', 'primary');
     expect(actionBtn).toHaveClass('text-studio-ink', 'group-hover:[&>span]:underline');
     expect(actionBtn.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');

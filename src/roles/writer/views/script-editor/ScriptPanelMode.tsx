@@ -218,14 +218,12 @@ function Board({
                 const isSelected = card === panel;
                 const ref = { pageNumber: page.pageNumber, panelNumber: card.panelNumber };
                 return (
-                  <Card
+                  <section
                     key={card.panelNumber}
-                    as='section'
-
                     data-testid='panel-mode-card'
                     aria-current={isSelected || undefined}
                     className={cn(
-                      'min-w-0 border bg-studio-paper-pure',
+                      'min-w-0 border bg-studio-paper-pure text-studio-ink',
                       isSelected
                         ? 'border-studio-accent ring-1 ring-studio-accent'
                         : 'border-studio-line-soft',
@@ -314,7 +312,7 @@ function Board({
                         ))}
                       </ul>
                     )}
-                  </Card>
+                  </section>
                 );
               })}
             </>

@@ -16,6 +16,7 @@ import { useToast } from '@/shared/context/ToastContext';
 import { CreatePersonalSeriesModal } from '@/shared/views/studio-overview/CreatePersonalSeriesModal';
 import { Button, ButtonLink, SearchInput } from '@/shared/ui';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
+import { Pressable } from '@/shared/ui/Pressable';
 import { buildOwnSeries, buildStudioSeries } from './writerSeries';
 
 const INITIAL_ROWS = 4;
@@ -70,7 +71,7 @@ const SeriesGroup: React.FC<{
         >
           <span className='truncate'>{title}</span>
           {!loading && !error && (
-            <span className='shrink-0 text-[13px] font-semibold tabular-nums text-studio-ink-muted'>
+            <span className='shrink-0 text-control font-semibold tabular-nums text-studio-ink-muted'>
               {rows.length}
             </span>
           )}
@@ -154,8 +155,7 @@ const SeriesGroup: React.FC<{
             ))}
           </ul>
           {!needle && rows.length > INITIAL_ROWS && (
-            <button
-              type='button'
+            <Pressable
               aria-expanded={expanded}
               onClick={() => setExpanded((value) => !value)}
               className='focus-ring mt-auto min-h-11 w-full cursor-pointer border-t border-studio-line-soft px-5 text-left text-xs font-semibold text-studio-ink transition-colors hover:bg-studio-hover'
@@ -163,7 +163,7 @@ const SeriesGroup: React.FC<{
               {expanded
                 ? t('workspace.writerDashboard.collapse')
                 : t('workspace.writerDashboard.showAll', { count: rows.length })}
-            </button>
+            </Pressable>
           )}
         </>
       )}

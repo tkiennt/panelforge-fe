@@ -388,7 +388,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                 className='min-w-0 px-5 py-4'
                 data-testid={`series-revenue-kpi-${kpi.id}`}
               >
-                <dt className='text-[13px] text-studio-ink-muted'>{kpi.label}</dt>
+                <dt className='text-control text-studio-ink-muted'>{kpi.label}</dt>
                 <dd className='mt-1 text-2xl font-bold break-words tabular-nums'>{kpi.value}</dd>
                 {kpi.hint && <dd className='mt-1 text-xs text-studio-ink-muted'>{kpi.hint}</dd>}
               </div>
