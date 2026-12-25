@@ -15,6 +15,28 @@ vi.mock('@/services/series.service', () => ({
   },
 }));
 
+vi.mock('@/services/memberWork.service', () => ({
+  memberWorkService: {
+    getOpenWork: vi.fn().mockResolvedValue({
+      userId: 'user-writer',
+      fullName: 'Aka Akasaka',
+      hasLeft: false,
+      counts: {
+        stageTasks: 0,
+        changeRequests: 0,
+        editions: 0,
+        translationPages: 0,
+        bibleDesigns: 0,
+        total: 0,
+      },
+      stageTasks: [],
+      changeRequests: [],
+      translations: [],
+      bibleDesigns: [],
+    }),
+  },
+}));
+
 vi.mock('@/services/workspace.service', () => ({
   workspaceService: {
     getWorkspaceById: vi.fn().mockResolvedValue({ id: 'ws-1', name: 'Studio Workspace' }),
@@ -84,7 +106,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
       seriesRole: 'Artist',
       joinedAt: '2026-10-21T00:00:00Z',
     });
-    vi.mocked(seriesService.removeSeriesMember).mockResolvedValue();
+    vi.mocked(seriesService.removeSeriesMember).mockResolvedValue(undefined);
   });
 
   it('render danh sách thành viên hiện có của bộ truyện', async () => {
@@ -249,11 +271,16 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
     const deleteBtn = screen.getByTitle(/Gỡ thành viên/i);
     fireEvent.click(deleteBtn);
 
+    // UHC-07: hộp xem trước việc dở; không còn việc thì gỡ ngay, không gửi danh sách giao lại
+    expect(await screen.findByTestId('member-work-empty')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('remove-member-submit'));
+
     await waitFor(() => {
       expect(seriesService.removeSeriesMember).toHaveBeenCalledWith(
         'ws-1',
         'series-123',
         'user-writer',
+        [],
       );
     });
   });

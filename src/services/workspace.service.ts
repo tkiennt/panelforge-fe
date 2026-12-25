@@ -1,6 +1,7 @@
 // src/services/workspace.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import type { MemberWorkReassignment } from './memberWork.service';
 
 export interface CreateWorkspaceRequest {
   name: string;
@@ -382,9 +383,17 @@ export const workspaceService = {
     }
   },
 
-  removeMember: async (id: string, userId: string): Promise<{ message: string }> => {
+  /** UHC-07: reassignments giao việc dở trong cùng transaction; dòng không gửi về Chưa giao. */
+  removeMember: async (
+    id: string,
+    userId: string,
+    reassignments?: MemberWorkReassignment[],
+  ): Promise<{ message: string; reassignedCount?: number; unassignedCount?: number }> => {
     try {
-      const response = await axiosClient.delete(`/Workspaces/${id}/members/${userId}`);
+      const response = await axiosClient.delete(
+        `/Workspaces/${id}/members/${userId}`,
+        reassignments?.length ? { data: { reassignments } } : undefined,
+      );
       return response.data;
     } catch (error) {
       throw new Error(

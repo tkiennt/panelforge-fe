@@ -46,6 +46,8 @@ import { CreateWorkspaceModal } from '@/roles/producer/modals/CreateWorkspaceMod
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
+import { useRemoveMemberDialog } from '@/shared/features/member-work/RemoveMemberDialog';
+import { UnassignedWorkPanel } from '@/shared/features/member-work/UnassignedWorkPanel';
 
 const STUDIO_TABS = ['series', 'members', 'schedule', 'audit'] as const;
 type StudioTab = (typeof STUDIO_TABS)[number];
@@ -622,35 +624,20 @@ export const StudioOverviewView: React.FC = () => {
     }
   };
 
-  const handleDeleteMember = async (member: { id: string; email: string }) => {
-    if (!activeWorkspace) return;
-    if (
-      !(await confirm({
-        title: t('workspace.overviewView.deleteMemberTitle'),
-        description: t('workspace.overviewView.deleteMemberDesc', { email: member.email }),
-        confirmText: t('workspace.overviewView.deleteMemberConfirm'),
-        cancelText: t('workspace.overviewView.keepBtn'),
-        variant: 'danger',
-      }))
-    )
-      return;
-
-    try {
-      await workspaceService.removeMember(activeWorkspace.id, member.id);
-      setMembers((prev) => prev.filter((m) => m.userId !== member.id));
+  const removeMemberDialog = useRemoveMemberDialog({
+    workspaceId: activeWorkspace?.id || workspaceId || '',
+    onDone: (mode, target) => {
+      if (mode !== 'remove' || !activeWorkspace) return;
+      setMembers((prev) => prev.filter((m) => m.userId !== target.userId));
       void queryClient?.invalidateQueries({
         queryKey: ['workspace', activeWorkspace.id, 'members'],
       });
-      toast.success(
-        t('workspace.overviewView.deleteMemberSuccessTitle'),
-        t('workspace.overviewView.deleteMemberSuccessDesc', { email: member.email }),
-      );
-    } catch (err: any) {
-      toast.error(
-        t('workspace.overviewView.deleteMemberErrorTitle'),
-        err.message || t('workspace.overviewView.deleteMemberErrorFallback'),
-      );
-    }
+    },
+  });
+
+  const handleDeleteMember = (member: { id: string; email: string }) => {
+    const found = members.find((m) => m.userId === member.id);
+    removeMemberDialog.open({ userId: member.id, name: found?.fullName || member.email });
   };
 
   // Workspace Audit Log Loader (F8)
@@ -895,7 +882,13 @@ export const StudioOverviewView: React.FC = () => {
                   <ProducerStudioOverview
                     notice={
                       activeWorkspace && (
-                        <CollaborationInboxPanel workspaceId={activeWorkspace.id} />
+                        <>
+                          <UnassignedWorkPanel
+                            workspaceId={activeWorkspace.id}
+                            onAssign={(target) => removeMemberDialog.open(target, 'reassign')}
+                          />
+                          <CollaborationInboxPanel workspaceId={activeWorkspace.id} />
+                        </>
                       )
                     }
                     key={workspaceId || activeWorkspace?.id || ''}
@@ -983,6 +976,8 @@ export const StudioOverviewView: React.FC = () => {
             />
           )}
         </div>
+
+        {removeMemberDialog.element}
 
         {/* Invite Member Modal */}
         {activeWorkspace && (

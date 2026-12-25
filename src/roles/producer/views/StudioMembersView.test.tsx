@@ -35,6 +35,28 @@ vi.mock('@/services/workspace.service', () => ({
   },
 }));
 
+vi.mock('@/services/memberWork.service', () => ({
+  memberWorkService: {
+    getOpenWork: vi.fn().mockResolvedValue({
+      userId: 'u-other',
+      fullName: 'Minh Anh',
+      hasLeft: false,
+      counts: {
+        stageTasks: 0,
+        changeRequests: 0,
+        editions: 0,
+        translationPages: 0,
+        bibleDesigns: 0,
+        total: 0,
+      },
+      stageTasks: [],
+      changeRequests: [],
+      translations: [],
+      bibleDesigns: [],
+    }),
+  },
+}));
+
 vi.mock('@/services/series.service', () => ({
   seriesService: {
     getSeriesList: vi.fn(),
@@ -410,9 +432,11 @@ describe('StudioMembersView (P03)', () => {
     renderComponent();
     fireEvent.click(await screen.findByRole('button', { name: 'Gỡ Minh Anh' }));
 
-    await waitFor(() =>
-      expect(mockShowToast).toHaveBeenCalledWith('Chưa gỡ được thành viên', 'Không gỡ được Owner'),
-    );
-    expect(workspaceService.removeMember).toHaveBeenCalledWith('ws-1', 'u-other');
+    // UHC-07: lỗi hiện trong hộp gỡ, hộp vẫn mở để thử lại
+    await screen.findByTestId('member-work-empty');
+    fireEvent.click(screen.getByTestId('remove-member-submit'));
+
+    expect(await screen.findByText('Không gỡ được Owner')).toBeInTheDocument();
+    expect(workspaceService.removeMember).toHaveBeenCalledWith('ws-1', 'u-other', []);
   });
 });

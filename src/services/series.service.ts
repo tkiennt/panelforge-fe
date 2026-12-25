@@ -1,6 +1,7 @@
 // src/services/series.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import type { MemberWorkReassignment, MemberWorkResultDto } from './memberWork.service';
 import type { ChapterStatus } from './chapter.service';
 
 // axiosClient mặc định Content-Type JSON → axios 1.x đổi FormData thành JSON (415). Upload file phải ghi rõ multipart (axios tự thêm boundary).
@@ -540,9 +541,19 @@ export const seriesService = {
     }
   },
 
-  async removeSeriesMember(_workspaceId: string, seriesId: string, userId: string): Promise<void> {
+  /** UHC-07: reassignments giao việc dở trong cùng transaction; dòng không gửi về Chưa giao. */
+  async removeSeriesMember(
+    _workspaceId: string,
+    seriesId: string,
+    userId: string,
+    reassignments?: MemberWorkReassignment[],
+  ): Promise<MemberWorkResultDto | undefined> {
     try {
-      await axiosClient.delete(`/series/${seriesId}/members/${userId}`);
+      const res = await axiosClient.delete(
+        `/series/${seriesId}/members/${userId}`,
+        reassignments?.length ? { data: { reassignments } } : undefined,
+      );
+      return res?.data || undefined;
     } catch (err: any) {
       throw new Error(extractError(err, translate('errors.services.series.removeMemberFailed')));
     }
