@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { chapterService } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { bibleService } from '@/services/bible.service';
 import { mapCategoryToTab } from '@/shared/features/series-bible/bibleCategory';
 import { seriesService } from '@/services/series.service';
@@ -30,13 +31,13 @@ export function useScriptSeries(chapter: ChapterScriptInfo, cast: ScriptCast) {
     setBibleLoaded(false);
 
     Promise.all([
-      chapterService.getChaptersBySeries(seriesId, 1, 50),
+      fetchAllChapters(seriesId),
       bibleService.getSeriesBible(seriesId).catch(() => null),
       seriesService.getSeriesById(seriesId).catch(() => null),
     ])
-      .then(async ([chapRes, bibleRes, seriesRes]) => {
-        let chapterList = Array.isArray(chapRes) ? chapRes : chapRes?.items || [];
-        // Danh sách chỉ có 50 chương đầu; chương mở từ Tổng quan series có thể nằm sau đó.
+      .then(async ([allChapters, bibleRes, seriesRes]) => {
+        let chapterList = allChapters;
+        // Danh sách không có chương đã lưu trữ; liên kết vẫn có thể mở thẳng một chương như vậy.
         const wanted = chapterIdFromUrl?.toLowerCase();
         if (wanted && !chapterList.some((c) => c.id.toLowerCase() === wanted)) {
           const extra = await chapterService.getChapterById(wanted).catch(() => null);

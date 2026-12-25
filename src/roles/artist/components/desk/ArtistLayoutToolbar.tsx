@@ -148,28 +148,31 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                   {t('layoutToolbar.reExtractPanels')}
                 </Button>
               )}
-              {browserSplitEnabled && !isReferenceSketch && !canSavePageResult && (!isInkOrColorStage || hasPanels) && (
-                <Button
-                  size='sm'
-                  variant={hasPanels || splitFailed ? 'secondary' : 'primary'}
-                  onClick={onSplitPanels}
-                  disabled={isDetectingPanels || isSavingLayout}
-                  data-testid='btn-split-panels-simple'
-                  leadingIcon={
-                    isDetectingPanels ? (
-                      <Spinner size='sm' tone='current' />
-                    ) : (
-                      <Scissors className='h-3.5 w-3.5' aria-hidden='true' />
-                    )
-                  }
-                >
-                  {t(
-                    isDetectingPanels
-                      ? 'layoutToolbar.splittingPanels'
-                      : 'layoutToolbar.extractPanels',
-                  )}
-                </Button>
-              )}
+              {browserSplitEnabled &&
+                !isReferenceSketch &&
+                !canSavePageResult &&
+                (!isInkOrColorStage || hasPanels) && (
+                  <Button
+                    size='sm'
+                    variant={hasPanels || splitFailed ? 'secondary' : 'primary'}
+                    onClick={onSplitPanels}
+                    disabled={isDetectingPanels || isSavingLayout}
+                    data-testid='btn-split-panels-simple'
+                    leadingIcon={
+                      isDetectingPanels ? (
+                        <Spinner size='sm' tone='current' />
+                      ) : (
+                        <Scissors className='h-3.5 w-3.5' aria-hidden='true' />
+                      )
+                    }
+                  >
+                    {t(
+                      isDetectingPanels
+                        ? 'layoutToolbar.splittingPanels'
+                        : 'layoutToolbar.extractPanels',
+                    )}
+                  </Button>
+                )}
               {showServerSplit && !isReferenceSketch && (
                 <Button
                   size='sm'

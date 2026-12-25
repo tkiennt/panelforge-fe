@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
+import { Button } from '@/shared/ui/Button';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import {
@@ -20,12 +20,14 @@ interface StudioRecentActivityProps {
   workspaceId: string;
   /** Để hiện tên thay cho email người thực hiện. */
   members: readonly WorkspaceMemberDto[];
+  onOpenAuditModal?: () => void;
 }
 
-/** Vài dòng mới nhất của nhật ký Studio; bản đầy đủ nằm trong Cài đặt Studio. */
+/** Vài dòng mới nhất của nhật ký Studio trước khi mở bộ lọc nhật ký. */
 export const StudioRecentActivity: React.FC<StudioRecentActivityProps> = ({
   workspaceId,
   members,
+  onOpenAuditModal,
 }) => {
   const { t, lang } = useTranslation('workspace');
   const [now] = useState(() => new Date());
@@ -74,13 +76,13 @@ export const StudioRecentActivity: React.FC<StudioRecentActivityProps> = ({
       title={t('producerStudioOverview.activity.title')}
       loading={isPending}
       data-testid='studio-recent-activity'
+      headerClassName='flex-wrap [&>div]:max-w-full'
       actions={
-        <Link
-          to={`/workspaces/${workspaceId}/settings?section=audit`}
-          className='focus-ring rounded-sm text-xs font-semibold text-studio-accent-text hover:underline'
-        >
-          {t('producerStudioOverview.activity.viewAll')}
-        </Link>
+        onOpenAuditModal && (
+          <Button variant='secondary' size='sm' onClick={onOpenAuditModal}>
+            {t('workspace.governance.auditTrail')}
+          </Button>
+        )
       }
     >
       {isError ? (
@@ -99,7 +101,7 @@ export const StudioRecentActivity: React.FC<StudioRecentActivityProps> = ({
               key={row.key}
               className='flex items-baseline justify-between gap-3 py-2.5 first:pt-0 last:pb-0'
             >
-              <p className='min-w-0 text-sm text-studio-ink'>
+              <p className='min-w-0 [overflow-wrap:anywhere] text-sm text-studio-ink'>
                 <strong className='font-semibold'>{row.actor}</strong> {row.text}
                 {row.count > 1 && (
                   <span className='text-studio-ink-muted'>

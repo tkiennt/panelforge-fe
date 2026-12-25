@@ -47,7 +47,10 @@ const leaf = (k) => k.split('.').pop().toLowerCase();
 const isSubtitle = (k) => /subtitle$/.test(leaf(k));
 const isTitle = (k) => !isSubtitle(k) && (/(title|heading|header)$/.test(leaf(k)) || /\.(titles?|headings?)\./i.test(k));
 const isOverlay = (k) => /(modal|dialog|drawer|sheet|confirm)/i.test(k);
-const isButton = (k) => /(button|btn|cta|action|submit|cancel)$/.test(leaf(k)) || /\.(buttons?|actions?|ctas?)\./i.test(k);
+// Khớp theo từ camelCase: `saveButton`, `cancel` là nút; `headerResubmit`, `paymentTransaction` thì không.
+const isButton = (k) =>
+  /^(button|btn|cta|action|submit|cancel)$|(Button|Btn|Cta|CTA|Action|Submit|Cancel)$/.test(k.split('.').pop()) ||
+  /\.(buttons?|actions?|ctas?)\./i.test(k);
 const isColumn = (k) => /\.(columns?|cols?|th)\./i.test(k);
 const isEmpty = (k) => /empty/i.test(k);
 const isLanding = (ns) => ns === 'landing' || ns === 'landingReader';

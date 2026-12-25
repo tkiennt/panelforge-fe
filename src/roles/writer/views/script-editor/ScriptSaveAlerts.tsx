@@ -3,16 +3,17 @@ import { Alert, Button } from '@/shared/ui';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptVersions } from './useScriptVersions';
 import type { ScriptDraft } from './useScriptDraft';
-import type { ScriptPages } from './useScriptPages';
+import type { ScriptContentState } from './useScriptPages';
 import type { ScriptWorkingCopy } from './useScriptWorkingCopy';
 import type { ScriptReload } from './useScriptReload';
 import { formatAutosaveTime } from './formatAutosaveTime';
+import { ScriptContentLoadAlert } from './ScriptContentLoadAlert';
 
 interface ScriptSaveAlertsProps {
   chapter: SelectedChapterScriptInfo;
   versions: ScriptVersions;
   draft: ScriptDraft;
-  pages: ScriptPages;
+  contentState: ScriptContentState;
   workingCopy: ScriptWorkingCopy;
   reload: ScriptReload;
 }
@@ -21,7 +22,7 @@ export function ScriptSaveAlerts({
   chapter,
   versions,
   draft,
-  pages,
+  contentState,
   workingCopy,
   reload,
 }: ScriptSaveAlertsProps) {
@@ -38,11 +39,11 @@ export function ScriptSaveAlerts({
     setConcurrencyError,
     deleteBlockedError,
     setDeleteBlockedError,
+    draftLoadFailed,
+    retryDraftLoad,
   } = draft;
-  const { chapterScriptLines } = pages;
-  const { loadingScript, triggerManualSave, handleRestorePendingDraft, handleDiscardPendingDraft } =
-    workingCopy;
-  const { handleReloadLatestWorkingCopy } = reload;
+  const { triggerManualSave, handleRestorePendingDraft, handleDiscardPendingDraft } = workingCopy;
+  const { handleReloadLatestWorkingCopy, retryContentLoad } = reload;
 
   return (
     <>
@@ -74,6 +75,15 @@ export function ScriptSaveAlerts({
         </Alert>
       )}
 
+      {contentState === 'stale' && (
+        <ScriptContentLoadAlert
+          chapter={chapter}
+          state='stale'
+          onRetry={retryContentLoad}
+          className='shrink-0 rounded-none border-x-0 border-t-0'
+        />
+      )}
+
       {versionsLoadError !== null && canEditScript && (
         <Alert
           tone='danger'
@@ -91,6 +101,26 @@ export function ScriptSaveAlerts({
           }
         >
           {t('scriptStudio.save.versionsLoadFailed')} {versionsLoadError}
+        </Alert>
+      )}
+
+      {draftLoadFailed && contentState === 'ready' && (
+        <Alert
+          tone='warning'
+          data-testid='script-draft-load-error-banner'
+          className='shrink-0 rounded-none border-x-0 border-t-0'
+          action={
+            <Button
+              size='sm'
+              variant='secondary'
+              data-testid='script-draft-retry-btn'
+              onClick={retryDraftLoad}
+            >
+              {t('scriptStudio.save.versionsRetry')}
+            </Button>
+          }
+        >
+          {t('scriptStudio.autosave.draftLoadFailed')}
         </Alert>
       )}
 
@@ -166,7 +196,7 @@ export function ScriptSaveAlerts({
                 size='sm'
                 variant='primary'
                 data-testid='restore-script-draft-btn'
-                disabled={discardingDraft || (loadingScript && chapterScriptLines.length === 0)}
+                disabled={discardingDraft || contentState !== 'ready'}
                 onClick={handleRestorePendingDraft}
               >
                 {t('scriptStudio.autosave.restoreDraftBtn', 'Khôi phục bản nháp')}

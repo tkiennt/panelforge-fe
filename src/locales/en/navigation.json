@@ -49,6 +49,7 @@
     "profile": "Profile",
     "changePassword": "Change Password",
     "twoFactor": "Two-Factor Auth (2FA)",
+    "language": "Language",
     "switchWorkspace": "Switch Workspace",
     "logout": "Log Out",
     "chapterProduction": "Chapter Production"
@@ -81,9 +82,9 @@
     "activeSeriesFallback": "Series",
     "themes": {
       "paper": "Light Paper",
-      "ink": "Deep Ink",
-      "ocean": "Midnight Ocean",
-      "plum": "Manuscript Plum"
+      "ink": "Dark Coffee",
+      "ocean": "Print Orange",
+      "plum": "Manuscript Cream"
     },
     "colorMode": "Color mode",
     "colorModes": {
@@ -123,18 +124,18 @@
     "awaitingApprovalTag": "awaiting approval",
     "withdrawTooltip": "Withdraw submission to continue editing",
     "withdrawDisabledTooltip": "No submission to withdraw for this stage, or you do not have permission",
-    "withdrawing": "Withdrawing...",
+    "withdrawing": "Withdrawing…",
     "withdrawBtn": "Withdraw",
     "moreActions": "More actions",
     "resubmitBtn": "Submit new version",
-    "resubmitting": "Submitting new version...",
+    "resubmitting": "Submitting new version…",
     "resubmitTooltip": "Submit your revision in place of the version waiting for review; the old version stays in history",
     "resubmitLockedBadge": "Editor is reviewing",
     "submittedBadge": "Submitted for review",
     "submitCustomTooltip": "{label} and wait for the result",
     "submitFinalTooltip": "Submit completed draft for review",
     "submitStageTooltip": "Submit current stage draft",
-    "submitting": "Submitting...",
+    "submitting": "Submitting…",
     "submitBtn": "Submit draft",
     "zenModeTooltip": "Fullscreen focus mode (Key F)",
     "zenModeBtn": "Focus",

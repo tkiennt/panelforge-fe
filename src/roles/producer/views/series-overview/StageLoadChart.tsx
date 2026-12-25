@@ -17,13 +17,17 @@ export const StageLoadChart: React.FC<{
 }> = ({ stageLoads }) => {
   const { t } = useTranslation('production');
   const k = (key: string) => t(`producerOverview.stageLoads.${key}`);
+  const overdue = stageLoads.filter((s) => s.overdue > 0);
   return (
-    <div data-testid='stage-loads'>
+    <div
+      data-testid='stage-loads'
+      className='min-w-0 max-w-xl pt-3 [overflow-wrap:anywhere] motion-reduce:[&_rect]:transition-none'
+    >
       <div className='mb-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-studio-ink-subtle'>
         {SERIES.map((s) => (
           <span key={s.key} className='inline-flex items-center gap-1.5'>
             <span
-              className={cn('size-2.5 rounded-[3px]', toneTokens[s.tone].dot)}
+              className={cn('size-2.5 rounded-none', toneTokens[s.tone].dot)}
               aria-hidden='true'
             />
             {k(s.labelKey)}
@@ -37,9 +41,11 @@ export const StageLoadChart: React.FC<{
         }))}
         series={SERIES.map((s) => ({ key: s.key, label: k(s.labelKey), tone: s.tone }))}
       />
-      <p className='mt-2 text-xs text-studio-ink-muted'>
-        {k('overdue')} · {stageLoads.map((s) => `${s.stage} ${s.overdue}`).join(' · ')}
-      </p>
+      {overdue.length > 0 && (
+        <p className='mt-2 text-xs text-studio-danger'>
+          {k('overdue')} · {overdue.map((s) => `${s.stage} ${s.overdue}`).join(' · ')}
+        </p>
+      )}
     </div>
   );
 };

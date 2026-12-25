@@ -34,6 +34,15 @@ describe('AuthLayout đóng dialog', () => {
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
   });
 
+  it.each(['library', 'wallet', 'notifications', 'profile'])(
+    'trang riêng của độc giả /catalog/%s thì đóng về trang chủ, không lặp lại đăng nhập',
+    async (page) => {
+      renderAt(['/login?redirect=%2Fcatalog%2F' + page]);
+      await userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+      expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
+    },
+  );
+
   it('redirect tới trang công khai (catalog) thì quay về đó', async () => {
     renderAt(['/login?redirect=%2Fcatalog']);
     await userEvent.keyboard('{Escape}');

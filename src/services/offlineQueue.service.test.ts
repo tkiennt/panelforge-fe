@@ -163,7 +163,7 @@ describe('offlineQueueService', () => {
       status: 403,
       data: {
         code: 'FORBIDDEN',
-        message: 'Phần này thuộc việc của người khác / đang chờ duyệt',
+        message: 'Chưa sửa được: phần này thuộc việc của người khác hoặc đang chờ duyệt.',
       },
     };
     vi.mocked(axiosClient.post).mockRejectedValueOnce(forbiddenError);

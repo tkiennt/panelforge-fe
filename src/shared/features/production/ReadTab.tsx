@@ -712,9 +712,9 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                 onClick={() => handleSelectPage(pg.pageNumber)}
                 onKeyDown={(e) => handleKeyDownTab(e, pg.pageNumber)}
                 className={cn(
-                  'min-w-[38px] px-2 py-1.5 rounded-lg border text-xs font-semibold flex flex-col items-center justify-center transition-all cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-1',
+                  'min-w-[38px] px-2 py-1.5 rounded-lg panel:rounded-none border text-xs font-semibold flex flex-col items-center justify-center transition-all cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-1',
                   isSelected
-                    ? 'border-studio-accent bg-studio-accent-soft/80 text-studio-accent-text shadow-2xs'
+                    ? 'border-studio-accent bg-studio-accent-soft/80 text-studio-accent-text shadow-2xs panel:border-studio-ink panel:bg-studio-ink panel:text-studio-paper-pure'
                     : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:border-studio-line-control',
                 )}
               >
@@ -730,7 +730,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
         <div
           role='group'
           aria-label={t('production.readTab.viewMode.aria')}
-          className='flex rounded-lg border border-studio-line-soft p-0.5 bg-studio-hover'
+          className='flex rounded-lg border border-studio-line-soft p-0.5 bg-studio-hover panel:rounded-none panel:border-studio-ink panel:bg-studio-paper-pure panel:p-0'
         >
           {(['page', 'chapter'] as const).map((mode) => (
             <button
@@ -740,9 +740,9 @@ export const ReadTab: React.FC<ReadTabProps> = ({
               onClick={() => setViewMode(mode)}
               data-testid={`read-mode-${mode}`}
               className={cn(
-                'px-3 py-1 text-xs font-semibold rounded-md cursor-pointer',
+                'px-3 py-1 text-xs font-semibold rounded-md panel:rounded-none cursor-pointer',
                 viewMode === mode
-                  ? 'bg-studio-paper-pure text-studio-ink shadow-xs'
+                  ? 'bg-studio-paper-pure text-studio-ink shadow-xs panel:bg-studio-ink panel:text-studio-paper-pure'
                   : 'text-studio-ink-subtle hover:text-studio-ink-muted',
               )}
             >

@@ -13,7 +13,8 @@ import { authService } from '@/services/auth.service';
 import { assignmentService, type MyTaskLotDto } from '@/services/assignment.service';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
-import { chapterService, type ChapterDto } from '@/services/chapter.service';
+import type { ChapterDto } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { pipelineService } from '@/services/pipeline.service';
 import type { TaskGridDto } from '@/types';
 import { seriesService } from '@/services/series.service';
@@ -50,7 +51,6 @@ import {
 } from './contributorChapterConfig';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
-const CHAPTER_PICKER_PAGE_SIZE = 100;
 
 export interface ContributorChapterFrameProps {
   role: ContributorRole;
@@ -85,7 +85,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   });
   const chaptersQuery = useQuery({
     queryKey: ['chapters', seriesId],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, CHAPTER_PICKER_PAGE_SIZE),
+    queryFn: () => fetchAllChapters(seriesId),
     enabled: Boolean(seriesId),
   });
   const progressQuery = useQuery({
@@ -117,35 +117,6 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     isError: todosError,
   } = useMyTodos(Boolean(workspaceId && seriesId));
 
-  const firstChapters: ChapterDto[] = useMemo(() => {
-    const data = chaptersQuery.data;
-    if (!data) return [];
-    if (Array.isArray(data)) return data;
-    return (data as { items?: ChapterDto[] }).items ?? [];
-  }, [chaptersQuery.data]);
-  const totalChapterPages = chaptersQuery.data?.totalPages ?? 1;
-  const lookupRequestedChapter = Boolean(
-    chapterParam && totalChapterPages > 1 && !firstChapters.some((ch) => ch.id === chapterParam),
-  );
-  // Overview links can point past the first page of the chapter picker.
-  const requestedChapterQuery = useQuery({
-    queryKey: ['chapters', seriesId, 'requested', chapterParam],
-    enabled: lookupRequestedChapter,
-    queryFn: async ({ signal }) => {
-      for (let page = 2; page <= totalChapterPages; page += 1) {
-        if (signal.aborted) return null;
-        const { items } = await chapterService.getChaptersBySeries(
-          seriesId,
-          page,
-          CHAPTER_PICKER_PAGE_SIZE,
-        );
-        const chapter = items.find((item) => item.id === chapterParam);
-        if (chapter) return chapter;
-      }
-      return null;
-    },
-  });
-
   const myLots: MyTaskLotDto[] = useMemo(
     () => (lotsQuery.data ?? []).filter((lot) => lot.seriesId === seriesId && config.ownsLot(lot)),
     [lotsQuery.data, seriesId, config],
@@ -170,16 +141,14 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   const hasWorkInSeries = seriesTodos.length > 0 || myLots.length > 0 || myEditions.length > 0;
 
   const { activeChapters, publishedChapters } = useMemo(() => {
-    const chapters = [...firstChapters];
-    if (lookupRequestedChapter && requestedChapterQuery.data) {
-      chapters.push(requestedChapterQuery.data);
-    }
-    const sorted = chapters.sort((a, b) => a.chapterNumber - b.chapterNumber);
+    const sorted = [...(chaptersQuery.data ?? [])].sort(
+      (a, b) => a.chapterNumber - b.chapterNumber,
+    );
     return {
       activeChapters: sorted.filter((ch) => resolveChapterPhase(ch.status) !== 'published'),
       publishedChapters: sorted.filter((ch) => resolveChapterPhase(ch.status) === 'published'),
     };
-  }, [firstChapters, lookupRequestedChapter, requestedChapterQuery.data]);
+  }, [chaptersQuery.data]);
   const visibleChapters = useMemo(
     () => [...activeChapters, ...publishedChapters],
     [activeChapters, publishedChapters],
@@ -195,10 +164,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     return withDraft ?? activeChapters[0] ?? visibleChapters[0] ?? null;
   }, [activeChapters, visibleChapters, myEditions, todoCountsByChapter]);
 
-  const selectedChapter =
-    lookupRequestedChapter && !requestedChapterQuery.isSuccess
-      ? null
-      : (visibleChapters.find((c) => c.id === chapterParam) ?? defaultChapter);
+  const selectedChapter = visibleChapters.find((c) => c.id === chapterParam) ?? defaultChapter;
   useChapterLiveUpdates(selectedChapter?.id);
   const phase = selectedChapter ? resolveChapterPhase(selectedChapter.status) : 'preProduction';
   const defaultTab = config.defaultTab(phase);
@@ -282,7 +248,6 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   if (
     seriesQuery.isLoading ||
     chaptersQuery.isLoading ||
-    requestedChapterQuery.isLoading ||
     (isWorkLoading && visibleChapters.length === 0)
   ) {
     return (
@@ -294,11 +259,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     );
   }
 
-  const frameErrors = [
-    seriesQuery,
-    chaptersQuery,
-    ...(lookupRequestedChapter ? [requestedChapterQuery] : []),
-  ].filter((q) => q.isError);
+  const frameErrors = [seriesQuery, chaptersQuery].filter((q) => q.isError);
   if (frameErrors.length > 0) {
     return (
       <div className={shellClass} data-testid='contributor-chapter-error'>
@@ -684,44 +645,42 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
     : scriptTodo?.waitingReview || chapter.scriptStatus === 'InReview'
       ? 'production.author.scriptSubmitted'
       : 'production.author.scriptDraft';
-  const scriptStatusTone = isScriptFrozen
-    ? 'success'
-    : scriptTodo?.waitingReview || chapter.scriptStatus === 'InReview'
-      ? 'info'
-      : 'warning';
+  // Đã gửi duyệt hoặc đã khoá thì chỉ còn xem, không mời viết tiếp.
+  const isScriptDraft = scriptStatusKey === 'production.author.scriptDraft';
   const scriptDueDate = scriptTodo?.dueDate ?? null;
 
   if (!isArtist) {
     return (
-      <div className='space-y-3' data-testid='author-work-tab'>
-        <div className='flex flex-wrap items-center justify-between gap-3'>
-          <h3 className='text-sm font-bold text-studio-ink'>{t('production.author.myTasks')}</h3>
+      <div className='border border-studio-ink bg-studio-paper-pure' data-testid='author-work-tab'>
+        <h3 className='sr-only'>{t('production.author.myTasks')}</h3>
+        <div
+          className='flex min-h-15 flex-wrap items-center justify-between gap-3 px-5 py-3'
+          data-testid='writer-script-work-item'
+        >
+          <div className='min-w-0 space-y-0.5'>
+            <p className='text-sm font-bold text-studio-ink'>
+              {t('production.author.scriptTitle')}
+            </p>
+            <p className='text-xs text-studio-ink-muted'>
+              {t(scriptStatusKey)}
+              {scriptDueDate && (
+                <>
+                  {' · '}
+                  {t('production.dueDate', { date: formatWorkDeadline(scriptDueDate, lang) })}
+                </>
+              )}
+            </p>
+          </div>
           <Button
             size='sm'
-            variant='primary'
+            variant={isScriptDraft ? 'primary' : 'secondary'}
             onClick={() => navigate(deskUrl())}
             data-testid='writer-open-script-desk'
           >
-            {openLabel}
+            {isScriptDraft
+              ? openLabel
+              : t('workspace.contributorSeries.chapters.actions.viewScript')}
           </Button>
-        </div>
-        <div
-          className='border-l border-studio-line py-1 pl-3 flex flex-wrap items-center justify-between gap-3'
-          data-testid='writer-script-work-item'
-        >
-          <div className='min-w-0 space-y-1'>
-            <div className='flex flex-wrap items-center gap-2 text-sm font-semibold'>
-              <span>{t('production.author.scriptTitle')}</span>
-              <Badge tone={scriptStatusTone} size='sm'>
-                {t(scriptStatusKey)}
-              </Badge>
-            </div>
-            {scriptDueDate && (
-              <p className='text-xs text-studio-ink-subtle'>
-                {t('production.dueDate', { date: formatWorkDeadline(scriptDueDate, lang) })}
-              </p>
-            )}
-          </div>
         </div>
       </div>
     );
@@ -734,14 +693,16 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
   );
 
   return (
-    <div className='space-y-3' data-testid='author-work-tab'>
-      <div className='flex flex-wrap items-center justify-between gap-3'>
+    <div className='border border-studio-ink bg-studio-paper-pure' data-testid='author-work-tab'>
+      <div className='flex min-h-13 flex-wrap items-center justify-between gap-3 border-b border-studio-line-soft px-5 py-2'>
         <h3 className='text-sm font-bold text-studio-ink'>{t('production.author.myTasks')}</h3>
         {openDeskButton}
       </div>
-      {blockReason && <Alert tone='warning' title={t(blockReason)} />}
+      {blockReason && (
+        <Alert tone='warning' title={t(blockReason)} className='rounded-none border-0' />
+      )}
       {items.length === 0 && showEmpty && !blockReason && (
-        <p className='text-sm text-studio-ink-muted'>{t('production.author.noTasks')}</p>
+        <p className='px-5 py-4 text-sm text-studio-ink-muted'>{t('production.author.noTasks')}</p>
       )}
       {items.length > 0 && (
         <ul className='divide-y divide-studio-line-soft'>
@@ -752,7 +713,10 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
               : null;
             const isLetterLot = isLettererLot(lot);
             return (
-              <li key={task.id} className='flex flex-wrap items-center justify-between gap-3 p-3'>
+              <li
+                key={task.id}
+                className='flex min-h-15 flex-wrap items-center justify-between gap-3 px-5 py-3'
+              >
                 <div className='min-w-0 space-y-1'>
                   <div className='flex flex-wrap items-center gap-2 text-sm font-semibold'>
                     <span>

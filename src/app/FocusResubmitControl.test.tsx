@@ -18,7 +18,7 @@ describe('FocusResubmitControl (BR-27)', () => {
 
     const btn = screen.getByTestId('focus-resubmit-btn');
     expect(btn).toBeDisabled();
-    expect(btn).toHaveTextContent('Đang nộp bản mới...');
+    expect(btn).toHaveTextContent('Đang nộp bản mới…');
   });
 
   it('Editor đang duyệt: không có nút, hiện nhãn khoá kèm lý do', () => {

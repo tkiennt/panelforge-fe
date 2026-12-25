@@ -11,6 +11,7 @@ import {
   resolveAppearance,
 } from '@/shared/utils/balloonRender';
 import { resolveTextStyle } from '@/shared/utils/textStyle';
+import { Pressable, Select } from '@/shared/ui';
 import { FontSizeStepper, optionButton } from './letteringControls';
 
 const SPEECH_SHAPES: readonly string[] = ['oval', 'cloud', 'box'];
@@ -84,27 +85,27 @@ export const BalloonFloatingToolbar: React.FC<BalloonFloatingToolbarProps> = ({
           : `calc(${((element.y + element.height) / pageHeight) * 100}% + ${GAP}px)`,
       }}
     >
-      <select
+      <Select
         aria-label={t('production.lettererProps.type')}
         data-testid='lettering-property-shape'
         value={appearance.shape}
         onChange={(e) =>
           onChangeStyle({ balloonShape: e.target.value as TextStyleDto['balloonShape'] })
         }
-        className='focus-ring h-8 min-w-0 flex-1 cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-medium'
+        className='h-8 min-h-8 w-auto min-w-0 flex-1 cursor-pointer px-2 py-1 text-xs font-medium'
       >
         {shapeOptions.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
-      </select>
+      </Select>
       <FontSizeStepper
         size={text.fontSize}
         readOnly={false}
         onChange={(fontSize) => onChangeStyle({ fontSize })}
       />
-      <button
+      <Pressable
         type='button'
         aria-label={t('production.lettererProps.bold')}
         aria-pressed={Boolean(text.bold)}
@@ -112,8 +113,8 @@ export const BalloonFloatingToolbar: React.FC<BalloonFloatingToolbarProps> = ({
         className={cn(optionButton(Boolean(text.bold)), 'px-0')}
       >
         <Bold className='h-3.5 w-3.5' aria-hidden='true' />
-      </button>
-      <button
+      </Pressable>
+      <Pressable
         type='button'
         aria-label={t('production.lettererProps.italic')}
         aria-pressed={Boolean(text.italic)}
@@ -121,8 +122,8 @@ export const BalloonFloatingToolbar: React.FC<BalloonFloatingToolbarProps> = ({
         className={cn(optionButton(Boolean(text.italic)), 'px-0')}
       >
         <Italic className='h-3.5 w-3.5' aria-hidden='true' />
-      </button>
-      <button
+      </Pressable>
+      <Pressable
         type='button'
         data-testid='lettering-fit-font'
         disabled={text.fontSize === fittedFontSize}
@@ -130,8 +131,8 @@ export const BalloonFloatingToolbar: React.FC<BalloonFloatingToolbarProps> = ({
         className={optionButton(false)}
       >
         {t('production.lettererProps.fitText')}
-      </button>
-      <button
+      </Pressable>
+      <Pressable
         type='button'
         data-testid='lettering-fit-balloon'
         aria-label={t('production.lettererProps.fit')}
@@ -140,8 +141,8 @@ export const BalloonFloatingToolbar: React.FC<BalloonFloatingToolbarProps> = ({
         className={cn(optionButton(false), 'px-0')}
       >
         <Maximize2 className='h-3.5 w-3.5' aria-hidden='true' />
-      </button>
-      <button
+      </Pressable>
+      <Pressable
         type='button'
         data-testid='lettering-property-delete'
         aria-label={t('production.lettererProps.remove')}
@@ -150,7 +151,7 @@ export const BalloonFloatingToolbar: React.FC<BalloonFloatingToolbarProps> = ({
         className={cn(optionButton(false), 'px-0 text-studio-danger hover:bg-studio-danger-soft')}
       >
         <Trash2 className='h-3.5 w-3.5' aria-hidden='true' />
-      </button>
+      </Pressable>
     </div>
   );
 };

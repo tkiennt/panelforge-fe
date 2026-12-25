@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserPlus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Button } from '@/shared/ui';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
 import { useConfirm } from '@/shared/context/ConfirmContext';
@@ -10,6 +11,7 @@ import { assignmentService, type AssignStageTaskLotsRequest } from '@/services/a
 import { workspaceService } from '@/services/workspace.service';
 import { seriesService } from '@/services/series.service';
 import {
+  formatPageRanges,
   defaultAssignee,
   eligibleAssignees,
   initialDueDate,
@@ -31,6 +33,7 @@ export interface TaskAssignFormProps {
   onAssigned?: () => void;
   /** Xếp ngang một hàng (thanh giao việc ở đáy màn hình). */
   inline?: boolean;
+  chapterWork?: boolean;
 }
 
 const inputClass =
@@ -44,8 +47,9 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
   tasks,
   onAssigned,
   inline = false,
+  chapterWork = false,
 }) => {
-  const { t } = useTranslation('production');
+  const { t, lang } = useTranslation('production');
   const toast = useToast();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
@@ -105,10 +109,11 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
     candidates.map((c) => c.userId),
   );
   // ASG-11: chuyển ô đang làm dở là bàn giao — BE bắt buộc lý do (Khác cần ghi chú).
+  const plannedTasks = selected
+    ? planTaskAssignment(grid, assignable, selected, dueDate).tasks
+    : assignable;
   const plannedHolders = selected
-    ? startedHolders(planTaskAssignment(grid, assignable, selected, dueDate).tasks).filter(
-        (holder) => holder !== selected,
-      )
+    ? startedHolders(plannedTasks).filter((holder) => holder !== selected)
     : [];
   const isHandover = plannedHolders.length > 0;
   const handoverIncomplete = isHandover && (!reason || (reason === 'Other' && !note.trim()));
@@ -191,14 +196,56 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
     }
   };
 
+  const summary = chapterWork
+    ? grid.stages.flatMap((stage) => {
+        const items = plannedTasks.filter((task) => task.pipelineStageId === stage.id);
+        if (!items.length) return [];
+        const pages = new Map(grid.pages.map((p) => [p.id, p.pageNumber]));
+        const range = formatPageRanges(
+          items.map((task) => (task.pageId ? (pages.get(task.pageId) ?? NaN) : NaN)),
+          '',
+        );
+        const label = workStageLabel(stage.name, lang);
+        return [
+          range
+            ? t(
+                items.length === 1
+                  ? 'workspace.taskBoard.chapterWork.single'
+                  : 'workspace.taskBoard.chapterWork.summary',
+                { stage: label, range },
+              )
+            : label,
+        ];
+      })
+    : [];
+  const count = chapterWork ? plannedTasks.length : assignable.length;
   return (
     <form
-      className={inline ? 'flex flex-wrap items-end gap-3' : 'flex flex-col gap-3'}
+      className={
+        chapterWork
+          ? 'flex min-w-0 flex-1 basis-3xs flex-wrap items-center gap-2.5 [&>*]:min-w-0 [&>*]:max-w-full [&_input]:rounded-none [&_select]:rounded-none [&_textarea]:rounded-none [&_button]:rounded-none'
+          : inline
+            ? 'flex flex-wrap items-end gap-3'
+            : 'flex flex-col gap-3'
+      }
       onSubmit={submit}
       data-testid='task-assign-form'
     >
+      {chapterWork && (
+        <strong className='flex-1 basis-48 text-sm' aria-live='polite'>
+          {count
+            ? summary.join(' + ') +
+              ' (' +
+              t('workspace.taskBoard.chapterWork.count', { count }) +
+              ')'
+            : t('production.gridTab.noChangeTitle')}
+        </strong>
+      )}
       <div className={cn(inline && 'w-60')}>
-        <label htmlFor={assigneeId} className='mb-1 block text-xs text-studio-ink-subtle'>
+        <label
+          htmlFor={assigneeId}
+          className={chapterWork ? 'sr-only' : 'mb-1 block text-xs text-studio-ink-subtle'}
+        >
           {t('production.gridTab.assignToLabel')}
         </label>
         {candidates.length === 0 && workspaceMembersLoaded && seriesMembersLoaded ? (
@@ -232,12 +279,16 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
         )}
       </div>
       <div className={cn(inline && 'w-40')}>
-        <label htmlFor={dueId} className='mb-1 block text-xs text-studio-ink-subtle'>
+        <label
+          htmlFor={dueId}
+          className={chapterWork ? 'sr-only' : 'mb-1 block text-xs text-studio-ink-subtle'}
+        >
           {t('production.gridTab.dueDateLabel')}
         </label>
         <input
           id={dueId}
           type='date'
+          title={chapterWork ? t('production.gridTab.dueDateLabel') : undefined}
           value={dueDate}
           onChange={(e) => setDueDate(e.target.value)}
           className={inputClass}
@@ -309,12 +360,17 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
       <Button
         type='submit'
         variant='primary'
-        leadingIcon={<UserPlus className='size-4' />}
+        leadingIcon={chapterWork ? undefined : <UserPlus className='size-4' />}
         loading={isSaving}
-        disabled={!selected || isSaving || assignable.length === 0 || handoverIncomplete}
+        disabled={!selected || isSaving || count === 0 || handoverIncomplete}
         data-testid='task-assign-submit'
       >
-        {t('production.gridTab.batchAssignBtn', { count: assignable.length })}
+        {t(
+          chapterWork && count === 1
+            ? 'workspace.taskBoard.chapterWork.assignOne'
+            : 'production.gridTab.batchAssignBtn',
+          { count },
+        )}
       </Button>
     </form>
   );

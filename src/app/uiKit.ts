@@ -36,8 +36,13 @@ export const applyUiKit = (kit: UiKit) => {
   else root.dataset.kit = kit;
 };
 
-export const applyUiKitForPath = (pathname: string) =>
-  applyUiKit(isReaderSitePath(pathname) ? READER_UI_KIT : selectedKit);
+export const applyUiKitForPath = (pathname: string) => {
+  const kit = isReaderSitePath(pathname) ? READER_UI_KIT : selectedKit;
+  applyUiKit(kit);
+  // Nút kiểu "Khung tranh" cho cả Studio; cổng quản trị giữ kiểu cũ.
+  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+  document.documentElement.toggleAttribute('data-panel-ui', kit === 'v3' && !isAdmin);
+};
 
 export const initUiKit = (): UiKit => {
   if (!IS_UI_KIT_SWITCH_ENABLED) {

@@ -2,11 +2,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { UserMinus, UserPlus } from 'lucide-react';
 import { seriesService, SeriesMemberDto, SeriesCandidateDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
-import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
 import { getStoredCurrentUserId } from '@/types/workspace';
 import { CrewRow, crewListClass } from '@/shared/features/series-crew/CrewRow';
+import { useRemoveMemberDialog } from '@/shared/features/member-work/RemoveMemberDialog';
 import {
   Alert,
   Button,
@@ -63,7 +63,6 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   onClose,
   onMembersChanged,
 }) => {
-  const confirm = useConfirm();
   const toast = useToast();
   const { t: tProd } = useTranslation('production');
 
@@ -301,7 +300,18 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   };
 
   // Rút thành viên khỏi Series
-  const handleRemoveMember = async (member: SeriesMemberDto) => {
+  // UHC-07: hộp gỡ có xem trước việc dở và giao tại chỗ (spec V3 §12.1)
+  const removeMemberDialog = useRemoveMemberDialog({
+    workspaceId,
+    seriesId,
+    seriesTitle,
+    onDone: (mode) => {
+      if (mode !== 'remove') return;
+      void loadData().then(() => onMembersChanged?.());
+    },
+  });
+
+  const handleRemoveMember = (member: SeriesMemberDto) => {
     const isProducer = isProducerMember(member);
     if (isProducer) {
       setStatusAlert({
@@ -321,50 +331,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
       member.email?.split('@')[0] ||
       tProd('producer.seriesMembersModal.defaultMember');
 
-    const confirmed = await confirm({
-      title: tProd('producer.seriesMembersModal.removeMemberTitle'),
-      description: tProd('producer.seriesMembersModal.removeMemberDesc', {
-        name: memberName,
-        seriesTitle,
-      }),
-      confirmText: tProd('producer.seriesMembersModal.confirmRemoveBtn'),
-      cancelText: tProd('producer.seriesMembersModal.cancelBtn'),
-      variant: 'danger',
-    });
-
-    if (!confirmed) return;
-
-    setActionLoadingId(member.userId);
-    try {
-      await seriesService.removeSeriesMember(workspaceId, seriesId, member.userId);
-      setStatusAlert({
-        type: 'info',
-        title: tProd('producer.seriesMembersModal.removeSuccessTitle', { seriesTitle }),
-        message: tProd('producer.seriesMembersModal.removeSuccessMsg', {
-          name: memberName,
-          seriesTitle,
-        }),
-      });
-      toast.success(
-        tProd('producer.seriesMembersModal.updateRoleSuccessTitle'),
-        tProd('producer.seriesMembersModal.removeSuccessMsg', {
-          name: memberName,
-          seriesTitle,
-        }),
-      );
-      await loadData();
-      onMembersChanged?.();
-    } catch (err: any) {
-      const errorMsg = err.message || tProd('producer.seriesMembersModal.removeErrorTitle');
-      setStatusAlert({
-        type: 'danger',
-        title: tProd('producer.seriesMembersModal.removeErrorTitle'),
-        message: errorMsg,
-      });
-      toast.error(tProd('producer.seriesMembersModal.removeErrorTitle'), errorMsg);
-    } finally {
-      setActionLoadingId(null);
-    }
+    removeMemberDialog.open({ userId: member.userId, name: memberName });
   };
 
   if (!isOpen) return null;
@@ -615,6 +582,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
           </ul>
         )}
       </div>
+      {removeMemberDialog.element}
     </Modal>
   );
 };

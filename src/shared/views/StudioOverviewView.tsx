@@ -27,7 +27,6 @@ import { buildSeriesPath } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { isWorkspaceProducer, readCachedWorkspace, writeCachedWorkspace } from '@/types/workspace';
 import { CollaborationInboxPanel } from '@/shared/features/series-collaboration/CollaborationInboxPanel';
-import { StudioGovernanceBar } from './studio-overview/StudioGovernanceBar';
 import { MembersTabContent } from './studio-overview/MembersTabContent';
 import { StudioScheduleTab } from './studio-overview/StudioScheduleTab';
 import { StudioAuditTab } from './studio-overview/StudioAuditTab';
@@ -46,6 +45,8 @@ import { CreateWorkspaceModal } from '@/roles/producer/modals/CreateWorkspaceMod
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
+import { useRemoveMemberDialog } from '@/shared/features/member-work/RemoveMemberDialog';
+import { UnassignedWorkPanel } from '@/shared/features/member-work/UnassignedWorkPanel';
 
 const STUDIO_TABS = ['series', 'members', 'schedule', 'audit'] as const;
 type StudioTab = (typeof STUDIO_TABS)[number];
@@ -152,7 +153,6 @@ export const StudioOverviewView: React.FC = () => {
   const [workspaceUsage, setWorkspaceUsage] = useState<WorkspaceUsageDto | null>(null);
   const [isPendingUsage, setIsPendingUsage] = useState(false);
   const [isErrorUsage, setIsErrorUsage] = useState(false);
-  const [isResourcesExpanded, setIsResourcesExpanded] = useState(false);
   const [readerStats, setReaderStats] = useState<WorkspaceReaderStatsDto | null>(null);
 
   // Workspace Audit Modal State (F8)
@@ -337,7 +337,7 @@ export const StudioOverviewView: React.FC = () => {
               workspaceService.getMembers(cur.id),
             ).catch(() => [] as WorkspaceMemberDto[]),
             cachedFetch(SERIES_QUERY_KEYS.all(cur.id), () =>
-              seriesService.getSeriesList(cur.id),
+              seriesService.fetchSeriesList(cur.id),
             ).catch(() => [] as SeriesDto[]),
             ...(knownProducer ? [fetchUsageAndStats(cur.id)] : []),
           ]);
@@ -622,35 +622,20 @@ export const StudioOverviewView: React.FC = () => {
     }
   };
 
-  const handleDeleteMember = async (member: { id: string; email: string }) => {
-    if (!activeWorkspace) return;
-    if (
-      !(await confirm({
-        title: t('workspace.overviewView.deleteMemberTitle'),
-        description: t('workspace.overviewView.deleteMemberDesc', { email: member.email }),
-        confirmText: t('workspace.overviewView.deleteMemberConfirm'),
-        cancelText: t('workspace.overviewView.keepBtn'),
-        variant: 'danger',
-      }))
-    )
-      return;
-
-    try {
-      await workspaceService.removeMember(activeWorkspace.id, member.id);
-      setMembers((prev) => prev.filter((m) => m.userId !== member.id));
+  const removeMemberDialog = useRemoveMemberDialog({
+    workspaceId: activeWorkspace?.id || workspaceId || '',
+    onDone: (mode, target) => {
+      if (mode !== 'remove' || !activeWorkspace) return;
+      setMembers((prev) => prev.filter((m) => m.userId !== target.userId));
       void queryClient?.invalidateQueries({
         queryKey: ['workspace', activeWorkspace.id, 'members'],
       });
-      toast.success(
-        t('workspace.overviewView.deleteMemberSuccessTitle'),
-        t('workspace.overviewView.deleteMemberSuccessDesc', { email: member.email }),
-      );
-    } catch (err: any) {
-      toast.error(
-        t('workspace.overviewView.deleteMemberErrorTitle'),
-        err.message || t('workspace.overviewView.deleteMemberErrorFallback'),
-      );
-    }
+    },
+  });
+
+  const handleDeleteMember = (member: { id: string; email: string }) => {
+    const found = members.find((m) => m.userId === member.id);
+    removeMemberDialog.open({ userId: member.id, name: found?.fullName || member.email });
   };
 
   // Workspace Audit Log Loader (F8)
@@ -837,19 +822,12 @@ export const StudioOverviewView: React.FC = () => {
     );
   }
 
-  const storageUsed = workspaceUsage
-    ? workspaceUsage.storage.used
-    : activeWorkspace?.usedStorageBytes;
-  const storageQuota = workspaceUsage
-    ? workspaceUsage.storage.quota
-    : activeWorkspace?.storageQuotaBytes;
-
   const isSwitchingWorkspace = Boolean(
     workspaceId && activeWorkspace && activeWorkspace.id !== workspaceId && loading,
   );
 
   return (
-    <div className='so-page flex-1 bg-studio-canvas min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
+    <div className='so-page min-w-0 flex-1 bg-studio-canvas min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
       <div className='max-w-[1440px] mx-auto w-full space-y-5'>
         {/* Chọn ảnh bìa có sẵn của hệ thống */}
         <CoverPickerModal
@@ -891,41 +869,36 @@ export const StudioOverviewView: React.FC = () => {
               {isSwitchingWorkspace ? (
                 <div className='py-12 text-center text-studio-ink-subtle animate-pulse'>…</div>
               ) : (
-                <div className='space-y-5'>
-                  <ProducerStudioOverview
-                    notice={
-                      activeWorkspace && (
+                <ProducerStudioOverview
+                  notice={
+                    activeWorkspace && (
+                      <>
+                        <UnassignedWorkPanel
+                          workspaceId={activeWorkspace.id}
+                          onAssign={(target) => removeMemberDialog.open(target, 'reassign')}
+                        />
                         <CollaborationInboxPanel workspaceId={activeWorkspace.id} />
-                      )
-                    }
-                    key={workspaceId || activeWorkspace?.id || ''}
-                    workspaceId={activeWorkspace?.id || workspaceId || ''}
-                    workspaceName={activeWorkspace?.name}
-                    workspaceUsage={workspaceUsage}
-                    isPendingUsage={isPendingUsage}
-                    isErrorUsage={isErrorUsage}
-                    onRetryUsage={handleRetryUsage}
-                    viewsBySeries={viewsBySeries}
-                    canCreateSeries={isProducerOrAdmin}
-                    onCreateSeries={() => setCreateSeriesModalOpen(true)}
-                    onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
-                    onPickCover={(ser) => setCoverPickerSeries(ser)}
-                    onClearCover={(sId) => void handleClearCover(sId)}
-                    onEditSeries={handleOpenEditSeries}
-                    onDeleteSeries={handleDeleteSeries}
-                    onOpenSeries={handleOpenSeries}
-                  />
-                  {activeWorkspace && (
-                    <StudioGovernanceBar
-                      activeWorkspace={activeWorkspace}
-                      workspaceUsage={workspaceUsage}
-                      isResourcesExpanded={isResourcesExpanded}
-                      onToggleResourcesExpanded={() => setIsResourcesExpanded((prev) => !prev)}
-                      onOpenAuditModal={() => setAuditModalOpen(true)}
-                      showUsageSummary={false}
-                    />
-                  )}
-                </div>
+                      </>
+                    )
+                  }
+                  key={workspaceId || activeWorkspace?.id || ''}
+                  workspaceId={activeWorkspace?.id || workspaceId || ''}
+                  workspaceName={activeWorkspace?.name}
+                  workspaceUsage={workspaceUsage}
+                  isPendingUsage={isPendingUsage}
+                  isErrorUsage={isErrorUsage}
+                  onRetryUsage={handleRetryUsage}
+                  onOpenAuditModal={activeWorkspace ? () => setAuditModalOpen(true) : undefined}
+                  viewsBySeries={viewsBySeries}
+                  canCreateSeries={isProducerOrAdmin}
+                  onCreateSeries={() => setCreateSeriesModalOpen(true)}
+                  onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
+                  onPickCover={(ser) => setCoverPickerSeries(ser)}
+                  onClearCover={(sId) => void handleClearCover(sId)}
+                  onEditSeries={handleOpenEditSeries}
+                  onDeleteSeries={handleDeleteSeries}
+                  onOpenSeries={handleOpenSeries}
+                />
               )}
             </div>
           )}
@@ -983,6 +956,8 @@ export const StudioOverviewView: React.FC = () => {
             />
           )}
         </div>
+
+        {removeMemberDialog.element}
 
         {/* Invite Member Modal */}
         {activeWorkspace && (

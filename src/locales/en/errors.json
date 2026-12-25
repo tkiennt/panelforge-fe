@@ -1,8 +1,8 @@
 {
   "ERR_UNAUTHORIZED": "Session expired. Sign in again.",
-  "UNAUTHORIZED": "Unauthorized or session has expired.",
+  "UNAUTHORIZED": "Your session has expired. Sign in again to continue.",
   "ERR_FORBIDDEN": "Action forbidden. Insufficient role permissions.",
-  "FORBIDDEN": "You do not have permission to perform this action.",
+  "FORBIDDEN": "You don't have permission to do this. Ask your studio manager for access.",
   "ERR_NOT_FOUND": "Resource not found. Record does not exist or has been deleted.",
   "NOT_FOUND": "The requested resource was not found.",
   "ERR_SERIES_NOT_FOUND": "Series not found. Target series does not exist or was removed.",
@@ -24,8 +24,8 @@
   "pageAwaitingReview": {
     "title": "Page awaiting review"
   },
-  "ERR_VALIDATION_FAILED": "Validation failed. Check required fields.",
-  "VALIDATION_FAILED": "Validation failed or required information is missing.",
+  "ERR_VALIDATION_FAILED": "Not sent. A required field is empty or in the wrong format. Check the fields.",
+  "VALIDATION_FAILED": "Not sent. A required field is empty or in the wrong format. Check the fields.",
   "ERR_AI_UNAVAILABLE": "AI service busy. Retry in a few minutes.",
   "AI_UNAVAILABLE": "AI service is currently unavailable or not responding.",
   "ERR_AI_DISABLED": "AI disabled. Feature turned off by studio administrator.",
@@ -84,7 +84,8 @@
       "unassignStageTasksFailed": "Failed to unassign task cells",
       "getMyTaskLotsFailed": "Failed to load your task lots",
       "getTaskGridReviewQueueFailed": "Failed to load V3 task grid review queue",
-      "getSeriesActiveTasksFailed": "Could not load active tasks."
+      "getSeriesActiveTasksFailed": "Could not load active tasks.",
+      "reworkCandidatesFailed": "Couldn't load who can fix this."
     },
     "chapter": {
       "getBySeriesFailed": "Failed to load series chapters.",
@@ -134,7 +135,7 @@
       "layerSfx": "Sound Effect (SFX)",
       "layerKeyArt": "Key Artwork Region",
       "versionConflict": "This element was modified by another action. Reload to get the latest version.",
-      "forbidden": "This item belongs to another user or is pending review",
+      "forbidden": "Can't edit: this part belongs to someone else's task or is awaiting review.",
       "conflict": "Element version is outdated. Reload data and try again.",
       "notFound": "Page or element not found.",
       "addFailed": "Failed to add element.",
@@ -167,7 +168,7 @@
     "aiAgents": {
       "busy": "AI assistant is busy. Try again in a few minutes or continue manually.",
       "invalidOutput": "AI couldn't generate a valid result. Try again.",
-      "forbidden": "You do not have permission to perform this action.",
+      "forbidden": "You don't have permission to do this. Ask your studio manager for access.",
       "runWorkflowFailed": "Failed to run AI workflow.",
       "runCopilotFailed": "Failed to run AI Copilot.",
       "runNextLineFailed": "Failed to suggest the next script line.",
@@ -295,7 +296,7 @@
       "verifyEmailFailed": "PIN verification failed",
       "resendVerificationFailed": "Failed to resend verification code",
       "enableTwoFactorFailed": "Failed to generate 2FA activation code",
-      "verifyTwoFactorFailed": "Invalid or expired 2FA code",
+      "verifyTwoFactorFailed": "Wrong or expired 2FA code",
       "disableTwoFactorFailed": "Failed to disable 2FA",
       "forgetDeviceFailed": "Failed to remove trusted device",
       "sendChangePasswordOtpFailed": "Failed to send OTP code",
@@ -305,7 +306,7 @@
       "regenerateRecoveryCodesFailed": "Failed to create new recovery codes"
     },
     "panel": {
-      "forbidden": "This item belongs to another user or is pending review",
+      "forbidden": "Can't edit: this part belongs to someone else's task or is awaiting review.",
       "createFailed": "Failed to create panel on page.",
       "replaceLayoutFailed": "Failed to replace page layout.",
       "getByPageFailed": "Failed to load page panels.",
@@ -370,7 +371,7 @@
     },
     "offlineQueue": {
       "requestError": "Request failed",
-      "forbidden": "This item belongs to another user or is pending review"
+      "forbidden": "Can't edit: this part belongs to someone else's task or is awaiting review."
     },
     "catalog": {
       "getPublicSeriesFailed": "Failed to load public catalog.",
@@ -419,6 +420,11 @@
     "collaboration": {
       "failed": "The collaboration action could not be completed.",
       "proposeFailed": "Could not send the collaboration proposal."
+    },
+    "memberWork": {
+      "openWorkFailed": "Couldn't load this member's open work.",
+      "unassignedFailed": "Couldn't load unassigned work.",
+      "reassignFailed": "Couldn't reassign the work."
     }
   },
   "FILE_TOO_LARGE": "The file exceeds the size limit set by the administrator. Choose a smaller file and try again."

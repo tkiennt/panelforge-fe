@@ -54,7 +54,7 @@ describe('MembersTabContent invitation resend', () => {
         onOpenEditAccess={vi.fn()}
       />,
     );
-    expect(screen.getByRole('button', { name: 'Đang gửi...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Đang gửi…' })).toBeDisabled();
 
     rerender(
       <MembersTabContent

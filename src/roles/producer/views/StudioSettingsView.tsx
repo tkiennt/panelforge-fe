@@ -182,6 +182,7 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
       data-testid='studio-settings-view'
     >
       <PageHeader
+        titleInTopbar
         eyebrow={t('producerStudioOverview.header.eyebrow')}
         title={t('producer.settings.title')}
         actions={

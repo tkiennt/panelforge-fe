@@ -42,7 +42,7 @@ export interface SeriesFilterBarProps<S extends string = SeriesSortBy> {
 }
 
 const selectClass =
-  'focus-ring w-full min-h-9 appearance-none cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-3 pr-8 text-xs font-medium text-studio-ink-muted shadow-2xs transition-studio hover:border-head-line font-sans';
+  'focus-ring w-full min-h-9 appearance-none cursor-pointer rounded-lg border border-studio-line-soft panel:rounded-none panel:border-studio-ink bg-studio-paper-pure py-1.5 pl-3 pr-8 text-xs font-medium text-studio-ink-muted shadow-2xs motion-safe:transition-studio hover:border-head-line font-sans';
 
 const SelectField: React.FC<{
   id: string;
@@ -222,7 +222,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
             ))}
           </select>
         ) : onStatusFilterChange ? (
-          <div className='-mb-px flex flex-wrap items-center gap-x-5 text-sm font-medium'>
+          <div className='-mb-px flex flex-wrap items-center gap-x-5 panel:gap-1 text-sm font-medium'>
             {statusTabs.map((tab) => {
               const isSelected = statusFilter === tab.id;
               return (
@@ -231,19 +231,19 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
                   type='button'
                   aria-pressed={isSelected}
                   onClick={() => onStatusFilterChange(tab.id)}
-                  className={`series-filter-pill focus-ring inline-flex items-center gap-1.5 border-b-2 py-2.5 transition-studio cursor-pointer whitespace-nowrap ${
+                  className={`series-filter-pill focus-ring inline-flex items-center gap-1.5 border-b-2 py-2.5 panel:border panel:border-studio-ink panel:px-2 panel:py-1.5 motion-safe:transition-studio cursor-pointer whitespace-nowrap ${
                     isSelected
-                      ? 'border-accent font-semibold text-studio-ink'
-                      : `border-transparent hover:border-stone-300 hover:text-stone-900 ${
+                      ? 'border-accent font-semibold text-studio-ink panel:bg-studio-ink panel:text-studio-paper-pure'
+                      : `border-transparent hover:border-studio-ink hover:text-studio-ink ${
                           tab.count === 0 ? 'text-studio-ink-subtle' : 'text-studio-ink-muted'
                         }`
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`rounded-full px-1.5 text-xs tabular-nums ${
+                    className={`rounded-full panel:rounded-none px-1.5 text-xs tabular-nums ${
                       isSelected
-                        ? 'bg-accent-soft text-accent-dark'
+                        ? 'bg-accent-soft text-accent-dark panel:bg-studio-ink panel:text-studio-paper-pure'
                         : 'bg-studio-hover text-studio-ink-subtle'
                     }`}
                   >
@@ -280,7 +280,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={t('workspace.studioHub.series.searchPlaceholder')}
-              className='focus-ring w-full min-h-9 bg-studio-paper-pure pl-9 pr-8 py-1.5 rounded-lg border border-studio-line-soft focus:border-accent text-studio-ink placeholder:text-studio-ink-faint text-xs font-medium shadow-2xs transition-studio font-sans'
+              className='focus-ring w-full min-h-9 bg-studio-paper-pure pl-9 pr-8 py-1.5 rounded-lg border border-studio-line-soft panel:rounded-none panel:border-studio-ink focus:border-accent text-studio-ink placeholder:text-studio-ink-faint text-xs font-medium shadow-2xs motion-safe:transition-studio font-sans'
             />
             {searchQuery && (
               <button
@@ -303,7 +303,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
               if (next) onSortByChange(next.value);
               else onSortByChange(e.target.value as S);
             }}
-            className='focus-ring min-h-9 shrink-0 cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-3 pr-8 text-xs font-medium text-studio-ink-muted shadow-2xs transition-studio hover:border-head-line font-sans'
+            className='focus-ring min-h-9 shrink-0 cursor-pointer rounded-lg border border-studio-line-soft panel:rounded-none panel:border-studio-ink bg-studio-paper-pure py-1.5 pl-3 pr-8 text-xs font-medium text-studio-ink-muted shadow-2xs motion-safe:transition-studio hover:border-head-line font-sans'
           >
             {sortOptions ? (
               sortOptions.map((o) => (
@@ -330,9 +330,9 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
               {...invokerAttrs(menuId)}
               onClick={handleToggleClick}
               data-testid='series-filters-trigger'
-              className={`focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-2xs transition-studio cursor-pointer ${
+              className={`focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg panel:rounded-none border panel:border-studio-ink px-3 py-1.5 text-xs font-semibold shadow-2xs motion-safe:transition-studio cursor-pointer ${
                 activeFilterCount > 0
-                  ? 'border-accent bg-accent-soft text-accent-dark'
+                  ? 'border-accent bg-accent-soft text-accent-dark panel:bg-studio-ink panel:text-studio-paper-pure'
                   : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:border-head-line hover:text-studio-ink'
               }`}
             >
@@ -352,7 +352,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
               popover='auto'
               data-placement='bottom-end'
               aria-label={t('workspace.studioHub.series.filtersButton')}
-              className={`pf-sb-popover-menu w-72 space-y-4 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-4 text-studio-ink shadow-xl ${
+              className={`pf-sb-popover-menu w-72 max-w-[calc(100vw-2rem)] space-y-4 rounded-xl panel:rounded-none panel:border-studio-ink border border-studio-line-soft bg-studio-paper-pure p-4 text-studio-ink shadow-xl ${
                 !hasNativeInvoker() && !menuOpen ? 'hidden' : ''
               }`}
             >
@@ -389,7 +389,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
                   type='button'
                   onClick={onClearFilters}
                   disabled={!isFiltering}
-                  className='focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-head-line bg-accent-soft px-3.5 text-xs font-semibold text-accent-dark transition-studio hover:bg-studio-accent-soft disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer'
+                  className='focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-head-line bg-accent-soft px-3.5 text-xs font-semibold text-accent-dark motion-safe:transition-studio hover:bg-studio-accent-soft disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer'
                 >
                   <X className='w-3.5 h-3.5' aria-hidden='true' />
                   <span>{t('workspace.studioHub.series.clearFilters')}</span>
@@ -402,7 +402,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
             <div
               role='group'
               aria-label={t('workspace.studioHub.series.viewToggleAria')}
-              className='inline-flex shrink-0 items-center gap-0.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure p-0.5 shadow-2xs'
+              className='inline-flex shrink-0 items-center gap-0.5 rounded-lg border border-studio-line-soft panel:rounded-none panel:border-studio-ink bg-studio-paper-pure p-0.5 shadow-2xs panel:gap-0 panel:p-0'
             >
               {viewOptions.map((opt) => {
                 const isSelected = viewMode === opt.id;
@@ -414,9 +414,9 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
                     aria-pressed={isSelected}
                     onClick={() => onViewModeChange(opt.id)}
                     data-testid={`series-view-${opt.id}`}
-                    className={`focus-ring inline-flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-studio cursor-pointer ${
+                    className={`focus-ring inline-flex min-h-8 items-center gap-1.5 rounded-md panel:rounded-none px-2.5 text-xs font-medium motion-safe:transition-studio cursor-pointer ${
                       isSelected
-                        ? 'bg-head-wash font-semibold text-studio-ink'
+                        ? 'bg-head-wash font-semibold text-studio-ink panel:bg-studio-ink panel:text-studio-paper-pure'
                         : 'text-studio-ink-subtle hover:text-studio-ink'
                     }`}
                   >
@@ -435,7 +435,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
           {activeChips.map((chip) => (
             <span
               key={chip.key}
-              className='inline-flex items-center gap-1 rounded-full border border-head-line bg-accent-soft py-0.5 pl-2.5 pr-1 text-xs font-medium text-accent-dark'
+              className='inline-flex max-w-full [overflow-wrap:anywhere] items-center gap-1 rounded-full panel:rounded-none border border-head-line bg-accent-soft py-0.5 pl-2.5 pr-1 text-xs font-medium text-accent-dark'
             >
               <span>{chip.label}</span>
               <button

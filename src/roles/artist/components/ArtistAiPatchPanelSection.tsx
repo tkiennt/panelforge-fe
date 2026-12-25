@@ -107,7 +107,7 @@ export const ArtistAiPatchActionForm: React.FC<ArtistAiPatchActionFormProps> = (
       {!canGenerate && (
         <p
           id={blockedHintId}
-          className='text-xs font-medium text-rose-700'
+          className='text-xs font-medium text-studio-danger'
           data-testid='ai-page-blocked-hint'
         >
           {t('aiPage.patch.blockedGenerateHint')}

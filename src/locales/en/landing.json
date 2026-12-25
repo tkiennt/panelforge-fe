@@ -3,7 +3,7 @@
     "explore": "Explore",
     "rank": "Rankings",
     "pricing": "Pricing",
-    "search": "Search comics...",
+    "search": "Search comics…",
     "library": "Library",
     "wallet": "Wallet",
     "profile": "Profile",
@@ -218,7 +218,7 @@
     "errPasswordRequired": "Password is required.",
     "errPasswordCriteria": "Password does not meet all 3 requirements below.",
     "errConfirmPasswordRequired": "Confirm your password.",
-    "errPhoneInvalid": "Invalid phone number.",
+    "errPhoneInvalid": "Use 8–16 characters: digits and + ( ) -.",
     "registerSuccessPinNotice": "Account created. Enter the 6-digit PIN sent to your email.",
     "errRegisterFailed": "Account registration failed. Try again.",
     "errPinLength": "Enter the full 6-digit PIN.",
@@ -309,7 +309,7 @@
       "studio": "Open a Studio & Pricing",
       "openStudio": "Open Studio",
       "searchLabel": "Search series",
-      "searchPlaceholder": "Search titles, authors, studios..."
+      "searchPlaceholder": "Search titles, authors, studios…"
     },
     "auth": {
       "tabsAria": "Sign in or create an account",

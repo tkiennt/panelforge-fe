@@ -1,10 +1,12 @@
 import { useTranslation } from '@/lib/i18n';
+import { Lock } from 'lucide-react';
 import type {
   BibleDesignQueueItemDto,
   BibleEntryDto,
   BibleEntryRevisionDto,
   BibleReviewStatus,
 } from '@/services/bible.service';
+import { cn } from '@/lib/utils';
 import { Badge } from '@/shared/ui';
 import type { SurfaceTone } from '@/shared/ui/Surface';
 
@@ -59,5 +61,34 @@ export function BibleOverviewStatusBadge({ status }: { status: OverviewStatus })
     <Badge size='sm' tone={statusTones[status]}>
       {t(`bible.view.overviewStatuses.${status}`)}
     </Badge>
+  );
+}
+
+const markTones: Record<OverviewStatus, string> = {
+  Undefined: 'bg-studio-accent',
+  Draft: 'bg-studio-line-control',
+  ConceptSubmitted: 'bg-studio-accent',
+  ReworkRequired: 'bg-studio-danger',
+  CanonLocked: '',
+};
+
+/** Trạng thái dạng chữ gọn trên thẻ danh sách: cam là cần chú ý, đỏ là phải làm lại. */
+export function BibleOverviewStatusMark({ status }: { status: OverviewStatus }) {
+  const { t } = useTranslation();
+  const quiet = status === 'CanonLocked' || status === 'Draft';
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 text-xs',
+        quiet ? 'text-studio-ink-muted' : 'font-semibold text-studio-ink',
+      )}
+    >
+      {status === 'CanonLocked' ? (
+        <Lock className='size-3.5' aria-hidden='true' />
+      ) : (
+        <span className={cn('size-2', markTones[status])} aria-hidden='true' />
+      )}
+      {t(`bible.view.overviewStatuses.${status}`)}
+    </span>
   );
 }

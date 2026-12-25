@@ -37,6 +37,8 @@ vi.mock('@/services/workspace.service', () => ({
     getWorkspaceUsage: vi.fn(),
     getMembers: vi.fn(),
     resendInvitation: vi.fn(),
+    getReadershipDashboard: vi.fn(),
+    getWorkspaceAuditLogs: vi.fn(),
   },
 }));
 
@@ -192,6 +194,10 @@ describe('ProducerStudioOverview.test.tsx', () => {
       danger: mockDanger,
     } as any);
 
+    vi.mocked(studioRevenueService.getStudioRevenueMonthly).mockResolvedValue({
+      months: [],
+      seriesBreakdown: [],
+    });
     vi.mocked(seriesService.fetchSeriesList).mockResolvedValue(mockSeries as any);
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(mockProgress as any);
     vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue(mockReviewStats as any);
@@ -232,30 +238,15 @@ describe('ProducerStudioOverview.test.tsx', () => {
     );
   };
 
-  it('biểu đồ chương theo bộ truyện có cột cho bộ có chương', async () => {
+  it('tab Tiến độ chỉ có một hàng cho mỗi Series còn chương đang làm', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockImplementation((seriesId: string) =>
       Promise.resolve((seriesId === 'ser-1' ? mockChaptersSer1 : []) as any),
     );
     renderView();
-    fireEvent.click(await screen.findByTestId('progress-tab-series'));
-    const chart = await screen.findByTestId('studio-chapters-chart');
-    await waitFor(() => expect(within(chart).getByText(/^Kiếm Sĩ/)).toBeInTheDocument());
-    // Chú thích theo đúng giai đoạn của thanh giai đoạn ở khối chính.
-    expect(within(chart).getAllByText('Tiền SX').length).toBeGreaterThan(0);
-    expect(within(chart).getAllByText('Hậu kỳ').length).toBeGreaterThan(0);
-  });
-
-  it('biểu đồ chương theo bộ truyện theo bộ lọc bộ truyện của trang', async () => {
-    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(mockChaptersSer1 as any);
-    renderView();
-    fireEvent.click(await screen.findByTestId('progress-tab-series'));
-    const chart = await screen.findByTestId('studio-chapters-chart');
-    await waitFor(() => expect(within(chart).getByText(/^Robot/)).toBeInTheDocument());
-    fireEvent.change(document.getElementById('series-search') as HTMLInputElement, {
-      target: { value: 'Kiếm' },
-    });
-    await waitFor(() => expect(within(chart).queryByText(/^Robot/)).not.toBeInTheDocument());
-    expect(within(chart).getByText(/^Kiếm Sĩ/)).toBeInTheDocument();
+    const panel = await screen.findByTestId('panel-work-status');
+    await waitFor(() => expect(within(panel).getByText(/^Kiếm Sĩ/)).toBeInTheDocument());
+    await waitFor(() => expect(within(panel).queryByText(/^Robot/)).not.toBeInTheDocument());
+    expect(screen.queryByTestId('studio-chapters-chart')).not.toBeInTheDocument();
   });
 
   it('dải tóm tắt hiện doanh thu chương tháng này và mở màn doanh thu', async () => {
@@ -293,12 +284,13 @@ describe('ProducerStudioOverview.test.tsx', () => {
     const inProgressKpi = within(screen.getByTestId('panel-work-status')).getByTestId(
       'panel-headline',
     );
-    expect(inProgressKpi).toHaveTextContent('—');
-    expect(inProgressKpi).toHaveTextContent(/Thiếu dữ liệu của 1 Series/);
-    expect(inProgressKpi).toHaveTextContent('Thử lại');
+    await waitFor(() => expect(inProgressKpi).toHaveTextContent('—'));
+    const panel = screen.getByTestId('panel-work-status');
+    expect(panel).toHaveTextContent(/Thiếu dữ liệu của 1 Series/);
+    expect(panel).toHaveTextContent('Thử lại');
 
     // KPI Sắp đến hạn cũng dựa trên chương nên hiển thị "—"
-    expect(screen.getByTestId('kpi-due-soon-studio')).toHaveTextContent('—');
+    await waitFor(() => expect(screen.getByTestId('kpi-due-soon-studio')).toHaveTextContent('—'));
   });
 
   it('tải điều kiện lỗi không bị báo "chưa đạt"', async () => {
@@ -357,8 +349,15 @@ describe('ProducerStudioOverview.test.tsx', () => {
 
     expect(screen.queryByText(/Trang hoàn thành theo tuần/i)).toBeNull();
     expect(screen.getByTestId('panel-studio-dashboard')).toBeInTheDocument();
-    // Doanh thu chưa tải cho tới khi Producer mở tab "Lượt mua & doanh thu".
+    expect(workspaceService.getReadershipDashboard).not.toHaveBeenCalled();
+    expect(workspaceService.getWorkspaceAuditLogs).not.toHaveBeenCalled();
     expect(screen.queryByTestId('dashboard-sales-totals')).toBeNull();
+    vi.mocked(workspaceService.getReadershipDashboard).mockRejectedValue(new Error('offline'));
+    fireEvent.click(screen.getByTestId('dashboard-tab-sales'));
+    const panel = screen.getByRole('tabpanel');
+    await within(panel).findByText('Chưa tải được số liệu bán hàng.');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() => expect(workspaceService.getReadershipDashboard).toHaveBeenCalledTimes(2));
   });
 
   it('bấm menu thẻ không điều hướng', async () => {
@@ -417,7 +416,7 @@ describe('ProducerStudioOverview.test.tsx', () => {
     expect(mockDanger).toHaveBeenCalled();
   });
 
-  it('gọi getChaptersBySeries với phân trang (seriesId, 1, 100) và hiển thị lượt đọc từ viewsBySeries', async () => {
+  it('gọi getChaptersBySeries với phân trang (seriesId, 1, 100); danh sách ít Series giữ gọn, không có lượt đọc', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
       items: mockChaptersSer1,
       totalCount: mockChaptersSer1.length,
@@ -447,7 +446,7 @@ describe('ProducerStudioOverview.test.tsx', () => {
     });
 
     expect(chapterService.getChaptersBySeries).toHaveBeenCalledWith('ser-1', 1, 100);
-    expect(screen.getByTestId('series-views-ser-1')).toHaveTextContent('1.500');
+    expect(screen.queryByTestId('series-views-ser-1')).not.toBeInTheDocument();
   });
 
   it('khi getSeriesProgress lỗi thì KPI chapters không bị xóa và thẻ vẫn hiển thị', async () => {
@@ -464,7 +463,7 @@ describe('ProducerStudioOverview.test.tsx', () => {
     const inProgressKpi = within(screen.getByTestId('panel-work-status')).getByTestId(
       'panel-headline',
     );
-    expect(inProgressKpi).toHaveTextContent('2');
+    await waitFor(() => expect(inProgressKpi).toHaveTextContent('2'));
   });
 
   it('khi getSeriesReviewStats lỗi thì KPI open CR hiện "—" do thiếu dữ liệu', async () => {
@@ -479,10 +478,10 @@ describe('ProducerStudioOverview.test.tsx', () => {
       expect(screen.getByTestId('series-card-ser-1')).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId('kpi-due-soon-studio')).toHaveTextContent('—');
+    await waitFor(() => expect(screen.getByTestId('kpi-due-soon-studio')).toHaveTextContent('—'));
   });
 
-  it('hiển thị empty state với nút Tạo bộ truyện ngay khi chưa có series nào', async () => {
+  it('chỉ có một nút Tạo Series khi chưa có Series nào', async () => {
     vi.mocked(seriesService.fetchSeriesList).mockResolvedValue([]);
     const onCreateSeriesMock = vi.fn();
 
@@ -507,7 +506,7 @@ describe('ProducerStudioOverview.test.tsx', () => {
       expect(screen.getByTestId('series-empty-card')).toBeInTheDocument();
     });
 
-    const createBtn = screen.getByRole('button', { name: /Tạo Series ngay/i });
+    const createBtn = screen.getByRole('button', { name: /^Tạo Series$/i });
     expect(createBtn).toBeInTheDocument();
     fireEvent.click(createBtn);
     expect(onCreateSeriesMock).toHaveBeenCalled();

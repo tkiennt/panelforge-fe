@@ -143,7 +143,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
       className={cn(
         'pf-modal-dialog fixed inset-0 m-auto flex flex-col p-0',
         'border border-[var(--studio-line)] bg-[var(--studio-surface-3)] text-[var(--studio-ink)]',
-        'rounded-[var(--studio-radius-lg)]',
+        'rounded-[var(--studio-radius-lg)] panel:rounded-none panel:border-studio-ink',
         'max-h-[calc(100dvh-32px)] w-full overflow-hidden',
         'backdrop:bg-[var(--studio-scrim)]',
         'backdrop:overscroll-contain overscroll-contain',

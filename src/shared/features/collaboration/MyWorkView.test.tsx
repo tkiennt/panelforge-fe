@@ -681,7 +681,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     renderMyWork({ currentUserId: 'u-producer', workspaceRole: 'PRODUCER' });
 
     expect(await screen.findByTestId('locked-by-reviewer-cell-locked')).toHaveTextContent(
-      'Đang được duyệt bởi Lan Editor',
+      'Lan Editor đang duyệt',
     );
     expect(screen.getByTestId('approve-grid-task-cell-locked')).toBeDisabled();
     expect(screen.getByTestId('reject-grid-task-toggle-cell-locked')).toBeDisabled();

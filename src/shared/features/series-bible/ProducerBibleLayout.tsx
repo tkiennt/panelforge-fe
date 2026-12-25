@@ -3,16 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { BookOpen, ImagePlus, Plus, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import {
-  Alert,
-  Badge,
-  Button,
-  EmptyState,
-  IconButton,
-  PageHeader,
-  Pressable,
-  Skeleton,
-} from '@/shared/ui';
+import { Alert, Badge, Button, EmptyState, IconButton, Pressable, Skeleton } from '@/shared/ui';
 import type { BibleEntity } from '@/types';
 import {
   bibleService,
@@ -47,7 +38,6 @@ export interface ProducerBibleChapterRef {
 }
 
 export interface ProducerBibleLayoutProps {
-  seriesTitle?: string;
   entities: BibleEntity[];
   rawEntries: Record<string, BibleEntryDto>;
   chapters?: ProducerBibleChapterRef[];
@@ -83,7 +73,6 @@ function parseDetails(rawJson?: string | null): Record<string, any> {
 const USAGE_PREVIEW = 8;
 
 export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
-  seriesTitle,
   entities,
   rawEntries,
   chapters = [],
@@ -444,28 +433,9 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
     selectedRaw?.effectiveRevision?.reviewStatus === 'ConceptSubmitted';
 
   return (
-    <div className='flex min-w-0 flex-col gap-4 px-7 pt-5 pb-10' data-testid='producer-bible-view'>
-      <PageHeader
-        eyebrow={t('producer.bible.title')}
-        title={
-          seriesTitle
-            ? t('bible.view.libraryTitle', { title: seriesTitle })
-            : t('producer.bible.title')
-        }
-        description={t('bible.view.lead')}
-        actions={
-          onAddEntity && (
-            <Button
-              variant='primary'
-              leadingIcon={<Plus />}
-              onClick={onAddEntity}
-              aria-label={t('producer.bible.addEntityAria')}
-            >
-              {t('bible.view.addEntry')}
-            </Button>
-          )
-        }
-      />
+    <div className='flex min-w-0 flex-col gap-4 pt-2 pb-10' data-testid='producer-bible-view'>
+      {/* Thanh trên cùng đã ghi tên Series và "Series Bible". */}
+      <h1 className='text-lg font-bold text-studio-ink lg:sr-only'>{t('producer.bible.title')}</h1>
 
       <div className={cn('grid items-start gap-4', selectedItem && 'lg:grid-cols-[1fr_22rem]')}>
         <div className='flex min-w-0 flex-col gap-4'>
@@ -479,7 +449,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
             search={search}
             onSearchChange={setSearch}
           >
-            {designQueue && (
+            {designQueue && (waitingByEntry.size > 0 || queueFilter !== 'all') && (
               <BibleOverviewQuickFilters
                 filters={['all', 'chapters']}
                 value={queueFilter}
@@ -488,6 +458,17 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                 }
                 onChange={setQueueFilter}
               />
+            )}
+            {onAddEntity && (
+              <Button
+                variant='primary'
+                className='ml-auto'
+                leadingIcon={<Plus />}
+                onClick={onAddEntity}
+                aria-label={t('producer.bible.addEntityAria')}
+              >
+                {t('bible.view.addEntry')}
+              </Button>
             )}
           </BibleOverviewToolbar>
           {designQueue && (
@@ -500,7 +481,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
           {loading && entities.length === 0 ? (
             <div className='grid gap-3 sm:grid-cols-2'>
               {[0, 1, 2, 3].map((n) => (
-                <Skeleton key={n} className='h-36 rounded-xl' />
+                <Skeleton key={n} className='h-36 rounded-none' />
               ))}
             </div>
           ) : currentItems.length ? (
@@ -564,7 +545,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
             </header>
 
             {awaitingLink ? (
-              <Skeleton className='h-40 rounded-lg' />
+              <Skeleton className='h-40' />
             ) : requestedRevisionId && !revisionFromLink ? (
               <Alert tone='warning' title={t('bible.view.overviewRevisionUnavailable')} />
             ) : (
@@ -574,10 +555,10 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                     <AuthenticatedImage
                       src={previewImage}
                       alt={selectedItem.name}
-                      className='max-h-72 w-full rounded-lg border border-studio-line bg-studio-zone object-contain'
+                      className='max-h-72 w-full border border-studio-line bg-studio-zone object-contain'
                     />
                   ) : (
-                    <div className='flex flex-col items-center gap-1 rounded-lg border border-dashed border-studio-line-control bg-studio-zone p-5 text-center text-xs text-studio-ink-muted'>
+                    <div className='flex flex-col items-center gap-1 border border-dashed border-studio-line-control bg-studio-zone p-5 text-center text-xs text-studio-ink-muted'>
                       <ImagePlus className='size-5' aria-hidden='true' />
                       <span className='font-semibold text-studio-ink'>
                         {t(
@@ -604,7 +585,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                             aria-pressed={active}
                             onClick={() => handleSelectEra(era.index)}
                             className={cn(
-                              'rounded-lg border px-2.5 py-1.5 text-left text-xs',
+                              'border px-2.5 py-1.5 text-left text-xs',
                               active
                                 ? 'border-studio-accent-border bg-studio-accent-soft font-semibold text-studio-accent-text'
                                 : 'border-studio-line bg-studio-zone text-studio-ink-muted hover:bg-studio-hover',

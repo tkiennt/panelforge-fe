@@ -248,7 +248,7 @@ describe('E04 · EditorSeriesOverview', () => {
     expect(row.querySelector('[data-overdue]')).not.toBeNull();
   });
 
-  it('có việc chờ: khối nổi bật kèm số việc, nút Mở là CTA chính, bấm cả dòng để mở', async () => {
+  it('có việc chờ: khối kèm số việc, mỗi dòng một nút Mở, bấm cả dòng để mở', async () => {
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(
       progress([chapter({ chapterId: 'ch-12', chapterNumber: 12 })]),
     );
@@ -256,14 +256,10 @@ describe('E04 · EditorSeriesOverview', () => {
     renderView();
 
     const panel = await screen.findByTestId('panel-series-needs-you');
-    expect(panel).toHaveAttribute('data-emphasis', 'attention');
     expect(within(panel).getByTestId('panel-count')).toHaveTextContent('2');
 
     const item = within(panel).getByTestId('series-needs-you-item-q-1');
-    expect(within(item).getByRole('button', { name: 'Mở' })).toHaveAttribute(
-      'data-variant',
-      'primary',
-    );
+    expect(within(item).getByRole('button', { name: 'Mở' })).toBeInTheDocument();
 
     fireEvent.click(item);
     expect(await screen.findByTestId('location')).not.toHaveTextContent(

@@ -32,7 +32,7 @@
     "close": "Đóng"
   },
   "filters": {
-    "searchPlaceholder": "Tìm mã đơn PF..., tên hoặc email..."
+    "searchPlaceholder": "Tìm mã đơn PF…, tên hoặc email…"
   },
   "table": {
     "orderCode": "Mã đơn",
@@ -48,7 +48,7 @@
   "reject": {
     "title": "Từ chối giao dịch #{orderCode}",
     "description": "Nhập lý do từ chối để độc giả trên ứng dụng Mobile nắm được (ví dụ: chưa nhận được tiền, nội dung chuyển khoản sai).",
-    "placeholder": "Nhập lý do từ chối...",
+    "placeholder": "Nhập lý do từ chối…",
     "defaultReason": "Chưa nhận được tiền vào tài khoản hoặc nội dung chuyển khoản sai cú pháp.",
     "submit": "Từ chối"
   },
@@ -116,7 +116,7 @@
     "chapterRevenue": "Mở khoá chương",
     "pending": "Chờ duyệt VietQR",
     "views": "Lượt đọc",
-    "searchPlaceholder": "Tìm Series...",
+    "searchPlaceholder": "Tìm Series…",
     "series": "Series",
     "unlocks": "Lượt mở khoá",
     "readers": "Người đọc",

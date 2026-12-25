@@ -1,0 +1,181 @@
+a.pf-wet-link,
+.pf-wet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  vertical-align: middle;
+}
+
+.pf-wet {
+  position: relative;
+  isolation: isolate;
+  height: 56px;
+  padding: 0 46px 0 26px;
+  font:
+    700 27px/1 'Dancing Script',
+    'Segoe Script',
+    cursive;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.pf-wet.pf-wet-compact {
+  height: 44px;
+  padding: 0 36px 0 20px;
+  font-size: 25px;
+}
+
+.pf-wet-bg,
+.pf-wet-paint,
+.pf-wet svg.pf-wet-noise,
+.pf-wet svg.pf-wet-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pf-wet-paint,
+.pf-wet svg.pf-wet-overlay {
+  height: calc(100% + 3px);
+  -webkit-mask: url('./art/brush-mask.png') center / 100% 100% no-repeat;
+  mask: url('./art/brush-mask.png') center / 100% 100% no-repeat;
+}
+
+.pf-wet-paint {
+  background:
+    radial-gradient(ellipse 23% 39% at 65% 52%, #260e07cc, transparent),
+    radial-gradient(ellipse 17% 26% at 76% 76%, #d5480c, transparent),
+    radial-gradient(ellipse 19% 39% at 28% 96%, #ad4419, transparent),
+    radial-gradient(ellipse 25% 28% at 60% 6%, #826e62, transparent),
+    linear-gradient(105deg, #121212 27%, #3d1c0e 57%, #5c220b 73%, #c84b11);
+}
+
+.pf-wet-paint::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 33% 34% at 71% 51%, #210b05bf 22%, transparent),
+    url('./art/brush-pigment.webp') center / 100% 100% no-repeat;
+  opacity: 0.86;
+}
+
+.pf-wet-bg::after {
+  content: '';
+  position: absolute;
+  right: 2.6%;
+  top: -1px;
+  width: 2.3px;
+  height: 3px;
+  border-radius: 36% 60% 45% 65%;
+  background: #b74713;
+  box-shadow: -5px -3px 0 -0.5px #c35a21;
+  transform: rotate(-15deg);
+}
+
+.pf-wet-bg::before {
+  content: '';
+  position: absolute;
+  right: 18%;
+  bottom: -6px;
+  width: 0.85px;
+  height: 0.95px;
+  border-radius: 50%;
+  background: #974415;
+  box-shadow:
+    -10px -1px #aa4c24,
+    12px -3px 0 -0.2px #ae4812;
+}
+
+.pf-wet-noise {
+  mix-blend-mode: overlay;
+  opacity: 0.21;
+}
+
+.pf-wet-content {
+  display: inline-flex;
+  position: relative;
+  z-index: 10;
+  align-items: center;
+  gap: 8px;
+  color: #f5f0e8;
+  opacity: 0.95;
+}
+
+.pf-wet svg.pf-wet-nib {
+  width: 0.94em;
+  height: 0.94em;
+  flex: none;
+}
+
+.pf-wet-label {
+  background: linear-gradient(93deg, #f5f0e8 46%, #f3d6c0 89%, #e8b392 98%);
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.01em #f5f0e8;
+  letter-spacing: 0.015em;
+  padding: 0.2em;
+  margin: -0.2em;
+}
+
+/* Màn hình thường và điện thoại: bỏ méo viền để chữ nhỏ không răng cưa, chỉ giữ quầng ẩm. */
+@media (max-resolution: 1.49dppx), (max-width: 860px) {
+  .pf-wet-content {
+    filter: drop-shadow(0 0 1.5px #f5f0e840) !important;
+  }
+}
+
+.pf-wet-overlay {
+  z-index: 11;
+  mix-blend-mode: multiply;
+  opacity: 0.16;
+}
+
+.pf-wet-bg,
+.pf-wet-overlay {
+  transition: transform 175ms ease;
+}
+
+.pf-wet-link:hover .pf-wet-bg {
+  filter: brightness(1.1);
+}
+
+a.pf-wet-link:focus-visible,
+:is(.pf-sitebar, .pf-home) a.pf-wet-link:focus-visible {
+  outline: 2px solid #c84b11;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pf-wet-link:hover :is(.pf-wet-bg, .pf-wet-overlay) {
+    transform: scale(1.03);
+  }
+
+  .pf-wet-link:active :is(.pf-wet-bg, .pf-wet-overlay) {
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-wet-bg,
+  .pf-wet-overlay {
+    transition: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .pf-wet {
+    height: 52px;
+    font-size: clamp(19px, 5.4vw, 24px);
+    padding: 0 23px 0 16px;
+  }
+}
+
+@media (max-width: 370px) {
+  .pf-wet svg.pf-wet-nib {
+    display: none;
+  }
+}

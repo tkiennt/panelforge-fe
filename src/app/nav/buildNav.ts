@@ -226,7 +226,7 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
   const isCreator = CREATOR_ROLES.includes(role);
   const homePaths = [home, `${home}/`, `${home}/series`, `${home}/overview`];
 
-  // Mục ② luôn ghi "Việc của tôi"; mỗi vai mở hàng việc của mình (K1: Editor là màn Cần duyệt,
+  // Mục ② ghi "Việc của tôi"; riêng Producer là "Bảng việc" vì màn này có việc của cả studio. Mỗi vai mở hàng việc của mình (K1: Editor là màn Cần duyệt,
   // Publisher là hàng Chờ phát hành). Letterer dùng chung màn việc của tôi với vai sáng tác khác.
   const myWorkHref =
     role === 'PRODUCER'
@@ -249,8 +249,8 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
       ? [
           {
             id: 'myWork' as const,
-            icon: Layers,
-            label: t('navigation.nav.items.myWork'),
+            icon: role === 'PRODUCER' ? Columns3 : Layers,
+            label: t(`navigation.nav.items.${role === 'PRODUCER' ? 'taskBoard' : 'myWork'}`),
             href: myWorkHref,
             badge: alertCount(counts.myWork),
           },

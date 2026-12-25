@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MyWorkStudioDto, NotificationDto } from '@/types';
 import {
+  groupNotifications,
   daysUntil,
   buildNotificationWorkIndex,
   findNotificationWork,
@@ -144,5 +145,63 @@ describe('daysUntil', () => {
     expect(daysUntil('2026-12-08', now)).toBe(0);
     expect(daysUntil('2026-12-10', now)).toBe(2);
     expect(daysUntil('2026-12-05', now)).toBe(-3);
+  });
+});
+
+describe('groupNotifications', () => {
+  const group = (items: Partial<NotificationDto>[]) =>
+    groupNotifications(
+      prioritizeNotifications(
+        items.map((p, i) => n({ id: String(i), type: 'PreProductionIdle', chapterId: 'c', ...p })),
+        buildNotificationWorkIndex([]),
+      ),
+    );
+  it('keeps the newest occurrence first even if already read and separates completed work and chapters', () => {
+    const rows = group([
+      {},
+      { createdAt: '2026-12-02T00:00:00Z', readAt: 'now' },
+      { chapterId: 'd' },
+      { isCompleted: true },
+    ]);
+    expect(rows.map((r) => r.items.map((p) => p.notification.id))).toEqual([
+      ['1', '0'],
+      ['2'],
+      ['3'],
+    ]);
+  });
+  it('groups only matching system messages at the same place', () => {
+    const ai = { type: 'AiRunCompleted', title: 'Workflow AI đã hoàn tất' };
+    const canon = { type: 'ReviewQueueStale', chapterId: null, seriesId: 's' };
+    const rows = group([
+      ai,
+      { ...ai, message: 'another run' },
+      { ...ai, title: 'Image ready' },
+      { ...canon, title: 'Concept X chờ khoá Canon quá 48 giờ', bibleEntryId: 'a' },
+      { ...canon, title: 'Concept Y chờ khoá Canon quá 48 giờ', bibleEntryId: 'b' },
+      { ...canon, title: 'Chờ duyệt' },
+      { chapterId: null },
+      { chapterId: null },
+    ]);
+    expect(rows.filter((r) => r.items.length === 2)).toHaveLength(2);
+    expect(rows).toHaveLength(6);
+  });
+  it('groups repeated results with the same title even when their messages differ', () => {
+    const approved = { type: 'AssignmentApproved', title: 'Ô việc của bạn đã được duyệt' };
+    expect(
+      group([
+        { ...approved, message: 'Trang 1' },
+        { ...approved, message: 'Trang 2' },
+      ]),
+    ).toHaveLength(1);
+  });
+  it.each([
+    'AssignmentChangesRequested',
+    'PaymentReceived',
+    'WorkspaceInvitation',
+    'ConceptCommentAdded',
+    'BibleConceptReworkRequested',
+    'OrderRejected',
+  ])('never combines personal results: %s', (type) => {
+    expect(group([{ type }, { type }])).toHaveLength(2);
   });
 });

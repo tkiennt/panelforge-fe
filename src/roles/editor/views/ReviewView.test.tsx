@@ -728,7 +728,7 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     const { unmount } = renderWithWs('EDITOR', 'editor-1');
 
     expect(await screen.findByTestId('review-locked-by-other')).toHaveTextContent(
-      /Đang được duyệt bởi Editor Lan/i,
+      /Editor Lan đang duyệt/i,
     );
     expect(screen.getByRole('button', { name: 'Duyệt bản nộp' })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Trả bài/ })).toBeDisabled();

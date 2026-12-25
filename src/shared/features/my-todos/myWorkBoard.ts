@@ -65,12 +65,28 @@ export const overdueHoursUnderDay = (dueDate: string | null, now = new Date()): 
   return Math.max(1, Math.floor(elapsed / 3_600_000));
 };
 
+const DEFAULT_BIBLE_APPEARANCES = new Set(['mặc định', 'mac dinh', 'default']);
+
+/** Tên ngoại hình mặc định không lặp lại trên từng dòng việc Bible. */
+export const isDefaultBibleStageName = (stageName?: string | null): boolean => {
+  const trimmed = (stageName ?? '').trim().toLowerCase();
+  return !trimmed || DEFAULT_BIBLE_APPEARANCES.has(trimmed);
+};
+
+export const formatBibleEntryName = (
+  cell: Pick<NonNullable<MyTodo['bibleCell']>, 'entryName' | 'stageName'>,
+): string => {
+  const name = (cell.entryName ?? '').trim();
+  const appearance = (cell.stageName ?? '').trim();
+  if (!appearance || isDefaultBibleStageName(appearance)) return name;
+  return name ? `${name} (${appearance})` : appearance;
+};
+
 /** Tiêu đề việc: series · chương (hoặc mục Bible). */
 export const todoTitle = (todo: MyTodo, chapterLabel: (n: number) => string, showSeries = true) => {
   const prefix = showSeries ? `${todo.seriesTitle} · ` : '';
   const cell = todo.bibleCell;
-  if (cell)
-    return `${prefix}${cell.entryName ?? ''}${cell.stageName ? ` (${cell.stageName})` : ''}`;
+  if (cell) return `${prefix}${formatBibleEntryName(cell)}`;
   const base = chapterLabel(todo.chapterNumber);
   const rawTitle = (todo.chapterTitle ?? '').trim();
   const strippedTitle = rawTitle

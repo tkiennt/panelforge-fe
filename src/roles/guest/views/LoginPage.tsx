@@ -456,7 +456,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             aria-busy={isLoading}
             className='pf-btn pf-btn-primary'
           >
-            <InkBrush tone='flame' />
+            <InkBrush />
 
             <span className='pf-btn-label'>
               {isLoading && <Spinner />}
@@ -597,7 +597,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             }
             className='pf-btn pf-btn-primary'
           >
-            <InkBrush tone='flame' />
+            <InkBrush />
             {isLoading ? (
               <>
                 <Spinner />
@@ -630,7 +630,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </div>
 
           <button type='submit' disabled={isLoading} className='pf-btn pf-btn-primary'>
-            <InkBrush tone='flame' />
+            <InkBrush />
             {isLoading ? (
               <>
                 <Spinner />
@@ -729,7 +729,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </div>
 
           <button type='submit' disabled={isLoading} className='pf-btn pf-btn-primary'>
-            <InkBrush tone='flame' />
+            <InkBrush />
             {isLoading ? (
               <>
                 <Spinner />

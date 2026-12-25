@@ -95,9 +95,6 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
   const groups = (['overdue', 'none'] as const).filter(
     (group) => !flat || selected === group || (groupCounts.get(group) ?? 0) > 0,
   );
-  const monthHasDue = [...byDay.keys()].some((key) =>
-    key.startsWith(localDayKey(month).slice(0, 7)),
-  );
   // Ngày đang chọn, hoặc hạn gần nhất từ hôm nay.
   const nextDay = selectedDay ?? [...byDay.keys()].filter((key) => key >= todayKey).sort()[0];
   const nextTodos = nextDay
@@ -116,12 +113,20 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
 
   const body = (
     <>
-      <div className='mb-2 flex items-center justify-between'>
+      <div
+        className={cn(
+          'flex items-center justify-between',
+          flat ? 'mb-3 min-h-12 border-b border-studio-line' : 'mb-2',
+        )}
+      >
         <button
           type='button'
           onClick={() => shiftMonth(-1)}
           aria-label={t('workspace.myWorkHub.calendar.prev')}
-          className='focus-ring grid size-7 cursor-pointer place-items-center rounded-md text-studio-ink-muted hover:bg-studio-hover'
+          className={cn(
+            'focus-ring grid size-8 cursor-pointer place-items-center text-studio-ink-muted hover:bg-studio-hover',
+            flat ? 'rounded-none border border-transparent hover:border-studio-line' : 'rounded-md',
+          )}
         >
           <ChevronLeft className='h-4 w-4' aria-hidden='true' />
         </button>
@@ -140,7 +145,10 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
           type='button'
           onClick={() => shiftMonth(1)}
           aria-label={t('workspace.myWorkHub.calendar.next')}
-          className='focus-ring grid size-7 cursor-pointer place-items-center rounded-md text-studio-ink-muted hover:bg-studio-hover'
+          className={cn(
+            'focus-ring grid size-8 cursor-pointer place-items-center text-studio-ink-muted hover:bg-studio-hover',
+            flat ? 'rounded-none border border-transparent hover:border-studio-line' : 'rounded-md',
+          )}
         >
           <ChevronRight className='h-4 w-4' aria-hidden='true' />
         </button>
@@ -181,40 +189,50 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
               }
               data-testid={`my-due-day-${key}`}
               className={cn(
-                'focus-ring relative flex flex-col items-center justify-center rounded-md tabular-nums',
-                flat ? 'h-11 text-sm' : 'h-9 text-xs',
-                'cursor-pointer disabled:cursor-default',
-                active
-                  ? 'bg-studio-accent-soft font-semibold text-studio-ink ring-1 ring-inset ring-studio-accent'
-                  : count > 0
-                    ? 'font-semibold text-studio-ink hover:bg-studio-hover'
-                    : flat
-                      ? 'text-studio-ink-muted'
-                      : 'text-studio-ink-subtle',
-                isToday && !active && !flat && 'ring-1 ring-inset ring-studio-accent',
+                'focus-ring relative flex flex-col items-center justify-center tabular-nums cursor-pointer disabled:cursor-default',
+                flat
+                  ? cn(
+                      'h-10 rounded-none text-sm',
+                      active
+                        ? 'bg-studio-ink font-bold text-studio-paper-pure hover:bg-studio-ink'
+                        : count > 0
+                          ? 'font-semibold text-studio-ink hover:bg-studio-hover'
+                          : 'text-studio-ink-muted',
+                      isToday &&
+                        !active &&
+                        'border border-studio-line-strong font-bold text-studio-ink',
+                    )
+                  : cn(
+                      'h-9 rounded-md text-xs',
+                      active
+                        ? 'bg-studio-accent-soft font-semibold text-studio-ink ring-1 ring-inset ring-studio-accent'
+                        : count > 0
+                          ? 'font-semibold text-studio-ink hover:bg-studio-hover'
+                          : 'text-studio-ink-subtle',
+                      isToday && !active && 'ring-1 ring-inset ring-studio-accent',
+                    ),
               )}
             >
-              <span
-                className={cn(
-                  flat &&
-                    isToday &&
-                    'grid size-8 place-items-center rounded-full bg-[var(--studio-action)] font-bold text-studio-accent-ink',
-                )}
-              >
-                {day.getDate()}
-              </span>
-              {count > 0 && (
-                <span className='mt-0.5 flex gap-0.5' aria-hidden='true' data-tone={tone}>
-                  {Array.from({ length: Math.min(count, 3) }, (_, n) => (
-                    <span key={n} className={cn('size-1.5 rounded-full', DOT[tone])} />
-                  ))}
-                </span>
-              )}
+              <span>{day.getDate()}</span>
+              {count > 0 &&
+                (flat ? (
+                  <span
+                    className='mt-0.5 size-1.5 bg-studio-accent'
+                    aria-hidden='true'
+                    data-tone={tone}
+                  />
+                ) : (
+                  <span className='mt-0.5 flex gap-0.5' aria-hidden='true' data-tone={tone}>
+                    {Array.from({ length: Math.min(count, 3) }, (_, n) => (
+                      <span key={n} className={cn('size-1.5 rounded-full', DOT[tone])} />
+                    ))}
+                  </span>
+                ))}
             </button>
           );
         })}
       </div>
-      {(!flat || monthHasDue) && (
+      {!flat && (
         <ul className='mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-studio-ink-muted'>
           {(['overdue', 'soon', 'later'] as const).map((tone) => (
             <li key={tone} className='inline-flex items-center gap-1.5'>
@@ -227,7 +245,12 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
         </ul>
       )}
       {groups.length > 0 && (
-        <div className='mt-3 flex flex-wrap gap-1.5 border-t border-studio-line-soft pt-2.5'>
+        <div
+          className={cn(
+            'mt-3 flex flex-wrap gap-1.5 border-t pt-2.5',
+            flat ? 'border-studio-line' : 'border-studio-line-soft',
+          )}
+        >
           {groups.map((group) => {
             const count = groupCounts.get(group) ?? 0;
             const active = selected === group;
@@ -240,13 +263,24 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
                 onClick={() => onChange(active ? null : group)}
                 data-testid={`my-due-${group}`}
                 className={cn(
-                  'focus-ring inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold',
-                  'cursor-pointer disabled:cursor-default disabled:opacity-50',
-                  active
-                    ? 'border-studio-accent bg-studio-accent-soft text-studio-ink'
-                    : group === 'overdue' && count > 0
-                      ? 'border-studio-danger/30 text-studio-danger hover:bg-studio-danger-soft'
-                      : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover',
+                  'focus-ring inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:cursor-default disabled:opacity-50',
+                  flat
+                    ? cn(
+                        'rounded-none',
+                        active
+                          ? 'border-studio-ink bg-studio-ink text-studio-paper-pure'
+                          : group === 'overdue' && count > 0
+                            ? 'border-studio-line text-studio-danger hover:border-studio-ink hover:bg-studio-hover'
+                            : 'border-studio-line text-studio-ink-muted hover:border-studio-ink hover:bg-studio-hover',
+                      )
+                    : cn(
+                        'rounded-full',
+                        active
+                          ? 'border-studio-accent bg-studio-accent-soft text-studio-ink'
+                          : group === 'overdue' && count > 0
+                            ? 'border-studio-danger/30 text-studio-danger hover:bg-studio-danger-soft'
+                            : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover',
+                      ),
                 )}
               >
                 {t(`workspace.myTodos.group.${group}`)}
@@ -257,17 +291,17 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
         </div>
       )}
       {flat && nextTodos.length > 0 && (
-        <div className='mt-5 border-t border-studio-line-strong pt-5' data-testid='my-due-next'>
-          <p className='text-sm text-studio-ink'>
+        <div className='mt-5 border-t border-studio-line pt-4' data-testid='my-due-next'>
+          <p className='text-xs font-medium text-studio-ink-muted'>
             {t('workspace.myWorkHub.calendar.onDay', {
               date: formatWorkDeadline(nextTodos[0].dueDate, lang),
             })}
           </p>
-          <ul className='mt-1 space-y-3'>
+          <ul className='mt-2 space-y-2.5'>
             {nextTodos.slice(0, 3).map((todo) => (
               <li key={todo.key}>
-                <p className='text-lg font-bold text-studio-accent-text'>{dueLabel(todo)}</p>
-                <p className='text-sm text-studio-ink-muted'>
+                <p className='text-sm font-bold text-studio-ink'>{dueLabel(todo)}</p>
+                <p className='text-xs text-studio-ink-muted'>
                   {todoTitle({ ...todo, chapterTitle: null }, (n) =>
                     t('workspace.myWorkHub.chapter', { n }),
                   )}
@@ -276,7 +310,7 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
             ))}
           </ul>
           {nextTodos.length > 3 && (
-            <p className='mt-2 text-sm text-studio-ink-muted'>
+            <p className='mt-2 text-xs text-studio-ink-muted'>
               {t('workspace.myWorkHub.calendar.moreDue', { count: nextTodos.length - 3 })}
             </p>
           )}

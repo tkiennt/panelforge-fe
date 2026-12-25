@@ -35,7 +35,7 @@ import type { ScriptOutlinePage } from '../../components/script/flow/scriptOutli
 export const ScriptEditorView: React.FC<ScriptEditorViewProps> = (props) => {
   const { onShowToast } = props;
   const pages = useScriptPages();
-  const chapter = useChapterScriptInfo(props, pages);
+  const chapter = useChapterScriptInfo(props);
   const cast = useScriptCast(chapter, pages);
   useScriptSeries(chapter, cast);
   const {
@@ -121,6 +121,9 @@ function ScriptWorkspace({
   onShowToast: ScriptEditorViewProps['onShowToast'];
 }) {
   const { t, isArtistReference } = chapter;
+  const contentState =
+    pages.content.chapterId === chapter.currentChapter.id ? pages.content.state : 'loading';
+  const contentReady = contentState === 'ready';
   const versions = useScriptVersions(chapter);
   const comments = useScriptComments(chapter, versions);
   const draft = useScriptDraft(chapter);
@@ -128,7 +131,7 @@ function ScriptWorkspace({
   const workingCopy = useScriptWorkingCopy(chapter, pages, versions, cast, draft, consistency);
   const reload = useScriptReload(chapter, pages, versions, draft, consistency);
   const copilot = useScriptCopilot(chapter, pages, cast, draft, reload);
-  const actions = useScriptHeader(chapter, versions, draft, workingCopy);
+  const actions = useScriptHeader(chapter, versions, draft, workingCopy, contentReady);
   const panels = usePanelMode(chapter, cast, versions);
   const [outline, setOutline] = useState<ScriptOutlinePage[] | null>(null);
   const [linksHost, setLinksHost] = useState<HTMLElement | null>(null);
@@ -136,7 +139,9 @@ function ScriptWorkspace({
   const registerAddPage = useCallback((addPage: (() => void) | null) => {
     addPageRef.current = addPage;
   }, []);
-  const canWrite = chapter.canEditScript && !chapter.isChapterLocked;
+  const canWrite = chapter.canEditScript && !chapter.isChapterLocked && contentReady;
+  // Without content there is nothing to show by panel; the text column carries the error and the retry.
+  const showPanels = panels.isOn && contentState !== 'failed';
   const goTo = ({ pageNumber, panelNumber }: OutlineTarget) =>
     panels.isOn
       ? panels.select({ pageNumber, panelNumber: panelNumber ?? 1 }, null)
@@ -154,7 +159,7 @@ function ScriptWorkspace({
         chapter={chapter}
         versions={versions}
         draft={draft}
-        pages={pages}
+        contentState={contentState}
         workingCopy={workingCopy}
         reload={reload}
       />
@@ -164,14 +169,14 @@ function ScriptWorkspace({
         versions={versions}
         actions={actions}
         pageCount={outline?.length ?? null}
-        hasScriptLines={pages.chapterScriptLines.length > 0}
+        hasScriptLines={!contentReady || pages.chapterScriptLines.length > 0}
         panels={panels}
         onGoToPage={(pageNumber) => goTo({ pageNumber, panelNumber: null })}
       />
       <ScriptStatusBanners chapter={chapter} draft={draft} />
       {/* 3. Bàn viết: cây trang (trái) | trang viết (giữa) | Bible, góp ý, bối cảnh (phải) */}
       <div className='flex-1 flex overflow-hidden relative'>
-        {outline && (
+        {outline && contentState !== 'failed' && (
           <ScriptOutlineColumn
             pages={outline}
             comments={comments.openScriptComments}
@@ -196,12 +201,14 @@ function ScriptWorkspace({
           consistency={consistency}
           workingCopy={workingCopy}
           copilot={copilot}
-          hidden={panels.isOn}
+          reload={reload}
+          contentState={contentState}
+          hidden={showPanels}
           registerLinkNewEntry={panels.registerLinkNewEntry}
           onOutlineChange={setOutline}
           registerAddPage={registerAddPage}
         />
-        {panels.isOn && (
+        {showPanels && (
           <ScriptPanelMode
             chapterId={chapter.currentChapter.id}
             seriesId={chapter.seriesId || chapter.currentChapter.seriesId}

@@ -2,10 +2,25 @@
 @import './tokens/index.css';
 @import './modules/sidebar-theme.css';
 @import './modules/studio-shell-v3.css';
+@import './modules/studio-header.css';
+@import './modules/studio-buttons.css';
 
 /* dark: chỉ bật khi chọn data-theme="dark" (cùng quy ước với studio-tokens.css), không theo chế độ tối của hệ điều hành */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 @custom-variant v3 (&:where([data-kit='v3'] *));
+@custom-variant panel (&:where([data-panel-ui] *));
+
+@theme static {
+  --text-control: 0.8125rem;
+}
+
+/* Chữ thương hiệu "PanelForge": cùng kiểu với header trang công khai. */
+@utility pf-wordmark {
+  font-family: var(--font-studio);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
 
 @theme {
   /* Cả giao diện dùng một font Inter. serif, display, heading giữ tên cũ vì hơn 100 chỗ còn gọi. */

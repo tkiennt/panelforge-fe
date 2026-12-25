@@ -7,13 +7,13 @@ import {
   CreateChapterRequest,
   ScriptStatus,
 } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { SeriesDetailDto } from '@/services/series.service';
 import { buildChapterProductionUrl } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { useScriptDrawers } from '../../components/script/useScriptDrawers';
 import { useTranslation } from '@/lib/i18n';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import type { ScriptPages } from './useScriptPages';
 
 export interface ScriptEditorViewProps {
   onShowToast?: (
@@ -25,9 +25,8 @@ export interface ScriptEditorViewProps {
   currentUserId?: string | null;
 }
 
-export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: ScriptPages) {
+export function useChapterScriptInfo(props: ScriptEditorViewProps) {
   const { onShowToast, workspaceRole, currentUserId } = props;
-  const { setChapterScriptLines } = pages;
 
   const { t, lang } = useTranslation('production');
   const { t: tReview } = useTranslation('review');
@@ -172,14 +171,12 @@ export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: Script
       );
       setChapterToDelete(null);
       if (seriesId) {
-        const chapRes = await chapterService.getChaptersBySeries(seriesId, 1, 50);
-        const remainingChapters = Array.isArray(chapRes) ? chapRes : chapRes?.items || [];
+        const remainingChapters = await fetchAllChapters(seriesId);
         setChapters(remainingChapters);
         if (remainingChapters.length > 0) {
           handleSelectChapter(remainingChapters[0].id);
         } else {
           setCurrentChapter(null);
-          setChapterScriptLines([]);
         }
       }
     } catch (err: any) {
@@ -213,7 +210,6 @@ export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: Script
   // Quay lại màn hình chọn chương
   const handleBackToChapterSelection = () => {
     setCurrentChapter(null);
-    setChapterScriptLines([]);
     if (workspaceId && seriesId) {
       navigate(`/workspaces/${workspaceId}/series/${seriesId}/script`);
       return;

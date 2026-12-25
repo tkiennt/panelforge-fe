@@ -62,8 +62,7 @@ export function ScriptSidePanels({
     notify,
     isWriterRole,
   } = chapter;
-  const { versionsTick, drawerRefreshTick, flowDirtyRef, hasFlowDirty, expectedRevisionId } =
-    versions;
+  const { versionsTick, drawerRefreshTick, hasFlowDirty, expectedRevisionId } = versions;
   const {
     scriptComments,
     openScriptComments,
@@ -146,7 +145,7 @@ export function ScriptSidePanels({
 
   return (
     <>
-      <div className='flex w-80 shrink-0 flex-col border-l border-studio-line bg-studio-raised'>
+      <div className='flex w-80 max-md:hidden shrink-0 flex-col border-l border-studio-line-soft bg-studio-raised'>
         <Tabs
           items={tabs}
           value={tab}
@@ -160,7 +159,7 @@ export function ScriptSidePanels({
         <div
           ref={linksHostRef}
           hidden={tab !== 'links'}
-          className='min-h-0 flex-1 overflow-y-auto'
+          className='min-h-0 flex-1 overflow-y-auto px-4 py-4'
         />
         {tab === 'context' && currentChapter?.id && (
           <ScriptContextPanel
@@ -314,9 +313,7 @@ export function ScriptSidePanels({
           onConflict={async (msg) => {
             setConcurrencyError(msg);
             notify(msg, '');
-            await reloadScriptWorkingCopy(currentChapter.id, {
-              forceEditorSync: !flowDirtyRef.current,
-            });
+            await reloadScriptWorkingCopy(currentChapter.id);
           }}
           onShowComments={(v, kind) => {
             setCommentFilter({ versionId: v.id, versionNumber: v.versionNumber, kind });

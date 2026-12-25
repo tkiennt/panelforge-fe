@@ -29,6 +29,7 @@ import { useToast } from '@/shared/context/ToastContext';
 import { getStoredCurrentUserId } from '@/types';
 import { isMemberPending } from '../lib/studioOverview';
 import { InviteMemberModal } from '../modals/InviteMemberModal';
+import { useRemoveMemberDialog } from '@/shared/features/member-work/RemoveMemberDialog';
 
 /** Open tasks above this count mark a member as overloaded. */
 const OVERLOAD_THRESHOLD = 8;
@@ -286,42 +287,17 @@ export const StudioMembersView: React.FC = () => {
     }
   };
 
-  // Hành động: Xoá thành viên có xác nhận
-  const handleDelete = async (member: WorkspaceMemberDto) => {
-    const name = member.fullName || member.email;
-    const open = memberWorkloadMap.get(member.userId)?.open ?? 0;
-    const confirmed = await confirm({
-      title: t('producer.members.removeTitle', { name }),
-      description: t('producer.members.removeDesc', { name }),
-      confirmText: t('producer.members.removeConfirm'),
-      cancelText: t('producer.members.removeCancel'),
-      children: (
-        <p className='mt-3 text-sm text-studio-ink'>
-          {open > 0
-            ? t('producer.members.removeOpenWork', { count: open })
-            : t('producer.members.removeNoWork')}
-        </p>
-      ),
-      variant: 'danger',
-    });
-
-    if (!confirmed) return;
-
-    try {
-      await workspaceService.removeMember(workspaceId, member.userId);
-      showToast(
-        t('producer.members.deleteSuccess', 'Đã xóa thành viên'),
-        member.fullName || member.email,
-      );
+  // UHC-07: hộp gỡ có xem trước việc dở và giao tại chỗ (spec V3 §12.1)
+  const removeMemberDialog = useRemoveMemberDialog({
+    workspaceId,
+    onDone: (mode) => {
+      if (mode !== 'remove') return;
       void refetchMembers();
       void queryClient.invalidateQueries({ queryKey: ['workspace', workspaceId, 'members'] });
-    } catch (err) {
-      showToast(
-        t('producer.members.deleteError'),
-        err instanceof Error && err.message ? err.message : t('producer.members.deleteErrorDesc'),
-      );
-    }
-  };
+    },
+  });
+  const handleDelete = (member: WorkspaceMemberDto) =>
+    removeMemberDialog.open({ userId: member.userId, name: member.fullName || member.email });
 
   // Filter chips options
   const filterOptions = [
@@ -338,6 +314,7 @@ export const StudioMembersView: React.FC = () => {
     >
       {/* Header với nút + Mời thành viên */}
       <PageHeader
+        titleInTopbar
         eyebrow={t('producerStudioOverview.header.eyebrow')}
         title={t('producer.members.title', 'Nhân sự')}
         actions={
@@ -703,6 +680,7 @@ export const StudioMembersView: React.FC = () => {
         )}
       </Panel>
 
+      {removeMemberDialog.element}
       {/* Modal Mời thành viên */}
       <InviteMemberModal
         isOpen={isInviteModalOpen}

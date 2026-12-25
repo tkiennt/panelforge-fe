@@ -198,7 +198,7 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
             <div
               key={mark.id}
               title={mark.comment}
-              className='absolute rounded-md border-2 border-dashed border-rose-500 bg-rose-500/10'
+              className='absolute rounded-md border-2 border-dashed border-studio-danger bg-studio-danger/10'
               style={{
                 left: `${mark.box.x * 100}%`,
                 top: `${mark.box.y * 100}%`,
@@ -206,7 +206,7 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
                 height: `${mark.box.h * 100}%`,
               }}
             >
-              <span className='absolute -top-2.5 -left-2.5 flex size-5 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white shadow-xs'>
+              <span className='absolute -top-2.5 -left-2.5 flex size-5 items-center justify-center rounded-full bg-studio-danger text-xs font-bold text-white shadow-xs'>
                 {index + 1}
               </span>
               <span className='sr-only'>

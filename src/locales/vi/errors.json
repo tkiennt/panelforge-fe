@@ -1,8 +1,8 @@
 {
   "ERR_UNAUTHORIZED": "Hết phiên đăng nhập. Đăng nhập lại.",
-  "UNAUTHORIZED": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+  "UNAUTHORIZED": "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
   "ERR_FORBIDDEN": "Từ chối thao tác. Chưa đủ quyền vai trò.",
-  "FORBIDDEN": "Bạn không có quyền thực hiện thao tác này.",
+  "FORBIDDEN": "Bạn chưa có quyền làm việc này. Hỏi người quản lý studio để được cấp quyền.",
   "ERR_NOT_FOUND": "Không tìm thấy dữ liệu. Bản ghi không tồn tại hoặc đã bị xoá.",
   "NOT_FOUND": "Tài nguyên yêu cầu không tồn tại.",
   "ERR_SERIES_NOT_FOUND": "Không tìm thấy truyện. Truyện không tồn tại hoặc đã bị gỡ.",
@@ -24,8 +24,8 @@
   "pageAwaitingReview": {
     "title": "Trang đang chờ duyệt"
   },
-  "ERR_VALIDATION_FAILED": "Dữ liệu không hợp lệ. Kiểm tra các trường bắt buộc.",
-  "VALIDATION_FAILED": "Dữ liệu không hợp lệ hoặc thiếu thông tin bắt buộc.",
+  "ERR_VALIDATION_FAILED": "Chưa gửi được. Còn trường bắt buộc bị trống hoặc sai định dạng. Kiểm tra lại các trường.",
+  "VALIDATION_FAILED": "Chưa gửi được. Còn trường bắt buộc bị trống hoặc sai định dạng. Kiểm tra lại các trường.",
   "ERR_AI_UNAVAILABLE": "Dịch vụ AI đang bận. Thử lại sau ít phút.",
   "AI_UNAVAILABLE": "Dịch vụ AI đang bảo trì hoặc tạm thời không phản hồi.",
   "ERR_AI_DISABLED": "AI đang tạm dừng. Tính năng bị vô hiệu hoá bởi Quản trị studio.",
@@ -84,7 +84,8 @@
       "unassignStageTasksFailed": "Không thể bỏ gán ô công việc",
       "getMyTaskLotsFailed": "Không thể tải danh sách lô công việc của bạn",
       "getTaskGridReviewQueueFailed": "Không thể tải hàng đợi xét duyệt Lưới V3",
-      "getSeriesActiveTasksFailed": "Không tải được danh sách việc đang làm."
+      "getSeriesActiveTasksFailed": "Không tải được danh sách việc đang làm.",
+      "reworkCandidatesFailed": "Không tải được người sửa thay."
     },
     "chapter": {
       "getBySeriesFailed": "Không thể tải danh sách chương của Series.",
@@ -134,7 +135,7 @@
       "layerSfx": "Hiệu ứng âm thanh (SFX)",
       "layerKeyArt": "Vùng tranh chính (Key Art)",
       "versionConflict": "Phần tử vừa bị chỉnh sửa bởi thao tác khác. Tải lại để lấy bản mới nhất.",
-      "forbidden": "Phần này thuộc việc của người khác / đang chờ duyệt",
+      "forbidden": "Chưa sửa được: phần này thuộc việc của người khác hoặc đang chờ duyệt.",
       "conflict": "Phiên bản phần tử đã cũ. Tải lại dữ liệu rồi thử lại.",
       "notFound": "Không tìm thấy Page hoặc Element.",
       "addFailed": "Thêm Element thất bại.",
@@ -167,7 +168,7 @@
     "aiAgents": {
       "busy": "Trợ lý AI đang bận hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút, bạn vẫn có thể làm thủ công.",
       "invalidOutput": "AI chưa tạo được kết quả hợp lệ. Hãy thử lại.",
-      "forbidden": "Bạn không có quyền thực hiện thao tác này.",
+      "forbidden": "Bạn chưa có quyền làm việc này. Hỏi người quản lý studio để được cấp quyền.",
       "runWorkflowFailed": "Không thể chạy workflow AI.",
       "runCopilotFailed": "Không thể chạy AI Copilot.",
       "runNextLineFailed": "Không thể gợi ý dòng kịch bản tiếp theo.",
@@ -305,7 +306,7 @@
       "regenerateRecoveryCodesFailed": "Không thể tạo mã khôi phục mới"
     },
     "panel": {
-      "forbidden": "Phần này thuộc việc của người khác / đang chờ duyệt",
+      "forbidden": "Chưa sửa được: phần này thuộc việc của người khác hoặc đang chờ duyệt.",
       "createFailed": "Không thể tạo panel mới trên trang.",
       "replaceLayoutFailed": "Không thể thay thế bố cục trang.",
       "getByPageFailed": "Không thể nạp danh sách panel của trang.",
@@ -370,7 +371,7 @@
     },
     "offlineQueue": {
       "requestError": "Lỗi gửi yêu cầu",
-      "forbidden": "Phần này thuộc việc của người khác / đang chờ duyệt"
+      "forbidden": "Chưa sửa được: phần này thuộc việc của người khác hoặc đang chờ duyệt."
     },
     "catalog": {
       "getPublicSeriesFailed": "Không thể tải danh mục truyện công khai.",
@@ -419,6 +420,11 @@
     "collaboration": {
       "failed": "Không thực hiện được thao tác hợp tác.",
       "proposeFailed": "Không gửi được đề nghị hợp tác."
+    },
+    "memberWork": {
+      "openWorkFailed": "Không tải được việc dở của thành viên.",
+      "unassignedFailed": "Không tải được việc chưa giao.",
+      "reassignFailed": "Không giao được việc."
     }
   },
   "FILE_TOO_LARGE": "File vượt giới hạn kích thước do Quản trị viên đặt. Chọn file nhỏ hơn rồi thử lại."

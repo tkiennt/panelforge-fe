@@ -41,7 +41,7 @@ test.describe('E2E: Landing Page & Navigation', () => {
     // Kiểm tra điều hướng tab công khai và thanh tìm kiếm trên /catalog
     const nav = page.getByRole('banner').getByRole('navigation');
     await expect(nav.getByRole('link', { name: 'Khám phá' })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Tất cả truyện' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Xếp hạng' })).toBeVisible();
 
     // Kiểm tra thanh tìm kiếm
     await expect(page.getByRole('banner').getByRole('searchbox')).toBeVisible();

@@ -106,7 +106,7 @@ describe('NotificationCenterView Component', () => {
     expect(screen.getByText(/Đang tải danh sách thông báo/i)).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText('Phân công công việc mới')).toBeInTheDocument();
+      expect(screen.getAllByText('Phân công công việc mới')[0]).toBeInTheDocument();
       expect(screen.getByText('Tác vụ đã được duyệt')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Chưa đọc\s*1/ })).toBeInTheDocument();
     });
@@ -178,15 +178,16 @@ describe('NotificationCenterView Component', () => {
       </MemoryRouter>,
     );
 
-    // Danh sách bên trái: việc khẩn đứng đầu; chi tiết chỉ hiện khi chọn.
+    // Danh sách bên trái: việc khẩn đứng đầu; khung phải xem trước tin đầu mà không đánh dấu đã đọc.
     await screen.findByTestId('notification-center-item-n-fix');
     const cards = screen.getAllByTestId(/^notification-center-item-/);
     expect(cards.map((c) => c.getAttribute('data-priority'))).toEqual(['urgent', 'info']);
     expect(screen.getByTestId('notification-priority-urgent')).toHaveTextContent('1');
-    expect(screen.queryByTestId('notification-details-n-fix')).toBeNull();
+    expect(screen.getByTestId('notification-pane-n-fix')).toBeInTheDocument();
+    expect(notificationService.markAsRead).not.toHaveBeenCalled();
 
-    // Đợi "Việc của tôi" ghép xong (dòng hiện công đoạn) rồi mở chi tiết ở khung phải.
-    await waitFor(() => expect(cards[0]).toHaveTextContent('Inking'));
+    // Đợi "Việc của tôi" ghép xong (dòng hiện series) rồi mở chi tiết ở khung phải.
+    await waitFor(() => expect(cards[0]).toHaveTextContent('Moon'));
     fireEvent.click(cards[0]);
     const details = await screen.findByTestId('notification-details-n-fix');
     expect(details).toHaveTextContent('Moon Studio');
@@ -310,8 +311,12 @@ describe('NotificationCenterView Component', () => {
     await waitFor(() => expect(stuck).toHaveTextContent('Phụ trách: Minh Anh'));
     const pane = screen.getByTestId('notification-pane-n-lot');
     expect(pane).not.toHaveTextContent(lotId);
-    expect(pane).not.toHaveTextContent('Khẩn');
-    expect(screen.getByTitle(lotId)).toHaveTextContent('#9C5E');
+    expect(pane).toHaveTextContent('Cần xử lý ngay');
+    expect(pane).not.toHaveTextContent('#9C5E');
+    expect(screen.queryByTitle(lotId)).toBeNull();
+    const facts = screen.getByTestId('notification-details-n-lot');
+    expect(facts).toHaveTextContent('Người phụ tráchMinh Anh');
+    expect(facts).toHaveTextContent(/25\/11\/2026/);
 
     fireEvent.click(screen.getByTestId('notification-unread-n-lot'));
     await waitFor(() => expect(notificationService.markAsUnread).toHaveBeenCalledWith('n-lot'));
@@ -335,6 +340,7 @@ describe('NotificationCenterView Component', () => {
       </MemoryRouter>,
     );
 
+    fireEvent.click(await screen.findByTestId('notification-priority-completed'));
     const done = await screen.findByTestId('notification-center-item-done');
     expect(done).toHaveAttribute('data-completed', 'true');
     const rows = screen.getAllByTestId(/^notification-center-item-/);
@@ -342,34 +348,85 @@ describe('NotificationCenterView Component', () => {
     expect(screen.getByRole('heading', { name: /Đã hoàn thành/ })).toBeInTheDocument();
   });
 
-  it('chip Đã hoàn thành chỉ hiện việc đã xong; bấm Tất cả thông báo thì hiện lại toàn bộ', async () => {
+  it('mở nhóm không ghi, chỉ trừ số đã đọc thành công và giữ mục lỗi khi chuyển nhóm vào thùng rác', async () => {
+    const items = ['a', 'b'].map((id, i) => ({
+      ...mockNotifications[0],
+      id,
+      type: 'ReviewQueueStale',
+      chapterId: null,
+      seriesId: 's',
+      bibleEntryId: id,
+      title: 'Concept ' + id + ' chờ khoá Canon quá 48 giờ',
+      createdAt: '2026-12-0' + (i + 1) + 'T10:00:00Z',
+    }));
     vi.mocked(notificationService.getNotifications).mockResolvedValue({
-      items: [{ ...mockNotifications[0], id: 'done', isCompleted: true }, mockNotifications[1]],
-      totalCount: 2,
-      unreadCount: 1,
+      items,
+      totalCount: 62,
+      unreadCount: 34,
       pageIndex: 1,
       pageSize: 50,
     });
+    vi.mocked(notificationService.markAsRead).mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+    vi.mocked(notificationService.moveToTrash)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error());
     renderWithClient(
       <MemoryRouter>
         <NotificationCenterView />
       </MemoryRouter>,
     );
-
-    fireEvent.click(await screen.findByTestId('notification-priority-urgent'));
-    await waitFor(() =>
-      expect(screen.queryByTestId('notification-center-item-done')).not.toBeInTheDocument(),
-    );
-
-    fireEvent.click(screen.getByTestId('notification-priority-completed'));
-    expect(screen.getByTestId('notification-center-item-done')).toBeInTheDocument();
-    expect(screen.queryByTestId('notification-center-item-notif-2')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Tất cả thông báo/ }));
-    expect(screen.getByTestId('notification-center-item-done')).toBeInTheDocument();
-    expect(screen.getByTestId('notification-center-item-notif-2')).toBeInTheDocument();
+    const row = await screen.findByTestId('notification-center-item-b');
+    expect(row).toHaveTextContent('2 thiết kế chờ khoá Canon');
+    fireEvent.click(row);
+    expect(notificationService.markAsRead).not.toHaveBeenCalled();
+    expect(screen.getByText(items[0].title)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Đánh dấu cả nhóm đã đọc (2)'));
+    await screen.findByRole('alert');
+    expect(screen.getByRole('button', { name: /Chưa đọc\s*33/ })).toBeInTheDocument();
+    expect(screen.getByText('Đánh dấu cả nhóm đã đọc (1)')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Chuyển cả nhóm vào thùng rác (2)'));
+    await screen.findByTestId('notification-pane-a');
+    expect(screen.getByRole('alert')).toHaveTextContent('Không chuyển');
+    expect(screen.queryByText(items[1].title)).toBeNull();
+    expect(notificationService.markAsRead).toHaveBeenCalledTimes(2);
   });
 
+  it('chỉ mở một lần chạy AI trong nhóm và đóng khung khi điều hướng', async () => {
+    const items = ['a', 'b'].map((id) => ({
+      ...mockNotifications[0],
+      id,
+      type: 'AiRunCompleted',
+      title: 'Workflow AI đã hoàn tất',
+      message: id,
+    }));
+    vi.mocked(notificationService.getNotifications).mockResolvedValue({
+      items,
+      totalCount: 2,
+      unreadCount: 2,
+      pageIndex: 1,
+      pageSize: 50,
+    });
+    vi.mocked(chapterService.getChapterById).mockResolvedValue({
+      id: 'chap-1',
+      seriesId: 's',
+    } as never);
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 's',
+      workspaceId: 'ws',
+    } as never);
+    const close = vi.fn();
+    renderWithClient(
+      <MemoryRouter>
+        <NotificationCenterView invitationsSlot={null} onClose={close} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByTestId('notification-center-item-a'));
+    expect(notificationService.markAsRead).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('notification-open-b'));
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+    expect(notificationService.markAsRead).toHaveBeenCalledTimes(1);
+    expect(notificationService.markAsRead).toHaveBeenCalledWith('b');
+  });
   it('chuyển thông báo vào thùng rác rồi khôi phục từ tab Thùng rác', async () => {
     vi.mocked(notificationService.moveToTrash).mockResolvedValue();
     vi.mocked(notificationService.restore).mockResolvedValue();
@@ -380,7 +437,9 @@ describe('NotificationCenterView Component', () => {
     );
 
     fireEvent.click(await screen.findByTestId('notification-center-item-notif-1'));
-    fireEvent.click(await screen.findByTestId('notification-trash-notif-1'));
+    const trash = await screen.findByTestId('notification-trash-notif-1');
+    await waitFor(() => expect(trash).toBeEnabled());
+    fireEvent.click(trash);
     await waitFor(() => {
       expect(notificationService.moveToTrash).toHaveBeenCalledWith('notif-1');
       expect(screen.queryByTestId('notification-center-item-notif-1')).not.toBeInTheDocument();
@@ -395,17 +454,19 @@ describe('NotificationCenterView Component', () => {
     });
     fireEvent.click(screen.getByTestId('notification-tab-trash'));
     await waitFor(() =>
-      expect(notificationService.getNotifications).toHaveBeenLastCalledWith(false, 1, 20, true),
+      expect(notificationService.getNotifications).toHaveBeenLastCalledWith(false, 1, 50, true),
     );
     fireEvent.click(await screen.findByTestId('notification-center-item-notif-1'));
-    fireEvent.click(await screen.findByTestId('notification-restore-notif-1'));
+    const restore = await screen.findByTestId('notification-restore-notif-1');
+    await waitFor(() => expect(restore).toBeEnabled());
+    fireEvent.click(restore);
     await waitFor(() => {
       expect(notificationService.restore).toHaveBeenCalledWith('notif-1');
       expect(screen.queryByTestId('notification-center-item-notif-1')).not.toBeInTheDocument();
     });
   });
 
-  it('đánh dấu tất cả thông báo là đã đọc khi bấm nút Đánh dấu đã đọc tất cả', async () => {
+  it('đánh dấu tất cả thông báo là đã đọc khi bấm nút Đánh dấu tất cả đã đọc', async () => {
     renderWithClient(
       <MemoryRouter>
         <NotificationCenterView />
@@ -413,10 +474,10 @@ describe('NotificationCenterView Component', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Đánh dấu đã đọc tất cả')).toBeInTheDocument();
+      expect(screen.getByText('Đánh dấu tất cả đã đọc')).toBeInTheDocument();
     });
 
-    const readAllBtn = screen.getByText('Đánh dấu đã đọc tất cả');
+    const readAllBtn = screen.getByText('Đánh dấu tất cả đã đọc');
     fireEvent.click(readAllBtn);
 
     await waitFor(() => {
@@ -432,14 +493,14 @@ describe('NotificationCenterView Component', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Phân công công việc mới')).toBeInTheDocument();
+      expect(screen.getAllByText('Phân công công việc mới')[0]).toBeInTheDocument();
     });
 
     const unreadTab = screen.getByRole('button', { name: /Chưa đọc/i });
     fireEvent.click(unreadTab);
 
     await waitFor(() => {
-      expect(notificationService.getNotifications).toHaveBeenCalledWith(true, 1, 20, false);
+      expect(notificationService.getNotifications).toHaveBeenCalledWith(true, 1, 50, false);
     });
   });
 
@@ -485,10 +546,13 @@ describe('NotificationCenterView Component', () => {
       </MemoryRouter>,
     );
 
-    const cardTitle = await screen.findByText('Chương 5 sẵn sàng chốt');
+    // Tiêu đề có ở cả danh sách và khung xem trước; dòng trong danh sách đứng trước.
+    const [cardTitle] = await screen.findAllByText('Chương 5 sẵn sàng chốt');
     fireEvent.click(cardTitle);
     // Chọn mở chi tiết ở khung phải, rồi bấm nút mở màn làm việc.
-    fireEvent.click(await screen.findByRole('button', { name: /Mở chi tiết công việc/ }));
+    const open = await screen.findByRole('button', { name: /Mở chi tiết công việc/ });
+    await waitFor(() => expect(open).toBeEnabled());
+    fireEvent.click(open);
 
     await waitFor(() => {
       expect(notificationService.markAsRead).toHaveBeenCalledWith('notif-lock');
@@ -539,9 +603,10 @@ describe('NotificationCenterView Component', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('Bible đổi: kiểm tra nhất quán')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Bible thay đổi ảnh hưởng chương'));
-    fireEvent.click(await screen.findByRole('button', { name: /Mở chi tiết công việc/ }));
+    fireEvent.click((await screen.findAllByText('Bible thay đổi ảnh hưởng chương'))[0]);
+    const open = await screen.findByRole('button', { name: /Mở chi tiết công việc/ });
+    await waitFor(() => expect(open).toBeEnabled());
+    fireEvent.click(open);
 
     await waitFor(() => {
       expect(screen.getByTestId('center-location')).toHaveTextContent(

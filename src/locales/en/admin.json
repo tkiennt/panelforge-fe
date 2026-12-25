@@ -134,7 +134,7 @@
       "passwordHint": "At least 6 characters.",
       "submit": "Create account",
       "errors": {
-        "email": "Enter a valid email.",
+        "email": "Enter an email like name@domain.com.",
         "fullName": "Enter a full name.",
         "password": "Password must be at least {min} characters."
       }
@@ -291,7 +291,7 @@
     "description": "Review Studio and resource package orders. Wallet top-ups are confirmed automatically.",
     "refresh": "Refresh",
     "retry": "Retry",
-    "loading": "Loading payment settings...",
+    "loading": "Loading payment settings…",
     "loadError": "Could not load payment settings.",
     "currentTitle": "Account receiving payments",
     "sourceDefault": "Server default configuration",
@@ -1040,7 +1040,7 @@
       "server": "Enter a server name, e.g. smtp.gmail.com.",
       "port": "Port must be between 1 and 65535.",
       "senderName": "Enter a sender name.",
-      "senderEmail": "Sender email is not valid.",
+      "senderEmail": "Sender email must look like name@domain.com.",
       "passwordRequired": "Enter the SMTP password for the first setup."
     },
     "history": {
@@ -1119,7 +1119,7 @@
       "TIMEOUT": "The SMTP server did not respond in time. Check the port and the server firewall.",
       "SENDER_REJECTED": "The SMTP server rejected the sender address. The sender email must match the SMTP login account.",
       "RECIPIENT_REJECTED": "The SMTP server rejected the recipient address.",
-      "INVALID_ADDRESS": "The sender or recipient email address is invalid.",
+      "INVALID_ADDRESS": "The sender or recipient address is wrong. Check both addresses.",
       "SMTP_ERROR": "The SMTP server returned another error, see the reply below.",
       "UNREACHABLE": "Could not check the email configuration."
     }

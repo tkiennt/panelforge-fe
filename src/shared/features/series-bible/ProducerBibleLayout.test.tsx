@@ -166,7 +166,6 @@ describe('ProducerBibleLayout (P07)', () => {
       <React.StrictMode>
         <MemoryRouter initialEntries={[initialUrl]}>
           <ProducerBibleLayout
-            seriesTitle='Dragon Quest'
             entities={mockEntities}
             rawEntries={mockRawEntries}
             onAddEntity={mockOnAddEntity}
@@ -393,7 +392,6 @@ describe('ProducerBibleLayout (P07)', () => {
     render(
       <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/bible?cat=char&entry=char-1']}>
         <ProducerBibleLayout
-          seriesTitle='Dragon Quest'
           entities={mockEntities}
           rawEntries={mockRawEntries}
           onOpenDetail={mockOnOpenDetail}

@@ -306,7 +306,7 @@ test('SLA-03: Audit live UI screens across roles at 1440 and 390', async ({ page
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(s.url, { waitUntil: 'domcontentloaded', timeout: 20000 });
         await page
-          .waitForFunction(() => !document.body.innerText.includes('Đang tải giao diện...'), {
+          .waitForFunction(() => !document.body.innerText.includes('Đang tải giao diện…'), {
             timeout: 12000,
           })
           .catch(() => {});

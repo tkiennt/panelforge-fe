@@ -47,10 +47,10 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
         'The requested resource was not found.',
       );
       expect(translate('errors.FORBIDDEN', undefined, 'en')).toBe(
-        'You do not have permission to perform this action.',
+        "You don't have permission to do this. Ask your studio manager for access.",
       );
       expect(translate('errors.UNAUTHORIZED', undefined, 'en')).toBe(
-        'Unauthorized or session has expired.',
+        'Your session has expired. Sign in again to continue.',
       );
       expect(translate('errors.CHAPTER_READ_ONLY', undefined, 'en')).toBe(
         'This chapter is approved or published, content is read-only.',
@@ -68,7 +68,7 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
         'Tài nguyên yêu cầu không tồn tại.',
       );
       expect(translate('errors.FORBIDDEN', undefined, 'vi')).toBe(
-        'Bạn không có quyền thực hiện thao tác này.',
+        'Bạn chưa có quyền làm việc này. Hỏi người quản lý studio để được cấp quyền.',
       );
     });
 
@@ -85,7 +85,7 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
 
       // In default VI mode, candidateKey errors.FORBIDDEN gives Vietnamese
       const msgVi = getApiErrorMessage(errorObj);
-      expect(msgVi).toBe('Bạn không có quyền thực hiện thao tác này.');
+      expect(msgVi).toBe('Bạn chưa có quyền làm việc này. Hỏi người quản lý studio để được cấp quyền.');
     });
   });
 
@@ -106,7 +106,7 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
       expect(screen.getByRole('link', { name: 'Explore' })).toBeInTheDocument();
       expect(screen.getByLabelText('Search series')).toHaveAttribute(
         'placeholder',
-        'Search titles, authors, studios...',
+        'Search titles, authors, studios…',
       );
       expect(container.querySelector('#landing-menu-toggle')).toHaveAttribute(
         'aria-label',

@@ -86,13 +86,8 @@ describe('BibleEntityDetailModal UX/UI', () => {
   });
 
   const expectArtworkStatus = (label: string) => {
-    for (const id of [
-      'bible-artwork-status',
-      'bible-handoff-artwork-status',
-      'bible-drawing-status',
-    ]) {
-      expect(screen.getByTestId(id)).toHaveTextContent(label);
-    }
+    // Trạng thái chỉ hiện một lần: ở bước hiện tại của thanh vòng đời.
+    expect(screen.getAllByTestId('bible-artwork-status')).toHaveLength(1);
     expect(
       screen.getByTestId('bible-status-strip').querySelector('[aria-current="step"]'),
     ).toHaveTextContent(label);
@@ -187,7 +182,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
     });
   });
 
-  it('previews a selected Artist file inside Reference Sheet and shows the Writer–Artist handoff', async () => {
+  it('previews a selected Artist file inside Reference Sheet', async () => {
     render(
       <BibleEntityDetailModal
         {...defaultProps}
@@ -199,9 +194,6 @@ describe('BibleEntityDetailModal UX/UI', () => {
         onSubmitConceptFile={vi.fn().mockResolvedValue(true)}
       />,
     );
-
-    expect(screen.getByTestId('writer-artist-handoff-bar')).toHaveTextContent('Writer · Đặc tả');
-    expect(screen.getByTestId('writer-artist-handoff-bar')).toHaveTextContent('Artist · Bản vẽ');
 
     const input = document.querySelector<HTMLInputElement>('input[type="file"]');
     expect(input).not.toBeNull();
@@ -216,7 +208,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
     expect(screen.queryByAltText('concept.jpg')).not.toBeInTheDocument();
   });
 
-  it('marks the Writer step as not defined while the draft entry is still a stub', () => {
+  it('marks the header as not defined while the draft entry is still a stub', () => {
     render(
       <BibleEntityDetailModal
         {...defaultProps}
@@ -227,9 +219,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
         canCreateDraft={false}
       />,
     );
-    const status = screen.getByTestId('bible-handoff-writer-status');
-    expect(status).toHaveTextContent('Chưa định nghĩa');
-    expect(status).not.toHaveTextContent('Đã lưu');
+    expect(screen.getByTestId('stub-badge-detail')).toHaveTextContent('Chưa định nghĩa');
   });
 
   it('clears the staged photo when switching to another era instead of previewing it as that revision', async () => {
@@ -452,7 +442,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
     expect(screen.queryByText('Giai đoạn khởi đầu')).not.toBeInTheDocument();
   });
 
-  it('keeps all character eras available in one Artist workbench', () => {
+  it('hides the variant bar when the entry has a single variant', () => {
     render(
       <BibleEntityDetailModal
         {...defaultProps}
@@ -462,8 +452,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
       />,
     );
 
-    expect(screen.getByTestId('variant-selector')).toBeInTheDocument();
-    expect(screen.getByTestId('variant-selector')).toHaveAccessibleName('Biến thể nhân vật');
+    expect(screen.queryByTestId('variant-selector')).not.toBeInTheDocument();
   });
 
   it('disables rework button when revision is CanonLocked', () => {
@@ -718,12 +707,12 @@ describe('BibleEntityDetailModal UX/UI', () => {
     expect(screen.queryByText('17 tuổi')).not.toBeInTheDocument();
     expect(screen.queryByText('178 cm')).not.toBeInTheDocument();
 
-    // Location reference status instead of lock button
-    expect(screen.getByText('Tham chiếu Bối cảnh & Địa điểm')).toBeInTheDocument();
+    // Artwork view without a lock button
+    expect(screen.getByTestId('bible-artwork-column')).toBeInTheDocument();
     expect(screen.queryByTestId('detail-lock-btn')).not.toBeInTheDocument();
   });
 
-  it('renders 3-column layout with variants, artwork, and audit history', () => {
+  it('renders artwork beside versions and audit history', async () => {
     const rev1: BibleEntryRevisionDto = {
       id: 'rev-v1',
       bibleEntryId: mockEntityWithImage.id,
@@ -780,15 +769,12 @@ describe('BibleEntityDetailModal UX/UI', () => {
       />,
     );
 
-    // Column 1: variant selector
-    expect(screen.getByTestId('variant-selector')).toBeInTheDocument();
-    expect(screen.getByTestId('variant-selector')).toHaveAccessibleName('Biến thể nhân vật');
+    // Hai phiên bản của cùng một biến thể: không cần thanh biến thể
+    expect(screen.queryByTestId('variant-selector')).not.toBeInTheDocument();
 
-    // Column 2: Hero Artwork Canvas
     expect(screen.getByTestId('auth-image')).toBeInTheDocument();
 
-    // The review history is in the third column, with revision controls below the workbench.
-    expect(screen.getByText('Phiên bản & Nhật ký')).toBeInTheDocument();
+    expect(await screen.findByTestId('bible-versions-card')).toHaveTextContent('Phiên bản');
     expect(screen.getByTestId('artist-entry-history')).toHaveTextContent('Lịch sử duyệt');
   });
 
@@ -884,25 +870,18 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(screen.queryByTestId('spec-completeness')).not.toBeInTheDocument();
       expect(screen.queryByText('Turnaround trước / nghiêng / sau')).not.toBeInTheDocument();
       expect(screen.getByTestId('bible-workbench-primary')).toHaveClass('order-1');
-      // Màn bản vẽ: thẻ phiên bản nằm trong cột nhận xét, không còn thanh bên riêng.
+      // Chỉ một phiên bản thì không cần thẻ phiên bản.
       expect(screen.queryByTestId('bible-workbench-sidebar')).not.toBeInTheDocument();
-      expect(screen.getByTestId('bible-comments-column')).toContainElement(
-        screen.getByTestId('bible-versions-card'),
-      );
+      expect(screen.queryByTestId('bible-versions-card')).not.toBeInTheDocument();
     });
 
-    it('keeps controls compact and exposes the desktop viewport workspace', () => {
+    it('keeps the variant bar for a Writer and the comment box always visible', () => {
       render(<BibleEntityDetailModal {...defaultProps} isProducer={false} isWriter />);
 
-      expect(screen.getByTestId('bible-control-deck')).toHaveClass('rounded-t-xl');
-      expect(screen.getByTestId('variant-selector')).toHaveClass('-mt-3', 'rounded-b-xl');
-      expect(screen.getByTestId('detail-status-workflow-banner')).toHaveClass('px-3', 'py-2');
-      expect(screen.getByTestId('bible-workbench-primary')).toHaveClass(
-        'xl:grid-rows-[auto_minmax(0,1fr)]',
-      );
+      expect(screen.getByTestId('variant-selector')).toHaveAccessibleName('Biến thể nhân vật');
       expect(screen.queryByTestId('bible-workbench-sidebar')).not.toBeInTheDocument();
 
-      // Ba cột: ghi chú | bản vẽ | nhận xét — ô nhận xét luôn hiện, không cần bấm vào ảnh.
+      // Ô nhận xét luôn hiện cạnh bản vẽ, không cần bấm vào ảnh.
       const comments = screen.getByTestId('bible-comments-column');
       expect(within(comments).getByTestId('concept-comments-section')).toBeInTheDocument();
       expect(within(comments).getByTestId('create-concept-comment-btn')).toBeInTheDocument();
@@ -918,7 +897,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(screen.queryByTestId('detail-toggle-crowd-btn')).not.toBeInTheDocument();
     });
 
-    it('shows a compact handoff for Artist on a Draft visual entry', () => {
+    it('shows the artwork status for Artist on a Draft visual entry', () => {
       localStorage.setItem(
         'activeWorkspace',
         JSON.stringify({ id: 'ws-1', currentUserRole: 'ARTIST' }),
@@ -932,8 +911,6 @@ describe('BibleEntityDetailModal UX/UI', () => {
         />,
       );
 
-      const handoff = screen.getByTestId('writer-artist-handoff-bar');
-      expect(handoff.textContent).toContain('Artist · Bản vẽ');
       expectArtworkStatus('Ảnh tham chiếu · Chưa nộp duyệt');
       expect(screen.getByTestId('artist-entry-next-step')).not.toHaveTextContent(
         'Đang chờ Writer và Editor',
@@ -970,20 +947,19 @@ describe('BibleEntityDetailModal UX/UI', () => {
         const chapters = await screen.findByTestId('artist-entry-chapters');
         expect(await within(chapters).findByText('Biến cố')).toBeInTheDocument();
         const deck = screen.getByTestId('bible-control-deck');
-        expect(within(deck).getByText('Hồ sơ thiết kế')).toBeInTheDocument();
         expect(within(deck).getByText(/Chương 3/)).toBeInTheDocument();
         expectArtworkStatus('Ảnh tham chiếu · Chưa nộp duyệt');
-        expect(screen.getByTestId('writer-artist-handoff-bar')).toBeInTheDocument();
         const specs = screen.getByTestId('bible-spec-column');
         expect(within(specs).getByText('Ghi chú của Writer')).toBeInTheDocument();
-        expect(within(specs).getByTestId('bible-entry-summary')).toHaveTextContent(draftEntry.name);
+        expect(within(specs).getByTestId('bible-entry-summary')).toHaveTextContent(
+          draftEntry.description!,
+        );
         expect(screen.getByTestId('bible-artwork-column')).toBeInTheDocument();
-        // "Việc cần làm tiếp" chỉ cho người vẽ; vai khác thấy thẻ phiên bản ở cột nhận xét.
+        // "Việc cần làm tiếp" chỉ cho người vẽ.
         if (workspaceRole === 'ARTIST') {
           expect(screen.getByTestId('artist-entry-next-step')).toBeInTheDocument();
         } else {
           expect(screen.queryByTestId('artist-entry-next-step')).not.toBeInTheDocument();
-          expect(screen.getByTestId('bible-versions-card')).toBeInTheDocument();
         }
         const comments = screen.getByTestId('bible-comments-column');
         expect(within(comments).getByTestId('concept-comments-section')).toBeInTheDocument();
@@ -1562,7 +1538,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
       />,
     );
     // Editor giao người vẽ ở tab Quản lý sản xuất, hồ sơ mục không còn form giao.
-    expect(await screen.findByTestId('bible-versions-card')).toBeInTheDocument();
+    expect(await screen.findByTestId('bible-comments-column')).toBeInTheDocument();
     expect(screen.queryByTestId('detail-design-assignment')).not.toBeInTheDocument();
     expect(screen.queryByTestId('detail-assign-era')).not.toBeInTheDocument();
     expect(assign).not.toHaveBeenCalled();

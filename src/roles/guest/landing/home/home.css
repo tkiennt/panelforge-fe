@@ -348,7 +348,8 @@
 .pf-home .save {
   position: absolute;
   top: 10px;
-  background: #111018;
+  background: #111018cf;
+  backdrop-filter: blur(8px);
   border-radius: 7px;
 }
 .pf-home .cover > .count {

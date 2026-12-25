@@ -185,9 +185,9 @@ function Board({
         <div className='mx-auto max-w-[680px] space-y-4'>
           {hasUnsavedText && <Alert tone='info'>{t('writer.panelMode.unsavedHint')}</Alert>}
           {data.chapter.versionShown && (
-            <Badge tone='neutral' size='sm'>
+            <p className='text-xs text-studio-ink-muted'>
               {t('writer.panelMode.versionShown', { number: data.chapter.versionShown.number })}
-            </Badge>
+            </p>
           )}
           {!page ? (
             <p className='text-sm text-studio-ink-subtle'>{t('writer.panelMode.empty')}</p>
@@ -224,7 +224,12 @@ function Board({
 
                     data-testid='panel-mode-card'
                     aria-current={isSelected || undefined}
-                    className={cn('min-w-0', isSelected && 'ring-2 ring-studio-accent')}
+                    className={cn(
+                      'min-w-0 border bg-studio-paper-pure',
+                      isSelected
+                        ? 'border-studio-accent ring-1 ring-studio-accent'
+                        : 'border-studio-line-soft',
+                    )}
                   >
                     <div className='flex flex-wrap items-center justify-between gap-2 px-4 pt-3'>
                       <Button

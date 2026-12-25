@@ -481,26 +481,6 @@
   .profile-breadcrumb [data-testid='studio-switcher-trigger'] > svg {
     display: none;
   }
-
-  .profile-header-actions {
-    gap: 0.375rem;
-  }
-}
-
-@media (max-width: 359px) {
-  .profile-shell > div > header {
-    gap: 0.25rem;
-    padding-inline: 0.625rem;
-  }
-
-  .profile-header-actions [data-testid='header-user-menu-btn'],
-  .profile-header-actions [data-testid='language-switcher'] button {
-    padding-inline: 0.375rem;
-  }
-
-  .profile-header-actions [data-testid='header-user-menu-btn'] > svg {
-    display: none;
-  }
 }
 
 .profile-theme-control {
@@ -1187,17 +1167,6 @@
   line-height: 1.1;
 }
 
-.member-profile-shell > div > header {
-  height: 3.3rem;
-}
-
-@media (max-width: 479px) {
-  .member-profile-shell > div > header {
-    gap: 0.3rem;
-    padding-inline: 0.625rem;
-  }
-}
-
 @media (max-width: 359px) {
   .member-profile-shell .profile-breadcrumb > svg {
     display: none;
@@ -1287,71 +1256,32 @@
   background: var(--studio-canvas);
 }
 
-.profile-shell > div > header,
-.profile-shell .app-shell-user-menu,
 .profile-breadcrumb [data-testid='studio-switcher-dropdown'] {
   color: var(--studio-ink);
   background: var(--studio-surface-1);
   border-color: var(--studio-line);
 }
 
-.profile-shell [data-testid='appshell-hamburger-btn'] {
-  color: var(--studio-ink-muted);
-}
-
-.profile-shell [data-testid='appshell-hamburger-btn']:hover {
-  color: var(--studio-ink);
-  background: var(--studio-accent-soft);
-}
-
-.profile-header-actions :is(.text-stone-900, .text-stone-700),
 .profile-breadcrumb [data-testid='studio-switcher-dropdown'] :is(.text-stone-900, .text-stone-800) {
   color: var(--studio-ink);
 }
 
-.profile-header-actions :is(.text-stone-400, .text-stone-500),
 .profile-breadcrumb
   [data-testid='studio-switcher-dropdown']
   :is(.text-stone-400, .text-stone-500, .text-stone-600) {
   color: var(--studio-ink-muted);
 }
 
-.profile-header-actions .text-orange-600,
 .profile-breadcrumb [data-testid='studio-switcher-dropdown'] .text-orange-600 {
   color: var(--studio-accent-dark);
 }
 
-.profile-header-actions :is(.text-red-600, .text-red-500) {
-  color: var(--studio-status-danger);
-}
-
-.profile-header-actions .border-stone-100,
 .profile-breadcrumb [data-testid='studio-switcher-dropdown'] .border-stone-100 {
   border-color: var(--studio-line-soft);
 }
 
-.profile-header-actions [data-testid='header-user-menu-btn'],
-.profile-header-actions [data-testid='language-switcher'] {
-  border-color: var(--studio-line);
-}
-
-.profile-header-actions [data-testid='language-switcher'] {
-  background: var(--studio-surface-2);
-}
-
-.profile-header-actions [data-testid='language-switcher'] button[aria-pressed='true'] {
-  color: var(--studio-ink);
-  background: var(--studio-accent-soft);
-}
-
-.profile-header-actions
-  :is([data-testid='header-user-menu-btn'], .app-shell-user-menu button):hover,
 .profile-breadcrumb button:hover {
   background: var(--studio-accent-soft);
-}
-
-.profile-header-actions .app-shell-user-menu button.text-red-600:hover {
-  background: var(--studio-status-danger-soft);
 }
 
 .profile-breadcrumb [data-testid='studio-switcher-dropdown'] .bg-orange-50\/80 {
@@ -1471,8 +1401,7 @@
   border-color: var(--studio-accent);
 }
 
-:is(.profile-account-dialog, .profile-shell > div > header)
-  :is(button, input, select, a):focus-visible {
+.profile-account-dialog :is(button, input, select, a):focus-visible {
   outline: 2px solid var(--studio-focus-ring);
   outline-offset: 2px;
 }

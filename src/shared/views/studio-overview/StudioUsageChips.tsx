@@ -1,154 +1,94 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { AlertTriangle, Cpu, HardDrive } from 'lucide-react';
+import { Cpu, HardDrive, Gauge, Image as ImageIcon } from 'lucide-react';
 import type { UsageMeterDto, WorkspaceUsageDto } from '@/services/workspace.service';
-import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
 import { useTranslation } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
-import { ProgressBar } from '@/shared/ui/ProgressBar';
-import type { SurfaceTone } from '@/shared/ui/Surface';
-import { formatBytes, formatTokens } from './formatters';
+import { AI_IMAGE_STUDIO_QUOTA_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
+import { formatBytes } from './formatters';
+import { StudioResourceDetails } from './StudioGovernanceBar';
 
 export interface StudioUsageChipsProps {
   usage: WorkspaceUsageDto | null | undefined;
 }
 
-const KEY = 'workspace.producerStudioOverview.usage';
-
-/** The bar takes the warning tone from 80% and the danger tone from 95%. */
-const WARN_AT = 80;
-const DANGER_AT = 95;
-
-const meterPercent = (meter: UsageMeterDto): number | null => {
-  if (meter.isUnlimited) return null;
-  if (meter.percentUsed != null) return meter.percentUsed;
-  return meter.quota > 0 ? (meter.used / meter.quota) * 100 : null;
+const meterPercent = (meter?: UsageMeterDto | null): number | null => {
+  if (!meter || meter.isUnlimited || meter.quota <= 0) return null;
+  return meter.percentUsed != null && Number.isFinite(meter.percentUsed)
+    ? meter.percentUsed
+    : (meter.used / meter.quota) * 100;
 };
 
-const barTone: Partial<Record<DashboardTone, SurfaceTone>> = {
-  ai: 'ai',
-  warn: 'warning',
-  bad: 'danger',
-};
-
-const meterTone = (pct: number | null, base: DashboardTone): DashboardTone => {
-  if (pct == null) return base;
-  if (pct >= DANGER_AT) return 'bad';
-  return pct >= WARN_AT ? 'warn' : base;
-};
-
-/**
- * Một dòng tài nguyên: nhãn trái, số phải, thanh dùng bên dưới. Không tô nền cả dòng;
- * màu chỉ nằm ở thanh (và chữ số khi gần hết), để ba dòng không thành ba chip màu cạnh nhau.
- */
-const Chip: React.FC<{
-  tone: DashboardTone;
-  icon: React.ReactNode;
-  label: string;
-  testId: string;
-  title?: string;
-  href?: string;
-  meter?: { percent: number; label: string };
-  children: React.ReactNode;
-}> = ({ tone, icon, label, testId, title, href, meter, children }) => {
-  const alert = tone === 'warn' || tone === 'bad';
-  const value = href ? (
-    <Link to={href} title={title} className='focus-ring rounded-sm hover:underline'>
-      {children}
-    </Link>
-  ) : (
-    <span title={title}>{children}</span>
-  );
-  return (
-    <li
-      data-testid={testId}
-      className={cn(
-        'grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 py-2 text-xs [&_svg]:size-3.5',
-        toneTokens[tone].text,
-      )}
-    >
-      <span className='text-studio-ink-subtle'>{icon}</span>
-      <span className='font-semibold text-studio-ink'>{label}</span>
-      <span
-        className={cn('tabular-nums text-right', alert ? 'font-semibold' : 'text-studio-ink-muted')}
-      >
-        {value}
-      </span>
-      {meter && (
-        <ProgressBar
-          className='col-span-2 col-start-2 h-1.5'
-          value={meter.percent}
-          max={100}
-          tone={barTone[tone] ?? 'neutral'}
-          label={meter.label}
-        />
-      )}
-    </li>
-  );
-};
-
-/** Dung lượng và token AI của studio dạng chip gọn, chỉ đọc các trường có trong WorkspaceUsageDto. */
 export const StudioUsageChips: React.FC<StudioUsageChipsProps> = ({ usage }) => {
-  const { t } = useTranslation();
-
-  const ai = usage?.aiTokens;
-  const storage = usage?.storage;
-
-  if (!storage && !ai) return null;
-
-  const storageLabel = t('workspace.studioHub.series.resourceStorage');
-  const aiLabel = t('workspace.studioHub.series.resourceAiTokens');
-  const storagePct = storage ? meterPercent(storage) : null;
-  const aiPct = ai ? meterPercent(ai) : null;
-  const nearLimit = [
-    [storageLabel, storagePct],
-    [aiLabel, aiPct],
-  ].flatMap(([label, pct]) =>
-    pct != null && (pct as number) >= WARN_AT ? [`${label} ${Math.round(pct as number)}%`] : [],
+  const { t, lang } = useTranslation();
+  if (!usage) return null;
+  const format = new Intl.NumberFormat(lang).format;
+  const perMinute = usage.requestsPerMinuteLimit ?? 0;
+  // Giữ ngưỡng của hai dòng tóm tắt và hai đồng hồ AI chi tiết.
+  const resources = [
+    {
+      icon: HardDrive,
+      label: t('workspace.studioHub.series.resourceStorage'),
+      testId: 'studio-usage-storage',
+      meter: usage.storage,
+      format: formatBytes,
+      tone: 'neutral',
+      warning: 80,
+      danger: 95,
+    },
+    {
+      icon: Cpu,
+      label: t('workspace.studioHub.series.resourceAiTokens'),
+      testId: 'studio-usage-ai',
+      meter: usage.aiTokens,
+      format,
+      tone: 'ai',
+      warning: 80,
+      danger: 95,
+      note: usage.sharedTokenPool ? t('workspace.governance.sharedTokenPool') : undefined,
+    },
+    {
+      icon: Gauge,
+      label: t('workspace.governance.aiRequestHeading'),
+      testId: 'ai-request-meter',
+      meter: usage.aiRequests,
+      format,
+      tone: 'info',
+      warning: 75,
+      danger: 90,
+      note:
+        perMinute > 0
+          ? t('workspace.governance.perMinuteLimit', { count: format(perMinute) })
+          : undefined,
+    },
+    ...(AI_IMAGE_STUDIO_QUOTA_UI_ENABLED
+      ? ([
+          {
+            icon: ImageIcon,
+            label: t('workspace.governance.aiImageHeading'),
+            testId: 'studio-usage-images',
+            meter: usage.images,
+            format,
+            tone: 'ai',
+            warning: 75,
+            danger: 90,
+          },
+        ] as const)
+      : []),
+  ] as const;
+  const rows = resources.map((row) => ({ ...row, percent: meterPercent(row.meter) }));
+  const nearLimit = rows.flatMap(({ label, percent, warning }) =>
+    percent !== null && percent >= warning ? [`${label} ${Math.round(percent)}%`] : [],
   );
-
   return (
-    <div className='flex flex-col gap-1.5'>
+    <div className='space-y-1.5'>
       <ul className='divide-y divide-studio-line-soft' data-testid='studio-usage-chips'>
-        {storage && (
-          <Chip
-            tone={meterTone(storagePct, 'muted')}
-            icon={<HardDrive aria-hidden='true' />}
-            label={storageLabel}
-            testId='studio-usage-storage'
-            meter={storagePct != null ? { percent: storagePct, label: storageLabel } : undefined}
-          >
-            <span>
-              {storage.isUnlimited
-                ? `${formatBytes(storage.used)} · ${t(`${KEY}.unlimited`)}`
-                : `${formatBytes(storage.used)} / ${formatBytes(storage.quota)}`}
-            </span>
-          </Chip>
-        )}
-        {ai && (
-          <Chip
-            tone={meterTone(aiPct, 'ai')}
-            icon={<Cpu aria-hidden='true' />}
-            label={aiLabel}
-            testId='studio-usage-ai'
-            meter={aiPct != null ? { percent: aiPct, label: aiLabel } : undefined}
-          >
-            <span>
-              {ai.isUnlimited
-                ? `${formatTokens(ai.used)} · ${t(`${KEY}.unlimited`)}`
-                : `${formatTokens(ai.used)} / ${formatTokens(ai.quota)}`}
-            </span>
-          </Chip>
-        )}
+        {rows.map((row) => (
+          <StudioResourceDetails key={row.testId} {...row} />
+        ))}
       </ul>
+      {/* Gộp cảnh báo của các dòng vào một thông báo cho trình đọc màn hình. */}
       {nearLimit.length > 0 && (
-        <p
-          role='status'
-          className='flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300 [&_svg]:size-3.5 [&_svg]:shrink-0'
-          data-testid='studio-usage-near-limit'
-        >
-          <AlertTriangle aria-hidden='true' />
-          {t(`${KEY}.nearLimit`, { items: nearLimit.join(' · ') })}
+        <p role='status' className='sr-only' data-testid='studio-usage-near-limit'>
+          {t('workspace.producerStudioOverview.usage.nearLimit', { items: nearLimit.join(' · ') })}
         </p>
       )}
     </div>

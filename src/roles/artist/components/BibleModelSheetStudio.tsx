@@ -5,7 +5,7 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { Alert, Badge, Button, Card, CardBody, Field, Textarea } from '@/shared/ui';
+import { Alert, Badge, Button, Card, CardBody, Field, Pressable, Textarea } from '@/shared/ui';
 import type { BibleEntryRevisionDto, BibleReviewStatus } from '@/services/bible.service';
 import {
   aiImageDraftsService,
@@ -265,7 +265,7 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
                   : t('features.aiStudio.viewer.running')}
               </p>
             ) : selected?.status === 'Failed' ? (
-              <p className='text-xs text-rose-700' role='alert'>
+              <p className='text-xs text-studio-danger' role='alert'>
                 {selected.errorMessage ?? t('features.aiStudio.draftStatus.Failed')}
               </p>
             ) : (
@@ -285,7 +285,7 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
                   submittedDraftId === d.id && d.status === 'Ready' ? 'Used' : d.status;
                 return (
                   <li key={d.id} className='shrink-0'>
-                    <button
+                    <Pressable
                       type='button'
                       onClick={() => setSelectedDraftId(d.id)}
                       aria-pressed={d.id === selected?.id}
@@ -311,7 +311,7 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
                           {t(`features.aiStudio.draftStatus.${thumbStatus}`)}
                         </span>
                       )}
-                    </button>
+                    </Pressable>
                   </li>
                 );
               })}

@@ -67,18 +67,20 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
             onClick={() => setFilter(f.id)}
             data-testid={`members-filter-${f.id}`}
             className={cn(
-              'focus-ring cursor-pointer rounded-lg border px-3 py-2 text-left transition-colors',
+              'focus-ring cursor-pointer border border-studio-ink px-3 py-2 text-left motion-safe:transition-colors',
               filter === f.id
-                ? 'border-studio-accent-border bg-studio-accent-soft ring-1 ring-studio-accent-border'
-                : 'border-studio-line-soft bg-studio-hover hover:border-studio-accent-border',
+                ? 'bg-studio-ink text-studio-paper-pure'
+                : 'bg-studio-paper-pure hover:bg-studio-hover text-studio-ink-subtle',
               f.id === 'overdue' &&
                 counts.overdue > 0 &&
                 filter !== f.id &&
                 'border-studio-danger/30 bg-studio-danger-soft',
             )}
           >
-            <span className='block text-xs text-studio-ink-subtle'>{k(`summary.${f.id}`)}</span>
-            <span className={cn('font-mono text-lg font-bold tabular-nums', f.tone)}>
+            <span className='block text-xs'>{k(`summary.${f.id}`)}</span>
+            <span
+              className={cn('font-mono text-lg font-bold tabular-nums', filter !== f.id && f.tone)}
+            >
               {counts[f.id]}
             </span>
           </button>
@@ -228,7 +230,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
       )}
       {page.totalPages > 1 && (
         <Pagination
-          className='-mx-4 -mb-4 px-4'
+          className='px-4'
           page={page.page}
           totalPages={page.totalPages}
           onPageChange={page.setPage}

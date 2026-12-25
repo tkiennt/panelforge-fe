@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { bibleCell } from '@/test/bibleCells';
 import {
+  chapterWorkGroups,
+  chapterWorkRows,
   applySelectFilters,
   boardTaskFromBibleCell,
   applyStatusLanes,
@@ -189,5 +191,45 @@ describe('TASK-44.4 thẻ Bible', () => {
         (t) => t.taskId,
       ),
     ).toEqual([otherSeries.taskId]);
+  });
+});
+
+describe('chapter work', () => {
+  const gridTask = {
+    id: 't1',
+    pipelineStageId: 's1',
+    isStartable: true,
+    status: 'Unassigned',
+    rowVersion: 1,
+    isInputOutdated: false,
+  } as const;
+  it('puts every task in one lane, including blocked work without an assignee', () => {
+    const unassigned = task({ status: 'Unassigned', assigneeUserId: null, gridTask });
+    const items = [
+      task({ taskId: 'done', status: 'Approved' }),
+      task({ taskId: 'wait', status: 'Submitted' }),
+      task({ taskId: 'fix', openChangeRequests: 2 }),
+      unassigned,
+      { ...unassigned, taskId: 'stale', gridTask: { ...gridTask, isInputOutdated: true } },
+      { ...unassigned, taskId: 'outside', gridTask: undefined },
+    ];
+    const groups = chapterWorkGroups(items, 'need');
+    expect(groups.map((g) => g.key)).toEqual(['assign', 'fix', 'review', 'doing', 'done']);
+    expect(groups[0].tasks).toEqual([unassigned]);
+    expect(groups.flatMap((g) => g.tasks)).toHaveLength(items.length);
+    expect(chapterWorkGroups(items, 'stage').map((g) => g.key)).toEqual(['stage:s1', 'done']);
+  });
+  it('merges page work but separates deadlines, statuses, assignees and chapter-level work', () => {
+    const pages = [task({}), task({ taskId: 't2', pageNumber: 2 })];
+    const rows = chapterWorkRows([
+      ...pages,
+      task({ taskId: 'late', isOverdue: true, dueDate: '2025-01-01' }),
+      task({ taskId: 'other', assigneeUserId: 'other' }),
+      task({ taskId: 'submitted', status: 'Submitted' }),
+      task({ taskId: 'chapter', pageNumber: null }),
+      task({ taskId: 'chapter2', pageNumber: null }),
+    ]);
+    expect(rows).toHaveLength(6);
+    expect(rows[0]).toEqual(pages);
   });
 });

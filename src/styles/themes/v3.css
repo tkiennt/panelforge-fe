@@ -282,16 +282,16 @@
   --studio-legacy-palette-text-violet-700: oklch(81.1% 0.111 293.571);
   --studio-legacy-palette-text-violet-800: oklch(89.4% 0.057 293.283);
   --studio-legacy-palette-text-violet-900: oklch(94.3% 0.029 294.588);
-  --studio-sb-default-bg: #1c1917;
+  --studio-sb-default-bg: #2a1a12;
   --studio-sb-default-surface: rgba(255, 255, 255, 0.06);
   --studio-sb-default-surface-hover: rgba(255, 255, 255, 0.1);
-  --studio-sb-default-text: #fcfbf8;
-  --studio-sb-default-muted: #a8a29e;
-  --studio-sb-default-border: #292524;
+  --studio-sb-default-text: #fdf3e7;
+  --studio-sb-default-muted: #cdb5a2;
+  --studio-sb-default-border: #452e22;
   --studio-sb-default-hover: rgba(255, 255, 255, 0.08);
   --studio-sb-default-active-bg: rgba(255, 255, 255, 0.12);
-  --studio-sb-default-accent: #f97316;
-  --studio-sb-default-popover: #24201e;
+  --studio-sb-default-accent: #fb923c;
+  --studio-sb-default-popover: #36231a;
   --studio-sb-paper-bg: #ffffff;
   --studio-sb-paper-surface: #f5f1ea;
   --studio-sb-paper-surface-hover: #f1ede5;
@@ -302,18 +302,22 @@
   --studio-sb-paper-active-bg: #fdebd9;
   --studio-sb-paper-accent: #b23a0a;
   --studio-sb-paper-popover: #ffffff;
-  --studio-sb-ocean-bg: #0f1b2d;
-  --studio-sb-ocean-text: #f1f5f9;
-  --studio-sb-ocean-muted: #9fb0c6;
-  --studio-sb-ocean-border: #1e2d44;
-  --studio-sb-ocean-accent: #2dd4bf;
-  --studio-sb-ocean-popover: #16253b;
-  --studio-sb-plum-bg: #241b2f;
-  --studio-sb-plum-text: #f5f3ff;
-  --studio-sb-plum-muted: #b9aecb;
-  --studio-sb-plum-border: #352a44;
-  --studio-sb-plum-accent: #c4b5fd;
-  --studio-sb-plum-popover: #2e2440;
+  --studio-sb-ocean-bg: #b23a0a;
+  --studio-sb-ocean-text: #fff7ed;
+  --studio-sb-ocean-muted: #ffe0c7;
+  --studio-sb-ocean-border: #cf6536;
+  --studio-sb-ocean-accent: #ffd9b8;
+  --studio-sb-ocean-popover: #9a3109;
+  --studio-sb-plum-bg: #f8ead6;
+  --studio-sb-plum-text: #1c1917;
+  --studio-sb-plum-muted: #5c4a3a;
+  --studio-sb-plum-border: #dfc9a8;
+  --studio-sb-plum-accent: #b23a0a;
+  --studio-sb-plum-surface: rgba(28, 25, 23, 0.04);
+  --studio-sb-plum-surface-hover: rgba(28, 25, 23, 0.08);
+  --studio-sb-plum-hover: rgba(28, 25, 23, 0.06);
+  --studio-sb-plum-active-bg: rgba(178, 58, 10, 0.12);
+  --studio-sb-plum-popover: #fdf5e9;
 }
 
 :root[data-kit='v3'][data-theme='dark'],

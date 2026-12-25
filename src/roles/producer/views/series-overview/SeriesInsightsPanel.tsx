@@ -1,21 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { SeriesReviewStatsDto } from '@/types/pipeline';
 import { BarChart, type BarChartDatum } from '@/shared/ui/dashboard/BarChart';
 import { HBarList, type HBarItem } from '@/shared/ui/dashboard/HBarList';
-import { Panel } from '@/shared/ui/dashboard/Panel';
-import { Tabs } from '@/shared/ui/Tabs';
-
-type InsightTab = 'schedule' | 'firstPass' | 'aging' | 'weekly' | 'reasons' | 'translation';
-
-const emptyBox =
-  'flex h-[150px] items-center justify-center px-4 text-center text-xs text-studio-ink-subtle';
-
-/**
- * Số liệu phụ của Series gom vào một panel có tab (lịch phát hành, chất lượng duyệt, nhịp độ,
- * bản dịch) thay vì mỗi số liệu một thẻ. Tab chỉ hiện khi BE trả dữ liệu cho nó.
- */
 export const SeriesInsightsPanel: React.FC<{
   stats: SeriesReviewStatsDto | undefined;
   throughput: { week: string; count: number }[] | undefined;
@@ -25,8 +13,6 @@ export const SeriesInsightsPanel: React.FC<{
   const { t } = useTranslation('production');
   const k = (key: string, params?: Record<string, string | number>, fallback?: string) =>
     t(`producerOverview.${key}`, params, fallback);
-  const [picked, setPicked] = useState<InsightTab | null>(null);
-
   const quality = stats?.quality;
   const schedule = stats?.schedule;
   const releases: HBarItem[] = schedule
@@ -44,17 +30,15 @@ export const SeriesInsightsPanel: React.FC<{
   );
   const languages = [...new Set(translations.map((row) => row.language))].sort();
 
-  const available: InsightTab[] = [];
+  const available: string[] = [];
   if (releases.length) available.push('schedule');
   if (quality?.firstDecisions) available.push('firstPass');
   if (aging.length) available.push('aging');
-  if (throughput) available.push('weekly');
-  if (crReasons) available.push('reasons');
+  if (throughput?.length) available.push('weekly');
+  if (crReasons?.length) available.push('reasons');
   if (languages.length) available.push('translation');
-  if (available.length === 0) return null;
-  const tab = picked && available.includes(picked) ? picked : available[0];
-
-  const notes: Partial<Record<InsightTab, string>> = {
+  const notes: Record<string, string> = {
+    aging: k('insights.agingNote'),
     schedule: k('insights.scheduleNote'),
     firstPass: k('insights.firstPassNote'),
     weekly: k('insights.weeklyNote'),
@@ -62,7 +46,7 @@ export const SeriesInsightsPanel: React.FC<{
     translation: k('insights.translationNote'),
   };
 
-  const body = (() => {
+  const body = (tab: string) => {
     switch (tab) {
       case 'schedule':
         return <HBarList items={releases} />;
@@ -93,9 +77,7 @@ export const SeriesInsightsPanel: React.FC<{
             }))}
             height={150}
           />
-        ) : (
-          <div className={emptyBox}>{k('panels.weeklyPagesEmpty')}</div>
-        );
+        ) : null;
       case 'reasons':
         return crReasons && crReasons.length > 0 ? (
           <HBarList
@@ -105,9 +87,7 @@ export const SeriesInsightsPanel: React.FC<{
               tooltip: `${r.label}\n${k('tooltips.requests', { count: r.value })}`,
             }))}
           />
-        ) : (
-          <div className={emptyBox}>{k('panels.crReasonsEmpty')}</div>
-        );
+        ) : null;
       case 'translation':
         return (
           <TranslationTable
@@ -118,25 +98,22 @@ export const SeriesInsightsPanel: React.FC<{
           />
         );
     }
-  })();
-
+  };
   return (
-    <Panel data-testid='panel-series-insights' title={k('insights.title')} note={notes[tab]}>
-      <Tabs
-        className='mb-3'
-        aria-label={k('insights.title')}
-        value={tab}
-        onChange={(id) => setPicked(id as InsightTab)}
-        items={available.map((id) => ({
-          id,
-          label: k(`insights.tabs.${id}`),
-          testId: `series-insights-tab-${id}`,
-        }))}
-      />
-      <div role='tabpanel' data-testid={`series-insights-${tab}`}>
-        {body}
-      </div>
-    </Panel>
+    <div data-testid='panel-series-insights' className='grid grid-cols-1 gap-5 lg:grid-cols-2'>
+      {available.length === 0 && <p className='text-studio-ink-muted'>{k('panels.noData')}</p>}
+      {available.map((id) => (
+        <section
+          key={id}
+          data-testid={'series-insights-' + id}
+          className={cn('min-w-0 space-y-2', id === 'translation' && 'lg:col-span-2')}
+        >
+          <h3 className='text-sm font-semibold text-studio-ink'>{k('insights.tabs.' + id)}</h3>
+          <p className='text-xs text-studio-ink-muted'>{notes[id]}</p>
+          {body(id)}
+        </section>
+      ))}
+    </div>
   );
 };
 

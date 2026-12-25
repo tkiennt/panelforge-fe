@@ -37,7 +37,7 @@ Unlike generic creative tools (Clip Studio Paint, Photoshop) or generic project 
 ## Brand Commitments
 - **Name**: PanelForge
 - **Personality**: Tactile, editorial, focused, studio-grade craft.
-- **Incumbent Visual Language**: "Manga Paper & Ink" foundation (paper `#FAF9F5`, ink `#1C1917`; tokens and surface layers are defined in `panelforge-hub/docs/spec/DESIGN_RULES.md`, which also lists the skill overrides in §10) paired with energetic Tangerine Orange (`#F97316`) for core actions and AI Violet (`#8B5CF6`) for generative capabilities.
+- **Incumbent Visual Language**: White page, warm ink text (`#1C1917`), no card frames or shadows (tokens and surface layers are defined in `panelforge-hub/docs/spec/DESIGN_RULES.md`, which also lists the skill overrides in §10) paired with energetic Tangerine Orange (`#F97316`) for core actions and AI Violet (`#8B5CF6`) for generative capabilities.
 
 ## Evidence on Hand
 - Implemented and live frontend views in `src/` (`SeriesBibleView`, `IsolatedSeriesBible`, `PublicCatalogView`, `ExportView`, `DashboardView`).

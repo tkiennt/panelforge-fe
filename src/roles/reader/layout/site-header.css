@@ -1,0 +1,298 @@
+/* Thanh đầu trang chung và các nét mực (nút cọ, khung, gạch chân) mà trang chủ dùng lại. */
+:is(.pf-home, .pf-sitebar) {
+  --orange: #f97316;
+  --action: #c84b11;
+  --action-hover: #b03e0b;
+  --control-ink: #1a1a1a;
+  --orange-text: #b23a0a;
+  --tint: #fff4ec;
+  --line: #fbd5b8;
+  --ink: #20130a;
+  --bar: 72px;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pf-sitebar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font:
+    16px/1.65 'Be Vietnam Pro',
+    Arial,
+    sans-serif;
+}
+.pf-sitebar .wrap {
+  width: min(89%, 1360px);
+  margin-inline: auto;
+}
+.pf-sitebar :is(a, button) {
+  cursor: pointer;
+  font-weight: 600;
+  transition: color 0.16s var(--ease);
+}
+.pf-sitebar :is(a, button, select, input):focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+.pf-sitebar svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+:is(.pf-home, .pf-sitebar) :where(.bar, .bar a, .bar button, nav, form, .actions, .filters) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+:is(.pf-home, .pf-sitebar) .bar {
+  height: var(--bar);
+  gap: 14px;
+  font-size: 15px;
+  white-space: nowrap;
+  color: var(--control-ink);
+}
+:is(.pf-home, .pf-sitebar) .bar :is(a, button) {
+  min-height: 44px;
+}
+:is(.pf-home, .pf-sitebar) nav {
+  gap: 26px;
+  margin-left: 12px;
+}
+:is(.pf-home, .pf-sitebar) :is(.bar a:not(.btn), .bar button, .filters a):hover,
+:is(.pf-home, .pf-sitebar) :is(.active, .filters a) {
+  color: var(--orange-text);
+}
+/* Hình vẽ tay nằm dưới nội dung và co giãn theo phần tử chứa nó. */
+:is(.pf-home, .pf-sitebar) svg.ink-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+:is(.pf-home, .pf-sitebar) .ink-art path {
+  transition: fill 200ms;
+}
+:is(.pf-home, .pf-sitebar) .ink-art .flame {
+  fill: var(--action);
+}
+:is(.pf-home, .pf-sitebar) .ink-art .pen {
+  fill: var(--control-ink);
+}
+:is(.pf-home, .pf-sitebar) .ink-art .paper {
+  fill: #fff;
+}
+:is(.pf-home, .pf-sitebar)
+  :is(form, .lang-ink, .btn, .read, .login, .filters label, .langs-pick button) {
+  position: relative;
+  isolation: isolate;
+}
+:is(.pf-home, .pf-sitebar) :is(form, .lang-ink):focus-within .pen,
+:is(.pf-home, .pf-sitebar)
+  :is(.lang-ink, .btn, .read, .filters label, .langs-pick button):hover
+  .pen,
+:is(.pf-home, .pf-sitebar) .filters label:focus-within .pen {
+  fill: var(--action);
+  stroke: var(--action);
+  stroke-width: 0.7px;
+}
+:is(.pf-home, .pf-sitebar) form {
+  margin-left: auto;
+  width: min(21vw, 300px);
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 18px;
+  color: #57504c;
+}
+:is(.pf-home, .pf-sitebar) input {
+  width: 100%;
+  min-width: 0;
+  outline: none;
+  color: var(--ink);
+}
+:is(.pf-home, .pf-sitebar) input::placeholder {
+  color: #57504c;
+  opacity: 1;
+}
+:is(.pf-home, .pf-sitebar) form input:focus-visible {
+  outline: none;
+}
+:is(.pf-home, .pf-sitebar) input::-webkit-search-cancel-button {
+  display: none;
+}
+:is(.pf-home, .pf-sitebar) .matches {
+  display: none;
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  padding: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: #fff;
+  border: 1.5px solid var(--control-ink);
+  border-radius: 14px 5px 12px 6px / 6px 13px 5px 12px;
+}
+:is(.pf-home, .pf-sitebar) form:focus-within .matches {
+  display: block;
+}
+:is(.pf-home, .pf-sitebar) .matches a {
+  padding: 9px 10px;
+  border-radius: 4px;
+}
+:is(.pf-home, .pf-sitebar) .matches a:hover {
+  background: var(--tint);
+}
+:is(.pf-home, .pf-sitebar) .pf-reader-language-picker {
+  min-width: 52px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--control-ink);
+}
+:is(.pf-home, .pf-sitebar) .pf-reader-language-picker:focus-within {
+  outline: none;
+}
+:is(.pf-home, .pf-sitebar) .lang-ink:has(:focus-visible) {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+:is(.pf-home, .pf-sitebar) :is(.btn, .read, .filters select, .langs-pick button) {
+  color: var(--control-ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+:is(.pf-home, .pf-sitebar) :is(.btn, .read) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 200ms;
+}
+:is(.pf-home, .pf-sitebar) :is(.btn, .read) .lucide {
+  width: 18px;
+  height: 18px;
+}
+:is(.pf-home, .pf-sitebar) .btn {
+  height: 56px;
+  padding: 0 46px 0 26px;
+}
+:is(.pf-home, .pf-sitebar) .btn.framed {
+  padding: 0 26px;
+}
+:is(.pf-home, .pf-sitebar) :is(.btn.flame, .langs-pick [aria-pressed='true']) {
+  color: #fff;
+}
+:is(.pf-home, .pf-sitebar) :is(.btn, .read):hover {
+  transform: scale(1.03);
+}
+:is(.pf-home, .pf-sitebar) :is(.btn, .read):active {
+  transform: scale(0.98);
+}
+:is(.pf-home, .pf-sitebar) .btn:hover .flame {
+  fill: var(--action-hover);
+}
+/* Gạch chân cọ mực của liên kết đăng nhập */
+:is(.pf-home, .pf-sitebar) svg.ink-line {
+  position: absolute;
+  inset: auto 12px 3px;
+  width: calc(100% - 24px);
+  height: 8px;
+  fill: var(--action);
+  clip-path: inset(-2px 100% -2px 0);
+  transition: clip-path 250ms var(--ease);
+}
+:is(.pf-home, .pf-sitebar) .login:is(:hover, :focus-visible) .ink-line {
+  clip-path: inset(-2px 0);
+}
+:is(.pf-home, .pf-sitebar) .bar > .icon {
+  position: relative;
+  flex: 0 0 44px;
+  justify-content: center;
+}
+.pf-sitebar .alerts b {
+  position: absolute;
+  top: 2px;
+  left: 55%;
+  padding-inline: 5px;
+  border-radius: 4px;
+  background: var(--orange);
+  color: var(--control-ink);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 17px;
+}
+:is(.pf-home, .pf-sitebar) .login {
+  padding: 0 18px;
+}
+
+.pf-sitebar .matches:empty {
+  display: none;
+}
+.pf-sitebar .matches :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+}
+.pf-sitebar .matches button {
+  padding: 9px 10px;
+  color: var(--orange-text);
+}
+.pf-sitebar .matches small {
+  display: block;
+  font-weight: 400;
+}
+@media (max-width: 1180px) {
+  .pf-sitebar nav {
+    display: none;
+  }
+  .pf-sitebar.keep-nav .bar {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 13px;
+    row-gap: 0;
+  }
+  .pf-sitebar.keep-nav nav {
+    display: flex;
+    order: 9;
+    flex: 0 0 100%;
+    margin: 0;
+  }
+}
+@media (max-width: 860px) {
+  .pf-sitebar {
+    --bar: 62px;
+  }
+  .pf-sitebar .bar {
+    gap: 10px;
+  }
+  .pf-sitebar.keep-nav .bar {
+    padding-top: 8px;
+  }
+  .pf-sitebar .login {
+    padding: 0 4px;
+  }
+  .pf-sitebar .bar > :is(.later, .pf-wet-link) {
+    display: none;
+  }
+  .pf-sitebar .bar .brand {
+    font-size: 0;
+  }
+  .pf-sitebar form {
+    flex: 1;
+    width: auto;
+    margin: 0;
+    padding-inline: 12px;
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-sitebar :is(.ink-line, .ink-art path) {
+    transition: none;
+  }
+}
