@@ -228,7 +228,7 @@ const SHEET_CSS = `
 [data-kit='v3'] .gn-sheet :is(.gn-dialogue, .gn-parens) { margin-left: 0; }
 [data-kit='v3'] .gn-sheet :is(.gn-caption, .gn-sfx) { grid-template-columns: 7rem 1fr; }
 .gn-sheet .gn-filtered { display: none; }
-.gn-sheet .gn-find { background: var(--studio-status-warning-soft); border-radius: 2px; }
+.gn-sheet .gn-find { background: var(--studio-status-warning-line); border-radius: 2px; }
 .gn-sheet .gn-find-current { background: var(--studio-accent-soft); outline: 2px solid var(--studio-accent); }
 .gn-sheet .gn-page[data-too-many-panels]::before { color: var(--studio-status-warning) !important; }
 .gn-sheet .gn-new-draft { margin-left: .5rem; padding: 0 .45rem; border-radius: 9999px; background: var(--studio-status-warning-soft); color: var(--studio-status-warning); font-family: var(--font-sans); font-size: 12px; font-weight: 600; text-transform: none; white-space: nowrap; user-select: none; }
