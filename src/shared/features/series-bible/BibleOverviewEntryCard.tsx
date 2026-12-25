@@ -4,9 +4,8 @@ import { cn } from '@/lib/utils';
 import type { BibleDesignQueueItemDto, BibleEntryDto } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import type { BibleCategoryKey } from '@/shared/features/production/bibleCategory';
-import { formatWorkDeadline } from '@/shared/lib/workDisplay';
-import { Badge, Pressable } from '@/shared/ui';
-import { BibleOverviewStatusBadge, type OverviewStatus } from './BibleOverviewStatuses';
+import { Pressable } from '@/shared/ui';
+import { BibleOverviewStatusMark, type OverviewStatus } from './BibleOverviewStatuses';
 
 export const BIBLE_CATEGORY_ICONS: Record<BibleCategoryKey, LucideIcon> = {
   char: User,
@@ -43,65 +42,56 @@ export function BibleOverviewEntryCard({
   selected,
   onSelect,
 }: BibleOverviewEntryCardProps) {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
   const Icon = BIBLE_CATEGORY_ICONS[category];
   const chapters = [
     ...new Set(queueItems?.flatMap((item) => item.waitingChapterNumbers ?? [])),
   ].sort((a, b) => a - b);
-  const version = revision ? `v${revision.versionNumber}` : null;
-  const locked =
-    revision?.isLocked && revision.lockedAt
-      ? t('bible.view.card.lockedOn', { date: formatWorkDeadline(revision.lockedAt, lang) })
-      : null;
+  // Bản đầu tiên thì số phiên bản không nói thêm gì.
+  const version = revision && revision.versionNumber > 1 ? `v${revision.versionNumber}` : null;
+  const waiting = chapters.length > 0;
   return (
     <Pressable
       onClick={onSelect}
       aria-current={selected || undefined}
       className={cn(
-        'flex h-full w-full flex-col gap-2.5 rounded-xl border bg-studio-raised p-4 text-left shadow-xs transition-studio',
+        'group flex h-full min-h-36 w-full border bg-studio-paper-pure text-left transition-studio',
         selected
           ? 'border-studio-accent ring-1 ring-studio-accent'
-          : 'border-studio-line-card hover:border-studio-accent-border',
+          : 'border-studio-line-card hover:border-studio-ink',
       )}
     >
-      <span className='flex w-full items-start gap-3'>
-        <span
-          className='grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-studio-zone text-studio-ink'
-          aria-hidden='true'
-        >
-          {imageUrl ? (
-            <AuthenticatedImage src={imageUrl} alt='' className='size-full object-cover' />
-          ) : (
-            <Icon className='size-4.5' />
+      <span
+        className='grid w-28 shrink-0 place-items-center self-stretch overflow-hidden border-r border-studio-line-soft bg-studio-hover text-studio-ink-muted'
+        aria-hidden='true'
+      >
+        {imageUrl ? (
+          <AuthenticatedImage src={imageUrl} alt='' className='h-36 w-full object-contain p-2' />
+        ) : (
+          <Icon className='size-7' />
+        )}
+      </span>
+      <span className='flex min-w-0 flex-1 flex-col gap-1 p-3.5'>
+        <span className='text-base font-bold break-words text-studio-ink'>{name}</span>
+        <span className='text-xs text-studio-ink-muted'>
+          {[subtitle || t(`production.scriptBible.category.${category}`), version]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+        {description && (
+          <span className='mt-1 line-clamp-2 text-sm text-studio-ink-muted'>{description}</span>
+        )}
+        <span className='mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2'>
+          {statuses?.map((status) => (
+            <BibleOverviewStatusMark key={status} status={status} />
+          ))}
+          {waiting && (
+            <span className='text-xs font-semibold text-studio-accent-text'>
+              {t('bible.view.card.neededIn', { chapters: chapters.join(', ') })}
+            </span>
           )}
         </span>
-        <span className='min-w-0 flex-1'>
-          <span className='block text-base font-semibold break-words text-studio-ink'>{name}</span>
-          <Badge size='sm' tone='neutral' className='mt-1 max-w-full'>
-            <span className='truncate'>
-              {subtitle || t(`production.scriptBible.category.${category}`)}
-            </span>
-          </Badge>
-        </span>
-        <span className='flex shrink-0 flex-col items-end gap-1'>
-          {statuses?.map((status) => (
-            <BibleOverviewStatusBadge key={status} status={status} />
-          ))}
-        </span>
       </span>
-      {description && (
-        <span className='line-clamp-2 text-sm text-studio-ink-muted'>{description}</span>
-      )}
-      {(chapters.length > 0 || version) && (
-        <span className='mt-auto flex w-full items-center justify-between gap-2 border-t border-studio-line pt-2.5 font-mono text-xs text-studio-ink-muted'>
-          <span className='truncate'>
-            {chapters.length > 0
-              ? t('bible.view.card.neededIn', { chapters: chapters.join(', ') })
-              : version}
-          </span>
-          <span className='shrink-0'>{locked ?? (chapters.length > 0 ? version : null)}</span>
-        </span>
-      )}
     </Pressable>
   );
 }

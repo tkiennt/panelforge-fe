@@ -58,21 +58,32 @@ export function BibleOverviewToolbar({
   });
 
   return (
-    <div className='space-y-3 rounded-xl border border-studio-line-card bg-studio-zone p-4'>
+    <div className='space-y-3'>
       <SegTabs
+        appearance='underline'
         aria-label={t('production.scriptBible.categories')}
         value={category}
         onChange={(id) => onCategoryChange(readBibleCategory(id))}
         items={[
-          tab('all', t('bible.view.quickFilters.all'), all),
-          ...BIBLE_CATEGORIES.map((key) =>
-            tab(key, t(`production.scriptBible.category.${key}`), counts[key]),
+          tab('all', t('bible.view.quickFilters.all'), { ...all, pending: 0 }),
+          // Loại chưa có mục nào thì không chiếm chỗ trên thanh.
+          ...BIBLE_CATEGORIES.filter((key) => counts[key].total > 0 || key === category).map(
+            (key) => tab(key, t(`production.scriptBible.category.${key}`), counts[key]),
           ),
         ]}
       />
       <div className='flex flex-wrap items-center gap-2'>
+        <SearchInput
+          className='w-full sm:w-72'
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
+          onClear={() => onSearchChange('')}
+          clearLabel={t('production.seriesBible.clearSearch')}
+          placeholder={t('production.seriesBible.searchPlaceholder')}
+          aria-label={t('production.seriesBible.searchPlaceholder')}
+        />
         <Select
-          className='w-52'
+          className='w-full sm:w-52'
           aria-label={t('bible.view.overviewStatuses.filter')}
           data-testid='bible-overview-status'
           value={status ?? ''}
@@ -85,15 +96,6 @@ export function BibleOverviewToolbar({
             </option>
           ))}
         </Select>
-        <SearchInput
-          className='w-64'
-          value={search}
-          onChange={(event) => onSearchChange(event.target.value)}
-          onClear={() => onSearchChange('')}
-          clearLabel={t('production.seriesBible.clearSearch')}
-          placeholder={t('production.seriesBible.searchPlaceholder')}
-          aria-label={t('production.seriesBible.searchPlaceholder')}
-        />
         {children}
       </div>
     </div>

@@ -16,7 +16,6 @@ import {
   type BibleEntryRevisionDto,
 } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
-import { PageHeader } from '@/shared/ui/Surface';
 import { BibleOverviewEntryCard } from '@/shared/features/series-bible/BibleOverviewEntryCard';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -352,44 +351,45 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
   const isLoading = bibleQuery.isLoading || queueQuery.isLoading;
   const loadError = bibleQuery.error ?? queueQuery.error;
 
+  // Writer/Artist có thao tác riêng nên không ghi "Chỉ xem"; số mục chờ đã có trên tab.
+  const lead = description ?? (readOnly && !renderEntryActions ? t('bible.view.readOnly') : null);
+  // Bộ lọc không có mục nào thì không chiếm chỗ.
+  const shownFilters = filters.filter(
+    (filter) =>
+      filter === 'all' ||
+      filter === queueFilter ||
+      entries.some((entry) => matchesFilter(entry, filter)),
+  );
+
   return (
     <div
       className={cn('flex min-w-0 flex-col gap-4 px-7 pt-5 pb-10', className)}
       data-testid='editor-series-bible'
     >
-      <PageHeader
-        eyebrow={t('production.seriesBible.title')}
-        title={
-          seriesQuery.data?.title
-            ? t('bible.view.libraryTitle', { title: seriesQuery.data.title })
-            : t('production.seriesBible.title')
-        }
-        description={
-          description ??
-          [
-            t(readOnly ? 'bible.view.readOnly' : 'bible.view.lead'),
-            pendingByEntry.size > 0
-              ? t('production.seriesBible.pendingCount', { count: pendingByEntry.size })
-              : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')
-        }
-        actions={headerActions}
-      />
-
-      {isEditor && (
-        <SegTabs
-          className='self-start'
-          aria-label={t('bible.productionBoard.view')}
-          value={productionView ? 'production' : 'resources'}
-          onChange={(view) => setParams({ view: view === 'production' ? view : null })}
-          items={[
-            { id: 'resources', label: t('bible.productionBoard.resources') },
-            { id: 'production', label: t('bible.productionBoard.title') },
-          ]}
-        />
-      )}
+      {/* Thanh trên cùng đã ghi tên Series và "Series Bible". */}
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-x-4 gap-y-2',
+          // Từ lg tiêu đề chỉ còn cho trình đọc màn hình nên hàng này không để lại khoảng trống.
+          !isEditor && !lead && 'lg:-mb-4',
+        )}
+      >
+        <h1 className='text-lg font-bold text-studio-ink lg:sr-only'>
+          {t('production.seriesBible.title')}
+        </h1>
+        {isEditor && (
+          <SegTabs
+            aria-label={t('bible.productionBoard.view')}
+            value={productionView ? 'production' : 'resources'}
+            onChange={(view) => setParams({ view: view === 'production' ? view : null })}
+            items={[
+              { id: 'resources', label: t('bible.productionBoard.resources') },
+              { id: 'production', label: t('bible.productionBoard.title') },
+            ]}
+          />
+        )}
+        {lead && <p className='text-sm text-studio-ink-muted'>{lead}</p>}
+      </div>
 
       {isLoading ? (
         <div className='grid grid-cols-1 gap-4 md:grid-cols-[280px_1fr]'>
@@ -455,15 +455,18 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
             search={search}
             onSearchChange={setSearch}
           >
-            {filters.length > 1 && (
+            {shownFilters.length > 1 && (
               <BibleOverviewQuickFilters
-                filters={filters}
+                filters={shownFilters}
                 value={queueFilter}
                 count={(filter) =>
                   searchedList.filter((entry) => matchesFilter(entry, filter)).length
                 }
                 onChange={setQueueFilter}
               />
+            )}
+            {headerActions && (
+              <div className='ml-auto flex items-center gap-2'>{headerActions}</div>
             )}
           </BibleOverviewToolbar>
           {!selected && (role === 'WRITER' || isEditor) && (
