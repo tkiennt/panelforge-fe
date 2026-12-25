@@ -1,30 +1,18 @@
-import React, { useState } from 'react';
-import {
-  ArrowRight,
-  BookOpen,
-  Brush,
-  ChevronRight,
-  ClipboardCheck,
-  FileText,
-  Folder,
-  Languages,
-  StickyNote,
-  type LucideIcon,
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowRight, ChevronRight, StickyNote } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
-import {
-  groupTodosByDue,
-  todoState,
-  type MyTodo,
-  type MyTodoDueGroup,
-  type MyTodoKind,
-} from '@/shared/lib/myTodos';
+import { groupTodosByDue, todoState, type MyTodo, type MyTodoDueGroup } from '@/shared/lib/myTodos';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 import { StageBadge, TodoDeadlineText } from './MyWorkParts';
 import { EDITION_STEP_TONE } from '@/shared/features/language-edition/editionFlow';
-import { groupTodosByChapterList, todoActionKey, todoTitle } from './myWorkBoard';
+import {
+  formatBibleEntryName,
+  groupTodosByChapterList,
+  todoActionKey,
+  todoTitle,
+} from './myWorkBoard';
 import { Badge, Button, EmptyState, type SurfaceTone } from '@/shared/ui';
 import { cn } from '@/lib/utils';
 
@@ -98,14 +86,22 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
     );
 
   return (
-    <div className={cn(flat ? 'space-y-8' : 'space-y-4', className)} data-testid='my-todo-list'>
-      {groups.map(({ group, items }, groupIndex) => {
+    <div className={cn(flat ? 'space-y-6' : 'space-y-4', className)} data-testid='my-todo-list'>
+      {groups.map(({ group, items }) => {
         const bibleItems = items.filter((item) => item.kind === 'bible');
-        const foldBibleItems = bibleItems.length >= 3;
+        const foldBibleItems = !flat && bibleItems.length >= 3;
+        const flatBibleBuckets = new Map<string, MyTodo[]>();
+        if (flat) {
+          for (const item of bibleItems) {
+            const bucketKey = `${item.seriesId}:${item.bibleCell?.kind}:${todoState(item)}`;
+            const existing = flatBibleBuckets.get(bucketKey);
+            if (existing) existing.push(item);
+            else flatBibleBuckets.set(bucketKey, [item]);
+          }
+        }
+        const renderedFlatBibleGroups = new Set<string>();
         const GroupHeading = flat ? 'h2' : 'h3';
-        const groupLabel = t(
-          `workspace.myTodos.group.${flat && group === 'later' && groupIndex === 0 ? 'nearest' : group}`,
-        );
+        const groupLabel = t(`workspace.myTodos.group.${group}`);
         const firstBibleKey = bibleItems[0]?.key;
         const displayItems = groupByChapter
           ? groupTodosByChapterList(items)
@@ -117,32 +113,70 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
             aria-labelledby={`my-todo-group-${group}`}
             data-testid={`my-todo-group-${group}`}
           >
-            <GroupHeading
-              id={`my-todo-group-${group}`}
-              className={
-                flat
-                  ? cn(
-                      'mb-1 text-lg font-bold',
-                      group === 'overdue' ? 'text-rose-700' : 'text-studio-ink',
-                    )
-                  : cn('mb-2 flex items-center gap-2 text-xs font-bold uppercase', groupTone[group])
-              }
-            >
-              {groupLabel}
-              {!flat && (
+            {flat ? (
+              <div className='flex min-h-12 items-center gap-2.5 border-b border-studio-line'>
+                <GroupHeading
+                  id={`my-todo-group-${group}`}
+                  className={cn(
+                    'text-lg font-bold leading-snug',
+                    group === 'overdue' ? 'text-studio-danger' : 'text-studio-ink',
+                  )}
+                >
+                  {groupLabel}
+                </GroupHeading>
+                <span
+                  className={cn(
+                    'text-[13px] font-semibold tabular-nums',
+                    group === 'overdue' ? 'text-studio-danger' : 'text-studio-ink-muted',
+                  )}
+                >
+                  {items.length}
+                </span>
+              </div>
+            ) : (
+              <GroupHeading
+                id={`my-todo-group-${group}`}
+                className={cn(
+                  'mb-2 flex items-center gap-2 text-xs font-bold uppercase',
+                  groupTone[group],
+                )}
+              >
+                {groupLabel}
                 <span className='tabular-nums font-semibold text-studio-ink-subtle'>
                   {items.length}
                 </span>
-              )}
-            </GroupHeading>
+              </GroupHeading>
+            )}
             <ul
               className={
                 flat
-                  ? 'divide-y divide-studio-line border-b border-studio-line'
+                  ? 'divide-y divide-studio-line-soft border-b border-studio-line-soft'
                   : 'divide-y divide-studio-line-soft border-t border-studio-line-soft'
               }
             >
               {displayItems.map(({ primary: todo, extras }) => {
+                if (flat && todo.kind === 'bible') {
+                  const bucketKey = `${todo.seriesId}:${todo.bibleCell?.kind}:${todoState(todo)}`;
+                  const bucket = flatBibleBuckets.get(bucketKey) ?? [];
+                  if (bucket.length >= 3) {
+                    if (renderedFlatBibleGroups.has(bucketKey)) return null;
+                    renderedFlatBibleGroups.add(bucketKey);
+                    return (
+                      <FlatBibleGroup
+                        key={`bible-group-${group}-${bucketKey}`}
+                        dueGroup={group}
+                        items={bucket}
+                        showStudio={showStudio}
+                        showRole={showRole}
+                        showSeries={showSeries}
+                        onOpen={open}
+                        renderExtra={renderExtra}
+                        focusKey={focusKey}
+                      />
+                    );
+                  }
+                }
+
                 if (foldBibleItems && todo.kind === 'bible') {
                   if (todo.key !== firstBibleKey) return null;
                   return (
@@ -151,24 +185,12 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
                         className='group/fold'
                         open={bibleItems.some((item) => item.key === focusKey)}
                       >
-                        <summary
-                          className={cn(
-                            'flex cursor-pointer list-none items-center font-bold text-studio-ink transition-colors hover:bg-studio-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]',
-                            flat ? 'gap-3 px-2 py-4 text-base' : 'gap-2 px-4 py-3 text-sm',
-                          )}
-                        >
-                          {flat && (
-                            <Folder
-                              className='size-7 shrink-0'
-                              strokeWidth={1.5}
-                              aria-hidden='true'
-                            />
-                          )}
+                        <summary className='flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-bold text-studio-ink transition-colors hover:bg-studio-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]'>
                           <ChevronRight
                             className='h-4 w-4 text-studio-ink-subtle transition-transform group-open/fold:rotate-90'
                             aria-hidden='true'
                           />
-                          {t(`workspace.myTodos.bible.${flat ? 'foldedFlat' : 'folded'}`, {
+                          {t('workspace.myTodos.bible.folded', {
                             count: bibleItems.length,
                           })}
                         </summary>
@@ -183,7 +205,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
                                 onOpen={open}
                                 extra={renderExtra?.(bibleTodo)}
                                 focused={Boolean(focusKey) && bibleTodo.key === focusKey}
-                                flat={flat}
+                                flat={false}
                               />
                             </li>
                           ))}
@@ -233,15 +255,13 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
   );
 };
 
-const KIND_ICON: Record<MyTodoKind, LucideIcon> = {
-  lot: Brush,
-  script: FileText,
-  review: ClipboardCheck,
-  edition: Languages,
-  bible: BookOpen,
+const flatMarkerClass = (todo: MyTodo): string => {
+  if (todo.isOverdue || todo.bucket === 'rework') return 'bg-studio-danger';
+  if (todoState(todo) === 'waiting') return 'bg-studio-line-strong';
+  return 'bg-studio-accent';
 };
 
-/** Nút mở việc ở danh sách phẳng: việc làm trước dùng nút đặc, việc khác là chữ kèm mũi tên. */
+/** Nút mở việc ở danh sách phẳng: chỉ việc "Làm trước" dùng nút cam, việc khác là chữ kèm mũi tên. */
 const FlatOpenButton: React.FC<{
   todo: MyTodo;
   solid: boolean;
@@ -260,35 +280,155 @@ const FlatOpenButton: React.FC<{
             : key
     }`,
   );
+  if (solid) {
+    return (
+      <Button
+        size='sm'
+        variant='primary'
+        onClick={() => onOpen(todo)}
+        className='min-h-10 rounded-none'
+        data-testid={`my-todo-open-${todo.key}`}
+      >
+        {label}
+      </Button>
+    );
+  }
   return (
-    <Button
-      size='sm'
-      variant={solid ? 'primary' : 'ghost'}
+    <button
+      type='button'
       onClick={() => onOpen(todo)}
-      className={cn('min-h-11 rounded-lg text-sm shadow-none', !solid && 'px-2 text-studio-ink')}
       data-testid={`my-todo-open-${todo.key}`}
+      className='focus-ring inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-1.5 text-xs font-semibold text-studio-ink transition-colors hover:underline'
     >
-      {label}
-      {!solid && <ArrowRight className='size-4' aria-hidden='true' />}
-    </Button>
+      <span>{label}</span>
+      <ArrowRight className='size-3.5 shrink-0 text-studio-ink-muted' aria-hidden='true' />
+    </button>
   );
 };
 
-/** Hạn ở danh sách phẳng: ngày, rồi thời gian còn lại. */
+/** Hạn ở danh sách phẳng: ngày trung tính, quá hạn màu đỏ kèm chữ. */
 const FlatDeadline: React.FC<{ todo: MyTodo }> = ({ todo }) => {
   const { lang } = useTranslation();
   if (!todo.dueDate) return null;
   return (
-    <span className='shrink-0 leading-snug sm:text-right'>
-      <span className='block text-sm tabular-nums text-studio-ink'>
+    <span className='block shrink-0 leading-snug sm:text-right'>
+      <span className='block text-xs tabular-nums text-studio-ink'>
         {formatWorkDeadline(todo.dueDate, lang)}
       </span>
-      <TodoDeadlineText todo={todo} underOverdue />
+      <TodoDeadlineText todo={todo} underOverdue flat className='block' />
     </span>
   );
 };
 
-/** Một việc ở danh sách phẳng: biểu tượng · tiêu đề và dòng phụ · hạn · nút. */
+/** Gộp >= 3 việc Bible cùng series và trạng thái trong một mục hạn; mở ra từng mục riêng. */
+const FlatBibleGroup: React.FC<{
+  dueGroup: MyTodoDueGroup;
+  items: readonly MyTodo[];
+  showStudio: boolean;
+  showRole: boolean;
+  showSeries: boolean;
+  onOpen: (todo: MyTodo) => void;
+  renderExtra?: (todo: MyTodo) => React.ReactNode;
+  focusKey?: string | null;
+}> = ({ dueGroup, items, showStudio, showRole, showSeries, onOpen, renderExtra, focusKey }) => {
+  const { t, lang } = useTranslation();
+  const containsFocus = Boolean(focusKey) && items.some((item) => item.key === focusKey);
+  const [open, setOpen] = useState(containsFocus);
+  useEffect(() => {
+    if (containsFocus) setOpen(true);
+  }, [containsFocus]);
+
+  const head = items[0];
+  // Việc nên làm trước đứng đầu nhóm để nút cam không nằm lẫn ở giữa.
+  const rows = [...items].sort((a, b) => Number(b.key === focusKey) - Number(a.key === focusKey));
+  const groupState = todoState(head);
+  const labelKey = items.every((item) => item.bibleCell?.kind === 'EditorLock')
+    ? 'groupLock'
+    : items.every((item) => item.bibleCell?.kind === 'WriterComplete')
+      ? 'groupDraft'
+      : 'groupDesign';
+  const stateWord =
+    groupState === 'rework'
+      ? t('workspace.myTodos.state.rework')
+      : head.bibleCell?.kind === 'EditorLock'
+        ? t('workspace.myTodos.state.toLock')
+        : groupState === 'waiting'
+          ? t('workspace.myTodos.state.waiting')
+          : groupState === 'inProgress'
+            ? t('workspace.myTodos.state.inProgress')
+            : '';
+  const metaParts: React.ReactNode[] = [
+    showStudio && head.workspaceName,
+    showSeries && head.seriesTitle,
+    stateWord && (
+      <span className={groupState === 'rework' ? 'font-semibold text-studio-danger' : undefined}>
+        {stateWord}
+      </span>
+    ),
+    showRole && workRoleLabel(head.role, lang),
+  ].filter(Boolean);
+
+  return (
+    <li data-testid={`my-todo-bible-fold-${dueGroup}-${head.seriesId}-${groupState}`}>
+      <button
+        type='button'
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className='focus-ring grid min-h-15 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1.5 py-2.5 text-left transition-colors hover:bg-studio-hover motion-reduce:transition-none sm:grid-cols-[minmax(0,1fr)_auto_auto]'
+      >
+        <span className='min-w-0'>
+          <span className='flex items-center gap-2.5'>
+            <span aria-hidden='true' className={cn('size-2 shrink-0', flatMarkerClass(head))} />
+            <span className='min-w-0 break-words text-sm font-bold text-studio-ink'>
+              {t(`workspace.myTodos.bible.${labelKey}`, { count: items.length })}
+            </span>
+          </span>
+          {metaParts.length > 0 && (
+            <span className='mt-0.5 block pl-4.5 break-words text-xs text-studio-ink-muted'>
+              {metaParts.map((part, i) => (
+                <React.Fragment key={i}>
+                  {i > 0 && ' · '}
+                  {part}
+                </React.Fragment>
+              ))}
+            </span>
+          )}
+        </span>
+        <span className='max-sm:col-start-1 max-sm:pl-4.5'>
+          <FlatDeadline todo={head} />
+        </span>
+        <ChevronRight
+          className={cn(
+            'size-4 justify-self-end text-studio-ink-muted transition-transform motion-reduce:transition-none max-sm:col-start-2 max-sm:row-start-1',
+            open && 'rotate-90',
+          )}
+          aria-hidden='true'
+        />
+      </button>
+      {open && (
+        <ul className='divide-y divide-studio-line-soft border-t border-studio-line-soft pl-4 sm:pl-6'>
+          {rows.map((bibleTodo) => (
+            <li key={bibleTodo.key}>
+              <FlatTodoRow
+                nested
+                todo={bibleTodo}
+                showStudio={false}
+                showRole={false}
+                showSeries={false}
+                onOpen={onOpen}
+                extra={renderExtra?.(bibleTodo)}
+                focused={Boolean(focusKey) && bibleTodo.key === focusKey}
+                flat
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+};
+
+/** Một việc ở danh sách phẳng: dấu vuông · việc cần làm · một dòng phụ · hạn · hành động. */
 const FlatTodoRow: React.FC<TodoRowProps> = ({
   todo,
   showStudio,
@@ -297,27 +437,32 @@ const FlatTodoRow: React.FC<TodoRowProps> = ({
   onOpen,
   extra,
   focused = false,
+  nested = false,
 }) => {
   const { t, lang } = useTranslation();
   const [notesOpen, setNotesOpen] = useState(false);
-  const Icon = KIND_ICON[todo.kind];
   const state = stateOf(todo);
   const { bibleCell: cell, edition } = todo;
   const full = todoTitle(todo, (n) => t('workspace.myWorkHub.chapter', { n }), showSeries);
   const chapter = t('workspace.myWorkHub.chapter', { n: todo.chapterNumber });
   const short = `${showSeries ? `${todo.seriesTitle} · ` : ''}${chapter}`;
   const subtitle = !cell && full.startsWith(`${short}: `) ? full.slice(short.length + 2) : '';
-  const stage = cell
-    ? t(`workspace.myTodos.bible.kind.${cell.kind}`)
-    : edition
-      ? `${edition.originalLanguage.toUpperCase()} → ${edition.languageCode.toUpperCase()}`
-      : todo.kind === 'script' && todo.waitingReview
-        ? t('workspace.myTodos.script.waitingReview')
-        : todo.kind === 'script' && !subtitle && todo.isInProgress
-          ? t('workspace.myTodos.script.inProgress')
+  const entryName = cell ? formatBibleEntryName(cell) : '';
+  const headline = cell
+    ? `${t(`workspace.myTodos.bible.kind.${cell.kind}`)}${entryName ? ` · ${entryName}` : ''}`
+    : todo.kind === 'script'
+      ? `${
+          todo.waitingReview
+            ? t('workspace.myTodos.script.waitingReview')
+            : t('workspace.myTodos.script.inProgress')
+        }${subtitle ? ` · ${subtitle}` : ''}`
+      : edition
+        ? `${t('workspace.myTodos.action.openTranslation')} · ${edition.originalLanguage.toUpperCase()} → ${edition.languageCode.toUpperCase()}`
+        : todo.kind === 'review'
+          ? `${t('workspace.myTodos.state.toReview')} · ${workStageLabel(todo.stageName, lang)}`
           : workStageLabel(todo.stageName, lang);
   const stateText =
-    !state || todo.kind === 'script'
+    !state || todo.kind === 'script' || (todo.kind === 'review' && state.key === 'toReview')
       ? ''
       : state.key === 'waitingPrevStage' && todo.awaitingStageName
         ? t('workspace.myTodos.state.waitingStage', {
@@ -341,47 +486,50 @@ const FlatTodoRow: React.FC<TodoRowProps> = ({
   const feedback = cell ? null : todo.note;
   const hasNotes = Boolean(todo.brief || feedback);
   const meta: React.ReactNode[] = [
-    cell && (
+    showStudio && todo.workspaceName && (
+      <span data-testid={`my-todo-studio-${todo.key}`}>{todo.workspaceName}</span>
+    ),
+    showSeries && todo.seriesTitle,
+    !cell && `${chapter}${todo.kind !== 'script' && subtitle ? `: ${subtitle}` : ''}`,
+    pages,
+    cell && !nested && (
       <span data-testid={`my-todo-bible-chip-${todo.key}`}>
         {t('workspace.myTodos.bible.chip')}
       </span>
     ),
-    stage,
-    subtitle,
+    showRole && workRoleLabel(todo.role, lang),
     stateText && (
-      <span className={state?.tone === 'danger' ? 'font-semibold text-rose-700' : undefined}>
+      <span className={state?.tone === 'danger' ? 'font-semibold text-studio-danger' : undefined}>
         {stateText}
       </span>
     ),
     editionStep,
     edition?.isSourceOutdated && (
-      <span className='font-semibold text-amber-800'>
+      <span className='font-semibold text-studio-warning'>
         {t('production.translationEdition.sourceOutdatedShort')}
       </span>
     ),
-    pages,
-    showStudio && todo.workspaceName && (
-      <span data-testid={`my-todo-studio-${todo.key}`}>{todo.workspaceName}</span>
-    ),
-    showRole && workRoleLabel(todo.role, lang),
+    extra,
   ].filter(Boolean);
   return (
     <article
-      className='flex items-start gap-4 px-2 py-4 transition-colors hover:bg-studio-paper-warm'
+      className='grid min-h-15 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1.5 py-2.5 transition-colors hover:bg-studio-hover motion-reduce:transition-none sm:grid-cols-[minmax(0,1fr)_auto_auto]'
       data-testid={`my-todo-${todo.key}`}
     >
-      <Icon className='mt-1 size-7 shrink-0 text-studio-ink' strokeWidth={1.5} aria-hidden='true' />
-      <div className='flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-2'>
-        <div className='min-w-0 flex-1 max-sm:basis-full'>
-          <p className='break-words text-base font-bold text-studio-ink'>
+      <div className='min-w-0'>
+        <div className='flex items-center gap-2.5'>
+          <span aria-hidden='true' className={cn('size-2 shrink-0', flatMarkerClass(todo))} />
+          <p className='min-w-0 break-words text-sm font-bold text-studio-ink'>
             {focused && (
               <span className='sr-only' data-testid='my-work-focus-flag'>
                 {t('workspace.myTodos.focus.flag')}:{' '}
               </span>
             )}
-            {subtitle ? short : full}
+            {headline}
           </p>
-          <p className='mt-0.5 break-words text-sm text-studio-ink-muted'>
+        </div>
+        {meta.length > 0 && (
+          <p className='mt-0.5 pl-4.5 break-words text-xs text-studio-ink-muted'>
             {meta.map((part, i) => (
               <React.Fragment key={i}>
                 {i > 0 && ' · '}
@@ -389,41 +537,45 @@ const FlatTodoRow: React.FC<TodoRowProps> = ({
               </React.Fragment>
             ))}
           </p>
-          {extra && <div className='mt-1'>{extra}</div>}
-          {cell && todo.note && (
-            <p className='mt-1 text-sm text-rose-700' data-testid={`my-todo-note-${todo.key}`}>
-              {t('workspace.myTodos.bible.reworkReason', { reason: todo.note })}
-            </p>
-          )}
-          {hasNotes && (
-            <button
-              type='button'
-              aria-expanded={notesOpen}
-              onClick={() => setNotesOpen((v) => !v)}
-              className='focus-ring mt-1 inline-flex min-h-6 cursor-pointer items-center gap-1 text-sm font-semibold text-studio-accent-text hover:underline'
-              data-testid={`my-todo-notes-${todo.key}`}
-            >
-              <StickyNote className='size-3.5' aria-hidden='true' />
-              {t(notesOpen ? 'workspace.myTodos.notes.hide' : 'workspace.myTodos.notes.show')}
-            </button>
-          )}
-          {notesOpen && todo.brief && (
-            <p className='mt-1 text-sm text-studio-ink'>
-              <span className='font-semibold'>{t('workspace.myTodos.notes.brief')}:</span>{' '}
-              {todo.brief}
-            </p>
-          )}
-          {notesOpen && feedback && (
-            <p className='mt-1 text-sm text-rose-800'>
-              <span className='font-semibold'>{t('workspace.myTodos.notes.feedback')}:</span>{' '}
-              {feedback}
-            </p>
-          )}
-        </div>
+        )}
+        {cell && todo.note && (
+          <p
+            className='mt-1 pl-4.5 text-xs text-studio-danger'
+            data-testid={`my-todo-note-${todo.key}`}
+          >
+            {t('workspace.myTodos.bible.reworkReason', { reason: todo.note })}
+          </p>
+        )}
+        {hasNotes && (
+          <button
+            type='button'
+            aria-expanded={notesOpen}
+            onClick={() => setNotesOpen((v) => !v)}
+            className='focus-ring mt-1 ml-4.5 inline-flex min-h-6 cursor-pointer items-center gap-1 text-xs font-medium text-studio-ink-muted underline underline-offset-2 hover:text-studio-ink'
+            data-testid={`my-todo-notes-${todo.key}`}
+          >
+            <StickyNote className='size-3.5' aria-hidden='true' />
+            {t(notesOpen ? 'workspace.myTodos.notes.hide' : 'workspace.myTodos.notes.show')}
+          </button>
+        )}
+        {notesOpen && todo.brief && (
+          <p className='mt-1 pl-4.5 text-xs text-studio-ink'>
+            <span className='font-semibold'>{t('workspace.myTodos.notes.brief')}:</span>{' '}
+            {todo.brief}
+          </p>
+        )}
+        {notesOpen && feedback && (
+          <p className='mt-1 pl-4.5 text-xs text-studio-danger'>
+            <span className='font-semibold'>{t('workspace.myTodos.notes.feedback')}:</span>{' '}
+            {feedback}
+          </p>
+        )}
+      </div>
+      <div className='max-sm:col-start-1 max-sm:pl-4.5'>
         <FlatDeadline todo={todo} />
-        <div className='ml-auto shrink-0'>
-          <FlatOpenButton todo={todo} solid={focused} onOpen={onOpen} />
-        </div>
+      </div>
+      <div className='justify-self-end max-sm:col-start-2 max-sm:row-start-1'>
+        <FlatOpenButton todo={todo} solid={focused} onOpen={onOpen} />
       </div>
     </article>
   );
@@ -439,6 +591,8 @@ interface TodoRowProps {
   extra?: React.ReactNode;
   focused?: boolean;
   flat?: boolean;
+  /** Nằm trong nhóm Bible đã mở: tiêu đề nhóm đã nói đây là việc Bible. */
+  nested?: boolean;
 }
 
 const TodoRow: React.FC<TodoRowProps> = (props) =>
@@ -711,52 +865,150 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
   const subtitle = title.startsWith(`${prefix}: `) ? title.slice(prefix.length + 2) : '';
   const feedback = todos.filter((x) => x.note);
   const briefs = todos.filter((x) => x.brief);
+  if (flat) {
+    const chapterMeta = [
+      subtitle,
+      showStudio && head.workspaceName && (
+        <span data-testid={`my-todo-studio-${head.key}`}>{head.workspaceName}</span>
+      ),
+      showRole && workRoleLabel(head.role, lang),
+    ].filter(Boolean);
+
+    return (
+      <article className='py-1' data-testid={`my-todo-${head.key}`}>
+        <div className='flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-1.5 pt-2 pb-1'>
+          {focused && (
+            <span className='sr-only' data-testid='my-work-focus-flag'>
+              {t('workspace.myTodos.focus.flag')}:{' '}
+            </span>
+          )}
+          <p className='min-w-0 break-words text-sm font-bold text-studio-ink'>{prefix}</p>
+          {chapterMeta.length > 0 && (
+            <span className='min-w-0 text-xs text-studio-ink-muted'>
+              {chapterMeta.map((part, i) => (
+                <React.Fragment key={i}>
+                  {i > 0 && ' · '}
+                  {part}
+                </React.Fragment>
+              ))}
+            </span>
+          )}
+          {briefs.length > 0 && (
+            <button
+              type='button'
+              aria-expanded={briefOpen}
+              onClick={() => setBriefOpen((v) => !v)}
+              data-testid={`my-todo-notes-${head.key}`}
+              className='focus-ring ml-auto inline-flex min-h-6 cursor-pointer items-center gap-1 text-xs font-medium text-studio-ink-muted underline underline-offset-2 hover:text-studio-ink'
+            >
+              <StickyNote className='size-3.5' aria-hidden='true' />
+              {t(briefOpen ? 'workspace.myTodos.notes.hide' : 'workspace.myTodos.notes.show')}
+            </button>
+          )}
+        </div>
+        {feedback.map((x) => (
+          <p
+            key={x.key}
+            className='px-1.5 pb-1 pl-6 text-xs text-studio-danger'
+            data-testid={`my-todo-feedback-${x.key}`}
+          >
+            {todos.length > 1 && (
+              <span className='font-semibold'>{workStageLabel(x.stageName, lang)}: </span>
+            )}
+            {x.note}
+          </p>
+        ))}
+        {briefOpen &&
+          briefs.map((x) => (
+            <p key={x.key} className='px-1.5 pb-1 pl-6 text-xs text-studio-ink'>
+              <span className='font-semibold'>
+                {t('workspace.myTodos.notes.brief')} · {workStageLabel(x.stageName, lang)}:
+              </span>{' '}
+              {x.brief}
+            </p>
+          ))}
+        <ul className='divide-y divide-studio-line-soft'>
+          {todos.map((todo, index) => {
+            const state = todoState(todo);
+            const stateLabel =
+              state !== 'waiting'
+                ? t(`workspace.myTodos.state.${state}`)
+                : todo.waitingReview
+                  ? t('workspace.myTodos.state.waitingReview')
+                  : todo.awaitingStageName
+                    ? t('workspace.myTodos.state.waitingStage', {
+                        stage: workStageLabel(todo.awaitingStageName, lang),
+                      })
+                    : t('workspace.myTodos.state.waitingPrevStage');
+            const subMeta: React.ReactNode[] = [
+              todo.pages.length > 0
+                ? t('workspace.myWorkHub.pages', { pages: formatPageRanges(todo.pages, '') })
+                : null,
+              <span
+                key='state'
+                className={cn(state === 'rework' && 'font-semibold text-studio-danger')}
+              >
+                {stateLabel}
+              </span>,
+              renderExtra?.(todo),
+            ].filter(Boolean);
+            return (
+              <li
+                key={todo.key}
+                data-testid={index === 0 ? `my-todo-line-${todo.key}` : `my-todo-${todo.key}`}
+                className='grid min-h-15 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1.5 py-2 transition-colors hover:bg-studio-hover motion-reduce:transition-none sm:grid-cols-[minmax(0,1fr)_auto_auto]'
+              >
+                <div className='min-w-0 pl-1 sm:pl-3'>
+                  <div className='flex items-center gap-2.5'>
+                    <span
+                      aria-hidden='true'
+                      className={cn('size-2 shrink-0', flatMarkerClass(todo))}
+                    />
+                    <span className='min-w-0 truncate text-sm font-bold text-studio-ink'>
+                      {workStageLabel(todo.stageName, lang)}
+                    </span>
+                  </div>
+                  <p className='mt-0.5 pl-4.5 break-words text-xs text-studio-ink-muted'>
+                    {subMeta.map((part, i) => (
+                      <React.Fragment key={i}>
+                        {i > 0 && ' · '}
+                        {part}
+                      </React.Fragment>
+                    ))}
+                  </p>
+                </div>
+                <div className='max-sm:col-start-1 max-sm:pl-5.5 sm:pl-0'>
+                  <FlatDeadline todo={todo} />
+                </div>
+                <div className='justify-self-end max-sm:col-start-2 max-sm:row-start-1'>
+                  <FlatOpenButton
+                    todo={todo}
+                    solid={Boolean(focusKey) && todo.key === focusKey}
+                    onOpen={onOpen}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </article>
+    );
+  }
   return (
     <article
       className={cn(
-        'overflow-hidden',
-        flat
-          ? 'py-2'
-          : [
-              'border-l-[3px] p-0 transition-colors hover:bg-studio-hover',
-              focused
-                ? 'border-l-[var(--studio-turn)] bg-studio-accent-soft'
-                : 'border-l-transparent',
-            ],
+        'overflow-hidden border-l-[3px] p-0 transition-colors hover:bg-studio-hover',
+        focused ? 'border-l-[var(--studio-turn)] bg-studio-accent-soft' : 'border-l-transparent',
       )}
       data-testid={`my-todo-${head.key}`}
     >
-      <div
-        className={cn(
-          'flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-3 pb-1.5',
-          flat ? 'px-2' : 'px-4',
-        )}
-      >
-        {flat && (
-          <Brush
-            className='mr-1.5 size-7 shrink-0 text-studio-ink'
-            strokeWidth={1.5}
-            aria-hidden='true'
-          />
-        )}
+      <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1 px-4 pt-3 pb-1.5'>
         {focused && (
-          <Badge
-            tone='brand'
-            size='sm'
-            className={flat ? 'sr-only' : undefined}
-            data-testid='my-work-focus-flag'
-          >
+          <Badge tone='brand' size='sm' data-testid='my-work-focus-flag'>
             {t('workspace.myTodos.focus.flag')}
           </Badge>
         )}
-        <p
-          className={cn(
-            'min-w-0 break-words font-bold text-studio-ink',
-            flat ? 'text-base' : 'text-sm',
-          )}
-        >
-          {prefix}
-        </p>
+        <p className='min-w-0 break-words text-sm font-bold text-studio-ink'>{prefix}</p>
         {subtitle && <span className='min-w-0 text-sm text-studio-ink-subtle'>{subtitle}</span>}
         {((showStudio && head.workspaceName) || showRole) && (
           <span className='min-w-0 text-xs text-studio-ink-subtle'>
@@ -803,23 +1055,13 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
             {x.brief}
           </p>
         ))}
-      <ul
-        className={cn(
-          'divide-y divide-studio-line-soft',
-          flat ? 'sm:pl-11' : 'border-t border-studio-line-soft',
-        )}
-      >
+      <ul className='divide-y divide-studio-line-soft border-t border-studio-line-soft'>
         {todos.map((todo, index) => {
           const waiting = todoState(todo) === 'waiting';
           return (
             <li
               key={todo.key}
-              className={cn(
-                'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 ',
-                flat
-                  ? 'px-2 py-1 sm:grid-cols-[7.5rem_5rem_minmax(0,1fr)_7rem_7rem]'
-                  : 'px-4 py-2 sm:grid-cols-[9.5rem_7rem_minmax(0,1fr)_8.5rem_6.5rem]',
-              )}
+              className='grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-4 py-2 sm:grid-cols-[9.5rem_7rem_minmax(0,1fr)_8.5rem_6.5rem]'
               data-testid={index === 0 ? `my-todo-line-${todo.key}` : `my-todo-${todo.key}`}
             >
               <span className='min-w-0'>
@@ -838,7 +1080,7 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
                 {todo.dueDate ? (
                   <>
                     <span title={formatWorkDeadline(todo.dueDate, lang)}>
-                      <TodoDeadlineText todo={todo} className='block' underOverdue={flat} />
+                      <TodoDeadlineText todo={todo} className='block' />
                     </span>
                   </>
                 ) : (
@@ -846,13 +1088,7 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
                 )}
               </span>
               <span className='flex justify-end max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1'>
-                {flat ? (
-                  <FlatOpenButton
-                    todo={todo}
-                    solid={Boolean(focusKey) && todo.key === focusKey}
-                    onOpen={onOpen}
-                  />
-                ) : (
+                {
                   <Button
                     size='sm'
                     variant={waiting ? 'secondary' : 'primary'}
@@ -861,7 +1097,7 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
                   >
                     {t(`workspace.myTodos.action.${todoActionKey(todo)}`)}
                   </Button>
-                )}
+                }
               </span>
             </li>
           );

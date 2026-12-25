@@ -19,7 +19,7 @@ import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoStateTabs } from '@/shared/features/my-todos/MyTodoStateTabs';
 import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
-import { Button, OverviewLayout, Select } from '@/shared/ui';
+import { OverviewLayout } from '@/shared/ui';
 import { WriterSeriesSection } from '../components/dashboard/WriterSeriesSection';
 
 const INITIAL_TODOS = 8;
@@ -81,16 +81,13 @@ export const WriterDashboardView: React.FC = () => {
     .filter(Boolean)
     .join(' · ');
   const focusTodo = stateFilter || filterLabel || studioId ? null : pickFocusTodo(shown);
+  const hasOpenWork = allTodos.some((todo) => todo.role === 'WRITER');
 
   return (
     <div className='min-h-full bg-studio-canvas' data-testid='writer-dashboard'>
+      <h1 className='sr-only'>{t('workspace.writerDashboard.title')}</h1>
       <OverviewLayout
         className='mx-auto w-full max-w-[1440px]'
-        header={
-          <h1 className='text-3xl font-bold tracking-tight text-studio-ink'>
-            {t('workspace.writerDashboard.title')}
-          </h1>
-        }
         turn={
           workspacesQuery.data && isWriter ? (
             <WriterSeriesSection
@@ -99,6 +96,7 @@ export const WriterDashboardView: React.FC = () => {
               mySeriesLoading={seriesQuery.isLoading}
               mySeriesError={seriesQuery.isError && !seriesQuery.data}
               onRetryMySeries={() => void seriesQuery.refetch()}
+              primaryCreate={!workQuery.isLoading && !hasOpenWork}
             />
           ) : workspacesQuery.isError ? (
             <BlockError
@@ -116,16 +114,24 @@ export const WriterDashboardView: React.FC = () => {
           <section
             aria-labelledby='writer-work-title'
             aria-busy={workQuery.isLoading || undefined}
-            className='min-w-0 space-y-4'
+            className='min-w-0'
             data-testid='writer-work'
           >
-            <div className='flex flex-wrap items-center justify-between gap-3'>
-              <h2 id='writer-work-title' className='text-lg font-bold text-studio-ink'>
-                {t('workspace.writerDashboard.work')}
+            <div className='flex min-h-12 flex-wrap items-center justify-between gap-3 border-b border-studio-line'>
+              <h2
+                id='writer-work-title'
+                className='flex items-baseline gap-2.5 text-lg font-bold leading-snug text-studio-ink'
+              >
+                <span>{t('workspace.writerDashboard.work')}</span>
+                {!workQuery.isLoading && !(workQuery.isError && !workQuery.data) && (
+                  <span className='text-[13px] font-semibold tabular-nums text-studio-ink-muted'>
+                    {matched.length}
+                  </span>
+                )}
               </h2>
               {(studioId || places.length > 1) && (
-                <Select
-                  className='w-auto max-w-full'
+                <select
+                  className='h-9 w-auto max-w-full cursor-pointer rounded-none border border-studio-line bg-studio-paper-pure px-2.5 text-[13px] font-medium text-studio-ink focus-ring'
                   aria-label={t('workspace.writerDashboard.placeFilter')}
                   value={studioId}
                   onChange={(e) =>
@@ -142,42 +148,58 @@ export const WriterDashboardView: React.FC = () => {
                       {isPersonalWorkspace(ws) ? t('workspace.personal.seriesTitle') : ws.name}
                     </option>
                   ))}
-                </Select>
+                </select>
               )}
             </div>
             {filterLabel && (
-              <button
-                type='button'
-                onClick={() =>
-                  updateParams((params) => {
-                    params.delete('due');
-                    params.delete('day');
-                  })
-                }
-                className='focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full bg-studio-accent-soft px-3 text-sm font-semibold text-studio-accent-text transition-colors hover:underline'
-                data-testid='writer-work-clear'
-              >
-                {t('workspace.myWorkHub.clearDeadline', { label: filterLabel })}
-                <X className='size-3.5' aria-hidden='true' />
-              </button>
+              <div className='mt-3 flex flex-wrap items-center gap-3 text-xs text-studio-ink-muted'>
+                <span>{filterLabel}</span>
+                <button
+                  type='button'
+                  onClick={() =>
+                    updateParams((params) => {
+                      params.delete('due');
+                      params.delete('day');
+                    })
+                  }
+                  className='focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-none border border-studio-line bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink transition-colors hover:border-studio-ink hover:bg-studio-hover'
+                  data-testid='writer-work-clear'
+                >
+                  <X className='size-3.5' aria-hidden='true' />
+                  {t('workspace.myWorkHub.clearFilter')}
+                </button>
+              </div>
             )}
             {scoped.length > 0 && (
-              <MyTodoStateTabs
-                counts={countTodoStates(scoped)}
-                selected={stateFilter}
-                onChange={setStateFilter}
-              />
+              <div className='border-b border-studio-line empty:hidden'>
+                <MyTodoStateTabs
+                  flat
+                  counts={countTodoStates(scoped)}
+                  selected={stateFilter}
+                  onChange={setStateFilter}
+                />
+              </div>
             )}
             {workQuery.isLoading ? (
-              <p role='status' className='text-sm text-studio-ink-muted'>
+              <p role='status' className='py-4 text-sm text-studio-ink-muted'>
                 {t('workspace.myWorkHub.loading')}
               </p>
             ) : workQuery.isError && !workQuery.data ? (
-              <BlockError
-                testId='writer-work-error'
-                message={t('workspace.myWorkHub.loadError')}
-                onRetry={() => void workQuery.refetch()}
-              />
+              <div className='pt-3'>
+                <BlockError
+                  testId='writer-work-error'
+                  message={t('workspace.myWorkHub.loadError')}
+                  onRetry={() => void workQuery.refetch()}
+                />
+              </div>
+            ) : shown.length === 0 ? (
+              <p className='py-4 text-sm text-studio-ink-muted'>
+                {t(
+                  stateFilter || filterLabel || studioId
+                    ? 'workspace.myWorkHub.emptyFiltered'
+                    : 'workspace.writerDashboard.workEmpty',
+                )}
+              </p>
             ) : (
               <MyTodoList
                 todos={shown}
@@ -187,24 +209,20 @@ export const WriterDashboardView: React.FC = () => {
                 groupByChapter
                 flat
                 focusKey={focusTodo?.key ?? null}
-                emptyTitle={t(
-                  stateFilter || filterLabel || studioId
-                    ? 'workspace.myWorkHub.emptyFiltered'
-                    : 'workspace.writerDashboard.workEmpty',
-                )}
+                className='pt-2'
               />
             )}
             {matched.length > INITIAL_TODOS && (
-              <Button
-                variant='ghost'
-                size='sm'
+              <button
+                type='button'
                 aria-expanded={expanded}
                 onClick={() => setExpanded((value) => !value)}
+                className='focus-ring mt-3 inline-flex min-h-9 cursor-pointer items-center rounded-none border border-studio-line bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink transition-colors hover:border-studio-ink hover:bg-studio-hover'
               >
                 {expanded
                   ? t('workspace.writerDashboard.collapse')
                   : t('workspace.writerDashboard.showAllWork', { count: matched.length })}
-              </Button>
+              </button>
             )}
           </section>
         }

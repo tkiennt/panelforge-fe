@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { buildSeriesOverviewUrl } from '@/app/routePaths';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { seriesService, type MySeriesDto } from '@/services/series.service';
@@ -13,17 +14,17 @@ import {
 import { MY_COLLABORATIONS_KEY } from '@/shared/features/series-collaboration/useMyCollaborations';
 import { useToast } from '@/shared/context/ToastContext';
 import { CreatePersonalSeriesModal } from '@/shared/views/studio-overview/CreatePersonalSeriesModal';
-import { Badge, Button, ButtonLink, SearchInput, type SurfaceTone } from '@/shared/ui';
+import { Button, ButtonLink, SearchInput } from '@/shared/ui';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
 import { buildOwnSeries, buildStudioSeries } from './writerSeries';
 
 const INITIAL_ROWS = 4;
 
-const STATUS_TONE: Record<SeriesCollaborationStatus, SurfaceTone> = {
-  Pending: 'warning',
-  Active: 'success',
-  Declined: 'danger',
-  Withdrawn: 'neutral',
+const STATUS_DOT: Record<SeriesCollaborationStatus, string> = {
+  Pending: 'bg-studio-accent',
+  Active: 'bg-studio-ink',
+  Declined: 'bg-studio-danger',
+  Withdrawn: 'bg-studio-line-strong',
 };
 
 interface Row {
@@ -31,7 +32,7 @@ interface Row {
   title: string;
   href: string;
   meta: string;
-  badge?: { tone: SurfaceTone; label: string };
+  status?: { dot: string; label: string; danger?: boolean };
   pair?: { href: string; label: string };
 }
 
@@ -62,17 +63,23 @@ const SeriesGroup: React.FC<{
       className='min-w-0'
       data-testid={testId}
     >
-      <div className='flex min-h-11 flex-wrap items-center justify-between gap-2'>
-        <h2 id={headingId} className='text-lg font-bold text-studio-ink'>
-          {title}
+      <div className='flex min-h-12 items-center justify-between gap-2 border-b border-studio-line'>
+        <h2
+          id={headingId}
+          className='flex min-w-0 items-baseline gap-2.5 text-lg font-bold leading-snug text-studio-ink'
+        >
+          <span className='truncate'>{title}</span>
           {!loading && !error && (
-            <span className='ml-2 text-sm font-medium text-studio-ink-muted'>{rows.length}</span>
+            <span className='shrink-0 text-[13px] font-semibold tabular-nums text-studio-ink-muted'>
+              {rows.length}
+            </span>
           )}
         </h2>
-        {action}
+        {action && <div className='shrink-0'>{action}</div>}
       </div>
       {rows.length > INITIAL_ROWS && (
         <SearchInput
+          className='mt-3 [&_input]:rounded-none'
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onClear={() => setSearch('')}
@@ -82,48 +89,61 @@ const SeriesGroup: React.FC<{
         />
       )}
       {loading ? (
-        <p role='status' className='py-3 text-sm text-studio-ink-muted'>
+        <p role='status' className='py-4 text-sm text-studio-ink-muted'>
           {t('workspace.writerDashboard.loading')}
         </p>
       ) : error ? (
-        <BlockError testId={`${testId}-error`} message={error} onRetry={onRetry} />
+        <div className='pt-3'>
+          <BlockError testId={`${testId}-error`} message={error} onRetry={onRetry} />
+        </div>
       ) : rows.length === 0 ? (
-        <div className='py-3 text-sm text-studio-ink-muted'>{empty}</div>
+        <div className='py-4 text-sm text-studio-ink-muted'>{empty}</div>
       ) : (
         <>
           {shown.length === 0 && (
-            <p role='status' className='py-3 text-sm text-studio-ink-muted'>
+            <p role='status' className='py-4 text-sm text-studio-ink-muted'>
               {t('workspace.writerDashboard.noMatch')}
             </p>
           )}
-          <ul>
+          <ul className='divide-y divide-studio-line-soft border-b border-studio-line-soft'>
             {shown.map((row) => (
               <li
                 key={row.id}
-                className='flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-studio-line py-3'
+                className='flex min-h-15 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1.5 py-2.5 transition-colors hover:bg-studio-hover motion-reduce:transition-none'
                 data-testid={`writer-series-${row.id}`}
               >
-                <div className='min-w-0 flex-1 basis-48'>
+                <div className='min-w-0 flex-1 basis-44'>
                   <Link
                     to={row.href}
-                    className='focus-ring block truncate text-base font-bold text-studio-ink hover:text-studio-accent-text'
+                    className='focus-ring block truncate text-sm font-bold text-studio-ink hover:underline'
                     title={row.title}
                   >
                     {row.title}
                   </Link>
-                  <p className='text-sm text-studio-ink-muted'>{row.meta}</p>
+                  <p className='mt-0.5 text-xs text-studio-ink-muted'>{row.meta}</p>
                 </div>
-                {(row.badge || row.pair) && (
+                {(row.status || row.pair) && (
                   <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-                    {row.badge && (
-                      <Badge tone={row.badge.tone} size='sm'>
-                        {row.badge.label}
-                      </Badge>
+                    {row.status && (
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1.5 text-xs',
+                          row.status.danger
+                            ? 'font-semibold text-studio-danger'
+                            : 'text-studio-ink',
+                        )}
+                      >
+                        <span
+                          aria-hidden='true'
+                          className={cn('size-2 shrink-0', row.status.dot)}
+                        />
+                        {row.status.label}
+                      </span>
                     )}
                     {row.pair && (
                       <Link
                         to={row.pair.href}
-                        className='focus-ring inline-flex min-h-6 items-center text-sm font-semibold text-studio-accent-text hover:underline'
+                        className='focus-ring inline-flex min-h-6 items-center text-xs font-medium text-studio-ink-muted hover:text-studio-ink hover:underline'
                       >
                         {row.pair.label}
                       </Link>
@@ -134,17 +154,16 @@ const SeriesGroup: React.FC<{
             ))}
           </ul>
           {!needle && rows.length > INITIAL_ROWS && (
-            <Button
-              variant='ghost'
-              size='sm'
-              className='mt-2'
+            <button
+              type='button'
               aria-expanded={expanded}
               onClick={() => setExpanded((value) => !value)}
+              className='focus-ring mt-3 inline-flex min-h-9 cursor-pointer items-center rounded-none border border-studio-line bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink transition-colors hover:border-studio-ink hover:bg-studio-hover'
             >
               {expanded
                 ? t('workspace.writerDashboard.collapse')
                 : t('workspace.writerDashboard.showAll', { count: rows.length })}
-            </Button>
+            </button>
           )}
         </>
       )}
@@ -160,7 +179,16 @@ export const WriterSeriesSection: React.FC<{
   mySeriesLoading: boolean;
   mySeriesError: boolean;
   onRetryMySeries: () => void;
-}> = ({ personalWorkspaceId, mySeries, mySeriesLoading, mySeriesError, onRetryMySeries }) => {
+  /** Bật màu cam cho nút Tạo Series khi trang chưa có việc "Làm trước". */
+  primaryCreate?: boolean;
+}> = ({
+  personalWorkspaceId,
+  mySeries,
+  mySeriesLoading,
+  mySeriesError,
+  onRetryMySeries,
+  primaryCreate = false,
+}) => {
   const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -185,8 +213,12 @@ export const WriterSeriesSection: React.FC<{
       meta: [t('workspace.personal.chapters', { count: series.chaptersCount ?? 0 }), c?.studioName]
         .filter(Boolean)
         .join(' · '),
-      badge: c
-        ? { tone: STATUS_TONE[c.status], label: t(`workspace.collab.status.${c.status}`) }
+      status: c
+        ? {
+            dot: STATUS_DOT[c.status],
+            label: t(`workspace.collab.status.${c.status}`),
+            danger: c.status === 'Declined',
+          }
         : undefined,
       pair:
         c?.status === 'Active' && c.studioSeriesId
@@ -209,7 +241,9 @@ export const WriterSeriesSection: React.FC<{
     meta: series.workspaceName,
     // Chưa biết đề nghị hợp tác thì chưa kết luận được series do ai giao.
     // Series Studio giao là đa số trong mục này; chỉ đánh dấu series đi từ bản gốc của mình.
-    badge: origin ? { tone: 'success', label: t('workspace.writerDashboard.fromMine') } : undefined,
+    status: origin
+      ? { dot: 'bg-studio-ink', label: t('workspace.writerDashboard.fromMine') }
+      : undefined,
     pair:
       origin && personalWorkspaceId
         ? {
@@ -248,15 +282,21 @@ export const WriterSeriesSection: React.FC<{
           action={
             personalWorkspaceId ? (
               <Button
-                variant='secondary'
+                variant={primaryCreate ? 'primary' : 'secondary'}
                 size='sm'
+                className='rounded-none'
                 leadingIcon={<Plus aria-hidden='true' />}
                 onClick={() => setCreating(true)}
               >
                 {t('workspace.personal.newSeries')}
               </Button>
             ) : (
-              <ButtonLink to='/workspaces' variant='secondary' size='sm'>
+              <ButtonLink
+                to='/workspaces'
+                variant={primaryCreate ? 'primary' : 'secondary'}
+                size='sm'
+                className='rounded-none'
+              >
                 {t('workspace.personal.create')}
               </ButtonLink>
             )

@@ -62,14 +62,19 @@ describe('WriterDashboardView', () => {
     vi.mocked(workspaceService.fetchMyWorkspaces).mockReset().mockResolvedValue([personal]);
   });
 
-  it('Writer mới thấy khối series trước, rồi mới tới việc viết trống', async () => {
+  it('Writer mới thấy h1 sr-only, khối series trước, rồi mới tới việc viết trống', async () => {
     renderView();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only');
     const series = await screen.findByTestId('writer-series');
     const empty = await screen.findByText('Bạn không có việc viết nào đang mở.');
     expect(series.compareDocumentPosition(empty)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByRole('button', { name: 'Tạo Series' })).toHaveAttribute(
+      'data-variant',
+      'primary',
+    );
   });
 
-  it('chỉ liệt kê việc của vai Writer', async () => {
+  it('chỉ liệt kê việc của vai Writer và nhường nút cam cho việc Làm trước', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(
       work([lot('a', 'WRITER', 2), lot('b', 'ARTIST', 7)]),
     );
@@ -77,6 +82,10 @@ describe('WriterDashboardView', () => {
     const list = within(screen.getByTestId('writer-work'));
     expect(await list.findByText(/Chương 2/)).toBeTruthy();
     expect(list.queryByText(/Chương 7/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Tạo Series' })).toHaveAttribute(
+      'data-variant',
+      'secondary',
+    );
   });
 
   it('giới hạn số việc đầu và xem được hết', async () => {
