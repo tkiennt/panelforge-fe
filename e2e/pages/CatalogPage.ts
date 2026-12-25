@@ -11,7 +11,7 @@ export class CatalogPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.title = page.getByRole('banner').getByRole('link', { name: 'Tất cả truyện' }).first();
+    this.title = page.getByRole('main').getByRole('link', { name: 'Tất cả truyện' });
     this.searchInput = page.getByRole('banner').getByRole('searchbox');
     this.searchSubmitButton = page.locator('button[type="submit"]:has-text("Tìm")').first();
     this.genreSelect = page.getByRole('combobox', { name: /thể loại/i });

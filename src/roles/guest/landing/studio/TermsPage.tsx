@@ -39,7 +39,7 @@ export const TermsPage: React.FC = () => {
         <div className='mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6'>
           <Link to='/' className='inline-flex items-center gap-2.5' aria-label='PanelForge'>
             <BrandMark size={28} className='shrink-0' />
-            <span className='font-serif text-lg font-bold tracking-tight'>PanelForge</span>
+            <span className='pf-wordmark'>PanelForge</span>
           </Link>
           <div className='flex items-center gap-3'>
             <LanguageSwitcher />

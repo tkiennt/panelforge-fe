@@ -18,63 +18,12 @@
   padding-inline: var(--reader-gutter);
 }
 
-.pf-reader-header {
-  font-family: var(--reader-body);
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  background: var(--reader-night);
-  color: var(--reader-on-dark);
-  border-bottom: 1px solid var(--reader-edge-dark);
-}
-.pf-reader-header-search {
-  flex: 1 1 12rem;
-  max-width: 26rem;
-  margin-inline-start: auto;
-}
 .pf-reader-tabbar {
   display: none;
 }
 
-.pf-reader-search {
-  position: relative;
-  flex: 1 0 9rem;
-  max-width: 19rem;
-  color: var(--reader-on-dark-muted);
-}
-.pf-reader-search svg {
-  position: absolute;
-  inset-inline-start: 0.8rem;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-.pf-reader-search input {
-  border: 1px solid var(--reader-edge-dark);
-  border-radius: 999px;
-  width: 100%;
-  min-height: 2.55rem;
-  background: var(--reader-control);
-  color: var(--reader-on-dark);
-  padding: 0.5rem 0.75rem 0.5rem 2.35rem;
-  font-size: 0.8125rem;
-  text-overflow: ellipsis;
-}
-.pf-reader-search input::placeholder {
-  color: var(--reader-on-dark-muted);
-  opacity: 1;
-}
-
-.pf-reader-header :is(button, a, input):focus-visible {
-  outline: 2px solid var(--reader-focus);
-  outline-offset: 2px;
-}
-/* Khổ hẹp (≤ 768px): header chỉ giữ logo và ô tìm kiếm; điều hướng chính xuống thanh tab dưới. */
-@media (max-width: 48rem) {
-  .pf-reader-header-search {
-    max-width: none;
-    flex-basis: 0;
-  }
+/* Khổ hẹp: điều hướng cá nhân xuống thanh tab dưới, cùng mốc với thanh đầu trang. */
+@media (max-width: 860px) {
   .pf-reader-shell {
     padding-bottom: calc(4rem + env(safe-area-inset-bottom));
   }
@@ -89,21 +38,5 @@
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--reader-paper);
     border-top: 1px solid var(--reader-edge);
-  }
-}
-@media (max-width: 36rem) {
-  .pf-reader-search {
-    flex: 1 0 100%;
-    max-width: none;
-  }
-  /* The header row does not wrap: next to the logo the search takes the space left. */
-  .pf-reader-header-search {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pf-reader-header * {
-    animation: none;
   }
 }

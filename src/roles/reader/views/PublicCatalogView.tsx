@@ -800,6 +800,12 @@ export const PublicCatalogView: React.FC = () => {
           ))}
         </select>
       )}
+      {isHome && (
+        <Link className='pf-home-link' to='/catalog?tab=browse'>
+          {t('workspace.reader.catalog.tabBrowse')}
+          <ArrowRight size={15} />
+        </Link>
+      )}
       {isHome && !selectedGenre && (
         <button
           className='pf-home-link'

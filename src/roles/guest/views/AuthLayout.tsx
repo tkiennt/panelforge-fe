@@ -2,10 +2,11 @@ import React, { useCallback, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { AuthResponse } from '@/types/auth';
 import { AuthGateModal } from '../landing/AuthGateModal';
-import { PenTool, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { AuthBrand } from '../landing/AuthBrand';
-import { InkBrush, InkFrame } from '../landing/homepage/Ink';
+import { InkFrame } from '../landing/homepage/Ink';
+import { WetInk } from '../landing/homepage/WetInkButton';
 import artist from '../landing/homepage/art/artist.webp';
 import flight from '../landing/homepage/art/flight.webp';
 import { safeRedirectTarget } from '../redirectTarget';
@@ -34,11 +35,7 @@ function AuthBackdrop() {
           {t('home.search')}
         </span>
         <span>{t('nav.login')}</span>
-        <span className='auth-studio'>
-          <InkBrush tone='ink' compact />
-          <PenTool size={18} />
-          {t('home.studio')}
-        </span>
+        <WetInk compact>{t('home.studio')}</WetInk>
       </div>
       <img className='auth-page' src={flight} alt='' />
       <img className='auth-artist' src={artist} alt='' />
@@ -69,10 +66,10 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
 
   const handleClose = useCallback(() => {
     if (redirect) {
-      // Thư viện, Ví, Thông báo, Hồ sơ nằm dưới /catalog nhưng cần đăng nhập: quay lại đó sẽ bị đẩy về /login.
+      // Các trang riêng của độc giả nằm trong /catalog nhưng vẫn cần đăng nhập.
       const isPublic =
         /^\/(catalog|preview)(\/|$|\?)/.test(redirect) &&
-        !/^\/catalog\/(library|wallet|notifications|profile)(\/|$|\?)/.test(redirect);
+        !/^\/catalog\/(library|wallet|notifications|profile|welcome)(\/|$|\?)/.test(redirect);
       navigate(isPublic ? redirect : '/', { replace: true });
     } else if (window.history.state && window.history.state.idx > 0) {
       navigate(-1);

@@ -55,7 +55,7 @@ dialog.pf-auth-dialog,
 .pf-auth-backdrop .auth-bar > :nth-child(2) {
   color: var(--accent);
 }
-.pf-auth-backdrop :is(.auth-search, .auth-studio) {
+.pf-auth-backdrop .auth-search {
   position: relative;
   isolation: isolate;
   display: flex;
@@ -67,10 +67,6 @@ dialog.pf-auth-dialog,
 .pf-auth-backdrop .auth-search {
   width: min(21vw, 300px);
   margin-left: auto;
-}
-.pf-auth-backdrop .auth-studio {
-  padding-right: 32px;
-  color: var(--paper);
 }
 .pf-auth-backdrop > img {
   position: absolute;

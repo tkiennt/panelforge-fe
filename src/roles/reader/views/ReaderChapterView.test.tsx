@@ -301,8 +301,9 @@ describe('ReaderChapterView', () => {
       </I18nProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tài khoản độc giả' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'English' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Ngôn ngữ giao diện' }), {
+      target: { value: 'en' },
+    });
     fireEvent.click(screen.getByRole('link', { name: 'Mở chương' }));
     expect(await screen.findByAltText('Page 2')).toBeInTheDocument();
     expect(catalogService.getPublicChapter).toHaveBeenCalledExactlyOnceWith('chap-1', 'vi');

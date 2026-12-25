@@ -1,13 +1,3 @@
-/* Giữ nguyên kích thước ô tìm kiếm cũ khi chuyển từ danh mục sang trang đọc. */
-.pf-reader-header .pf-reader-header-search {
-  min-width: 0;
-  flex: 1 1 165px;
-  max-width: 310px;
-}
-.pf-reader-header-search input {
-  min-width: 0;
-}
-
 [data-catalog='true'] {
   --ink: #20130a;
   --pen: #1a1a1a;
@@ -104,7 +94,6 @@
 
   /* Nút và bộ lọc */
   :is(
-    .pf-open-studio,
     .pf-banner-cta,
     .pf-rank-button,
     .pf-updates-button,
@@ -140,7 +129,6 @@
       box-shadow: none;
     }
     &:is(
-      .pf-open-studio,
       .pf-banner-cta,
       .pf-creator a,
       .pf-boxed[data-variant='primary'],
@@ -156,7 +144,6 @@
       color: var(--ink);
     }
     &:is(
-        .pf-open-studio,
         .pf-banner-cta,
         .pf-creator a,
         .pf-boxed[data-variant='primary'],
@@ -175,165 +162,6 @@
   }
   .pf-pagination nav button {
     padding: 0;
-  }
-
-  /* Thanh trên */
-  .pf-reader-header {
-    background: white;
-    color: var(--pen);
-    border-color: var(--line);
-  }
-  .pf-catalog-bar,
-  .pf-catalog-bar :is(a, nav, button) {
-    display: flex;
-    align-items: center;
-  }
-  .pf-catalog-bar {
-    height: 72px;
-    gap: 14px;
-    font-size: 15px;
-    white-space: nowrap;
-    font-weight: 600;
-  }
-  .pf-catalog-bar :is(a, button) {
-    min-height: 44px;
-    justify-content: center;
-  }
-  .pf-catalog-bar :is(a:not(.pf-open-studio), button:not(.pf-open-studio)):hover,
-  .pf-catalog-bar [aria-current] {
-    color: var(--accent);
-  }
-  .pf-catalog-nav {
-    gap: clamp(16px, 1.9vw, 28px);
-    margin: 0 auto 0 12px;
-  }
-  .pf-catalog-nav a {
-    position: relative;
-  }
-  .pf-catalog-nav [aria-current] {
-    color: var(--pen);
-    font-weight: 800;
-  }
-  .pf-catalog-nav svg {
-    position: absolute;
-    inset: auto -4px 3px;
-    width: calc(100% + 8px);
-    height: 7px;
-    fill: var(--orange);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.2s ease-out;
-  }
-  .pf-catalog-nav [aria-current] svg {
-    transform: none;
-  }
-  .pf-login {
-    padding-inline: 18px;
-  }
-  .pf-login:hover {
-    text-decoration: underline 2px;
-    text-underline-offset: 4px;
-  }
-  :is(.pf-alerts, .pf-account-menu) {
-    position: relative;
-    flex: 0 0 44px;
-  }
-  :is(.pf-alerts, .pf-account-menu) svg {
-    width: 22px;
-    height: 22px;
-  }
-  .pf-account-menu b {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--tint);
-    color: var(--accent);
-    font-weight: 800;
-  }
-  .pf-account-menu:is(:hover, [aria-expanded='true']) b {
-    background: var(--line);
-  }
-  .pf-back-studio {
-    gap: 6px;
-    color: var(--action);
-    font-weight: 700;
-  }
-  .pf-back-studio:hover {
-    text-decoration: underline 2px;
-    text-underline-offset: 4px;
-  }
-  .pf-alerts span {
-    position: absolute;
-    top: 0;
-    left: 55%;
-    border: 1px solid var(--pen);
-    border-radius: 3px;
-    background: var(--orange);
-    color: var(--pen);
-    font: 700 11px/16px var(--reader-body);
-    padding-inline: 4px;
-  }
-  :is(.pf-open-studio, .pf-back-studio) svg {
-    width: 18px;
-    height: 18px;
-  }
-  .pf-reader-header .pf-reader-header-search {
-    flex: 0 1 min(21vw, 300px);
-    color: var(--soft);
-  }
-  .pf-reader-search input {
-    min-height: 44px;
-    background: white;
-    color: var(--ink);
-    border: 1px solid var(--edge);
-    border-radius: 6px;
-    padding-left: 42px;
-    font: 400 15px var(--reader-body);
-  }
-  .pf-reader-search input::-webkit-search-cancel-button {
-    display: none;
-  }
-  .pf-reader-search input::placeholder {
-    color: var(--soft);
-  }
-  .pf-reader-search input:focus {
-    box-shadow: 2px 2px var(--pen);
-    outline: 2px solid var(--action);
-    outline-offset: 2px;
-  }
-  .pf-search-suggestions {
-    position: absolute;
-    top: calc(100% + 6px);
-    width: max(100%, 260px);
-    left: 0;
-    background: white;
-    border: 2px solid var(--pen);
-    border-radius: 4px;
-    box-shadow: 3px 3px var(--pen);
-    padding: 6px;
-    max-height: 65dvh;
-    overflow: auto;
-    white-space: normal;
-  }
-  .pf-search-suggestions :is(a, button) {
-    justify-content: start;
-    gap: 10px;
-    width: 100%;
-    padding: 8px;
-    text-align: left;
-  }
-  .pf-search-suggestions :is(a, button):hover {
-    background: var(--tint);
-  }
-  .pf-search-suggestions small {
-    display: block;
-    font-weight: 400;
-  }
-  .pf-search-suggestions svg {
-    position: static;
-    transform: none;
   }
 
   /* Tab nhỏ trong bảng xếp hạng */
@@ -980,26 +808,7 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
-  @media (max-width: 1300px) {
-    .pf-catalog-bar {
-      gap: 8px;
-    }
-    .pf-login {
-      padding-inline: 6px;
-    }
-  }
   @media (max-width: 1180px) {
-    .pf-catalog-bar {
-      width: 95%;
-      font-size: 13px;
-    }
-    .pf-catalog-bar .pf-open-studio {
-      font-size: 13px;
-      padding-inline: 9px;
-    }
-    .pf-catalog-bar .brand {
-      font-size: 19px;
-    }
     .pf-comic-grid {
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }
@@ -1014,25 +823,6 @@
     .pf-reading-art {
       display: none;
     }
-    /* Hàng chữ thứ hai: cùng một thanh điều hướng, xuống dòng. */
-    .pf-catalog-bar {
-      flex-wrap: wrap;
-      height: auto;
-      row-gap: 0;
-      padding-top: 8px;
-    }
-    .pf-catalog-nav {
-      order: 9;
-      flex: 0 0 100%;
-      justify-content: space-between;
-      margin: 0;
-      gap: 6px;
-      font-size: 14px;
-    }
-    .pf-catalog-bar .pf-reader-header-search {
-      flex: 1;
-      max-width: none;
-    }
     .pf-banner-inner {
       width: 100%;
     }
@@ -1042,37 +832,6 @@
     .pf-comic-grid,
     .pf-comic-grid:has(> :nth-child(5):last-child) {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-  @media (max-width: 860px) {
-    .pf-catalog-bar {
-      width: 89%;
-      gap: 10px;
-      font-size: 15px;
-    }
-    .pf-catalog-bar .brand {
-      font-size: 0;
-      min-width: 44px;
-      gap: 0;
-    }
-    .pf-login {
-      padding-inline: 4px;
-    }
-    .pf-reader-header .pf-reader-header-search {
-      flex: 1;
-      max-width: none;
-      margin: 0;
-    }
-    .pf-reader-search input {
-      padding-inline: 32px 6px;
-    }
-    .pf-reader-search > svg {
-      left: 8px;
-    }
-    .pf-search-suggestions {
-      position: fixed;
-      inset: var(--reader-header-height) 5.5% auto;
-      width: auto;
     }
   }
   @media (max-width: 768px) {
@@ -1088,9 +847,6 @@
     }
   }
   @media (max-width: 680px) {
-    .pf-catalog-nav {
-      font-size: 13px;
-    }
     .pf-catalog-head {
       margin-bottom: 14px;
     }
@@ -1235,13 +991,6 @@
     .pf-reader-frame {
       width: calc(100% - 28px);
     }
-    .pf-catalog-bar {
-      gap: 6px;
-      font-size: 13px;
-    }
-    .pf-catalog-bar .pf-login {
-      padding: 0;
-    }
     .pf-home-panel-head h2 svg {
       display: none;
     }
@@ -1253,12 +1002,6 @@
     }
     .pf-site-footer .foot-top {
       column-gap: 14px;
-    }
-  }
-  @media (max-width: 350px) {
-    .pf-catalog-nav {
-      gap: 2px;
-      font-size: 11.5px;
     }
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {

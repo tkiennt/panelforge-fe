@@ -129,9 +129,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ searchQuery, onSearch, o
           aria-label={t('nav.homeAria')}
         >
           <BrandMark size={28} className='shrink-0' />
-          <span className='font-serif text-lg font-bold tracking-tight text-studio-ink'>
-            PanelForge
-          </span>
+          <span className='pf-wordmark text-studio-ink'>PanelForge</span>
         </a>
 
         <nav

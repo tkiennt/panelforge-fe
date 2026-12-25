@@ -60,7 +60,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ groups, onNavigate
       <div className='mx-auto max-w-6xl px-4 py-12 sm:px-6'>
         <div className='grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,3fr)_auto]'>
           <div>
-            <p className='font-serif text-2xl font-bold tracking-tight'>PanelForge</p>
+            <p className='pf-wordmark'>PanelForge</p>
             <p className='mt-3 max-w-xs text-sm leading-relaxed text-studio-ink-muted [text-wrap:pretty]'>
               {t('portal.footer.desc')}
             </p>

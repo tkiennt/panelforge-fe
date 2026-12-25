@@ -15,9 +15,8 @@ export const Brand = ({ label }: { label?: string }) => (
 interface FooterProps {
   signedIn: boolean;
   studioPath: string;
-  onBackToStudio?: () => void;
 }
-export function SiteFooter({ signedIn, studioPath, onBackToStudio }: FooterProps) {
+export function SiteFooter({ signedIn, studioPath }: FooterProps) {
   const { t } = useTranslation('landing');
   return (
     <footer className='pf-site-footer'>
@@ -44,13 +43,13 @@ export function SiteFooter({ signedIn, studioPath, onBackToStudio }: FooterProps
           <h3>{t('home.footCreate')}</h3>
           <ul>
             <li>
-              {onBackToStudio ? (
-                <button type='button' onClick={onBackToStudio}>
-                  {t('workspace.reader.layout.backToStudio')}
-                </button>
-              ) : (
-                <Link to={studioPath}>{t('home.studio')}</Link>
-              )}
+              <Link to={studioPath}>
+                {t(
+                  studioPath === '/catalog/open-studio'
+                    ? 'home.studio'
+                    : 'workspace.reader.layout.backToStudio',
+                )}
+              </Link>
             </li>
             <li>
               <Link to='/catalog/pricing'>{t('home.pricing')}</Link>

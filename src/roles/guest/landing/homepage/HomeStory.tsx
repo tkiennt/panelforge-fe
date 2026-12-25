@@ -1,7 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, PenTool } from 'lucide-react';
+import {
+  ArrowRight,
+  BatteryFull,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  Maximize,
+  SignalHigh,
+  Star,
+  Wifi,
+} from 'lucide-react';
 import { BrushButton, InkBrush, InkFrame } from './Ink';
+import { WetInkButton } from './WetInkButton';
 import { useTranslation } from '@/lib/i18n';
 import bible from './art/bible-character.webp';
 import sketch from './art/page-sketch.webp';
@@ -37,7 +48,48 @@ const LINES = {
   ja: { name: '日本語', text: '日が暮れる前に届けなきゃ！' },
 };
 const LANDED = 'Đến nơi rồi.';
+const COMIC = 'Thư trước hoàng hôn';
+const STARS = [0, 1, 2, 3, 4];
 type Line = keyof typeof LINES;
+
+/** Điện thoại đang mở trang đọc truyện; trang truyện (.sheet) thu vào đúng ô trống ở giữa. */
+function Phone() {
+  const { t } = useTranslation('landing');
+  return (
+    <div className='phone' aria-hidden='true'>
+      <i className='keys' />
+      <div className='screen'>
+        <div className='phone-status'>
+          <span>19:30</span>
+          <span>
+            <SignalHigh /> <Wifi /> <BatteryFull />
+          </span>
+        </div>
+        <div className='phone-bar'>
+          <ChevronLeft />
+          <span>
+            <b lang='vi'>{COMIC}</b>
+            <small>
+              {t('home.chapter', { count: 1 })} <ChevronDown />
+            </small>
+          </span>
+          <Maximize />
+        </div>
+        <div className='phone-end'>
+          <span>{t('workspace.reader.readerPage.rateTitle')}</span>
+          <div className='stars'>
+            {STARS.map((i) => (
+              <Star key={i} style={{ '--i': i } as CSSProperties} />
+            ))}
+          </div>
+          <span className='phone-next'>
+            {t('home.phoneNext')} <ArrowRight />
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function Forge() {
   const { t } = useTranslation('landing');
@@ -83,10 +135,7 @@ function Forge() {
             </ol>
           </div>
           <div className='forge-art'>
-            <div className='phone' aria-hidden='true'>
-              <span>{t('home.chapter', { count: 1 })}</span>
-              <span>{t('home.phoneNext')}</span>
-            </div>
+            <Phone />
             <div className='sheet'>
               <img src={sketch} alt={t('home.pageAlt')} loading='lazy' />
               <img className='ink' src={ink} alt='' loading='lazy' />
@@ -101,6 +150,7 @@ function Forge() {
                 <Check /> {t('home.approved')}
               </span>
             </div>
+            <div className='glass' aria-hidden='true' />
           </div>
         </div>
       </div>
@@ -125,7 +175,7 @@ function Languages() {
               aria-pressed={line === code}
               onClick={() => setLine(code)}
             >
-              {line === code ? <InkBrush tone='flame' /> : <InkFrame />}
+              {line === code ? <InkBrush /> : <InkFrame />}
               {LINES[code].name}
             </button>
           ))}
@@ -213,10 +263,7 @@ export function HomeStory({ studioPath }: { studioPath: string }) {
         <h2>{t('home.closeTitle')}</h2>
         <p>{t('home.closeBody')}</p>
         <div className='actions'>
-          <BrushButton tone='ink' to={studioPath}>
-            <PenTool />
-            {t('home.studio')}
-          </BrushButton>
+          <WetInkButton to={studioPath}>{t('home.studio')}</WetInkButton>
           <BrushButton tone='framed' to='/catalog/pricing'>
             {t('home.plans')} <ArrowRight />
           </BrushButton>

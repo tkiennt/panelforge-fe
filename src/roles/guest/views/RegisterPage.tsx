@@ -540,7 +540,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           </div>
 
           <button type='submit' disabled={isLoading} className='pf-btn pf-btn-primary'>
-            <InkBrush tone='flame' />
+            <InkBrush />
             {isLoading ? (
               <>
                 <Spinner />
@@ -631,7 +631,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             disabled={isLoading || pinCode.trim().length !== 6}
             className='pf-btn pf-btn-primary'
           >
-            <InkBrush tone='flame' />
+            <InkBrush />
             {isLoading ? (
               <>
                 <Spinner />
