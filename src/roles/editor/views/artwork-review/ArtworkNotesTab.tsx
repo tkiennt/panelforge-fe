@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { CheckCircle2, RotateCcw, Trash2, XCircle } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { ChangeRequestDto } from '@/types/pipeline';
 import { crStatus, type CrStatus } from '@/shared/features/script-review/reviewModel';
 import { ReasonForm } from '@/shared/components/ReasonForm';
-import { Badge, EmptyState } from '@/shared/ui';
+import { EmptyState } from '@/shared/ui';
+import { StatusText } from '../review-shared/StatusText';
+import { changeRequestTone } from '../review-shared/statusTone';
 import type { Box } from './artworkModel';
 
 /** Vùng khoanh nháp; thành một ChangeRequest khi Editor trả bài (CF3 bước 7). */
@@ -71,9 +73,7 @@ export const ArtworkNotesTab: React.FC<{
     return (
       <li
         key={cr.id}
-        className={`border-b border-studio-line-soft px-2 py-3 ${
-          activeId === cr.id ? 'border-studio-accent-border' : 'border-studio-line-soft/80'
-        }`}
+        className={`border-b border-studio-line-soft py-3 ${activeId === cr.id ? 'bg-studio-hover' : ''}`}
       >
         <div className='flex items-start justify-between gap-2'>
           <button
@@ -83,31 +83,17 @@ export const ArtworkNotesTab: React.FC<{
           >
             {label ? t('artworkReview.notes.region', { label }) : t('artworkReview.notes.whole')}
           </button>
-          <Badge
-            tone={
-              s === 'Open'
-                ? 'danger'
-                : s === 'Resolved'
-                  ? 'warning'
-                  : s === 'Verified'
-                    ? 'success'
-                    : 'neutral'
-            }
-            size='sm'
-          >
-            {t(`scriptReview.crStatus.${s}`)}
-          </Badge>
+          <StatusText tone={changeRequestTone(s)}>{t(`scriptReview.crStatus.${s}`)}</StatusText>
         </div>
         <p className='mt-1.5 text-sm leading-relaxed text-studio-ink'>{cr.description}</p>
         {cr.reason === 'AiDeviatesFromPreviousStage' && (
-          <Badge
-            tone='danger'
-            size='sm'
+          <StatusText
+            tone='rework'
             data-testid={`cr-reason-ai-deviates-${cr.id}`}
             className='mt-1.5'
           >
             {t('artworkReview.notes.aiDeviatesReason')}
-          </Badge>
+          </StatusText>
         )}
         {cr.resolutionNote && (
           <p className='mt-2 text-xs text-studio-ink-muted'>
@@ -126,10 +112,8 @@ export const ArtworkNotesTab: React.FC<{
           </p>
         )}
         {cr.objectionReason && (
-          <p className='mt-2 rounded bg-studio-warning-soft p-2 text-xs text-studio-warning border border-studio-warning-line'>
-            <span className='font-semibold text-studio-warning'>
-              {t('artworkReview.notes.assigneeObjection')}
-            </span>{' '}
+          <p className='mt-2 border-l-2 border-studio-accent pl-2 text-xs text-studio-ink'>
+            <span className='font-semibold'>{t('artworkReview.notes.assigneeObjection')}</span>{' '}
             {cr.objectionReason}
           </p>
         )}
@@ -140,18 +124,16 @@ export const ArtworkNotesTab: React.FC<{
               type='button'
               disabled={busy}
               onClick={() => onVerify(cr)}
-              className='inline-flex items-center gap-1 rounded-full bg-studio-success px-3 py-1 text-xs font-semibold text-studio-paper-pure hover:opacity-90 disabled:opacity-50'
+              className='min-h-8 cursor-pointer border border-studio-line-control bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink hover:bg-studio-hover disabled:opacity-50 max-lg:min-h-10'
             >
-              <CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />
               {t('scriptReview.notes.verify')}
             </button>
             <button
               type='button'
               disabled={busy}
               onClick={() => setReasonFor({ id: cr.id, kind: 'reopen' })}
-              className='inline-flex items-center gap-1 rounded-full border border-studio-danger/30 bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-studio-danger hover:bg-studio-danger-soft disabled:opacity-50'
+              className='min-h-8 cursor-pointer border border-studio-line-control bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink hover:bg-studio-hover disabled:opacity-50 max-lg:min-h-10'
             >
-              <RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />
               {t('scriptReview.notes.reopen')}
             </button>
           </div>
@@ -161,10 +143,9 @@ export const ArtworkNotesTab: React.FC<{
             type='button'
             disabled={busy}
             onClick={() => setReasonFor({ id: cr.id, kind: 'reject' })}
-            className='mt-2.5 inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover disabled:opacity-50'
+            className='mt-2.5 min-h-8 cursor-pointer border border-studio-line-control bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink hover:bg-studio-hover disabled:opacity-50 max-lg:min-h-10'
             title={t('artworkReview.notes.rejectTitle')}
           >
-            <XCircle className='h-3.5 w-3.5' aria-hidden='true' />
             {t('scriptReview.notes.reject')}
           </button>
         )}
@@ -200,7 +181,7 @@ export const ArtworkNotesTab: React.FC<{
           {title} <span className='font-mono text-studio-ink-subtle'>({items.length})</span>
         </h3>
         {hint && <p className='mt-0.5 text-xs text-studio-ink-subtle'>{hint}</p>}
-        <ul className='mt-2 space-y-2'>{items.map(renderCr)}</ul>
+        <ul className='mt-2 border-t border-studio-line-soft'>{items.map(renderCr)}</ul>
       </section>
     );
 
@@ -213,23 +194,18 @@ export const ArtworkNotesTab: React.FC<{
               {t('scriptReview.notes.draftsTitle')}{' '}
               <span className='font-mono text-studio-ink-subtle'>({drafts.length})</span>
             </h3>
-            <span
-              id='selected-panel-badge'
-              className='text-xs font-bold text-studio-accent-text bg-studio-accent-soft px-2 py-0.5 rounded border border-studio-accent-border'
-            >
+            <span id='selected-panel-badge' className='text-xs text-studio-ink-muted'>
               {t('artworkReview.notes.selectedPanelBadge', { number: 1 })}
             </span>
           </div>
           <p className='mt-0.5 text-xs text-studio-ink-subtle'>
             {t('artworkReview.notes.draftsHint')}
           </p>
-          <ul className='mt-2 space-y-2'>
+          <ul className='mt-2 border-t border-studio-line-soft'>
             {drafts.map((d, i) => (
               <li
                 key={d.id}
-                className={`border-b border-l-2 border-studio-line-soft border-l-orange-500 px-2 py-3 ${
-                  activeId === d.id ? 'border-studio-accent-border' : 'border-studio-accent-border'
-                }`}
+                className={`border-b border-studio-line-soft py-3 ${activeId === d.id ? 'bg-studio-hover' : ''}`}
               >
                 <div className='flex items-center justify-between gap-2'>
                   <button
@@ -242,7 +218,7 @@ export const ArtworkNotesTab: React.FC<{
                   <button
                     type='button'
                     onClick={() => onDeleteDraft(d.id)}
-                    className='rounded-md p-1 text-studio-ink-subtle hover:bg-studio-danger-soft hover:text-studio-danger'
+                    className='focus-ring cursor-pointer p-2 text-studio-ink-subtle hover:text-studio-danger'
                     aria-label={t('scriptReview.notes.deleteDraft')}
                     title={t('scriptReview.notes.deleteDraft')}
                   >
@@ -262,7 +238,7 @@ export const ArtworkNotesTab: React.FC<{
                   onChange={(e) => onDraftText(d.id, e.target.value)}
                   rows={2}
                   placeholder={t('scriptReview.composer.placeholder')}
-                  className='mt-1.5 w-full resize-y rounded-md border border-studio-line-soft bg-studio-hover px-2 py-1.5 text-sm text-studio-ink focus:border-studio-accent focus:outline-none'
+                  className='mt-1.5 w-full resize-y border border-studio-line-control bg-studio-paper-pure px-2 py-1.5 text-sm text-studio-ink focus:border-studio-accent focus:outline-none'
                 />
                 <fieldset className='mt-2'>
                   <legend className='text-xs font-semibold text-studio-ink-muted'>
@@ -311,7 +287,9 @@ export const ArtworkNotesTab: React.FC<{
               {t('scriptReview.notes.closedTitle')}{' '}
               <span className='font-mono text-studio-ink-subtle'>({closed.length})</span>
             </button>
-            {showClosed && <ul className='mt-2 space-y-2'>{closed.map(renderCr)}</ul>}
+            {showClosed && (
+              <ul className='mt-2 border-t border-studio-line-soft'>{closed.map(renderCr)}</ul>
+            )}
           </section>
         )}
       </div>

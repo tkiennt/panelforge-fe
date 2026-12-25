@@ -135,6 +135,19 @@ describe('chapterReviewStatus', () => {
     expect(computePageStageStatus('page-1', mockStages[6], tasks)).toBe('InProgress');
   });
 
+  it('công đoạn đầu quy trình nhưng giao theo trang thì lấy trạng thái từ ô của trang', () => {
+    const pencil = { ...mockStages[2], isInitial: true };
+    const tasks: StageStatusTask[] = [
+      { pageId: 'page-1', pipelineStageId: 'stg-3', status: 'Approved', assignedRole: 'Artist' },
+    ];
+
+    expect(computePageStageStatus('page-1', pencil, tasks)).toBe('Approved');
+    expect(computePageStageStatus('page-2', pencil, tasks)).toBe('NotStarted');
+    expect(
+      computeUnfinishedPagesWarning([{ id: 'page-1', pageNumber: 1 }], [pencil], tasks),
+    ).toEqual([]);
+  });
+
   it('tóm tắt tiến độ: hiển thị "N khung · đủ X/Y công đoạn"', () => {
     const active = getActivePipelineStages(mockStages); // 7 stages đang bật (bỏ Color)
     const tasks = [

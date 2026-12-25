@@ -4,37 +4,20 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import {
   ArrowLeft,
-  CheckCircle2,
-  XCircle,
   AlertTriangle,
   RotateCcw,
   ZoomIn,
   ZoomOut,
   Move,
   Square,
-  Sparkles,
-  Play,
-  MinusCircle,
-  HelpCircle,
-  Send,
-  Calendar,
   ChevronLeft,
   ChevronRight,
-  Eye,
   Clock,
-  History,
   BookOpen,
-  CheckSquare,
-  FileText,
-  Layers,
   X,
-  AlertOctagon,
-  Maximize2,
-  Trash2,
   Lock,
-  Flag,
-  Lightbulb,
   MessageSquare,
+  MoreHorizontal,
 } from 'lucide-react';
 import { pageService, type PageDto } from '@/services/page.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
@@ -69,6 +52,9 @@ import {
 import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
 import { loadPreviousStageArtworks } from '@/shared/utils/stageArtworks';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
+import { StatusText } from './review-shared/StatusText';
+import { changeRequestTone, findingTone, taskStatusTone } from './review-shared/statusTone';
+import { isDeviationOnReplacedArtwork } from '@/shared/features/visual-consistency/replacedArtwork';
 import { CanvasChangedConfirmModal } from './review-shared/CanvasChangedConfirmModal';
 import {
   extractSubmissionChangedPages,
@@ -82,14 +68,15 @@ import {
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
 import {
   Alert,
-  Badge,
-  StatusBadge,
   Button,
-  CountChip,
+  ButtonLink,
   Drawer,
   EmptyState,
+  IconButton,
+  Menu,
   PageHeader,
   Spinner,
+  Tabs,
 } from '@/shared/ui';
 import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
 import { PanelChangeItemsPicker } from '@/shared/features/collaboration/PanelChangeItemsPicker';
@@ -152,11 +139,16 @@ export interface ChapterReviewViewProps {
 
 type ReviewTab = 'changes' | 'checklist' | 'consistency';
 
-const SEVERITY_STYLE: Record<string, string> = {
-  Blocking: 'bg-studio-danger-soft text-studio-danger border-studio-danger/40',
-  Warning: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
-  Info: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
+const STAGE_DOT: Record<PageStageStatus, string> = {
+  Approved: 'bg-studio-ink',
+  InReview: 'bg-studio-accent',
+  InProgress: 'bg-studio-ink-subtle',
+  ChangesRequested: 'bg-studio-danger',
+  NotStarted: 'border border-studio-line-control',
 };
+
+const PLAIN_ACTION =
+  'min-h-8 cursor-pointer border border-studio-line-control bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-50 max-lg:min-h-10';
 
 const ChapterStaleVisualDeviationItem: React.FC<{
   finding: VisualDeviationDto;
@@ -817,6 +809,41 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     }
     return map;
   }, [pages, pagePanelsMap, selectedPageId, activePanels]);
+  // Ảnh của các trang có độ lệch đang mở, để ghi đúng "Ảnh cũ đã chấm" khi trang đã có bản mới hơn.
+  const findingPageIds = useMemo(
+    () =>
+      [
+        ...new Set(
+          visibleVisualDeviations
+            .filter((d) => d.assetReferenceId && String(d.status) !== 'Stale')
+            .map((d) => d.pageId ?? panelLookupById.get(d.panelId ?? '')?.pageId)
+            .filter((id): id is string => Boolean(id)),
+        ),
+      ].sort(),
+    [visibleVisualDeviations, panelLookupById],
+  );
+  const findingArtworksQuery = useQuery({
+    queryKey: ['chapter-review', chapterId, 'finding-artworks', findingPageIds],
+    queryFn: async () =>
+      (
+        await Promise.all(findingPageIds.map((id) => artworkService.getArtworks(chapterId, id)))
+      ).flat(),
+    enabled: activeTab === 'consistency' && findingPageIds.length > 0,
+  });
+  const isOnReplacedArtwork = (d: VisualDeviationDto) => {
+    const pageId = d.pageId ?? panelLookupById.get(d.panelId ?? '')?.pageId;
+    const pageArtworks = (findingArtworksQuery.data ?? []).filter((art) => art.pageId === pageId);
+    // So với công đoạn đang có ảnh mới nhất của trang, cũng là ảnh đang hiện ở giữa màn.
+    const newest = pageArtworks.reduce<(typeof pageArtworks)[number] | null>(
+      (best, art) => (!best || Date.parse(art.createdAt) > Date.parse(best.createdAt) ? art : best),
+      null,
+    );
+    return isDeviationOnReplacedArtwork(
+      d,
+      pageArtworks.filter((art) => art.pipelineStageId === newest?.pipelineStageId),
+    );
+  };
+
   const selectedPanel = useMemo(
     () => currentPagePanels.find((p) => p.id === selectedPanelId) || currentPagePanels[0],
     [currentPagePanels, selectedPanelId],
@@ -1632,12 +1659,15 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
   return (
     <div
-      className='w-full h-full flex flex-col bg-studio-canvas overflow-hidden select-none font-sans'
+      className='flex h-full w-full select-none flex-col bg-studio-canvas font-sans max-lg:overflow-y-auto lg:overflow-hidden'
       data-testid='chapter-review-view'
     >
       {/* 1. TOP BAR / HEADER */}
-      <PageHeader variant='toolbar' className='shrink-0 px-6 gap-4 z-20'>
-        <div className='flex items-center gap-3 min-w-0 flex-1'>
+      <PageHeader
+        variant='toolbar'
+        className='z-20 shrink-0 flex-wrap gap-x-4 gap-y-2 border-studio-ink bg-studio-paper-pure px-4 shadow-none'
+      >
+        <div className='flex min-w-0 flex-1 basis-64 items-center gap-3'>
           <button
             type='button'
             onClick={() => {
@@ -1655,202 +1685,151 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               }
             }}
             aria-label={t('chapterReview.backToDeskAria')}
-            className='w-8 h-8 flex items-center justify-center rounded-lg hover:bg-studio-paper text-studio-ink-muted hover:text-studio-ink cursor-pointer transition-colors shadow-2xs border border-head-line shrink-0'
+            className='focus-ring flex size-9 shrink-0 cursor-pointer items-center justify-center border border-studio-line-control bg-studio-paper-pure text-studio-ink hover:bg-studio-hover max-lg:size-10'
           >
             <ArrowLeft className='w-4 h-4' />
           </button>
 
           <div className='min-w-0 flex-1'>
-            <div className='flex flex-nowrap items-center gap-2 min-w-0'>
-              <span className='px-2 py-0.5 rounded text-xs font-bold bg-studio-accent-soft text-studio-accent-text border border-studio-accent/30 uppercase tracking-wide shrink-0'>
-                {t('chapterReview.gate2Badge')}
-              </span>
-              <h2
-                className='text-base font-bold text-studio-ink truncate min-w-0 min-w-[12rem]'
-                title={
-                  chapterTitle
-                    ? `${chapterTitle} · ${t('chapterReview.gate2Subtitle')}`
-                    : t('chapterReview.gate2Subtitle')
-                }
-              >
-                {chapterTitle ? `${chapterTitle} · ` : ''}
-                {t('chapterReview.gate2Subtitle')}
-              </h2>
-              <Badge tone={isApproved ? 'success' : 'warning'} size='sm'>
+            <h2
+              className='truncate text-base font-bold text-studio-ink'
+              title={
+                chapterTitle
+                  ? `${chapterTitle} · ${t('chapterReview.gate2Subtitle')}`
+                  : t('chapterReview.gate2Subtitle')
+              }
+            >
+              {chapterTitle ? `${chapterTitle} · ` : ''}
+              {t('chapterReview.gate2Subtitle')}
+            </h2>
+            <div className='flex flex-wrap items-center gap-x-4 gap-y-1'>
+              <StatusText tone={taskStatusTone(effectiveReviewStatus)}>
                 {getStatusLabel(effectiveReviewStatus)}
-              </Badge>
+              </StatusText>
               {gridReviewTask?.isInputOutdated && (
-                <Badge
-                  tone='warning'
-                  size='sm'
-                  icon={<AlertTriangle />}
-                  data-testid='chapter-review-input-outdated-badge'
-                >
-                  <span>{t('chapterReview.inputOutdatedBadge')}</span>
-                </Badge>
+                <StatusText tone='todo' data-testid='chapter-review-input-outdated-badge'>
+                  {t('chapterReview.inputOutdatedBadge')}
+                </StatusText>
               )}
+              <span className='text-xs text-studio-ink-muted'>
+                {t('chapterReview.finishedPagesCount', { count: pages.length })}
+              </span>
             </div>
-            <p className='text-xs text-studio-ink-muted font-medium truncate'>
-              {t('chapterReview.finishedPagesCount', { count: pages.length })}
-            </p>
           </div>
         </div>
 
-        {/* Right side (stepper + buttons) */}
-        <div className='flex items-center gap-3 shrink-0'>
-          {/* 3-Step Stepper in Header */}
-          <div className='hidden 2xl:flex items-center gap-1.5 px-3 py-1 bg-head-wash border border-head-line rounded-full text-xs font-semibold shrink-0'>
-            <span className='inline-flex items-center gap-1 text-studio-ink'>
-              <span className='w-5 h-5 rounded-full bg-studio-ink text-studio-paper-pure inline-flex items-center justify-center text-xs'>
-                1
-              </span>
-              <span>{t('chapterReview.stepper.editor')}</span>
-            </span>
-            <span className='text-studio-ink-subtle'>→</span>
-            <span className='px-2 py-0.5 rounded-full text-studio-ink-subtle flex items-center gap-1'>
-              <span>2</span>
-              <span>{t('chapterReview.stepper.producer')}</span>
-            </span>
-            <span className='text-studio-ink-subtle'>→</span>
-            <span className='px-2 py-0.5 rounded-full text-studio-ink-subtle flex items-center gap-1'>
-              <span>3</span>
-              <span>{t('chapterReview.stepper.publisher')}</span>
-            </span>
-          </div>
-
-          {/* Action Buttons */}
-          <div className='flex items-center gap-2 shrink-0'>
-            {/* Button Yêu cầu vẽ lại (Stitch id="btn-rework-count") */}
-            <button
-              id='btn-rework-count'
-              type='button'
-              onClick={() => setActiveTab('changes')}
-              aria-label={t('chapterReview.redrawRequestsBtn', { count: totalOpenCrs })}
-              title={t('chapterReview.redrawRequestsBtn', { count: totalOpenCrs })}
-              className={`px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs shrink-0 ${
-                totalOpenCrs > 0
-                  ? 'bg-studio-danger-soft text-studio-danger border-studio-danger/30 hover:bg-studio-danger-soft'
-                  : 'bg-studio-paper-pure text-studio-ink-muted border-head-line hover:bg-studio-hover'
-              }`}
+        <div className='flex flex-wrap items-center gap-2'>
+          {effectiveWsId && seriesId && chapterId && (
+            <ButtonLink
+              size='sm'
+              className='min-h-9 max-lg:min-h-10'
+              to={buildChapterProductionUrl(effectiveWsId, seriesId, {
+                chapterId,
+                tab: String(effectiveRole || '').toUpperCase() === 'EDITOR' ? 'review' : 'read',
+              })}
+              data-testid='open-chapter-scroll-review'
             >
-              <AlertTriangle className='w-3.5 h-3.5 text-studio-danger shrink-0' />
-              <span className='hidden xl:inline'>
-                {t('chapterReview.redrawRequestsBtn', { count: totalOpenCrs })}
-              </span>
-              <CountChip className='xl:hidden leading-none'>{totalOpenCrs}</CountChip>
-            </button>
+              {t('scrollReview.openPrototypeBtn')}
+            </ButtonLink>
+          )}
 
-            {effectiveWsId && seriesId && chapterId && (
-              <Link
-                to={buildChapterProductionUrl(effectiveWsId, seriesId, {
-                  chapterId,
-                  tab: String(effectiveRole || '').toUpperCase() === 'EDITOR' ? 'review' : 'read',
-                })}
-                data-testid='open-chapter-scroll-review'
-                className='px-3 py-1.5 flex items-center gap-1.5 border border-studio-accent-border bg-studio-accent-soft hover:bg-studio-accent-soft text-studio-accent-text text-xs font-semibold rounded-full shadow-xs transition-colors shrink-0'
+          <Menu
+            aria-label={t('chapterReview.moreActions')}
+            placement='bottom-end'
+            trigger={(props) => (
+              <IconButton
+                {...props}
+                variant='secondary'
+                className='max-lg:size-10'
+                data-testid='btn-chapter-review-more'
+                aria-label={t('chapterReview.moreActions')}
+                title={t('chapterReview.moreActions')}
+                icon={<MoreHorizontal aria-hidden='true' />}
+              />
+            )}
+            items={[
+              {
+                id: 'provenance',
+                label: t('chapterReview.provenance'),
+                onSelect: () => setIsProvenanceOpen(true),
+              },
+              {
+                id: 'submissions',
+                label:
+                  submissions.length > 0
+                    ? t('chapterReview.historyCount', { count: submissions.length })
+                    : t('chapterReview.submissionsTitle'),
+                onSelect: () => setIsSubmissionsOpen(true),
+              },
+            ]}
+          />
+
+          {isGridMode &&
+            (String(effectiveReviewStatus) === 'Assigned' ||
+              String(effectiveReviewStatus) === 'ReworkRequired') && (
+              <Button
+                variant='primary'
+                size='sm'
+                className='min-h-9 max-lg:min-h-10'
+                disabled={actionBusy}
+                onClick={() => void handleStartReview()}
               >
-                <span>{t('scrollReview.openPrototypeBtn')}</span>
-              </Link>
+                {t('chapterReview.startReviewBtn')}
+              </Button>
             )}
 
-            <button
+          {canSubmitGate2Grid && (
+            <Button
+              variant='primary'
+              size='sm'
               type='button'
-              onClick={() => setIsProvenanceOpen(true)}
-              aria-label={t('chapterReview.provenance')}
-              title={t('chapterReview.provenanceTitle')}
-              data-testid='btn-provenance-modal'
-              className='px-3 py-1.5 flex items-center gap-1.5 border border-head-line bg-studio-paper-pure hover:bg-studio-hover text-studio-ink text-xs font-semibold rounded-full cursor-pointer shadow-xs transition-colors shrink-0'
+              disabled={actionBusy || !!unfinishedWarning}
+              onClick={() => void handleSubmitGate2GridReview()}
+              data-testid='btn-submit-chapter-review'
+              className='min-h-9 max-lg:min-h-10'
             >
-              <History className='w-3.5 h-3.5 text-studio-ink-subtle shrink-0' />
-              <span className='hidden xl:inline'>{t('chapterReview.provenance')}</span>
-            </button>
+              {t('chapterReview.gate2GridSubmitChapterReview')}
+            </Button>
+          )}
 
-            <button
+          {canApprove && (
+            <Button
+              variant='primary'
+              size='sm'
               type='button'
-              onClick={() => setIsSubmissionsOpen(true)}
-              aria-label={t('chapterReview.historyCount', { count: submissions.length })}
-              title={t('chapterReview.submissionsTitle')}
-              data-testid='btn-submissions-history'
-              className='px-3 py-1.5 flex items-center gap-1.5 border border-head-line bg-studio-paper-pure hover:bg-studio-hover text-studio-ink text-xs font-semibold rounded-full cursor-pointer shadow-xs transition-colors shrink-0'
+              disabled={
+                actionBusy ||
+                isApproved ||
+                !!unfinishedWarning ||
+                !gridReviewTask?.currentSubmissionId
+              }
+              onClick={() => void handleApproveChapter()}
+              title={
+                !gridReviewTask?.currentSubmissionId
+                  ? t('chapterReview.missingSubmissionId')
+                  : unfinishedWarning
+                    ? t('chapterReview.approveBlockedTitle')
+                    : t('chapterReview.approveTooltip')
+              }
+              className='min-h-9 max-lg:min-h-10'
+              data-testid='btn-approve-chapter-review'
             >
-              <Clock className='w-3.5 h-3.5 text-studio-ink-subtle shrink-0' />
-              <span className='hidden xl:inline'>
-                {t('chapterReview.historyCount', { count: submissions.length })}
-              </span>
-              <CountChip className='xl:hidden leading-none'>{submissions.length}</CountChip>
-            </button>
-
-            {isGridMode &&
-              (String(effectiveReviewStatus) === 'Assigned' ||
-                String(effectiveReviewStatus) === 'ReworkRequired') && (
-                <button
-                  type='button'
-                  disabled={actionBusy}
-                  onClick={() => void handleStartReview()}
-                  className='px-4 py-1.5 flex items-center gap-1.5 bg-studio-info hover:opacity-90 text-studio-paper-pure text-xs font-bold rounded-full disabled:opacity-50 cursor-pointer shadow-xs transition-colors'
-                >
-                  <Eye className='w-3.5 h-3.5' />
-                  <span>{t('chapterReview.startReviewBtn')}</span>
-                </button>
-              )}
-
-            {canSubmitGate2Grid && (
-              <button
-                type='button'
-                disabled={actionBusy || !!unfinishedWarning}
-                onClick={() => void handleSubmitGate2GridReview()}
-                data-testid='btn-submit-chapter-review'
-                className='px-4 py-1.5 flex items-center gap-1.5 bg-studio-success hover:opacity-90 text-studio-paper-pure text-xs font-bold rounded-full disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs transition-colors'
-              >
-                <Send className='w-3.5 h-3.5' />
-                <span>{t('chapterReview.gate2GridSubmitChapterReview')}</span>
-              </button>
-            )}
-
-            {canApprove && (
-              <button
-                type='button'
-                disabled={
-                  actionBusy ||
-                  isApproved ||
-                  !!unfinishedWarning ||
-                  !gridReviewTask?.currentSubmissionId
-                }
-                onClick={() => void handleApproveChapter()}
-                title={
-                  !gridReviewTask?.currentSubmissionId
-                    ? t('chapterReview.missingSubmissionId')
-                    : unfinishedWarning
-                      ? t('chapterReview.approveBlockedTitle')
-                      : t('chapterReview.approveTooltip')
-                }
-                className='px-5 py-2 flex items-center gap-1.5 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-bold rounded-full disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs transition-all active:scale-98'
-                data-testid='btn-approve-chapter-review'
-              >
-                <CheckCircle2 className='w-4 h-4' />
-                <span>{t('chapterReview.approveGate2Btn')}</span>
-              </button>
-            )}
-
-            {isApproved && (
-              <Badge tone='success' icon={<CheckCircle2 />}>
-                <span>{t('chapterReview.approvedChapterBadge')}</span>
-              </Badge>
-            )}
-          </div>
+              {t('chapterReview.approveGate2Btn')}
+            </Button>
+          )}
         </div>
       </PageHeader>
 
       {/* WARNING BANNERS */}
       {unfinishedWarning && unfinishedWarning.length > 0 && (
         <div
-          className='shrink-0 px-6 py-2.5 bg-studio-danger-soft border-b border-studio-danger/40 text-studio-danger text-xs font-semibold flex items-center gap-2'
+          className='flex shrink-0 items-start gap-2 border-b border-studio-line-soft bg-studio-paper-pure px-4 py-2 text-xs text-studio-ink'
           data-testid='chapter-unfinished-warning-banner'
         >
-          <AlertOctagon className='w-4 h-4 text-studio-danger shrink-0' />
+          <span aria-hidden='true' className='mt-1 size-2 shrink-0 bg-studio-accent' />
           <div>
             <span>{t('chapterReview.unfinishedBannerPrefix')} </span>
-            <span className='font-bold text-studio-danger'>
+            <span className='font-semibold'>
               {unfinishedWarning.map(formatUnfinishedWarningText).join(' · ')}
             </span>
           </div>
@@ -1859,7 +1838,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
       {backendBlockError && (
         <div
-          className='shrink-0 px-6 py-2.5 bg-studio-danger-soft border-b border-studio-danger/40 text-studio-danger text-xs font-bold flex items-center justify-between gap-2'
+          className='flex shrink-0 items-center justify-between gap-2 border-b border-studio-danger bg-studio-paper-pure px-4 py-2 text-xs font-semibold text-studio-danger'
           data-testid='backend-block-error-banner'
         >
           <div className='flex items-center gap-2'>
@@ -1869,7 +1848,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           <button
             type='button'
             onClick={() => setBackendBlockError(null)}
-            className='text-studio-danger hover:text-studio-danger font-bold p-1 cursor-pointer'
+            aria-label={t('chapterReview.closeBtn')}
+            className='focus-ring grid size-9 shrink-0 cursor-pointer place-items-center text-studio-ink hover:bg-studio-hover'
           >
             <X className='w-3.5 h-3.5' />
           </button>
@@ -1877,43 +1857,29 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       )}
 
       {/* 2. THREE-COLUMN MAIN LAYOUT */}
-      <div className='flex-1 flex overflow-hidden'>
+      <div className='flex flex-col max-lg:shrink-0 lg:min-h-0 lg:flex-1 xl:flex-row'>
         {/* COLUMN 1: LEFT SIDEBAR - PAGE LIST */}
-        <div className='w-72 md:w-80 shrink-0 border-r border-head-line bg-studio-canvas flex flex-col h-full overflow-hidden'>
-          <div className='p-2.5 border-b border-head-line bg-head-wash flex items-center justify-between gap-1'>
-            <div className='inline-flex p-0.5 rounded-lg bg-studio-track/70 text-xs font-semibold'>
-              <button
-                type='button'
-                onClick={() => setLeftSidebarTab('pages')}
-                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                  leftSidebarTab === 'pages'
-                    ? 'bg-studio-paper-pure text-studio-ink shadow-2xs font-bold'
-                    : 'text-studio-ink-muted hover:text-studio-ink'
-                }`}
-              >
-                {t('chapterReview.pagesTab', { count: pages.length })}
-              </button>
-              <button
-                type='button'
-                onClick={() => setLeftSidebarTab('script')}
-                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer flex items-center gap-1 ${
-                  leftSidebarTab === 'script'
-                    ? 'bg-studio-paper-pure text-studio-ink shadow-2xs font-bold'
-                    : 'text-studio-ink-muted hover:text-studio-ink'
-                }`}
-              >
-                <BookOpen className='w-3 h-3 text-studio-accent-text' />
-                <span>{t('chapterReview.scriptTab')}</span>
-              </button>
-            </div>
-            <span className='text-xs text-studio-ink-muted font-medium'>
-              {t('chapterReview.selectedPageLabel', { page: currentPage?.pageNumber || 1 })}
-            </span>
-          </div>
+        <div className='flex shrink-0 flex-col overflow-hidden border-studio-line-soft bg-studio-paper-pure max-xl:border-b xl:h-full xl:w-72 xl:border-r'>
+          <Tabs
+            aria-label={t('chapterReview.leftTabsLabel')}
+            idPrefix='chapter-review-left'
+            className='shrink-0 px-2'
+            value={leftSidebarTab}
+            onChange={(id) => setLeftSidebarTab(id as 'pages' | 'script')}
+            items={[
+              { id: 'pages', label: t('chapterReview.pagesTab', { count: pages.length }) },
+              { id: 'script', label: t('chapterReview.scriptTab') },
+            ]}
+          />
 
           {leftSidebarTab === 'script' ? (
-            <div className='p-3.5 space-y-3 flex-1 overflow-y-auto'>
-              <div className='pb-2 border-b border-studio-line-soft'>
+            <div
+              role='tabpanel'
+              id='chapter-review-left-panel-script'
+              aria-labelledby='chapter-review-left-tab-script'
+              className='flex-1 overflow-y-auto px-4 max-xl:max-h-60'
+            >
+              <div className='sr-only'>
                 <div className='flex items-center justify-between'>
                   <span className='text-xs font-bold text-studio-ink uppercase tracking-wider flex items-center gap-1.5'>
                     <BookOpen className='w-3.5 h-3.5 text-studio-accent-text' />
@@ -1928,7 +1894,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 </p>
               </div>
 
-              <div className='space-y-2'>
+              <div>
                 {currentPagePanels.length === 0 ? (
                   <p className='text-xs text-studio-ink-subtle py-4 text-center'>
                     {t('chapterReview.noPanelsOnPage')}
@@ -1945,10 +1911,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                         key={p.id}
                         id={`script-card-${pNum}`}
                         onClick={() => setSelectedPanelId(p.id)}
-                        className={`border-b border-studio-line-soft px-2 py-3 cursor-pointer transition-all space-y-1.5 ${
+                        className={`-mx-4 cursor-pointer space-y-1 border-b border-studio-line-soft px-4 py-3 ${
                           isSelected
-                            ? 'bg-studio-accent-soft/70 border-studio-accent'
-                            : 'border-studio-line-soft hover:border-studio-line-control'
+                            ? 'bg-studio-hover shadow-[inset_3px_0_0_var(--studio-accent)]'
+                            : 'hover:bg-studio-hover'
                         }`}
                       >
                         <div className='flex items-center justify-between'>
@@ -1959,12 +1925,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             })}
                           </span>
                           {pCrs.length > 0 && (
-                            <Badge tone='danger' size='sm' icon={<Flag aria-hidden='true' />}>
+                            <StatusText tone='rework'>
                               {t('chapterReview.panelOpenCrs', { count: pCrs.length })}
-                            </Badge>
+                            </StatusText>
                           )}
                         </div>
-                        <p className='text-xs text-studio-ink-muted italic leading-relaxed'>
+                        <p className='text-xs leading-relaxed text-studio-ink-muted'>
                           {p.direction || t('chapterReview.panelDirectionFallback')}
                         </p>
                       </div>
@@ -1974,7 +1940,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               </div>
             </div>
           ) : (
-            <div className='flex-1 overflow-y-auto p-3 space-y-2.5'>
+            <div
+              role='tabpanel'
+              id='chapter-review-left-panel-pages'
+              aria-labelledby='chapter-review-left-tab-pages'
+              className='flex max-xl:overflow-x-auto xl:flex-1 xl:flex-col xl:overflow-y-auto'
+            >
               {/* Synchronized script-card elements in DOM for tests / Stitch selectors */}
               <div className='hidden' aria-hidden='true'>
                 {currentPagePanels.map((p, idx) => {
@@ -2013,14 +1984,14 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     key={page.id}
                     onClick={() => setSelectedPageId(page.id)}
                     data-testid={`page-item-${page.id}`}
-                    className={`border-b border-studio-line-soft px-2 py-3 transition-all cursor-pointer flex gap-3 ${
+                    className={`flex cursor-pointer gap-3 border-studio-line-soft px-4 py-3 max-xl:w-60 max-xl:shrink-0 max-xl:border-r xl:border-b ${
                       isSelected
-                        ? 'bg-studio-accent-soft border-studio-accent-dark '
-                        : 'border-studio-line hover:border-studio-accent/50 hover:bg-studio-paper'
+                        ? 'bg-studio-hover max-xl:shadow-[inset_0_-3px_0_var(--studio-accent)] xl:shadow-[inset_3px_0_0_var(--studio-accent)]'
+                        : 'hover:bg-studio-hover'
                     }`}
                   >
                     {/* Thumbnail */}
-                    <div className='w-16 h-24 shrink-0 rounded-lg border border-studio-line-soft bg-studio-hover overflow-hidden flex items-center justify-center relative'>
+                    <div className='relative flex h-20 w-14 shrink-0 items-center justify-center overflow-hidden border border-studio-line-control bg-studio-hover'>
                       {cached?.dataUrl ? (
                         <img
                           src={cached.dataUrl}
@@ -2036,38 +2007,25 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             : t('chapterReview.thumbLoading')}
                         </span>
                       )}
-
-                      {cached?.hasArtwork && !cached.hasText && (
-                        <span className='absolute top-0.5 left-0.5 px-1 py-0.5 rounded text-xs font-bold bg-studio-warning whitespace-nowrap text-studio-paper-pure'>
-                          {t('chapterReview.noTextShort')}
-                        </span>
-                      )}
-                      {cached?.baseStageName && (
-                        <span className='absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-xs font-bold bg-black/75 text-white font-mono'>
-                          {workStageLabel(cached.baseStageName)}
-                        </span>
-                      )}
                     </div>
 
                     {/* Info */}
-                    <div className='flex-1 min-w-0 flex flex-col justify-between py-0.5'>
+                    <div className='flex min-w-0 flex-1 flex-col justify-between gap-1.5'>
                       <div>
                         <div className='flex items-center justify-between gap-1'>
                           <h4 className='text-xs font-bold text-studio-ink truncate'>
                             {t('artworkReview.header.page', { number: page.pageNumber })}
                           </h4>
                           {pageCrCount > 0 ? (
-                            <span className='px-1.5 py-0.5 rounded text-xs font-bold bg-studio-danger-soft text-studio-danger border border-studio-danger/40'>
+                            <StatusText tone='rework'>
                               {t('chapterReview.issuesCount', { count: pageCrCount })}
-                            </span>
+                            </StatusText>
                           ) : isPageIncomplete ? (
-                            <span className='px-1.5 py-0.5 rounded text-xs font-bold bg-studio-warning-soft text-studio-warning border border-studio-warning-line'>
+                            <StatusText tone='waiting'>
                               {t('chapterReview.pageIncomplete')}
-                            </span>
+                            </StatusText>
                           ) : (
-                            <span className='px-1.5 py-0.5 rounded text-xs font-bold bg-studio-mint-soft text-studio-success'>
-                              {t('chapterReview.pagePassed')}
-                            </span>
+                            <StatusText tone='done'>{t('chapterReview.pagePassed')}</StatusText>
                           )}
                         </div>
                         <p className='text-xs text-studio-ink-subtle'>
@@ -2080,10 +2038,22 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             total: summary.totalActiveStages,
                           })}
                         </p>
+                        {(cached?.baseStageName || (cached?.hasArtwork && !cached.hasText)) && (
+                          <p className='text-xs text-studio-ink-subtle'>
+                            {[
+                              cached.baseStageName && workStageLabel(cached.baseStageName),
+                              cached.hasArtwork &&
+                                !cached.hasText &&
+                                t('chapterReview.noTextShort'),
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        )}
                       </div>
 
                       {/* Mini 1->7 stage progress bar */}
-                      <div className='pt-1.5 border-t border-studio-line-soft flex items-center gap-1 flex-wrap'>
+                      <div className='flex flex-wrap items-center gap-1'>
                         {stages.map((st) => {
                           const status = summary.stageStatuses[st.id] || 'NotStarted';
                           const cfg = STAGE_STATUS_CONFIG[status];
@@ -2091,7 +2061,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             <span
                               key={st.id}
                               title={`${st.stageOrder}. ${workStageLabel(st.name)}: ${cfg.label}`}
-                              className={`w-2.5 h-2.5 rounded-full ${cfg.dotColor} border border-black/10`}
+                              className={`size-2 ${STAGE_DOT[status]}`}
                             />
                           );
                         })}
@@ -2104,1345 +2074,1318 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           )}
         </div>
 
-        {/* COLUMN 2: CENTER - MAIN COMPOSITE VIEWER */}
-        <div className='flex-1 flex flex-col h-full overflow-hidden bg-studio-paper relative'>
-          {/* Top Viewer Toolbar */}
-          <div className='h-11 shrink-0 bg-head-wash border-b border-head-line px-4 flex items-center justify-between text-studio-ink z-10'>
-            {/* Page navigation */}
-            <div className='flex items-center gap-2'>
-              <button
-                type='button'
-                disabled={selectedPageIndex <= 0}
-                onClick={() => setSelectedPageId(pages[selectedPageIndex - 1].id)}
-                className='p-1 rounded-lg hover:bg-studio-paper text-studio-ink-muted hover:text-studio-ink disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors'
-                title={t('chapterReview.prevPageTitle')}
-                data-testid='btn-prev-page'
-              >
-                <ChevronLeft className='w-4 h-4' />
-              </button>
-              <span className='text-xs font-semibold font-mono whitespace-nowrap text-studio-ink'>
-                {t('chapterReview.pageCounter', {
-                  current: currentPage?.pageNumber || 1,
-                  total: pages.length,
-                })}
-              </span>
-              <button
-                type='button'
-                disabled={selectedPageIndex >= pages.length - 1}
-                onClick={() => setSelectedPageId(pages[selectedPageIndex + 1].id)}
-                className='p-1 rounded-lg hover:bg-studio-paper text-studio-ink-muted hover:text-studio-ink disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors'
-                title={t('chapterReview.nextPageTitle')}
-                data-testid='btn-next-page'
-              >
-                <ChevronRight className='w-4 h-4' />
-              </button>
-            </div>
-
-            {/* Mode: Khoanh vùng vs Di chuyển */}
-            <div className='flex items-center gap-2'>
-              <div className='flex items-center bg-studio-paper border border-head-line rounded-lg p-0.5'>
+        <div className='flex min-w-0 flex-1 flex-col lg:min-h-0 lg:flex-row'>
+          {/* COLUMN 2: CENTER - MAIN COMPOSITE VIEWER */}
+          <div className='relative flex min-w-0 flex-col overflow-hidden bg-studio-canvas max-lg:h-[65dvh] lg:h-full lg:flex-1'>
+            {/* Top Viewer Toolbar */}
+            <div className='z-10 flex min-h-11 shrink-0 items-center justify-between gap-1 border-b border-studio-line-soft bg-studio-paper-pure px-1 text-studio-ink sm:gap-2 sm:px-2'>
+              {/* Page navigation */}
+              <div className='flex items-center'>
                 <button
                   type='button'
-                  onClick={() => setIsDrawTool(true)}
-                  className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    isDrawTool
-                      ? 'bg-studio-accent-soft text-studio-ink border border-studio-accent-dark shadow-xs'
-                      : 'text-studio-ink-muted hover:text-studio-ink'
-                  }`}
-                  title={t('chapterReview.toolDraw')}
-                  data-testid='btn-tool-draw'
+                  disabled={selectedPageIndex <= 0}
+                  onClick={() => setSelectedPageId(pages[selectedPageIndex - 1].id)}
+                  className='focus-ring grid size-9 cursor-pointer place-items-center text-studio-ink hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-30 max-lg:size-10'
+                  title={t('chapterReview.prevPageTitle')}
+                  aria-label={t('chapterReview.prevPageTitle')}
+                  data-testid='btn-prev-page'
                 >
-                  <Square className='w-3.5 h-3.5 text-studio-accent-text' />
-                  <span className='sr-only 2xl:not-sr-only'>{t('chapterReview.toolDraw')}</span>
+                  <ChevronLeft className='w-4 h-4' />
                 </button>
+                <span className='whitespace-nowrap text-xs font-semibold tabular-nums text-studio-ink'>
+                  {t('chapterReview.pageCounter', {
+                    current: currentPage?.pageNumber || 1,
+                    total: pages.length,
+                  })}
+                </span>
                 <button
                   type='button'
-                  onClick={() => setIsDrawTool(false)}
-                  className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    !isDrawTool
-                      ? 'bg-studio-accent-soft text-studio-ink border border-studio-accent-dark shadow-xs'
-                      : 'text-studio-ink-muted hover:text-studio-ink'
-                  }`}
-                  title={t('chapterReview.toolPan')}
-                  data-testid='btn-tool-pan'
+                  disabled={selectedPageIndex >= pages.length - 1}
+                  onClick={() => setSelectedPageId(pages[selectedPageIndex + 1].id)}
+                  className='focus-ring grid size-9 cursor-pointer place-items-center text-studio-ink hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-30 max-lg:size-10'
+                  title={t('chapterReview.nextPageTitle')}
+                  aria-label={t('chapterReview.nextPageTitle')}
+                  data-testid='btn-next-page'
                 >
-                  <Move className='w-3.5 h-3.5 text-studio-accent-text' />
-                  <span className='sr-only 2xl:not-sr-only'>{t('chapterReview.toolPan')}</span>
+                  <ChevronRight className='w-4 h-4' />
                 </button>
               </div>
 
-              {drawingHint && (
-                <span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-studio-warning text-studio-paper-pure text-xs font-bold animate-pulse shadow-md'>
-                  <Lightbulb className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
-                  <span>{drawingHint}</span>
-                </span>
-              )}
-            </div>
+              {/* Mode: Khoanh vùng vs Di chuyển */}
+              <div className='flex items-center gap-2'>
+                <div className='flex items-center border border-studio-ink'>
+                  <button
+                    type='button'
+                    onClick={() => setIsDrawTool(true)}
+                    aria-pressed={isDrawTool}
+                    className='focus-ring inline-flex size-9 cursor-pointer items-center justify-center gap-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover aria-pressed:bg-studio-ink aria-pressed:text-studio-paper-pure max-lg:size-10 2xl:w-auto 2xl:px-3'
+                    title={t('chapterReview.toolDraw')}
+                    data-testid='btn-tool-draw'
+                  >
+                    <Square className='size-3.5' aria-hidden='true' />
+                    <span className='sr-only 2xl:not-sr-only'>{t('chapterReview.toolDraw')}</span>
+                  </button>
+                  <button
+                    type='button'
+                    onClick={() => setIsDrawTool(false)}
+                    aria-pressed={!isDrawTool}
+                    className='focus-ring inline-flex size-9 cursor-pointer items-center justify-center gap-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover aria-pressed:bg-studio-ink aria-pressed:text-studio-paper-pure max-lg:size-10 2xl:w-auto 2xl:px-3'
+                    title={t('chapterReview.toolPan')}
+                    data-testid='btn-tool-pan'
+                  >
+                    <Move className='size-3.5' aria-hidden='true' />
+                    <span className='sr-only 2xl:not-sr-only'>{t('chapterReview.toolPan')}</span>
+                  </button>
+                </div>
 
-            {/* Zoom Controls */}
-            <div className='flex items-center gap-1.5'>
-              <button
-                type='button'
-                onClick={() => handleZoom(0.2)}
-                className='p-1.5 rounded hover:bg-studio-hover text-studio-ink-muted hover:text-studio-ink cursor-pointer'
-                title={t('artworkReview.toolbar.zoomIn')}
-              >
-                <ZoomIn className='w-3.5 h-3.5' />
-              </button>
-              <span className='text-xs font-mono text-studio-ink-muted w-12 text-center'>
-                {Math.round(zoomTransform.scale * 100)}%
-              </span>
-              <button
-                type='button'
-                onClick={() => handleZoom(-0.2)}
-                className='p-1.5 rounded hover:bg-studio-hover text-studio-ink-muted hover:text-studio-ink cursor-pointer'
-                title={t('artworkReview.toolbar.zoomOut')}
-              >
-                <ZoomOut className='w-3.5 h-3.5' />
-              </button>
-              <button
-                type='button'
-                onClick={resetZoom}
-                className='px-2 py-1 rounded border border-studio-line-soft hover:bg-studio-hover text-xs font-semibold text-studio-ink-muted hover:text-studio-ink cursor-pointer'
-                title={t('chapterReview.resetZoomTitle')}
-              >
-                {t('chapterReview.fit')}
-              </button>
-            </div>
-          </div>
-
-          {/* Main Viewport Container */}
-          <div
-            className='flex-1 overflow-hidden flex items-center justify-center p-4 relative'
-            onMouseDown={onMouseDownViewer}
-          >
-            {loadingComposite ? (
-              <div className='flex flex-col items-center justify-center gap-2 text-studio-ink-subtle'>
-                <Spinner
-                  size='xl'
-                  tone='current'
-                  className='mx-auto flex w-fit text-studio-warning'
-                />
-                <span className='text-xs font-semibold'>
-                  {t('chapterReview.buildingComposite')}
-                </span>
-              </div>
-            ) : !activeComposite?.dataUrl ? (
-              <EmptyState
-                className='h-[32rem] w-96'
-                icon={<AlertTriangle />}
-                title={t('chapterReview.noArtworkTitle')}
-                description={t('chapterReview.noArtworkDesc')}
-              />
-            ) : (
-              <div
-                ref={imageWrapperRef}
-                style={{
-                  transform: `translate(${zoomTransform.x}px, ${zoomTransform.y}px) scale(${zoomTransform.scale})`,
-                  transformOrigin: 'center center',
-                  transition: isPanning ? 'none' : 'transform 0.1s ease-out',
-                }}
-                className={`relative inline-block select-none shadow-2xl rounded border border-studio-line-soft max-h-[85vh] ${
-                  isDrawTool ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
-                }`}
-                data-testid='composite-page-canvas'
-              >
-                <img
-                  src={activeComposite.dataUrl}
-                  alt={t('chapterReview.finishedPageAlt', { page: currentPage?.pageNumber ?? '' })}
-                  draggable={false}
-                  className='max-h-[85vh] w-auto object-contain block'
-                />
-
-                {/* Stitch view-reader: Panel frames */}
-                {currentPagePanels.map((p, idx) => {
-                  const pNum = p.panelNumber || idx + 1;
-                  const isSelected = selectedPanelId === p.id;
-                  return (
-                    <div
-                      key={p.id}
-                      id={`panel-frame-${pNum}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedPanelId(p.id);
-                      }}
-                      className={`panel-frame absolute pointer-events-auto cursor-pointer ${
-                        isSelected ? 'ring-2 ring-studio-accent' : ''
-                      }`}
-                    />
-                  );
-                })}
-
-                {/* Badge if artwork exists but no text */}
-                {!activeComposite.hasText && (
-                  <span className='absolute top-3 left-3 px-2 py-1 rounded bg-studio-warning text-studio-paper-pure text-xs font-bold shadow-md'>
-                    {t('chapterReview.noTextBadge')}
+                {drawingHint && (
+                  <span
+                    role='status'
+                    className='absolute inset-x-0 top-full bg-studio-ink px-3 py-1.5 text-center text-xs text-studio-paper-pure'
+                  >
+                    {drawingHint}
                   </span>
                 )}
-
-                {/* Current Active Drawing Box */}
-                {drawing && (
-                  <div
-                    style={{
-                      left: `${drawing.box.x * 100}%`,
-                      top: `${drawing.box.y * 100}%`,
-                      width: `${drawing.box.w * 100}%`,
-                      height: `${drawing.box.h * 100}%`,
-                    }}
-                    className='absolute border-2 border-dashed border-studio-warning-line bg-studio-warning/20 pointer-events-none z-30'
-                  />
-                )}
-
-                {/* Saved Draft Region Box */}
-                {draftRegion && (
-                  <div
-                    style={{
-                      left: `${draftRegion.box.x * 100}%`,
-                      top: `${draftRegion.box.y * 100}%`,
-                      width: `${draftRegion.box.w * 100}%`,
-                      height: `${draftRegion.box.h * 100}%`,
-                    }}
-                    className='absolute border-2 border-studio-warning bg-studio-warning/25 pointer-events-none z-30 flex items-start p-1'
-                  >
-                    <span className='px-1.5 py-0.5 rounded text-xs font-bold bg-studio-warning text-studio-paper-pure shadow-xs'>
-                      {t('chapterReview.draftRegionBadge')}
-                      {draftRegion.panelId ? ` (${t('chapterReview.panelTag')})` : ''}
-                    </span>
-                  </div>
-                )}
-
-                {/* Existing Change Request Boxes of this page */}
-                {activePageChangeRequests.map((cr, idx) => {
-                  const b = parseRegionBox(cr.regionJson);
-                  if (!b) return null;
-                  const isOp = String(cr.status) === 'Open';
-                  const isVer = String(cr.status) === 'Verified';
-                  const isHigh = highlightedCrId === cr.id;
-
-                  return (
-                    <div
-                      key={cr.id}
-                      data-cr-box='true'
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setHighlightedCrId(cr.id);
-                        setActiveTab('changes');
-                      }}
-                      style={{
-                        left: `${b.x * 100}%`,
-                        top: `${b.y * 100}%`,
-                        width: `${b.w * 100}%`,
-                        height: `${b.h * 100}%`,
-                      }}
-                      title={`#${idx + 1}: ${cr.description} (${t(`common.${getStatusTone('changeRequest', cr.status).labelKey}`)})`}
-                      className={`absolute border-2 transition-all cursor-pointer z-20 flex items-start justify-between p-0.5 ${
-                        isOp
-                          ? 'border-studio-danger bg-studio-danger/20'
-                          : isVer
-                            ? 'border-studio-success/40 bg-studio-success/20'
-                            : 'border-studio-warning bg-studio-warning/20'
-                      } ${isHigh ? 'ring-4 ring-yellow-400 animate-pulse' : ''}`}
-                    >
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-xs font-extrabold text-white ${
-                          isOp
-                            ? 'bg-studio-danger'
-                            : isVer
-                              ? 'bg-studio-success'
-                              : 'bg-studio-warning'
-                        }`}
-                      >
-                        #{idx + 1}
-                      </span>
-                      {cr.panelId && (
-                        <span className='px-1.5 py-0.5 rounded text-xs font-bold bg-black/60 text-white'>
-                          {t('chapterReview.panelTag')}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
               </div>
-            )}
-          </div>
-        </div>
 
-        {/* COLUMN 3: RIGHT TAB PANEL */}
-        <div className='w-96 shrink-0 border-l border-head-line bg-studio-canvas flex flex-col h-full overflow-hidden'>
-          {/* Tab Navigation */}
-          <div className='flex border-b border-head-line bg-head-wash shrink-0 text-xs font-bold'>
-            <button
-              type='button'
-              onClick={() => setActiveTab('changes')}
-              className={`flex-1 py-3 px-2 flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
-                activeTab === 'changes'
-                  ? 'border-studio-accent-dark text-studio-ink bg-studio-accent-soft/60'
-                  : 'border-transparent text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
-              }`}
-            >
-              <span>{t('chapterReview.changeRequests', 'Yêu cầu sửa')}</span>
-              {changeRequests.filter((c) => String(c.status) === 'Open').length > 0 && (
-                <CountChip>
-                  {changeRequests.filter((c) => String(c.status) === 'Open').length}
-                </CountChip>
-              )}
-            </button>
-            <button
-              type='button'
-              onClick={() => setActiveTab('checklist')}
-              className={`flex-1 py-3 px-2 flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
-                activeTab === 'checklist'
-                  ? 'border-studio-accent-dark text-studio-ink bg-studio-accent-soft/60'
-                  : 'border-transparent text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
-              }`}
-            >
-              <CheckSquare className='w-3.5 h-3.5 text-studio-accent-text' />
-              <span>{t('chapterReview.checklist', 'Checklist')}</span>
-              <span className='text-xs font-mono font-semibold text-studio-ink-muted'>
-                {Object.values(checklist).filter(Boolean).length}/5
-              </span>
-            </button>
-            <button
-              type='button'
-              onClick={() => setActiveTab('consistency')}
-              className={`flex-1 py-3 px-2 flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
-                activeTab === 'consistency'
-                  ? 'border-studio-accent-dark text-studio-ink bg-studio-accent-soft/60'
-                  : 'border-transparent text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
-              }`}
-            >
-              <Sparkles className='w-3.5 h-3.5 text-studio-accent-text' />
-              <span>{t('chapterReview.consistency', 'Nhất quán')}</span>
-              {findings.length > 0 && (
-                <CountChip className='font-mono'>{findings.length}</CountChip>
-              )}
-            </button>
-          </div>
-
-          {/* TAB 1: YÊU CẦU SỬA (CHANGE REQUESTS) */}
-          {activeTab === 'changes' && (
-            <div className='flex-1 overflow-y-auto p-4 space-y-4'>
-              {/* Lưới V3: Duyệt trực tiếp từng ô của Trang đang chọn qua API task-grid */}
-              {isGridMode && currentPage && currentPageGridCells.length > 0 && (
-                <div
-                  data-testid='gate2-grid-cells-panel'
-                  className='border-l border-studio-line py-1 pl-3 space-y-2.5'
+              {/* Zoom Controls */}
+              <div className='flex items-center'>
+                <button
+                  type='button'
+                  onClick={() => handleZoom(0.2)}
+                  className='focus-ring grid size-9 cursor-pointer place-items-center text-studio-ink hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-30 max-lg:size-10'
+                  title={t('artworkReview.toolbar.zoomIn')}
+                  aria-label={t('artworkReview.toolbar.zoomIn')}
                 >
-                  <div className='flex items-center justify-between gap-2'>
-                    <span className='text-xs font-bold text-studio-ink flex items-center gap-1.5'>
-                      <Layers className='w-3.5 h-3.5 text-studio-accent-text' />
-                      <span>
-                        {t('chapterReview.gate2GridTitle', {
-                          page: currentPage.pageNumber,
-                        })}
-                      </span>
+                  <ZoomIn className='w-3.5 h-3.5' />
+                </button>
+                <span className='w-10 text-center text-xs tabular-nums text-studio-ink max-sm:hidden'>
+                  {Math.round(zoomTransform.scale * 100)}%
+                </span>
+                <button
+                  type='button'
+                  onClick={() => handleZoom(-0.2)}
+                  className='focus-ring grid size-9 cursor-pointer place-items-center text-studio-ink hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-30 max-lg:size-10'
+                  title={t('artworkReview.toolbar.zoomOut')}
+                  aria-label={t('artworkReview.toolbar.zoomOut')}
+                >
+                  <ZoomOut className='w-3.5 h-3.5' />
+                </button>
+                <button
+                  type='button'
+                  onClick={resetZoom}
+                  className='focus-ring min-h-9 cursor-pointer whitespace-nowrap px-1 text-xs font-semibold text-studio-ink hover:bg-studio-hover max-lg:min-h-10 sm:px-2'
+                  title={t('chapterReview.resetZoomTitle')}
+                >
+                  {t('chapterReview.fit')}
+                </button>
+              </div>
+            </div>
+
+            {/* Main Viewport Container */}
+            <div
+              className='relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4 [container-type:size]'
+              onMouseDown={onMouseDownViewer}
+            >
+              {loadingComposite ? (
+                <div className='flex flex-col items-center justify-center gap-2 text-studio-ink-subtle'>
+                  <Spinner
+                    size='xl'
+                    tone='current'
+                    className='mx-auto flex w-fit text-studio-warning'
+                  />
+                  <span className='text-xs font-semibold'>
+                    {t('chapterReview.buildingComposite')}
+                  </span>
+                </div>
+              ) : !activeComposite?.dataUrl ? (
+                <EmptyState
+                  className='h-[32rem] w-96'
+                  icon={<AlertTriangle />}
+                  title={t('chapterReview.noArtworkTitle')}
+                  description={t('chapterReview.noArtworkDesc')}
+                />
+              ) : (
+                <div
+                  ref={imageWrapperRef}
+                  style={{
+                    transform: `translate(${zoomTransform.x}px, ${zoomTransform.y}px) scale(${zoomTransform.scale})`,
+                    transformOrigin: 'center center',
+                    transition: isPanning ? 'none' : 'transform 0.1s ease-out',
+                  }}
+                  className={`relative inline-block select-none border border-studio-ink ${
+                    isDrawTool ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
+                  }`}
+                  data-testid='composite-page-canvas'
+                >
+                  <img
+                    src={activeComposite.dataUrl}
+                    alt={t('chapterReview.finishedPageAlt', {
+                      page: currentPage?.pageNumber ?? '',
+                    })}
+                    draggable={false}
+                    className='block max-h-[calc(100cqh-2rem)] w-auto max-w-[calc(100cqw-2rem)] object-contain'
+                  />
+
+                  {/* Stitch view-reader: Panel frames */}
+                  {currentPagePanels.map((p, idx) => {
+                    const pNum = p.panelNumber || idx + 1;
+                    const isSelected = selectedPanelId === p.id;
+                    return (
+                      <div
+                        key={p.id}
+                        id={`panel-frame-${pNum}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedPanelId(p.id);
+                        }}
+                        className={`panel-frame absolute pointer-events-auto cursor-pointer ${
+                          isSelected ? 'ring-2 ring-studio-accent' : ''
+                        }`}
+                      />
+                    );
+                  })}
+
+                  {/* Badge if artwork exists but no text */}
+                  {!activeComposite.hasText && (
+                    <span className='absolute left-2 top-2 bg-studio-ink px-2 py-1 text-xs font-semibold text-studio-paper-pure'>
+                      {t('chapterReview.noTextBadge')}
                     </span>
-                  </div>
+                  )}
 
-                  <div className='space-y-2'>
-                    {currentPageGridCells.map((cell) => {
-                      const st = stageMap.get(cell.pipelineStageId);
-                      const member = cell.assigneeUserId
-                        ? memberMap.get(cell.assigneeUserId)
-                        : undefined;
-                      const assigneeLabel =
-                        member?.fullName ||
-                        member?.email ||
-                        cell.assigneeUserId ||
-                        t('chapterReview.unassigned');
-                      const isReviewable =
-                        cell.status === 'Submitted' || cell.status === 'UnderReview';
-                      const isSelfCell = Boolean(
-                        currentUserId && cell.assigneeUserId === currentUserId,
-                      );
-                      const isCellLockedByOther = Boolean(
-                        cell.status === 'UnderReview' &&
-                        cell.reviewerUserId &&
-                        cell.reviewerUserId !== currentUserId,
-                      );
-                      const reviewerLabel = gridReviewerNames[cell.id] || cell.reviewerUserId || '';
-                      const isProducerViewer =
-                        String(effectiveRole || '').toUpperCase() === 'PRODUCER';
-                      const canReopenApprovedCell =
-                        (isProducerViewer ||
-                          String(effectiveRole || '').toUpperCase() === 'EDITOR' ||
-                          !effectiveRole) &&
-                        cell.status === 'Approved' &&
-                        !cell.isInputOutdated;
-                      const reworkDisplay = resolveReworkReasonDisplay(
-                        cell,
-                        gridCommentsByTask[cell.id],
-                      );
+                  {/* Current Active Drawing Box */}
+                  {drawing && (
+                    <div
+                      style={{
+                        left: `${drawing.box.x * 100}%`,
+                        top: `${drawing.box.y * 100}%`,
+                        width: `${drawing.box.w * 100}%`,
+                        height: `${drawing.box.h * 100}%`,
+                      }}
+                      className='absolute border-2 border-dashed border-studio-accent bg-studio-accent/20 pointer-events-none z-30'
+                    />
+                  )}
 
-                      return (
-                        <div
-                          key={cell.id}
-                          data-testid={`gate2-grid-cell-${cell.id}`}
-                          className='border-l border-studio-line py-1 pl-3 space-y-2 text-xs'
+                  {/* Saved Draft Region Box */}
+                  {draftRegion && (
+                    <div
+                      style={{
+                        left: `${draftRegion.box.x * 100}%`,
+                        top: `${draftRegion.box.y * 100}%`,
+                        width: `${draftRegion.box.w * 100}%`,
+                        height: `${draftRegion.box.h * 100}%`,
+                      }}
+                      className='absolute border-2 border-studio-accent bg-studio-accent/20 pointer-events-none z-30 flex items-start p-1'
+                    >
+                      <span className='bg-studio-accent px-1.5 py-0.5 text-xs font-bold text-studio-accent-ink'>
+                        {t('chapterReview.draftRegionBadge')}
+                        {draftRegion.panelId ? ` (${t('chapterReview.panelTag')})` : ''}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Existing Change Request Boxes of this page */}
+                  {activePageChangeRequests.map((cr, idx) => {
+                    const b = parseRegionBox(cr.regionJson);
+                    if (!b) return null;
+                    const isOp = String(cr.status) === 'Open';
+                    const isVer = String(cr.status) === 'Verified';
+                    const isHigh = highlightedCrId === cr.id;
+
+                    return (
+                      <div
+                        key={cr.id}
+                        data-cr-box='true'
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setHighlightedCrId(cr.id);
+                          setActiveTab('changes');
+                        }}
+                        style={{
+                          left: `${b.x * 100}%`,
+                          top: `${b.y * 100}%`,
+                          width: `${b.w * 100}%`,
+                          height: `${b.h * 100}%`,
+                        }}
+                        title={`#${idx + 1}: ${cr.description} (${t(`common.${getStatusTone('changeRequest', cr.status).labelKey}`)})`}
+                        className={`absolute border-2 transition-all cursor-pointer z-20 flex items-start justify-between p-0.5 ${
+                          isOp
+                            ? 'border-studio-danger bg-studio-danger/20'
+                            : isVer
+                              ? 'border-studio-ink bg-studio-ink/5'
+                              : 'border-studio-accent bg-studio-accent/20'
+                        } ${isHigh ? 'ring-4 ring-studio-accent/50' : ''}`}
+                      >
+                        <span
+                          className={`px-1.5 py-0.5 text-xs font-bold text-studio-paper-pure ${
+                            isOp
+                              ? 'bg-studio-danger'
+                              : isVer
+                                ? 'bg-studio-ink'
+                                : 'bg-studio-accent text-studio-accent-ink'
+                          }`}
                         >
-                          <div className='flex items-center justify-between gap-2 flex-wrap'>
-                            <div className='min-w-0'>
-                              <div className='font-bold text-studio-ink'>
-                                {st?.stageOrder ? `${st.stageOrder}. ` : ''}
-                                {workStageLabel(st?.name || 'Stage')}
+                          #{idx + 1}
+                        </span>
+                        {cr.panelId && (
+                          <span className='bg-studio-ink px-1.5 py-0.5 text-xs font-bold text-studio-paper-pure'>
+                            {t('chapterReview.panelTag')}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* COLUMN 3: RIGHT TAB PANEL */}
+          <div className='flex shrink-0 flex-col border-studio-ink bg-studio-paper-pure max-lg:border-t lg:h-full lg:w-[22rem] lg:overflow-hidden lg:border-l xl:w-96'>
+            {/* Tab Navigation */}
+            <Tabs
+              aria-label={t('chapterReview.rightTabsLabel')}
+              idPrefix='chapter-review'
+              className='shrink-0 px-2 v3:gap-4'
+              value={activeTab}
+              onChange={(id) => setActiveTab(id as ReviewTab)}
+              items={[
+                {
+                  id: 'changes',
+                  label: t('chapterReview.changeRequests'),
+                  count: totalOpenCrs || undefined,
+                },
+                {
+                  id: 'checklist',
+                  label: `${t('chapterReview.checklist')} ${Object.values(checklist).filter(Boolean).length}/5`,
+                },
+                {
+                  id: 'consistency',
+                  label: t('chapterReview.consistency'),
+                  count: findings.length || undefined,
+                },
+              ]}
+            />
+
+            {/* TAB 1: YÊU CẦU SỬA (CHANGE REQUESTS) */}
+            {activeTab === 'changes' && (
+              <div
+                role='tabpanel'
+                id='chapter-review-panel-changes'
+                aria-labelledby='chapter-review-tab-changes'
+                className='divide-y divide-studio-line-soft px-4 lg:flex-1 lg:overflow-y-auto'
+              >
+                {/* Lưới V3: Duyệt trực tiếp từng ô của Trang đang chọn qua API task-grid */}
+                {isGridMode && currentPage && currentPageGridCells.length > 0 && (
+                  <div data-testid='gate2-grid-cells-panel' className='py-4'>
+                    <h3 className='text-sm font-semibold text-studio-ink'>
+                      {t('chapterReview.gate2GridTitle', {
+                        page: currentPage.pageNumber,
+                      })}
+                    </h3>
+
+                    <div className='divide-y divide-studio-line-soft'>
+                      {currentPageGridCells.map((cell) => {
+                        const st = stageMap.get(cell.pipelineStageId);
+                        const member = cell.assigneeUserId
+                          ? memberMap.get(cell.assigneeUserId)
+                          : undefined;
+                        const assigneeLabel =
+                          member?.fullName ||
+                          member?.email ||
+                          cell.assigneeUserId ||
+                          t('chapterReview.unassigned');
+                        const isReviewable =
+                          cell.status === 'Submitted' || cell.status === 'UnderReview';
+                        const isSelfCell = Boolean(
+                          currentUserId && cell.assigneeUserId === currentUserId,
+                        );
+                        const isCellLockedByOther = Boolean(
+                          cell.status === 'UnderReview' &&
+                          cell.reviewerUserId &&
+                          cell.reviewerUserId !== currentUserId,
+                        );
+                        const reviewerLabel =
+                          gridReviewerNames[cell.id] || cell.reviewerUserId || '';
+                        const isProducerViewer =
+                          String(effectiveRole || '').toUpperCase() === 'PRODUCER';
+                        const canReopenApprovedCell =
+                          (isProducerViewer ||
+                            String(effectiveRole || '').toUpperCase() === 'EDITOR' ||
+                            !effectiveRole) &&
+                          cell.status === 'Approved' &&
+                          !cell.isInputOutdated;
+                        const reworkDisplay = resolveReworkReasonDisplay(
+                          cell,
+                          gridCommentsByTask[cell.id],
+                        );
+
+                        return (
+                          <div
+                            key={cell.id}
+                            data-testid={`gate2-grid-cell-${cell.id}`}
+                            className='space-y-2 py-3 text-xs'
+                          >
+                            <div className='flex items-center justify-between gap-2 flex-wrap'>
+                              <div className='min-w-0'>
+                                <div className='font-bold text-studio-ink'>
+                                  {st?.stageOrder ? `${st.stageOrder}. ` : ''}
+                                  {workStageLabel(st?.name || 'Stage')}
+                                </div>
+                                <div className='text-xs text-studio-ink-subtle truncate'>
+                                  {assigneeLabel}
+                                </div>
                               </div>
-                              <div className='text-xs text-studio-ink-subtle truncate'>
-                                {assigneeLabel}
-                              </div>
-                            </div>
-                            <div className='flex items-center gap-1.5 flex-wrap'>
-                              {cell.isInputOutdated && (
-                                <span
-                                  data-testid={`gate2-cell-input-outdated-${cell.id}`}
-                                  className='inline-flex items-center gap-1 px-2 py-0.5 rounded border border-studio-warning-line bg-studio-warning-soft text-xs font-semibold text-studio-warning'
-                                >
-                                  <AlertTriangle className='w-3 h-3 text-studio-warning shrink-0' />
-                                  <span>
-                                    {t('chapterReview.inputOutdatedBadge', 'Đầu vào đã đổi')}
-                                  </span>
-                                </span>
-                              )}
-                              <StatusBadge kind='assignment' status={cell.status} size='sm' />
-                            </div>
-                          </div>
-
-                          {reworkDisplay && (
-                            <div
-                              data-testid={
-                                reworkDisplay.kind === 'reopen'
-                                  ? `gate2-cell-reopen-reason-${cell.id}`
-                                  : `gate2-cell-last-comment-${cell.id}`
-                              }
-                              title={
-                                reworkDisplay.kind === 'reopen'
-                                  ? `${t('chapterReview.reopenReasonPrefix', 'Producer mở lại:')} ${reworkDisplay.text}`
-                                  : `${t('chapterReview.gate2GridLastComment', 'Nhận xét lần duyệt gần nhất')}: ${reworkDisplay.text}`
-                              }
-                              className='rounded border border-studio-danger/30 bg-studio-danger-soft px-2 py-1 text-xs text-studio-danger'
-                            >
-                              {reworkDisplay.kind === 'reopen' ? (
-                                <>
-                                  <RotateCcw
-                                    className='w-3.5 h-3.5 inline shrink-0 mr-1'
-                                    aria-hidden='true'
-                                  />
-                                  <span className='font-semibold'>
-                                    {t('chapterReview.reopenReasonPrefix', 'Producer mở lại:')}
-                                  </span>{' '}
-                                  {reworkDisplay.text}
-                                </>
-                              ) : (
-                                <>
-                                  <MessageSquare
-                                    className='w-3.5 h-3.5 inline shrink-0 mr-1'
-                                    aria-hidden='true'
-                                  />
-                                  <span className='font-semibold'>
-                                    {t('chapterReview.gate2GridLastComment')}:
-                                  </span>{' '}
-                                  {reworkDisplay.text}
-                                </>
-                              )}
-                            </div>
-                          )}
-
-                          {isCellLockedByOther && (
-                            <div
-                              data-testid={`gate2-cell-locked-by-other-${cell.id}`}
-                              className='rounded border border-studio-warning-line bg-studio-warning-soft px-2 py-1 text-xs font-medium text-studio-warning flex items-center justify-between gap-1.5 flex-wrap'
-                            >
-                              <span className='inline-flex items-center gap-1'>
-                                <Lock className='w-3 h-3 text-studio-warning shrink-0' />
-                                {t('chapterReview.underReviewBy', {
-                                  name: reviewerLabel,
-                                })}
-                              </span>
-                              {isProducerViewer && (
-                                <button
-                                  type='button'
-                                  data-testid={`gate2-force-release-cell-${cell.id}`}
-                                  disabled={gridCellBusyId !== null}
-                                  onClick={() => void handleReleaseGridCellReview(cell)}
-                                  className='inline-flex items-center gap-1 rounded border border-studio-warning-line bg-studio-warning-soft hover:opacity-80 px-2 py-0.5 text-xs font-semibold text-studio-warning cursor-pointer disabled:opacity-50'
-                                >
-                                  <RotateCcw className='w-3 h-3' />
-                                  <span>{t('chapterReview.forceReleaseReviewBtn')}</span>
-                                </button>
-                              )}
-                            </div>
-                          )}
-
-                          {isReviewable && (
-                            <div className='flex flex-wrap items-center gap-1.5 pt-0.5'>
-                              {isSelfCell ? (
-                                <span
-                                  data-testid={`gate2-cell-self-locked-${cell.id}`}
-                                  className='inline-flex items-center gap-1 rounded border border-studio-warning-line bg-studio-warning-soft px-2 py-1 text-xs font-semibold text-studio-warning'
-                                >
-                                  <Lock className='w-3 h-3 text-studio-warning' />
-                                  <span>{t('chapterReview.gate2GridSelfReviewLocked')}</span>
-                                </span>
-                              ) : (
-                                <>
-                                  <button
-                                    type='button'
-                                    data-testid={`gate2-approve-cell-${cell.id}`}
-                                    disabled={
-                                      gridCellBusyId !== null ||
-                                      cell.isInputOutdated ||
-                                      isCellLockedByOther ||
-                                      !cell.currentSubmissionId
-                                    }
-                                    title={
-                                      !cell.currentSubmissionId
-                                        ? t('chapterReview.missingSubmissionId')
-                                        : undefined
-                                    }
-                                    onClick={() => void handleApproveGridCell(cell)}
-                                    className='inline-flex items-center gap-1 rounded-lg bg-studio-success hover:opacity-90 text-studio-paper-pure px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                              <div className='flex items-center gap-1.5 flex-wrap'>
+                                {cell.isInputOutdated && (
+                                  <StatusText
+                                    tone='todo'
+                                    data-testid={`gate2-cell-input-outdated-${cell.id}`}
                                   >
-                                    {gridCellBusyId === `approve:${cell.id}` ? (
-                                      <Spinner size='xs' tone='current' />
-                                    ) : (
-                                      <CheckCircle2 className='w-3 h-3' />
-                                    )}
-                                    <span>{t('chapterReview.gate2GridApproveCell')}</span>
-                                  </button>
+                                    {t('chapterReview.inputOutdatedBadge', 'Đầu vào đã đổi')}
+                                  </StatusText>
+                                )}
+                                <StatusText tone={taskStatusTone(cell.status)}>
+                                  {t(`common.${getStatusTone('assignment', cell.status).labelKey}`)}
+                                </StatusText>
+                              </div>
+                            </div>
+
+                            {reworkDisplay && (
+                              <div
+                                data-testid={
+                                  reworkDisplay.kind === 'reopen'
+                                    ? `gate2-cell-reopen-reason-${cell.id}`
+                                    : `gate2-cell-last-comment-${cell.id}`
+                                }
+                                title={
+                                  reworkDisplay.kind === 'reopen'
+                                    ? `${t('chapterReview.reopenReasonPrefix', 'Producer mở lại:')} ${reworkDisplay.text}`
+                                    : `${t('chapterReview.gate2GridLastComment', 'Nhận xét lần duyệt gần nhất')}: ${reworkDisplay.text}`
+                                }
+                                className='border-l-2 border-studio-danger pl-2 text-xs text-studio-ink'
+                              >
+                                {reworkDisplay.kind === 'reopen' ? (
+                                  <>
+                                    <RotateCcw
+                                      className='w-3.5 h-3.5 inline shrink-0 mr-1'
+                                      aria-hidden='true'
+                                    />
+                                    <span className='font-semibold'>
+                                      {t('chapterReview.reopenReasonPrefix', 'Producer mở lại:')}
+                                    </span>{' '}
+                                    {reworkDisplay.text}
+                                  </>
+                                ) : (
+                                  <>
+                                    <MessageSquare
+                                      className='w-3.5 h-3.5 inline shrink-0 mr-1'
+                                      aria-hidden='true'
+                                    />
+                                    <span className='font-semibold'>
+                                      {t('chapterReview.gate2GridLastComment')}:
+                                    </span>{' '}
+                                    {reworkDisplay.text}
+                                  </>
+                                )}
+                              </div>
+                            )}
+
+                            {isCellLockedByOther && (
+                              <div
+                                data-testid={`gate2-cell-locked-by-other-${cell.id}`}
+                                className='flex flex-wrap items-center justify-between gap-1.5 text-xs text-studio-ink-muted'
+                              >
+                                <span className='inline-flex items-center gap-1'>
+                                  <Lock className='size-3 shrink-0' aria-hidden='true' />
+                                  {t('chapterReview.underReviewBy', {
+                                    name: reviewerLabel,
+                                  })}
+                                </span>
+                                {isProducerViewer && (
                                   <button
                                     type='button'
-                                    data-testid={`gate2-request-changes-toggle-${cell.id}`}
-                                    disabled={gridCellBusyId !== null || isCellLockedByOther}
+                                    data-testid={`gate2-force-release-cell-${cell.id}`}
+                                    disabled={gridCellBusyId !== null}
+                                    onClick={() => void handleReleaseGridCellReview(cell)}
+                                    className={PLAIN_ACTION}
+                                  >
+                                    <span>{t('chapterReview.forceReleaseReviewBtn')}</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+                            {isReviewable && (
+                              <div className='flex flex-wrap items-center gap-1.5 pt-0.5'>
+                                {isSelfCell ? (
+                                  <span
+                                    data-testid={`gate2-cell-self-locked-${cell.id}`}
+                                    className='inline-flex items-center gap-1 text-xs text-studio-ink-muted'
+                                  >
+                                    <Lock className='size-3' aria-hidden='true' />
+                                    <span>{t('chapterReview.gate2GridSelfReviewLocked')}</span>
+                                  </span>
+                                ) : (
+                                  <>
+                                    <button
+                                      type='button'
+                                      data-testid={`gate2-approve-cell-${cell.id}`}
+                                      disabled={
+                                        gridCellBusyId !== null ||
+                                        cell.isInputOutdated ||
+                                        isCellLockedByOther ||
+                                        !cell.currentSubmissionId
+                                      }
+                                      title={
+                                        !cell.currentSubmissionId
+                                          ? t('chapterReview.missingSubmissionId')
+                                          : undefined
+                                      }
+                                      onClick={() => void handleApproveGridCell(cell)}
+                                      className={`inline-flex items-center gap-1 ${PLAIN_ACTION}`}
+                                    >
+                                      {gridCellBusyId === `approve:${cell.id}` && (
+                                        <Spinner size='xs' tone='current' />
+                                      )}
+                                      <span>{t('chapterReview.gate2GridApproveCell')}</span>
+                                    </button>
+                                    <button
+                                      type='button'
+                                      data-testid={`gate2-request-changes-toggle-${cell.id}`}
+                                      disabled={gridCellBusyId !== null || isCellLockedByOther}
+                                      onClick={() => {
+                                        setRejectingGridCellId((prev) =>
+                                          prev === cell.id ? null : cell.id,
+                                        );
+                                        setRejectGridCellComment('');
+                                        setRejectGridCellItems([]);
+                                      }}
+                                      className={PLAIN_ACTION}
+                                    >
+                                      <span>{t('chapterReview.gate2GridRequestChanges')}</span>
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            )}
+
+                            {rejectingGridCellId === cell.id && !isSelfCell && (
+                              <div className='space-y-2 border-l-2 border-studio-ink pl-3'>
+                                <PanelChangeItemsPicker
+                                  pageId={cell.pageId}
+                                  panels={
+                                    !cell.pageId
+                                      ? []
+                                      : pagePanelsMap[cell.pageId]?.length
+                                        ? pagePanelsMap[cell.pageId]
+                                        : undefined
+                                  }
+                                  value={rejectGridCellItems}
+                                  onChange={setRejectGridCellItems}
+                                  disabled={gridCellBusyId !== null}
+                                  testIdPrefix={`gate2-change-items-${cell.id}`}
+                                />
+                                <textarea
+                                  rows={2}
+                                  data-testid={`gate2-request-changes-input-${cell.id}`}
+                                  value={rejectGridCellComment}
+                                  onChange={(e) => setRejectGridCellComment(e.target.value)}
+                                  placeholder={t('changeItemsPicker.summaryPlaceholder')}
+                                  aria-label={t('changeItemsPicker.summaryLabel')}
+                                  className='w-full px-2 py-1.5 text-xs border border-studio-line-control bg-studio-paper-pure text-studio-ink focus:border-studio-accent focus:outline-none'
+                                />
+                                <ReworkDueField
+                                  value={rejectGridCellDue}
+                                  onChange={setRejectGridCellDue}
+                                  disabled={gridCellBusyId !== null}
+                                  testId={`gate2-rework-due-${cell.id}`}
+                                />
+                                <div className='flex items-center justify-end gap-1.5'>
+                                  <button
+                                    type='button'
                                     onClick={() => {
-                                      setRejectingGridCellId((prev) =>
-                                        prev === cell.id ? null : cell.id,
-                                      );
+                                      setRejectingGridCellId(null);
                                       setRejectGridCellComment('');
                                       setRejectGridCellItems([]);
                                     }}
-                                    className='inline-flex items-center gap-1 rounded-lg border border-studio-danger/30 bg-studio-danger-soft hover:bg-studio-danger-soft text-studio-danger px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                                    className={PLAIN_ACTION}
                                   >
-                                    <XCircle className='w-3 h-3' />
-                                    <span>{t('chapterReview.gate2GridRequestChanges')}</span>
+                                    {t('desk.cancel')}
                                   </button>
-                                </>
-                              )}
-                            </div>
-                          )}
+                                  <button
+                                    type='button'
+                                    data-testid={`gate2-confirm-request-changes-${cell.id}`}
+                                    disabled={
+                                      gridCellBusyId !== null ||
+                                      getPanelChangeItemsIssue(rejectGridCellItems) !== null
+                                    }
+                                    onClick={() => void handleRequestChangesGridCell(cell)}
+                                    className='min-h-8 cursor-pointer bg-studio-ink px-2.5 text-xs font-semibold text-studio-paper-pure hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 max-lg:min-h-10'
+                                  >
+                                    {t('chapterReview.gate2GridConfirmReturn')}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
 
-                          {rejectingGridCellId === cell.id && !isSelfCell && (
-                            <div className='rounded-lg border border-studio-danger/30 bg-studio-danger-soft p-2 space-y-1.5'>
-                              <PanelChangeItemsPicker
-                                pageId={cell.pageId}
-                                panels={
-                                  !cell.pageId
-                                    ? []
-                                    : pagePanelsMap[cell.pageId]?.length
-                                      ? pagePanelsMap[cell.pageId]
-                                      : undefined
-                                }
-                                value={rejectGridCellItems}
-                                onChange={setRejectGridCellItems}
-                                disabled={gridCellBusyId !== null}
-                                testIdPrefix={`gate2-change-items-${cell.id}`}
-                              />
-                              <textarea
-                                rows={2}
-                                data-testid={`gate2-request-changes-input-${cell.id}`}
-                                value={rejectGridCellComment}
-                                onChange={(e) => setRejectGridCellComment(e.target.value)}
-                                placeholder={t('changeItemsPicker.summaryPlaceholder')}
-                                aria-label={t('changeItemsPicker.summaryLabel')}
-                                className='w-full rounded border border-studio-danger/30 bg-studio-paper-pure px-2 py-1.5 text-xs text-studio-ink'
-                              />
-                              <ReworkDueField
-                                value={rejectGridCellDue}
-                                onChange={setRejectGridCellDue}
-                                disabled={gridCellBusyId !== null}
-                                testId={`gate2-rework-due-${cell.id}`}
-                              />
-                              <div className='flex items-center justify-end gap-1.5'>
+                            {canReopenApprovedCell && reopeningGridCellId !== cell.id && (
+                              <div className='flex flex-wrap items-center gap-1.5 pt-0.5'>
                                 <button
                                   type='button'
+                                  data-testid={`gate2-reopen-cell-toggle-${cell.id}`}
+                                  disabled={gridCellBusyId !== null}
                                   onClick={() => {
-                                    setRejectingGridCellId(null);
-                                    setRejectGridCellComment('');
-                                    setRejectGridCellItems([]);
+                                    setReopeningGridCellId(cell.id);
+                                    setReopenGridCellError(null);
+                                    setReopenGridCellGate3Conflict(false);
                                   }}
-                                  className='px-2 py-1 rounded border border-studio-line bg-studio-paper-pure text-xs font-semibold text-studio-ink-muted cursor-pointer'
+                                  className={PLAIN_ACTION}
                                 >
-                                  {t('desk.cancel')}
-                                </button>
-                                <button
-                                  type='button'
-                                  data-testid={`gate2-confirm-request-changes-${cell.id}`}
-                                  disabled={
-                                    gridCellBusyId !== null ||
-                                    getPanelChangeItemsIssue(rejectGridCellItems) !== null
-                                  }
-                                  onClick={() => void handleRequestChangesGridCell(cell)}
-                                  className='px-2.5 py-1 rounded bg-studio-danger hover:opacity-90 text-studio-paper-pure text-xs font-semibold cursor-pointer disabled:opacity-50'
-                                >
-                                  {t('chapterReview.gate2GridConfirmReturn')}
+                                  <span>{t('reopenForm.openBtn')}</span>
                                 </button>
                               </div>
-                            </div>
-                          )}
+                            )}
 
-                          {canReopenApprovedCell && reopeningGridCellId !== cell.id && (
-                            <div className='flex flex-wrap items-center gap-1.5 pt-0.5'>
-                              <button
-                                type='button'
-                                data-testid={`gate2-reopen-cell-toggle-${cell.id}`}
-                                disabled={gridCellBusyId !== null}
-                                onClick={() => {
-                                  setReopeningGridCellId(cell.id);
+                            {canReopenApprovedCell && reopeningGridCellId === cell.id && (
+                              <ReopenStageTaskForm
+                                panels={currentPagePanels}
+                                busy={gridCellBusyId === `reopen:${cell.id}`}
+                                errorMessage={reopenGridCellError}
+                                isGate3Conflict={reopenGridCellGate3Conflict}
+                                testIdPrefix={`gate2-reopen-${cell.id}`}
+                                onCancel={() => {
+                                  setReopeningGridCellId(null);
                                   setReopenGridCellError(null);
                                   setReopenGridCellGate3Conflict(false);
                                 }}
-                                className='inline-flex items-center gap-1 rounded-lg border border-studio-warning-line bg-studio-warning-soft hover:bg-studio-warning-soft text-studio-warning px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
-                              >
-                                <RotateCcw className='w-3 h-3' />
-                                <span>{t('reopenForm.openBtn')}</span>
-                              </button>
-                            </div>
-                          )}
-
-                          {canReopenApprovedCell && reopeningGridCellId === cell.id && (
-                            <ReopenStageTaskForm
-                              panels={currentPagePanels}
-                              busy={gridCellBusyId === `reopen:${cell.id}`}
-                              errorMessage={reopenGridCellError}
-                              isGate3Conflict={reopenGridCellGate3Conflict}
-                              testIdPrefix={`gate2-reopen-${cell.id}`}
-                              onCancel={() => {
-                                setReopeningGridCellId(null);
-                                setReopenGridCellError(null);
-                                setReopenGridCellGate3Conflict(false);
-                              }}
-                              onConfirm={(reason, panelIds) =>
-                                void handleReopenGridCell(cell, reason, panelIds)
-                              }
-                            />
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Form tạo yêu cầu sửa mới cho trang đang chọn */}
-              <div className='space-y-3'>
-                <div className='flex items-center justify-between'>
-                  <span className='text-xs font-bold text-studio-ink flex items-center gap-1.5'>
-                    <Send className='w-3.5 h-3.5 text-studio-warning' />
-                    {t('chapterReview.form.title', { page: currentPage?.pageNumber ?? '' })}
-                  </span>
-                  {draftRegion && (
-                    <button
-                      type='button'
-                      onClick={() => setDraftRegion(null)}
-                      className='text-xs font-semibold text-studio-ink-subtle hover:text-studio-danger flex items-center gap-1 cursor-pointer'
-                    >
-                      <Trash2 className='w-3 h-3' /> {t('chapterReview.form.clearRegion')}
-                    </button>
-                  )}
-                </div>
-
-                {/* Draft region info */}
-                {draftRegion && (
-                  <Alert
-                    tone='info'
-                    action={
-                      draftRegion.panelId ? (
-                        <Badge tone='info'>{t('chapterReview.panelTag')}</Badge>
-                      ) : undefined
-                    }
-                  >
-                    {t('chapterReview.form.regionLabel')}: x {Math.round(draftRegion.box.x * 100)}
-                    %, y {Math.round(draftRegion.box.y * 100)}%, w{' '}
-                    {Math.round(draftRegion.box.w * 100)}%, h {Math.round(draftRegion.box.h * 100)}%
-                  </Alert>
-                )}
-
-                {/* Form fields */}
-                <form onSubmit={handleSubmitReturnWork} className='space-y-2.5'>
-                  <div>
-                    <label className='block text-xs font-bold text-studio-ink-muted mb-1'>
-                      {t('chapterReview.form.stageLabel')}{' '}
-                      <span className='text-studio-danger'>*</span>
-                    </label>
-                    <select
-                      value={targetAssignmentId}
-                      onChange={(e) => {
-                        setTargetAssignmentId(e.target.value);
-                        setReturnItems([]);
-                      }}
-                      className='w-full px-2.5 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure text-studio-ink font-medium focus:outline-hidden focus:ring-2 focus:ring-studio-warning'
-                      data-testid='select-target-assignment'
-                    >
-                      <option value=''>{t('chapterReview.form.stagePlaceholder')}</option>
-                      {targetOptions.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {targetAssignmentId && !isReopenReturnTarget && (
-                    <PanelChangeItemsPicker
-                      key={targetAssignmentId}
-                      pageId={returnTargetPageId}
-                      panels={
-                        !returnTargetPageId
-                          ? []
-                          : pagePanelsMap[returnTargetPageId]?.length
-                            ? pagePanelsMap[returnTargetPageId]
-                            : undefined
-                      }
-                      value={returnItems}
-                      onChange={setReturnItems}
-                      disabled={submittingReturn}
-                      testIdPrefix='return-change-items'
-                    />
-                  )}
-
-                  <div>
-                    <div className='flex items-center justify-between mb-1'>
-                      <label className='block text-xs font-bold text-studio-ink-muted'>
-                        {isReopenReturnTarget ? (
-                          <>
-                            {t('chapterReview.form.descLabel')}{' '}
-                            <span className='text-studio-danger'>*</span>
-                          </>
-                        ) : (
-                          t('changeItemsPicker.summaryLabel')
-                        )}
-                      </label>
-                      <span
-                        id='selected-panel-badge'
-                        className='font-bold text-studio-accent-text bg-studio-accent-soft px-2 py-0.5 rounded border border-studio-accent-border text-xs'
-                      >
-                        {t('readerView.selectedPanelBadge', { number: selectedPanelNumber })}
-                      </span>
-                    </div>
-                    <textarea
-                      id='panel-comment-input'
-                      rows={3}
-                      value={returnDescription}
-                      onChange={(e) => setReturnDescription(e.target.value)}
-                      placeholder={t('chapterReview.form.descPlaceholder')}
-                      className='w-full px-2.5 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure text-studio-ink focus:outline-hidden focus:ring-2 focus:ring-studio-warning'
-                      data-testid='input-return-description'
-                    />
-                  </div>
-
-                  <div>
-                    <label className='block text-xs font-bold text-studio-ink-muted mb-1'>
-                      {t('chapterReview.form.dueDateLabel')}
-                    </label>
-                    <input
-                      type='date'
-                      value={returnDueDate}
-                      min={suggestReworkDue(new Date(), 0)}
-                      onChange={(e) => setReturnDueDate(e.target.value)}
-                      data-testid='input-return-due'
-                      className='w-full px-2.5 py-1.5 text-xs border border-studio-line rounded-lg bg-studio-paper-pure text-studio-ink focus:outline-hidden focus:ring-2 focus:ring-studio-warning'
-                    />
-                  </div>
-
-                  {formError && <Alert tone='danger'>{formError}</Alert>}
-
-                  <button
-                    type='submit'
-                    disabled={submittingReturn || returnBlocked}
-                    className='w-full py-2 px-3 bg-studio-warning hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-studio-paper-pure font-bold rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-colors'
-                    data-testid='btn-submit-return-work'
-                  >
-                    {submittingReturn ? (
-                      <Spinner size='sm' tone='current' />
-                    ) : (
-                      <Send className='w-3.5 h-3.5' />
-                    )}
-                    <span>{t('chapterReview.returnWork')}</span>
-                  </button>
-                </form>
-              </div>
-
-              {/* Danh sách yêu cầu sửa của cả chương nhóm theo trang */}
-              <div className='space-y-3 pt-2'>
-                <div className='flex items-center justify-between'>
-                  <span className='text-xs font-bold text-studio-ink'>
-                    {t('chapterReview.crListTitle', { count: changeRequests.length })}
-                  </span>
-                  <div className='flex items-center gap-1 text-xs'>
-                    {(['All', 'Open', 'Resolved', 'Verified'] as const).map((st) => (
-                      <button
-                        key={st}
-                        type='button'
-                        onClick={() => setCrFilter(st)}
-                        className={`px-1.5 py-0.5 rounded font-semibold cursor-pointer ${
-                          crFilter === st
-                            ? 'bg-stone-800 text-white'
-                            : 'text-studio-ink-subtle hover:bg-studio-hover'
-                        }`}
-                      >
-                        {st === 'All'
-                          ? t('chapterReview.filterAll')
-                          : t(`common.${getStatusTone('changeRequest', st).labelKey}`)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div id='panel-comments-list' className='space-y-3'>
-                  {filteredChangeRequests.length === 0 && !pageApprovalSuggestion ? (
-                    <p className='text-center text-xs text-studio-ink-subtle py-6'>
-                      {t('chapterReview.crListEmpty')}
-                    </p>
-                  ) : (
-                    pages.map((page) => {
-                      const pageCrs = changeRequestsByPage.get(page.id) || [];
-                      const suggestedTask =
-                        pageApprovalSuggestion?.pageId === page.id
-                          ? taskGrid?.tasks.find(
-                              (item) => item.id === pageApprovalSuggestion.taskId,
-                            )
-                          : undefined;
-                      if (pageCrs.length === 0 && !suggestedTask) return null;
-
-                      return (
-                        <div key={page.id} className='space-y-2'>
-                          <div className='text-xs font-bold text-studio-ink-subtle bg-studio-hover px-2 py-1 rounded flex items-center justify-between'>
-                            <span>
-                              {t('artworkReview.header.page', { number: page.pageNumber })}
-                            </span>
-                            <span>{t('chapterReview.crPageCount', { count: pageCrs.length })}</span>
-                          </div>
-
-                          <div className='space-y-2'>
-                            {pageCrs.map((cr, idx) => {
-                              const isOp = String(cr.status) === 'Open';
-                              const isRes = String(cr.status) === 'Resolved';
-                              const isVer = String(cr.status) === 'Verified';
-                              const as = chapterTasks.find((a) => a.id === cr.stageTaskId);
-                              const st = as ? stageMap.get(as.pipelineStageId) : null;
-                              const member = memberMap.get(cr.responsibleUserId);
-
-                              return (
-                                <div
-                                  key={cr.id}
-                                  className={`border-l border-studio-line py-1 pl-3 space-y-2 text-xs transition-all ${
-                                    isOp ? 'border-t-[3px] border-t-studio-danger ' : ''
-                                  } ${highlightedCrId === cr.id ? 'bg-studio-warning-soft' : ''}`}
-                                >
-                                  <div className='flex items-center justify-between gap-1'>
-                                    <div className='flex items-center gap-1.5'>
-                                      <StatusBadge
-                                        kind='changeRequest'
-                                        status={cr.status}
-                                        size='sm'
-                                      />
-                                      <span className='font-bold text-studio-ink'>
-                                        {st?.name
-                                          ? workStageLabel(st.name)
-                                          : t('chapterReview.defaultStageName')}
-                                      </span>
-                                    </div>
-                                    <span className='text-xs text-studio-ink-subtle'>
-                                      {member?.fullName ||
-                                        member?.email ||
-                                        t('chapterReview.defaultAssignee')}
-                                    </span>
-                                  </div>
-
-                                  <p className='text-studio-ink'>{cr.description}</p>
-
-                                  {cr.regionJson && (
-                                    <div className='flex items-center gap-2'>
-                                      <button
-                                        type='button'
-                                        onClick={() => {
-                                          setSelectedPageId(page.id);
-                                          setHighlightedCrId(cr.id);
-                                        }}
-                                        className='text-xs font-bold text-studio-info hover:text-studio-info flex items-center gap-1 cursor-pointer'
-                                      >
-                                        <Square className='w-3 h-3' />{' '}
-                                        {t('chapterReview.viewOnImage')}
-                                      </button>
-                                    </div>
-                                  )}
-
-                                  {/* Action Buttons for Editor */}
-                                  {isRes && (
-                                    <div className='pt-2 border-t border-studio-line-soft flex items-center justify-end gap-2'>
-                                      <button
-                                        type='button'
-                                        onClick={() => setReopenPromptCrId(cr.id)}
-                                        className='px-2 py-1 rounded bg-studio-hover hover:bg-studio-track text-studio-ink-muted text-xs font-bold cursor-pointer'
-                                      >
-                                        {t('chapterReview.reopenBtn')}
-                                      </button>
-                                      <button
-                                        type='button'
-                                        onClick={() => void handleVerifyChangeRequest(cr.id)}
-                                        className='px-2.5 py-1 rounded bg-studio-success hover:opacity-90 text-studio-paper-pure text-xs font-bold cursor-pointer flex items-center gap-1'
-                                      >
-                                        <CheckCircle2 className='w-3 h-3' />{' '}
-                                        {t('chapterReview.verifyBtn')}
-                                      </button>
-                                    </div>
-                                  )}
-                                  {reopenPromptCrId === cr.id && (
-                                    <ReasonForm
-                                      label={t('chapterReview.prompts.reopenReason')}
-                                      confirmLabel={t('chapterReview.reopenBtn')}
-                                      busy={actionBusy}
-                                      tone='danger'
-                                      onCancel={() => setReopenPromptCrId(null)}
-                                      onConfirm={(reason) =>
-                                        void handleReopenChangeRequest(cr.id, reason)
-                                      }
-                                    />
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                          {suggestedTask && (
-                            <Alert
-                              tone='success'
-                              announce
-                              data-testid={`page-approval-suggestion-${page.id}`}
-                              action={
-                                <Button
-                                  variant='success'
-                                  size='sm'
-                                  className='mt-2'
-                                  loading={gridCellBusyId === `approve:${suggestedTask.id}`}
-                                  disabled={gridCellBusyId !== null}
-                                  onClick={() => void handleApproveGridCell(suggestedTask)}
-                                >
-                                  {t('chapterReview.pageApprovalSuggestion.approveButton')}
-                                </Button>
-                              }
-                            >
-                              {t('chapterReview.pageApprovalSuggestion.message', {
-                                page: page.pageNumber,
-                              })}
-                            </Alert>
-                          )}
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: CHECKLIST DUYỆT TRUYỆN */}
-          {activeTab === 'checklist' && (
-            <div className='flex-1 overflow-y-auto p-4 space-y-4'>
-              <div className='p-3 rounded-xl border border-studio-line-soft bg-studio-hover space-y-1.5'>
-                <h4 className='text-xs font-bold text-studio-ink flex items-center gap-1.5'>
-                  <CheckSquare className='w-4 h-4 text-studio-ink-muted' />
-                  {t('chapterReview.checklistTitle')}
-                </h4>
-                <p className='text-xs text-studio-ink-muted'>{t('chapterReview.checklistHint')}</p>
-              </div>
-
-              <div className='space-y-3' data-testid='checklist-container'>
-                {CHECKLIST_ITEMS.map((item) => {
-                  const isChecked = !!checklist[item.id];
-                  return (
-                    <label
-                      key={item.id}
-                      className={`p-3 rounded-xl border flex items-start gap-3 cursor-pointer transition-all ${
-                        isChecked
-                          ? 'bg-studio-mint-soft border-studio-success/40'
-                          : 'bg-studio-paper-pure border-studio-line-soft hover:border-studio-line'
-                      }`}
-                    >
-                      <input
-                        type='checkbox'
-                        checked={isChecked}
-                        onChange={(e) =>
-                          setChecklist((prev) => ({
-                            ...prev,
-                            [item.id]: e.target.checked,
-                          }))
-                        }
-                        className='mt-0.5 rounded border-studio-line text-studio-success accent-studio-success w-4 h-4 cursor-pointer'
-                      />
-                      <div className='flex-1'>
-                        <span
-                          className={`text-xs font-semibold ${isChecked ? 'text-studio-success' : 'text-studio-ink'}`}
-                        >
-                          {t(item.labelKey)}
-                        </span>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: NHẤT QUÁN (CONSISTENCY & VISUAL) */}
-          {activeTab === 'consistency' && (
-            <div className='flex-1 overflow-y-auto p-4 space-y-4'>
-              {/* Script Consistency */}
-              <div className='space-y-2.5'>
-                <button
-                  type='button'
-                  disabled={actionBusy}
-                  onClick={() => void handleRunConsistency()}
-                  className='w-full py-2.5 flex items-center justify-center gap-2 border border-studio-line-control bg-studio-paper-pure hover:bg-studio-hover text-studio-ink text-xs font-bold rounded-xl cursor-pointer'
-                >
-                  {actionBusy ? <Spinner size='sm' tone='current' /> : <Play className='w-4 h-4' />}
-                  <span>{t('chapterReview.runScriptConsistency')}</span>
-                </button>
-
-                {triageConflict && (
-                  <Alert
-                    tone='warning'
-                    data-testid='chapter-triage-conflict'
-                    action={
-                      <Button
-                        size='sm'
-                        variant='warning'
-                        data-testid='chapter-triage-reload-btn'
-                        disabled={actionBusy}
-                        onClick={() => void handleReloadFindings()}
-                      >
-                        {t('scriptReview.common.retry')}
-                      </Button>
-                    }
-                  >
-                    {triageConflict}
-                  </Alert>
-                )}
-
-                {findings.length === 0 ? (
-                  <p className='text-center text-xs text-studio-ink-subtle py-4'>
-                    {t('chapterReview.noScriptFindings')}
-                  </p>
-                ) : (
-                  <div className='space-y-2'>
-                    {findings.map((f) => {
-                      const panelLoc = f.panelId ? panelLookupById.get(f.panelId) : undefined;
-                      const panelBadge = panelLoc
-                        ? t('chapterReview.panelLabel', {
-                            page: panelLoc.pageNumber,
-                            panel: panelLoc.panelNumber,
-                          })
-                        : f.panelId
-                          ? t('artworkReview.checks.panel', { number: `#${f.panelId.slice(0, 8)}` })
-                          : null;
-                      return (
-                        <div
-                          key={f.id}
-                          data-panel-id={f.panelId ?? undefined}
-                          className={`border-l border-studio-line py-1 pl-3 space-y-2 text-xs ${
-                            String(f.status) === 'Open' && String(f.severity) === 'Blocking'
-                              ? 'border-t-[3px] border-t-studio-danger'
-                              : String(f.status) === 'Open' && String(f.severity) === 'Warning'
-                                ? 'border-t-[3px] border-t-studio-warning'
-                                : ''
-                          }`}
-                        >
-                          <div className='flex items-center justify-between gap-2'>
-                            <span
-                              className={`px-1.5 py-0.5 rounded text-xs font-bold ${
-                                SEVERITY_STYLE[String(f.severity)] ||
-                                'bg-studio-hover text-studio-ink-muted'
-                              }`}
-                            >
-                              {f.severity} · {f.ruleCode}
-                            </span>
-                            {String(f.status) === 'Stale' && isVisualFinding(f.ruleCode) ? (
-                              <Badge tone='warning' size='sm'>
-                                {t('chapterReview.staleVisualBadge')}
-                              </Badge>
-                            ) : (
-                              <span className='text-xs font-bold text-studio-ink-subtle'>
-                                {t(
-                                  `chapterReview.findingStatus.${String(f.status)}`,
-                                  String(f.status),
-                                )}
-                              </span>
+                                onConfirm={(reason, panelIds) =>
+                                  void handleReopenGridCell(cell, reason, panelIds)
+                                }
+                              />
                             )}
                           </div>
-                          {panelBadge && (
-                            <div>
-                              {panelLoc ? (
-                                <button
-                                  type='button'
-                                  data-testid={`finding-panel-${f.id}`}
-                                  data-panel-id={f.panelId ?? undefined}
-                                  onClick={() => {
-                                    setSelectedPageId(panelLoc.pageId);
-                                    setSelectedPanelId(f.panelId ?? null);
-                                  }}
-                                  className='font-mono text-xs font-semibold text-violet-700 hover:underline cursor-pointer'
-                                >
-                                  {panelBadge}
-                                </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Form tạo yêu cầu sửa mới cho trang đang chọn */}
+                <div className='space-y-3 py-4'>
+                  <div className='flex items-center justify-between'>
+                    <span className='text-sm font-semibold text-studio-ink'>
+                      {t('chapterReview.form.title', { page: currentPage?.pageNumber ?? '' })}
+                    </span>
+                    {draftRegion && (
+                      <button
+                        type='button'
+                        onClick={() => setDraftRegion(null)}
+                        className='focus-ring cursor-pointer text-xs font-semibold text-studio-ink underline underline-offset-2 hover:text-studio-accent-text'
+                      >
+                        {t('chapterReview.form.clearRegion')}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Draft region info */}
+                  {draftRegion && (
+                    <Alert tone='info'>
+                      {draftRegion.panelId
+                        ? t('chapterReview.panelTag')
+                        : t('chapterReview.form.regionLabel')}
+                      : x {Math.round(draftRegion.box.x * 100)}
+                      %, y {Math.round(draftRegion.box.y * 100)}%, w{' '}
+                      {Math.round(draftRegion.box.w * 100)}%, h{' '}
+                      {Math.round(draftRegion.box.h * 100)}%
+                    </Alert>
+                  )}
+
+                  {/* Form fields */}
+                  <form onSubmit={handleSubmitReturnWork} className='space-y-2.5'>
+                    <div>
+                      <label className='block text-xs font-bold text-studio-ink-muted mb-1'>
+                        {t('chapterReview.form.stageLabel')}{' '}
+                        <span className='text-studio-danger'>*</span>
+                      </label>
+                      <select
+                        value={targetAssignmentId}
+                        onChange={(e) => {
+                          setTargetAssignmentId(e.target.value);
+                          setReturnItems([]);
+                        }}
+                        className='w-full px-2.5 py-2 text-xs border border-studio-line-control bg-studio-paper-pure text-studio-ink focus:border-studio-accent focus:outline-none'
+                        data-testid='select-target-assignment'
+                      >
+                        <option value=''>{t('chapterReview.form.stagePlaceholder')}</option>
+                        {targetOptions.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {targetAssignmentId && !isReopenReturnTarget && (
+                      <PanelChangeItemsPicker
+                        key={targetAssignmentId}
+                        pageId={returnTargetPageId}
+                        panels={
+                          !returnTargetPageId
+                            ? []
+                            : pagePanelsMap[returnTargetPageId]?.length
+                              ? pagePanelsMap[returnTargetPageId]
+                              : undefined
+                        }
+                        value={returnItems}
+                        onChange={setReturnItems}
+                        disabled={submittingReturn}
+                        testIdPrefix='return-change-items'
+                      />
+                    )}
+
+                    <div>
+                      <div className='flex items-center justify-between mb-1'>
+                        <label className='block text-xs font-bold text-studio-ink-muted'>
+                          {isReopenReturnTarget ? (
+                            <>
+                              {t('chapterReview.form.descLabel')}{' '}
+                              <span className='text-studio-danger'>*</span>
+                            </>
+                          ) : (
+                            t('changeItemsPicker.summaryLabel')
+                          )}
+                        </label>
+                        <span id='selected-panel-badge' className='text-xs text-studio-ink-muted'>
+                          {t('readerView.selectedPanelBadge', { number: selectedPanelNumber })}
+                        </span>
+                      </div>
+                      <textarea
+                        id='panel-comment-input'
+                        rows={3}
+                        value={returnDescription}
+                        onChange={(e) => setReturnDescription(e.target.value)}
+                        placeholder={t('chapterReview.form.descPlaceholder')}
+                        className='w-full px-2.5 py-2 text-xs border border-studio-line-control bg-studio-paper-pure text-studio-ink focus:border-studio-accent focus:outline-none'
+                        data-testid='input-return-description'
+                      />
+                    </div>
+
+                    <div>
+                      <label className='block text-xs font-bold text-studio-ink-muted mb-1'>
+                        {t('chapterReview.form.dueDateLabel')}
+                      </label>
+                      <input
+                        type='date'
+                        value={returnDueDate}
+                        min={suggestReworkDue(new Date(), 0)}
+                        onChange={(e) => setReturnDueDate(e.target.value)}
+                        data-testid='input-return-due'
+                        className='w-full px-2.5 py-1.5 text-xs border border-studio-line-control bg-studio-paper-pure text-studio-ink focus:border-studio-accent focus:outline-none'
+                      />
+                    </div>
+
+                    {formError && <Alert tone='danger'>{formError}</Alert>}
+
+                    <Button
+                      type='submit'
+                      disabled={submittingReturn || returnBlocked}
+                      size='sm'
+                      className='min-h-10 w-full'
+                      loading={submittingReturn}
+                      data-testid='btn-submit-return-work'
+                    >
+                      {t('chapterReview.returnWork')}
+                    </Button>
+                  </form>
+                </div>
+
+                {/* Danh sách yêu cầu sửa của cả chương nhóm theo trang */}
+                <div className='space-y-3 py-4'>
+                  <div className='flex flex-wrap items-center justify-between gap-2'>
+                    <span className='text-sm font-semibold text-studio-ink'>
+                      {t('chapterReview.crListTitle', { count: changeRequests.length })}
+                    </span>
+                    <div className='flex flex-wrap items-center gap-3 text-xs'>
+                      {(['All', 'Open', 'Resolved', 'Verified'] as const).map((st) => (
+                        <button
+                          key={st}
+                          type='button'
+                          aria-pressed={crFilter === st}
+                          onClick={() => setCrFilter(st)}
+                          className='focus-ring min-h-8 cursor-pointer border-b-2 border-transparent font-semibold text-studio-ink-muted hover:text-studio-ink aria-pressed:border-studio-accent aria-pressed:text-studio-ink max-lg:min-h-10'
+                        >
+                          {st === 'All'
+                            ? t('chapterReview.filterAll')
+                            : t(`common.${getStatusTone('changeRequest', st).labelKey}`)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div id='panel-comments-list' className='space-y-3'>
+                    {filteredChangeRequests.length === 0 && !pageApprovalSuggestion ? (
+                      <p className='text-center text-xs text-studio-ink-subtle py-6'>
+                        {t('chapterReview.crListEmpty')}
+                      </p>
+                    ) : (
+                      pages.map((page) => {
+                        const pageCrs = changeRequestsByPage.get(page.id) || [];
+                        const suggestedTask =
+                          pageApprovalSuggestion?.pageId === page.id
+                            ? taskGrid?.tasks.find(
+                                (item) => item.id === pageApprovalSuggestion.taskId,
+                              )
+                            : undefined;
+                        if (pageCrs.length === 0 && !suggestedTask) return null;
+
+                        return (
+                          <div key={page.id} className='space-y-2'>
+                            <div className='flex items-center justify-between border-b border-studio-ink pb-1 text-xs font-semibold text-studio-ink'>
+                              <span>
+                                {t('artworkReview.header.page', { number: page.pageNumber })}
+                              </span>
+                              <span>
+                                {t('chapterReview.crPageCount', { count: pageCrs.length })}
+                              </span>
+                            </div>
+
+                            <div className='divide-y divide-studio-line-soft'>
+                              {pageCrs.map((cr, idx) => {
+                                const isOp = String(cr.status) === 'Open';
+                                const isRes = String(cr.status) === 'Resolved';
+                                const isVer = String(cr.status) === 'Verified';
+                                const as = chapterTasks.find((a) => a.id === cr.stageTaskId);
+                                const st = as ? stageMap.get(as.pipelineStageId) : null;
+                                const member = memberMap.get(cr.responsibleUserId);
+
+                                return (
+                                  <div
+                                    key={cr.id}
+                                    className={`space-y-2 py-3 text-xs ${highlightedCrId === cr.id ? 'bg-studio-hover' : ''}`}
+                                  >
+                                    <div className='flex items-center justify-between gap-1'>
+                                      <div className='flex items-center gap-1.5'>
+                                        <StatusText tone={changeRequestTone(cr.status)}>
+                                          {t(
+                                            `common.${getStatusTone('changeRequest', cr.status).labelKey}`,
+                                          )}
+                                        </StatusText>
+                                        <span className='font-bold text-studio-ink'>
+                                          {st?.name
+                                            ? workStageLabel(st.name)
+                                            : t('chapterReview.defaultStageName')}
+                                        </span>
+                                      </div>
+                                      <span className='text-xs text-studio-ink-subtle'>
+                                        {member?.fullName ||
+                                          member?.email ||
+                                          t('chapterReview.defaultAssignee')}
+                                      </span>
+                                    </div>
+
+                                    <p className='text-studio-ink'>{cr.description}</p>
+
+                                    {cr.regionJson && (
+                                      <div className='flex items-center gap-2'>
+                                        <button
+                                          type='button'
+                                          onClick={() => {
+                                            setSelectedPageId(page.id);
+                                            setHighlightedCrId(cr.id);
+                                          }}
+                                          className='focus-ring cursor-pointer text-xs font-semibold text-studio-ink underline underline-offset-2 hover:text-studio-accent-text'
+                                        >
+                                          {t('chapterReview.viewOnImage')}
+                                        </button>
+                                      </div>
+                                    )}
+
+                                    {/* Action Buttons for Editor */}
+                                    {isRes && (
+                                      <div className='flex items-center justify-end gap-2'>
+                                        <button
+                                          type='button'
+                                          onClick={() => setReopenPromptCrId(cr.id)}
+                                          className={PLAIN_ACTION}
+                                        >
+                                          {t('chapterReview.reopenBtn')}
+                                        </button>
+                                        <button
+                                          type='button'
+                                          onClick={() => void handleVerifyChangeRequest(cr.id)}
+                                          className={PLAIN_ACTION}
+                                        >
+                                          {t('chapterReview.verifyBtn')}
+                                        </button>
+                                      </div>
+                                    )}
+                                    {reopenPromptCrId === cr.id && (
+                                      <ReasonForm
+                                        label={t('chapterReview.prompts.reopenReason')}
+                                        confirmLabel={t('chapterReview.reopenBtn')}
+                                        busy={actionBusy}
+                                        tone='danger'
+                                        onCancel={() => setReopenPromptCrId(null)}
+                                        onConfirm={(reason) =>
+                                          void handleReopenChangeRequest(cr.id, reason)
+                                        }
+                                      />
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            {suggestedTask && (
+                              <Alert
+                                tone='success'
+                                announce
+                                data-testid={`page-approval-suggestion-${page.id}`}
+                                action={
+                                  <Button
+                                    size='sm'
+                                    className='mt-2'
+                                    loading={gridCellBusyId === `approve:${suggestedTask.id}`}
+                                    disabled={gridCellBusyId !== null}
+                                    onClick={() => void handleApproveGridCell(suggestedTask)}
+                                  >
+                                    {t('chapterReview.pageApprovalSuggestion.approveButton')}
+                                  </Button>
+                                }
+                              >
+                                {t('chapterReview.pageApprovalSuggestion.message', {
+                                  page: page.pageNumber,
+                                })}
+                              </Alert>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: CHECKLIST DUYỆT TRUYỆN */}
+            {activeTab === 'checklist' && (
+              <div
+                role='tabpanel'
+                id='chapter-review-panel-checklist'
+                aria-labelledby='chapter-review-tab-checklist'
+                className='space-y-3 p-4 lg:flex-1 lg:overflow-y-auto'
+              >
+                <div className='space-y-1'>
+                  <h4 className='text-sm font-semibold text-studio-ink'>
+                    {t('chapterReview.checklistTitle')}
+                  </h4>
+                  <p className='text-xs text-studio-ink-muted'>
+                    {t('chapterReview.checklistHint')}
+                  </p>
+                </div>
+
+                <div
+                  className='divide-y divide-studio-line-soft border-y border-studio-line-soft'
+                  data-testid='checklist-container'
+                >
+                  {CHECKLIST_ITEMS.map((item) => {
+                    const isChecked = !!checklist[item.id];
+                    return (
+                      <label
+                        key={item.id}
+                        className='flex cursor-pointer items-start gap-3 py-3 hover:bg-studio-hover'
+                      >
+                        <input
+                          type='checkbox'
+                          checked={isChecked}
+                          onChange={(e) =>
+                            setChecklist((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.checked,
+                            }))
+                          }
+                          className='mt-0.5 size-4 cursor-pointer accent-studio-accent'
+                        />
+                        <div className='flex-1'>
+                          <span
+                            className={`text-xs font-semibold ${isChecked ? 'text-studio-ink-subtle' : 'text-studio-ink'}`}
+                          >
+                            {t(item.labelKey)}
+                          </span>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: NHẤT QUÁN (CONSISTENCY & VISUAL) */}
+            {activeTab === 'consistency' && (
+              <div
+                role='tabpanel'
+                id='chapter-review-panel-consistency'
+                aria-labelledby='chapter-review-tab-consistency'
+                className='space-y-4 p-4 lg:flex-1 lg:overflow-y-auto'
+              >
+                {/* Script Consistency */}
+                <div className='space-y-2.5'>
+                  <Button
+                    size='sm'
+                    className='min-h-10 w-full'
+                    loading={actionBusy}
+                    onClick={() => void handleRunConsistency()}
+                  >
+                    {t('chapterReview.runScriptConsistency')}
+                  </Button>
+
+                  {triageConflict && (
+                    <Alert
+                      tone='warning'
+                      data-testid='chapter-triage-conflict'
+                      action={
+                        <Button
+                          size='sm'
+                          data-testid='chapter-triage-reload-btn'
+                          disabled={actionBusy}
+                          onClick={() => void handleReloadFindings()}
+                        >
+                          {t('scriptReview.common.retry')}
+                        </Button>
+                      }
+                    >
+                      {triageConflict}
+                    </Alert>
+                  )}
+
+                  {findings.length === 0 ? (
+                    <p className='text-center text-xs text-studio-ink-subtle py-4'>
+                      {t('chapterReview.noScriptFindings')}
+                    </p>
+                  ) : (
+                    <div className='divide-y divide-studio-line-soft border-t border-studio-line-soft'>
+                      {findings.map((f) => {
+                        const panelLoc = f.panelId ? panelLookupById.get(f.panelId) : undefined;
+                        const panelBadge = panelLoc
+                          ? t('chapterReview.panelLabel', {
+                              page: panelLoc.pageNumber,
+                              panel: panelLoc.panelNumber,
+                            })
+                          : f.panelId
+                            ? t('artworkReview.checks.panel', {
+                                number: `#${f.panelId.slice(0, 8)}`,
+                              })
+                            : null;
+                        return (
+                          <div
+                            key={f.id}
+                            data-panel-id={f.panelId ?? undefined}
+                            className='space-y-2 py-3 text-xs'
+                          >
+                            <div className='flex items-center justify-between gap-2'>
+                              <StatusText
+                                tone={
+                                  OPEN_FINDING_STATUSES.includes(String(f.status))
+                                    ? findingTone(f.severity)
+                                    : 'waiting'
+                                }
+                                className='min-w-0'
+                              >
+                                <span title={f.ruleCode}>
+                                  {t(
+                                    `scriptReview.severity.${String(f.severity)}`,
+                                    String(f.severity),
+                                  )}
+                                </span>
+                              </StatusText>
+                              {String(f.status) === 'Stale' && isVisualFinding(f.ruleCode) ? (
+                                <span className='shrink-0 text-xs text-studio-ink-muted'>
+                                  {t('chapterReview.staleVisualBadge')}
+                                </span>
                               ) : (
-                                <span
-                                  data-testid={`finding-panel-${f.id}`}
-                                  data-panel-id={f.panelId ?? undefined}
-                                  className='font-mono text-xs text-studio-ink-muted'
-                                >
-                                  {panelBadge}
+                                <span className='shrink-0 text-xs text-studio-ink-muted'>
+                                  {t(
+                                    `chapterReview.findingStatus.${String(f.status)}`,
+                                    String(f.status),
+                                  )}
                                 </span>
                               )}
                             </div>
-                          )}
-                          <p className='text-studio-ink'>{f.message}</p>
-                          {f.evidence && (
-                            <blockquote className='text-xs text-studio-ink-subtle border-l-2 border-studio-line pl-2 italic'>
-                              {f.evidence}
-                            </blockquote>
-                          )}
-                          {OPEN_FINDING_STATUSES.includes(String(f.status)) &&
-                            triagePrompt?.finding.id !== f.id && (
-                              <div className='flex items-center gap-1.5 pt-1 border-t border-studio-line-soft'>
-                                <button
-                                  type='button'
-                                  onClick={() => void handleTriageFinding(f, 'Confirmed')}
-                                  className='p-1 rounded text-studio-success hover:bg-studio-mint-soft cursor-pointer'
-                                  title={t('chapterReview.triageConfirmTitle')}
-                                >
-                                  <CheckCircle2 className='w-4 h-4' />
-                                </button>
-                                <button
-                                  type='button'
-                                  onClick={() =>
-                                    setTriagePrompt({ finding: f, decision: 'Rejected' })
-                                  }
-                                  className='p-1 rounded text-studio-danger hover:bg-studio-danger-soft cursor-pointer'
-                                  title={t('chapterReview.triageRejectTitle')}
-                                >
-                                  <XCircle className='w-4 h-4' />
-                                </button>
-                                <button
-                                  type='button'
-                                  onClick={() =>
-                                    setTriagePrompt({ finding: f, decision: 'Ignored' })
-                                  }
-                                  className='p-1 rounded text-studio-ink-muted hover:bg-studio-hover cursor-pointer'
-                                  title={t('chapterReview.triageIgnoreTitle')}
-                                >
-                                  <MinusCircle className='w-4 h-4' />
-                                </button>
-                                <button
-                                  type='button'
-                                  onClick={() =>
-                                    setTriagePrompt({ finding: f, decision: 'NeedsClarification' })
-                                  }
-                                  className='p-1 rounded text-studio-warning hover:bg-studio-warning-soft cursor-pointer'
-                                  title={t('chapterReview.triageClarifyTitle')}
-                                >
-                                  <HelpCircle className='w-4 h-4' />
-                                </button>
+                            {panelBadge && (
+                              <div>
+                                {panelLoc ? (
+                                  <button
+                                    type='button'
+                                    data-testid={`finding-panel-${f.id}`}
+                                    data-panel-id={f.panelId ?? undefined}
+                                    onClick={() => {
+                                      setSelectedPageId(panelLoc.pageId);
+                                      setSelectedPanelId(f.panelId ?? null);
+                                    }}
+                                    className='focus-ring cursor-pointer text-xs font-semibold text-studio-ink underline underline-offset-2 hover:text-studio-accent-text'
+                                  >
+                                    {panelBadge}
+                                  </button>
+                                ) : (
+                                  <span
+                                    data-testid={`finding-panel-${f.id}`}
+                                    data-panel-id={f.panelId ?? undefined}
+                                    className='font-mono text-xs text-studio-ink-muted'
+                                  >
+                                    {panelBadge}
+                                  </span>
+                                )}
                               </div>
                             )}
-                          {triagePrompt?.finding.id === f.id && (
-                            <ReasonForm
-                              tone='neutral'
-                              label={
-                                triagePrompt.decision === 'Ignored'
-                                  ? t('scriptReview.checks.ignoreReason')
-                                  : triagePrompt.decision === 'Rejected'
-                                    ? t('scriptReview.checks.rejectReason')
-                                    : t('scriptReview.checks.clarifyQuestion')
-                              }
-                              confirmLabel={
-                                triagePrompt.decision === 'Ignored'
-                                  ? t('scriptReview.checks.ignore')
-                                  : triagePrompt.decision === 'Rejected'
-                                    ? t('scriptReview.checks.notAnIssue')
-                                    : t('scriptReview.checks.clarify')
-                              }
-                              onCancel={() => setTriagePrompt(null)}
-                              busy={actionBusy}
-                              onConfirm={(note) =>
-                                void handleTriageFinding(f, triagePrompt.decision, note)
-                              }
-                            />
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Visual Consistency Section */}
-              <div className='pt-4 border-t border-studio-line-soft space-y-3'>
-                <div className='p-3 bg-violet-50/60 border border-violet-200 rounded-xl space-y-2.5'>
-                  <div className='flex items-center justify-between text-xs font-bold text-violet-900'>
-                    <span>{t('chapterReview.aiThresholdLabel')}</span>
-                    <span className='font-mono bg-studio-paper-pure px-2 py-0.5 rounded border border-violet-200'>
-                      {Math.round(visualThreshold * 100)}%
-                    </span>
-                  </div>
-                  <input
-                    type='range'
-                    min='0.5'
-                    max='0.95'
-                    step='0.05'
-                    value={visualThreshold}
-                    onChange={(e) => setVisualThreshold(parseFloat(e.target.value))}
-                    className='w-full accent-violet-600 cursor-pointer'
-                  />
-                  <button
-                    type='button'
-                    disabled={actionBusy}
-                    onClick={() => void handleRunVisual()}
-                    className='w-full py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-lg cursor-pointer flex items-center justify-center gap-1.5'
-                  >
-                    <Sparkles className='w-3.5 h-3.5' />
-                    <span>{t('chapterReview.runVisualCheckBtn')}</span>
-                  </button>
+                            <p className='text-studio-ink'>{f.message}</p>
+                            {f.evidence && !f.evidence.trimStart().startsWith('{') && (
+                              <blockquote className='text-xs text-studio-ink-subtle border-l-2 border-studio-line pl-2'>
+                                {f.evidence}
+                              </blockquote>
+                            )}
+                            {OPEN_FINDING_STATUSES.includes(String(f.status)) &&
+                              triagePrompt?.finding.id !== f.id && (
+                                <div className='flex flex-wrap gap-1.5'>
+                                  <button
+                                    type='button'
+                                    onClick={() => void handleTriageFinding(f, 'Confirmed')}
+                                    className={PLAIN_ACTION}
+                                    title={t('chapterReview.triageConfirmTitle')}
+                                  >
+                                    {t('scriptReview.checks.confirm')}
+                                  </button>
+                                  <button
+                                    type='button'
+                                    onClick={() =>
+                                      setTriagePrompt({ finding: f, decision: 'Rejected' })
+                                    }
+                                    className={PLAIN_ACTION}
+                                    title={t('chapterReview.triageRejectTitle')}
+                                  >
+                                    {t('scriptReview.checks.notAnIssue')}
+                                  </button>
+                                  <button
+                                    type='button'
+                                    onClick={() =>
+                                      setTriagePrompt({ finding: f, decision: 'Ignored' })
+                                    }
+                                    className={PLAIN_ACTION}
+                                    title={t('chapterReview.triageIgnoreTitle')}
+                                  >
+                                    {t('scriptReview.checks.ignore')}
+                                  </button>
+                                  <button
+                                    type='button'
+                                    onClick={() =>
+                                      setTriagePrompt({
+                                        finding: f,
+                                        decision: 'NeedsClarification',
+                                      })
+                                    }
+                                    className={PLAIN_ACTION}
+                                    title={t('chapterReview.triageClarifyTitle')}
+                                  >
+                                    {t('scriptReview.checks.clarify')}
+                                  </button>
+                                </div>
+                              )}
+                            {triagePrompt?.finding.id === f.id && (
+                              <ReasonForm
+                                tone='neutral'
+                                label={
+                                  triagePrompt.decision === 'Ignored'
+                                    ? t('scriptReview.checks.ignoreReason')
+                                    : triagePrompt.decision === 'Rejected'
+                                      ? t('scriptReview.checks.rejectReason')
+                                      : t('scriptReview.checks.clarifyQuestion')
+                                }
+                                confirmLabel={
+                                  triagePrompt.decision === 'Ignored'
+                                    ? t('scriptReview.checks.ignore')
+                                    : triagePrompt.decision === 'Rejected'
+                                      ? t('scriptReview.checks.notAnIssue')
+                                      : t('scriptReview.checks.clarify')
+                                }
+                                onCancel={() => setTriagePrompt(null)}
+                                busy={actionBusy}
+                                onConfirm={(note) =>
+                                  void handleTriageFinding(f, triagePrompt.decision, note)
+                                }
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
-                {visualReport && (
-                  <div className='border-l border-studio-line py-1 pl-3 space-y-2.5 text-xs'>
-                    <div className='grid grid-cols-3 gap-2 text-center'>
-                      <div className='p-2 bg-studio-hover rounded-lg'>
-                        <span className='text-xs text-studio-ink-subtle'>
-                          {t('chapterReview.visualTotalPanels')}
-                        </span>
-                        <p className='font-bold text-studio-ink'>{visualReport.totalEvaluated}</p>
-                      </div>
-                      <div className='p-2 bg-studio-mint-soft rounded-lg'>
-                        <span className='text-xs text-studio-success'>
-                          {t('chapterReview.visualPassed')}
-                        </span>
-                        <p className='font-bold text-studio-success'>{visualReport.passedCount}</p>
-                      </div>
-                      <div className='p-2 bg-studio-warning-soft rounded-lg'>
-                        <span className='text-xs text-studio-warning'>
-                          {t('chapterReview.visualDeviations')}
-                        </span>
-                        <p className='font-bold text-studio-warning'>
-                          {visualReport.deviationCount}
-                        </p>
-                      </div>
+                {/* Visual Consistency Section */}
+                <div className='space-y-3 border-t border-studio-ink pt-4'>
+                  <div className='space-y-2.5'>
+                    <div className='flex items-center justify-between text-xs font-semibold text-studio-ink'>
+                      <label htmlFor='chapter-visual-threshold'>
+                        {t('chapterReview.aiThresholdLabel')}
+                      </label>
+                      <span className='tabular-nums'>{Math.round(visualThreshold * 100)}%</span>
                     </div>
-                    {(() => {
-                      if (visualDeviationsWithSheets.length === 0) return null;
-                      return (
-                        <ul className='border-t border-studio-line-soft pt-2'>
-                          {visualDeviationsWithSheets.map((d) => {
-                            const isStale = String(d.status) === 'Stale';
-                            const panelLoc = d.panelId ? panelLookupById.get(d.panelId) : undefined;
-                            const panelLabel = panelLoc
-                              ? t('chapterReview.panelLabel', {
-                                  page: panelLoc.pageNumber,
-                                  panel: panelLoc.panelNumber,
-                                })
-                              : d.pageNumber && d.panelNumber
-                                ? t('chapterReview.panelLabel', {
-                                    page: d.pageNumber,
-                                    panel: d.panelNumber,
-                                  })
-                                : d.panelNumber != null
-                                  ? t('artworkReview.checks.panel', { number: d.panelNumber })
-                                  : d.panelId
-                                    ? t('artworkReview.checks.panel', {
-                                        number: `#${d.panelId.slice(0, 8)}`,
-                                      })
-                                    : null;
-                            const targetPageId = panelLoc?.pageId ?? d.pageId ?? null;
-                            if (isStale) {
-                              return (
-                                <ChapterStaleVisualDeviationItem
-                                  key={d.findingId}
-                                  finding={d}
-                                  panelLabel={panelLabel}
-                                  targetPageId={targetPageId}
-                                  onSelectTarget={(pageId, panelId) => {
-                                    setSelectedPageId(pageId);
-                                    if (panelId) setSelectedPanelId(panelId);
-                                  }}
-                                  onPreview={setVisualPreview}
-                                />
-                              );
-                            }
-                            return (
-                              <li
-                                key={d.findingId}
-                                data-testid={`visual-deviation-${d.findingId}`}
-                                data-panel-id={d.panelId ?? undefined}
-                                data-status={String(d.status)}
-                                className='border-b border-l-2 border-studio-line-soft border-l-violet-500 px-2 py-3 space-y-1'
-                              >
-                                <div className='flex items-center justify-between gap-2'>
-                                  <div className='flex items-center gap-1.5 flex-wrap'>
-                                    <span className='font-semibold text-studio-ink'>
-                                      {d.characterName}
-                                    </span>
-                                  </div>
-                                  {panelLabel &&
-                                    (targetPageId ? (
-                                      <button
-                                        type='button'
-                                        data-testid={`visual-deviation-panel-${d.findingId}`}
-                                        data-panel-id={d.panelId ?? undefined}
-                                        onClick={() => {
-                                          setSelectedPageId(targetPageId);
-                                          if (d.panelId) setSelectedPanelId(d.panelId);
-                                        }}
-                                        className='font-mono text-xs font-semibold text-violet-700 hover:underline cursor-pointer'
-                                      >
-                                        {panelLabel}
-                                      </button>
-                                    ) : (
-                                      <span
-                                        data-testid={`visual-deviation-panel-${d.findingId}`}
-                                        data-panel-id={d.panelId ?? undefined}
-                                        className='font-mono text-xs text-studio-ink-muted'
-                                      >
-                                        {panelLabel}
-                                      </span>
-                                    ))}
-                                </div>
-                                <p className='font-mono text-xs text-studio-ink-subtle'>
-                                  {t('artworkReview.checks.similarity', {
-                                    score: Math.round(d.similarityScore * 100),
-                                    threshold: Math.round(d.threshold * 100),
-                                  })}
-                                </p>
-                                {(d.characterSheetImageUrl ||
-                                  d.artworkUrl ||
-                                  d.assetReferenceId) && (
-                                  <div className='mt-2'>
-                                    <VisionFindingImages
-                                      finding={d}
-                                      sheetLabel={t('artworkReview.checks.sheet')}
-                                      artworkLabel={t('artworkReview.checks.artwork')}
-                                      onPreview={setVisualPreview}
-                                    />
-                                  </div>
-                                )}
-                                <p className='text-studio-ink'>{d.message}</p>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      );
-                    })()}
+                    <input
+                      id='chapter-visual-threshold'
+                      type='range'
+                      min='0.5'
+                      max='0.95'
+                      step='0.05'
+                      value={visualThreshold}
+                      onChange={(e) => setVisualThreshold(parseFloat(e.target.value))}
+                      className='w-full cursor-pointer accent-studio-accent'
+                    />
+                    <Button
+                      size='sm'
+                      className='min-h-10 w-full'
+                      disabled={actionBusy}
+                      onClick={() => void handleRunVisual()}
+                    >
+                      {t('chapterReview.runVisualCheckBtn')}
+                    </Button>
                   </div>
-                )}
+
+                  {visualReport && (
+                    <div className='space-y-3 text-xs'>
+                      <div className='grid grid-cols-3 divide-x divide-studio-line-soft border-y border-studio-line-soft text-center'>
+                        <div className='p-2'>
+                          <span className='text-xs text-studio-ink-subtle'>
+                            {t('chapterReview.visualTotalPanels')}
+                          </span>
+                          <p className='font-bold text-studio-ink'>{visualReport.totalEvaluated}</p>
+                        </div>
+                        <div className='p-2'>
+                          <span className='text-xs text-studio-ink-subtle'>
+                            {t('chapterReview.visualPassed')}
+                          </span>
+                          <p className='font-bold text-studio-ink'>{visualReport.passedCount}</p>
+                        </div>
+                        <div className='p-2'>
+                          <span className='text-xs text-studio-ink-subtle'>
+                            {t('chapterReview.visualDeviations')}
+                          </span>
+                          <p className='font-bold text-studio-ink'>{visualReport.deviationCount}</p>
+                        </div>
+                      </div>
+                      {(() => {
+                        if (visualDeviationsWithSheets.length === 0) return null;
+                        return (
+                          <ul>
+                            {visualDeviationsWithSheets.map((d) => {
+                              const isStale = String(d.status) === 'Stale';
+                              const panelLoc = d.panelId
+                                ? panelLookupById.get(d.panelId)
+                                : undefined;
+                              const panelLabel = panelLoc
+                                ? t('chapterReview.panelLabel', {
+                                    page: panelLoc.pageNumber,
+                                    panel: panelLoc.panelNumber,
+                                  })
+                                : d.pageNumber && d.panelNumber
+                                  ? t('chapterReview.panelLabel', {
+                                      page: d.pageNumber,
+                                      panel: d.panelNumber,
+                                    })
+                                  : d.panelNumber != null
+                                    ? t('artworkReview.checks.panel', { number: d.panelNumber })
+                                    : d.panelId
+                                      ? t('artworkReview.checks.panel', {
+                                          number: `#${d.panelId.slice(0, 8)}`,
+                                        })
+                                      : null;
+                              const targetPageId = panelLoc?.pageId ?? d.pageId ?? null;
+                              if (isStale) {
+                                return (
+                                  <ChapterStaleVisualDeviationItem
+                                    key={d.findingId}
+                                    finding={d}
+                                    panelLabel={panelLabel}
+                                    targetPageId={targetPageId}
+                                    onSelectTarget={(pageId, panelId) => {
+                                      setSelectedPageId(pageId);
+                                      if (panelId) setSelectedPanelId(panelId);
+                                    }}
+                                    onPreview={setVisualPreview}
+                                  />
+                                );
+                              }
+                              return (
+                                <li
+                                  key={d.findingId}
+                                  data-testid={`visual-deviation-${d.findingId}`}
+                                  data-panel-id={d.panelId ?? undefined}
+                                  data-status={String(d.status)}
+                                  className='space-y-1 border-b border-studio-line-soft py-3'
+                                >
+                                  <div className='flex items-center justify-between gap-2'>
+                                    <div className='flex items-center gap-1.5 flex-wrap'>
+                                      <span className='font-semibold text-studio-ink'>
+                                        {d.characterName}
+                                      </span>
+                                    </div>
+                                    {panelLabel &&
+                                      (targetPageId ? (
+                                        <button
+                                          type='button'
+                                          data-testid={`visual-deviation-panel-${d.findingId}`}
+                                          data-panel-id={d.panelId ?? undefined}
+                                          onClick={() => {
+                                            setSelectedPageId(targetPageId);
+                                            if (d.panelId) setSelectedPanelId(d.panelId);
+                                          }}
+                                          className='focus-ring cursor-pointer text-xs font-semibold text-studio-ink underline underline-offset-2 hover:text-studio-accent-text'
+                                        >
+                                          {panelLabel}
+                                        </button>
+                                      ) : (
+                                        <span
+                                          data-testid={`visual-deviation-panel-${d.findingId}`}
+                                          data-panel-id={d.panelId ?? undefined}
+                                          className='font-mono text-xs text-studio-ink-muted'
+                                        >
+                                          {panelLabel}
+                                        </span>
+                                      ))}
+                                  </div>
+                                  <p className='font-mono text-xs text-studio-ink-subtle'>
+                                    {t('artworkReview.checks.similarity', {
+                                      score: Math.round(d.similarityScore * 100),
+                                      threshold: Math.round(d.threshold * 100),
+                                    })}
+                                  </p>
+                                  {(d.characterSheetImageUrl ||
+                                    d.artworkUrl ||
+                                    d.assetReferenceId) && (
+                                    <div className='mt-2'>
+                                      <VisionFindingImages
+                                        finding={d}
+                                        sheetLabel={t('artworkReview.checks.sheet')}
+                                        artworkLabel={t(
+                                          isOnReplacedArtwork(d)
+                                            ? 'artworkReview.checks.oldArtwork'
+                                            : 'artworkReview.checks.artwork',
+                                        )}
+                                        onPreview={setVisualPreview}
+                                      />
+                                    </div>
+                                  )}
+                                  <p className='text-studio-ink'>{d.message}</p>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        );
+                      })()}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
 

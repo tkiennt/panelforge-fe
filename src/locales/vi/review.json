@@ -185,8 +185,7 @@
       "compare": "So với bản trước",
       "zoomIn": "Phóng to",
       "zoomOut": "Thu nhỏ",
-      "zoomReset": "Về 100%",
-      "reworkCount": "Yêu cầu vẽ lại ({count})"
+      "zoomReset": "Về 100%"
     },
     "canvas": {
       "drawHint": "Kéo chuột trên bản nộp để khoanh vùng cần sửa.",
@@ -197,6 +196,7 @@
       "orphan": "Lần nộp {attempt}: bố cục khung lúc nộp không còn nên không ghép được trang, chỉ xem được ảnh từng khung."
     },
     "notes": {
+      "tab": "Nhận xét",
       "aiDeviatesReason": "Lệch bước trước",
       "region": "Vùng {label}",
       "whole": "Cả trang",
@@ -277,8 +277,10 @@
     "visualReport": "Hình ảnh"
   },
   "chapterReview": {
-    "gate2Badge": "Duyệt trang",
     "gate2Subtitle": "Duyệt trang",
+    "moreActions": "Thao tác khác",
+    "leftTabsLabel": "Trang và kịch bản",
+    "rightTabsLabel": "Nội dung duyệt",
     "status": {
       "unassigned": "Chưa giao",
       "assigned": "Đã giao",
@@ -296,7 +298,7 @@
     },
     "provenance": "Nguồn gốc",
     "pageCounter": "Trang {current} / {total}",
-    "checklist": "Danh sách kiểm",
+    "checklist": "Bảng kiểm",
     "consistency": "Nhất quán",
     "changeRequests": "Yêu cầu sửa",
     "returnWork": "Yêu cầu sửa",
@@ -319,7 +321,6 @@
     "backToDeskAria": "Quay lại bàn thẩm định",
     "roleLabel": "Vai trò",
     "finishedPagesCount": "{count} trang thành phẩm",
-    "provenanceTitle": "Xem lịch sử và nguồn gốc chương (CF4)",
     "submissionsTitle": "Xem lịch sử nộp bài của Review",
     "historyCount": "Lịch sử ({count})",
     "startReviewBtn": "Bắt đầu duyệt",
@@ -327,9 +328,7 @@
     "approveTooltip": "Duyệt hoàn tất kiểm duyệt trang artwork",
     "approveGate2Btn": "Hoàn tất duyệt",
     "missingSubmissionId": "Chưa có mã lần nộp để duyệt.",
-    "approvedChapterBadge": "Đã duyệt",
     "unfinishedBannerPrefix": "Chưa hoàn tất duyệt được. Trang còn dở:",
-    "selectedPageLabel": "Đang chọn: Trang {page}",
     "thumbImage": "Ảnh",
     "thumbNoImage": "Chưa có ảnh",
     "thumbLoading": "Đang tải...",
@@ -456,7 +455,6 @@
       "visualDoneDesc": "Ngưỡng: {threshold}%",
       "visualErrorDesc": "Không thể kiểm tra hình ảnh"
     },
-    "redrawRequestsBtn": "Vẽ lại ({count})",
     "scriptTab": "Kịch bản",
     "scriptReferenceTitle": "Kịch bản đối chiếu",
     "pageBadge": "Trang {page}",
@@ -716,8 +714,8 @@
     "openPrototypeBtn": "Xem dạng cuộn",
     "page": {
       "stageHasAiBadge": "Bước có AI",
-      "pageAiFinalBadge": "Cờ AI bản cuối",
-      "pageUneditedAiBadge": "AI chưa sửa",
+      "pageAiFinalBadge": "Bản cuối có ảnh AI",
+      "pageUneditedAiBadge": "Ảnh AI chưa sửa tay",
       "pageUneditedAiTitle": "Phiên bản hiện hành của khung/bước là ảnh AI dùng nguyên chưa tải bản sửa tay.",
       "basedOnAiBadge": "Dựa trên AI {refs}",
       "previouslyDownloadedAiBadge": "từng tải AI {refs}",

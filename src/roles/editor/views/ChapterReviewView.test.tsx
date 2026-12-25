@@ -216,7 +216,7 @@ describe('ChapterReviewView Component', () => {
     ]);
   });
 
-  it('renders top bar stepper and page list', async () => {
+  it('renders page list and review tabs', async () => {
     render(
       <MemoryRouter>
         <ChapterReviewView
@@ -235,11 +235,11 @@ describe('ChapterReviewView Component', () => {
       expect(screen.getByTestId('page-item-page-1')).toBeInTheDocument();
       expect(screen.getByTestId('page-item-page-2')).toBeInTheDocument();
     });
-
-    // Stepper labels
-    expect(screen.getByText(/Editor duyệt/i)).toBeInTheDocument();
-    expect(screen.getByText(/Producer duyệt/i)).toBeInTheDocument();
-    expect(screen.getByText(/Publisher phát hành/i)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Yêu cầu sửa' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('tab', { name: 'Bảng kiểm 0/5' })).toBeInTheDocument();
   });
 
   it('allows switching active page', async () => {
@@ -287,7 +287,7 @@ describe('ChapterReviewView Component', () => {
       expect(screen.getByTestId('page-item-page-1')).toBeInTheDocument();
     });
 
-    const checklistTabBtn = screen.getByRole('button', { name: /Danh sách kiểm|Checklist/i });
+    const checklistTabBtn = screen.getByRole('tab', { name: /Bảng kiểm/i });
     fireEvent.click(checklistTabBtn);
 
     await waitFor(() => {
@@ -746,7 +746,7 @@ describe('ChapterReviewView Component', () => {
     );
 
     await screen.findByTestId('page-item-page-1');
-    fireEvent.click(screen.getByRole('button', { name: /Nhất quán/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Nhất quán/i }));
 
     // Finding ảnh và báo cáo hình ảnh đều trỏ đúng Khung 1.2 theo panelId
     const findingPanelBtn = await screen.findByTestId('finding-panel-f-img-chap');

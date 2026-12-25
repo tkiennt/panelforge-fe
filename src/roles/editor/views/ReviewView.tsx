@@ -4,13 +4,11 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-
 import {
   AlertTriangle,
   ArrowLeft,
-  GitBranch,
   Lock,
   MessageSquare,
   Minus,
   Plus,
   RotateCcw,
-  Sparkles,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -67,7 +65,7 @@ import { parseRegion, type Box, type CanvasRegion } from './artwork-review/artwo
 import { ArtworkNotesTab, type ArtworkDraft } from './artwork-review/ArtworkNotesTab';
 import { VisualChecksTab, type VisualDecision } from './artwork-review/VisualChecksTab';
 import { useSubmissionArtworks } from './artwork-review/useSubmissionArtworks';
-import { InputFreshnessBadge } from '@/shared/components/InputFreshnessBadge';
+import { StatusText } from './review-shared/StatusText';
 import {
   buildChapterProductionUrl,
   buildEditorReviewQueueUrl,
@@ -133,6 +131,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const effectiveWsId = workspaceId || wsId || null;
   const navigate = useNavigate();
   const { t, lang } = useTranslation('review');
+  const { t: tCommon } = useTranslation('common');
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -905,8 +904,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   if (loading && !assignment) {
     return (
       <div className='flex flex-1 gap-6 bg-studio-canvas p-6' aria-busy='true'>
-        <Skeleton className='h-[70vh] flex-1 rounded-xl bg-studio-track/70' />
-        <Skeleton className='hidden h-[70vh] w-96 rounded-xl bg-studio-track/70 lg:block' />
+        <Skeleton className='h-[70vh] flex-1 bg-studio-track/70' />
+        <Skeleton className='hidden h-[70vh] w-96 bg-studio-track/70 lg:block' />
       </div>
     );
   }
@@ -916,27 +915,19 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       <div className='flex flex-1 items-center justify-center bg-studio-canvas p-6'>
         <div className='max-w-md py-6 text-center'>
           <AlertTriangle className='mx-auto h-8 w-8 text-studio-danger' aria-hidden='true' />
-          <p className='mt-2 font-serif text-base font-bold text-studio-ink'>
+          <p className='mt-2 text-base font-bold text-studio-ink'>
             {t('artworkReview.errors.loadTitle')}
           </p>
           <p className='mt-1 text-xs text-studio-ink-subtle'>
             {loadError ?? t('artworkReview.errors.notFound')}
           </p>
           <div className='mt-4 flex justify-center gap-2'>
-            <button
-              type='button'
-              onClick={loadData}
-              className='rounded-full bg-studio-accent-hover px-4 py-1.5 text-xs font-semibold text-studio-accent-ink hover:bg-studio-accent-dark'
-            >
+            <Button variant='primary' size='sm' onClick={loadData}>
               {t('scriptReview.common.retry')}
-            </button>
-            <button
-              type='button'
-              onClick={backToDesk}
-              className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-4 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
-            >
+            </Button>
+            <Button size='sm' onClick={backToDesk}>
               {t('scriptReview.common.backToDesk')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -1048,8 +1039,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   };
 
   return (
-    <div className='flex min-h-0 flex-1 flex-col bg-studio-canvas font-sans text-studio-ink'>
-      <header className='flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-studio-line-soft bg-studio-paper-pure px-4 py-3'>
+    <div className='flex min-h-0 flex-1 flex-col bg-studio-canvas font-sans max-lg:overflow-y-auto text-studio-ink'>
+      <header className='flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-studio-ink bg-studio-paper-pure px-4 py-3'>
         <div className='flex min-w-0 items-center gap-3'>
           <button
             type='button'
@@ -1057,156 +1048,114 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             onClick={() => void handleCloseWithoutDecision()}
             aria-label={t('scriptReview.common.backToDesk', 'Về Sản xuất chương')}
             title={t('scriptReview.common.backToDesk', 'Về Sản xuất chương')}
-            className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink cursor-pointer'
+            className='focus-ring flex size-9 shrink-0 cursor-pointer items-center justify-center border border-studio-line-control bg-studio-paper-pure text-studio-ink hover:bg-studio-hover max-lg:size-10'
           >
             <ArrowLeft className='h-4 w-4' />
           </button>
           <div className='min-w-0'>
-            <div className='flex flex-wrap items-center gap-2'>
-              <h1 className='truncate font-serif text-lg font-bold tracking-tight text-studio-ink'>
-                {[
-                  chapterNumber !== null
-                    ? t('scriptReview.header.title', { number: chapterNumber })
-                    : null,
-                  pageNumber !== null
-                    ? t('artworkReview.header.page', { number: pageNumber })
-                    : null,
-                  assignment.stageName,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </h1>
+            <h1 className='truncate text-base font-bold text-studio-ink'>
+              {[
+                chapterNumber !== null
+                  ? t('scriptReview.header.title', { number: chapterNumber })
+                  : null,
+                pageNumber !== null ? t('artworkReview.header.page', { number: pageNumber }) : null,
+                assignment.stageName,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </h1>
+            <div className='flex flex-wrap items-center gap-x-4 gap-y-1'>
+              <p className='text-xs text-studio-ink-muted'>
+                {latestSub
+                  ? t('scriptReview.header.submission', {
+                      attempt: latestSub.attemptNumber,
+                      date: new Intl.DateTimeFormat(lang, {
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                      }).format(new Date(latestSub.submittedAt)),
+                    })
+                  : t('scriptReview.header.noSubmission')}
+              </p>
               {gridIsInputOutdated && (
-                <Badge
-                  tone='warning'
-                  size='sm'
-                  icon={<AlertTriangle aria-hidden='true' />}
-                  data-testid='review-input-outdated-badge'
-                >
+                <StatusText tone='todo' data-testid='review-input-outdated-badge'>
                   {t('chapterReview.inputOutdatedBadge', 'Đầu vào đã đổi')}
-                </Badge>
+                </StatusText>
               )}
-              <InputFreshnessBadge
-                freshness={current?.inputFreshness}
-                data-testid='review-artwork-input-outdated-badge'
-              />
-              {hasStageAiArtwork && (
-                <Badge
-                  tone='ai'
-                  size='sm'
-                  icon={<Sparkles aria-hidden='true' />}
-                  data-testid='review-stage-ai-badge'
+              {current?.inputFreshness === 'Outdated' && (
+                <StatusText
+                  tone='todo'
+                  title={tCommon('artwork.inputOutdatedHint')}
+                  data-testid='review-artwork-input-outdated-badge'
                 >
+                  {tCommon('artwork.inputOutdatedLabel')}
+                </StatusText>
+              )}
+              {hasStageAiArtwork && (
+                <StatusText tone='waiting' data-testid='review-stage-ai-badge'>
                   {t('scrollReview.page.stageHasAiBadge')}
-                </Badge>
+                </StatusText>
               )}
               {aiDownloadBasedRefs && (
-                <Badge
-                  tone='ai'
-                  size='sm'
-                  icon={<Sparkles aria-hidden='true' />}
-                  data-testid='review-ai-download-based-badge'
-                >
+                <StatusText tone='waiting' data-testid='review-ai-download-based-badge'>
                   {t('scrollReview.page.basedOnAiBadge', { refs: aiDownloadBasedRefs })}
-                </Badge>
+                </StatusText>
               )}
               {declinedAiDownloadRefs && (
-                <Badge
-                  tone='warning'
-                  size='sm'
+                <StatusText
+                  tone='todo'
                   data-testid='review-ai-download-declined-badge'
                   title={t('scrollReview.page.previouslyDownloadedAiTitle')}
                 >
                   {t('scrollReview.page.previouslyDownloadedAiBadge', {
                     refs: declinedAiDownloadRefs,
                   })}
-                </Badge>
+                </StatusText>
               )}
               {pageFlags.hasAiInFinal && (
-                <Badge
-                  tone='ai'
-                  size='sm'
-                  icon={<Sparkles aria-hidden='true' />}
-                  data-testid='review-page-ai-final-badge'
-                >
+                <StatusText tone='waiting' data-testid='review-page-ai-final-badge'>
                   {t('scrollReview.page.pageAiFinalBadge')}
-                </Badge>
+                </StatusText>
               )}
               {pageFlags.hasUneditedAi && (
-                <Badge
-                  tone='warning'
-                  size='sm'
-                  icon={<AlertTriangle aria-hidden='true' />}
+                <StatusText
+                  tone='todo'
                   data-testid='review-page-ai-unedited-badge'
                   title={t('scrollReview.page.pageUneditedAiTitle')}
                 >
                   {t('scrollReview.page.pageUneditedAiBadge')}
-                </Badge>
+                </StatusText>
               )}
             </div>
-            <p className='text-xs text-studio-ink-subtle'>
-              {latestSub
-                ? t('scriptReview.header.submission', {
-                    attempt: latestSub.attemptNumber,
-                    date: new Intl.DateTimeFormat(lang, {
-                      dateStyle: 'short',
-                      timeStyle: 'short',
-                    }).format(new Date(latestSub.submittedAt)),
-                  })
-                : t('scriptReview.header.noSubmission')}
-            </p>
           </div>
         </div>
 
-        <div className='flex items-center gap-2'>
+        <div className='flex flex-wrap items-center gap-2'>
           {showReviewAiGraphBtn && defaultGraphPanelId && (
-            <button
-              type='button'
+            <Button
+              size='sm'
+              className='min-h-9 max-lg:min-h-10'
               data-testid='review-ai-version-graph-btn'
               onClick={() => setAiGraphPanelId(defaultGraphPanelId)}
-              className='inline-flex cursor-pointer items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-800 hover:bg-violet-100'
             >
-              <GitBranch className='h-3.5 w-3.5' aria-hidden='true' />
-              <span>{t('scrollReview.page.openAiVersionGraphBtn')}</span>
-            </button>
+              {t('scrollReview.page.openAiVersionGraphBtn')}
+            </Button>
           )}
           {previous && (
-            <button
-              type='button'
+            <Button
+              size='sm'
               aria-pressed={compare}
               onClick={() => setCompare((v) => !v)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150 ${
-                compare
-                  ? 'border-studio-accent-border bg-studio-accent-soft text-studio-accent-text'
-                  : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover'
-              }`}
+              className='min-h-9 aria-pressed:bg-studio-ink aria-pressed:text-studio-paper-pure max-lg:min-h-10'
             >
               {t('artworkReview.toolbar.compare')}
-            </button>
+            </Button>
           )}
-          {/* Stitch id="btn-rework-count" */}
-          <button
-            id='btn-rework-count'
-            type='button'
-            onClick={() => setTab('notes')}
-            className={`px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs ${
-              draftRequestCount + liveCrCount > 0
-                ? 'bg-studio-danger-soft text-studio-danger border-studio-danger/30 hover:bg-studio-danger-soft'
-                : 'bg-studio-hover text-studio-ink-muted border-studio-line-soft hover:bg-studio-hover'
-            }`}
-          >
-            <AlertTriangle className='w-3.5 h-3.5 text-studio-danger' />
-            <span>
-              {t('artworkReview.toolbar.reworkCount', { count: draftRequestCount + liveCrCount })}
-            </span>
-          </button>
-
-          <div className='flex items-center rounded-full border border-studio-line-soft bg-studio-paper-pure'>
+          <div className='flex items-center border border-studio-ink bg-studio-paper-pure'>
             <button
               type='button'
               onClick={() => setZoomIndex((i) => Math.max(0, i - 1))}
               disabled={zoomIndex === 0}
-              className='rounded-l-full p-1.5 text-studio-ink-muted hover:bg-studio-hover disabled:opacity-40'
+              className='focus-ring grid size-9 cursor-pointer place-items-center text-studio-ink hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-40 max-lg:size-10'
               aria-label={t('artworkReview.toolbar.zoomOut')}
             >
               <Minus className='h-4 w-4' />
@@ -1214,7 +1163,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             <button
               type='button'
               onClick={() => setZoomIndex(2)}
-              className='min-w-12 px-1 font-mono text-xs text-studio-ink-muted hover:text-studio-ink'
+              className='focus-ring min-w-12 cursor-pointer self-stretch px-1 text-xs tabular-nums text-studio-ink hover:bg-studio-hover'
               title={t('artworkReview.toolbar.zoomReset')}
             >
               {Math.round(zoom * 100)}%
@@ -1223,7 +1172,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               type='button'
               onClick={() => setZoomIndex((i) => Math.min(ZOOM_STEPS.length - 1, i + 1))}
               disabled={zoomIndex === ZOOM_STEPS.length - 1}
-              className='rounded-r-full p-1.5 text-studio-ink-muted hover:bg-studio-hover disabled:opacity-40'
+              className='focus-ring grid size-9 cursor-pointer place-items-center text-studio-ink hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-40 max-lg:size-10'
               aria-label={t('artworkReview.toolbar.zoomIn')}
             >
               <Plus className='h-4 w-4' />
@@ -1232,8 +1181,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         </div>
       </header>
 
-      <div className='flex min-h-0 flex-1 flex-col lg:flex-row'>
-        <main className='flex min-h-0 min-w-0 flex-1 flex-col'>
+      <div className='flex flex-1 flex-col lg:min-h-0 lg:flex-row'>
+        <main className='flex min-w-0 flex-col lg:min-h-0 lg:flex-1'>
           {aiMarksConflictMsg && (
             <Alert
               tone='warning'
@@ -1243,9 +1192,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               action={
                 <Button
                   size='sm'
-                  variant='ai'
                   data-testid='review-ai-marks-409-link'
-                  leadingIcon={<Sparkles className='h-3.5 w-3.5' aria-hidden='true' />}
                   onClick={() => setAiMarksModalOpen(true)}
                 >
                   {t('scrollReview.aiMarks.openListLink')}
@@ -1366,7 +1313,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                           key={art.id}
                           src={arts.urls[art.id]}
                           alt={art.fileName || art.id}
-                          className='h-16 w-auto rounded border border-studio-warning-line bg-studio-paper-pure object-contain'
+                          className='h-16 w-auto border border-studio-line-control bg-studio-paper-pure object-contain'
                         />
                       ) : null,
                     )}
@@ -1376,9 +1323,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             </Alert>
           )}
 
-          <div className='min-h-0 flex-1 overflow-auto'>
+          <div className='overflow-auto max-lg:h-[60dvh] lg:min-h-0 lg:flex-1'>
             {arts.loading && !current ? (
-              <Skeleton className='m-6 h-[60vh] rounded-xl bg-studio-track/70' />
+              <Skeleton className='m-6 h-[60vh] bg-studio-track/70' />
             ) : arts.loadError ? (
               <Alert tone='danger' className='m-6'>
                 {errorMessage(arts.loadError, t('artworkReview.errors.artwork'))}
@@ -1402,7 +1349,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           </div>
         </main>
 
-        <aside className='flex max-h-[45vh] w-full shrink-0 flex-col border-t border-studio-line-card bg-studio-raised lg:max-h-none lg:w-96 lg:border-l lg:border-t-0'>
+        <aside className='flex w-full shrink-0 flex-col border-t border-studio-ink bg-studio-paper-pure lg:w-96 lg:border-l lg:border-t-0'>
           <Tabs
             aria-label={t('scriptReview.tabs.ariaLabel', 'Thẻ duyệt')}
             value={tab}
@@ -1411,7 +1358,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             items={[
               {
                 id: 'notes',
-                label: t('scriptReview.tabs.notes', { count: draftRequestCount + liveCrCount }),
+                label: t('artworkReview.notes.tab'),
+                count: draftRequestCount + liveCrCount || undefined,
               },
               {
                 id: 'checks',
@@ -1420,7 +1368,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             ]}
           />
 
-          <div className='min-h-0 flex-1 overflow-y-auto'>
+          <div className='lg:min-h-0 lg:flex-1 lg:overflow-y-auto'>
             {tab === 'notes' ? (
               <ArtworkNotesTab
                 drafts={drafts}
@@ -1458,6 +1406,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                 report={visualReportWithSheets}
                 pageId={arts.pageId}
                 panels={arts.panels}
+                stageArtworks={arts.rawArtworks}
                 canTriage={!!work?.isReviewer}
                 busy={busy}
                 triageConflict={triageConflict}
@@ -1516,21 +1465,20 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           )}
 
           {canReopenGridCell && (
-            <div className='shrink-0 border-t border-studio-line-soft bg-studio-paper-card p-3'>
+            <div className='shrink-0 border-t border-studio-ink p-3'>
               {!reopenOpen ? (
-                <button
-                  type='button'
+                <Button
+                  size='sm'
                   data-testid='review-reopen-toggle-btn'
                   onClick={() => {
                     setReopenOpen(true);
                     setReopenError(null);
                     setReopenGate3Conflict(false);
                   }}
-                  className='inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-studio-warning-line bg-studio-warning-soft px-3 py-2 text-xs font-semibold text-studio-warning hover:bg-studio-warning-soft'
+                  className='min-h-10 w-full'
                 >
-                  <RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />
-                  <span>{t('reopenForm.openBtn')}</span>
-                </button>
+                  {t('reopenForm.openBtn')}
+                </Button>
               ) : (
                 <ReopenStageTaskForm
                   panels={arts.panels}

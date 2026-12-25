@@ -30,14 +30,14 @@ export const ReasonForm: React.FC<{
           onChange={(e) => setText(e.target.value)}
           rows={2}
           autoFocus
-          className='mt-1 w-full resize-y rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1.5 text-sm font-normal text-studio-ink focus:border-studio-accent focus:outline-none'
+          className='mt-1 w-full resize-y border border-studio-line-control bg-studio-paper-pure px-2 py-1.5 text-sm font-normal text-studio-ink focus:border-studio-accent focus:outline-none'
         />
       </label>
       <div className='flex justify-end gap-2'>
         <button
           type='button'
           onClick={onCancel}
-          className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
+          className='min-h-8 cursor-pointer border border-studio-line-control bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
         >
           {t('scriptReview.common.cancel')}
         </button>
@@ -45,7 +45,7 @@ export const ReasonForm: React.FC<{
           type='button'
           disabled={!text.trim() || busy}
           onClick={() => onConfirm(text.trim())}
-          className={`rounded-full px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
+          className={`min-h-8 cursor-pointer px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
             tone === 'danger'
               ? 'border border-studio-danger/30 bg-studio-paper-pure text-studio-danger hover:bg-studio-danger-soft'
               : 'bg-studio-ink text-studio-paper-pure hover:opacity-90'

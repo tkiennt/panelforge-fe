@@ -66,10 +66,12 @@ export type StageStatusTask = Pick<
 
 /**
  * Stage có phải việc cấp Chương (vd Script, Review) không: có ô cả chương cho stage đó,
- * hoặc là initial/terminal, hoặc slug là script/review.
+ * hoặc chưa có ô nào mà là initial/terminal hay slug script/review.
  */
 export function isChapterLevelStage(stage: PipelineStageDto, tasks?: StageStatusTask[]): boolean {
   if (tasks?.some((t) => t.pipelineStageId === stage.id && t.pageId == null)) return true;
+  // Phác thảo có thể là công đoạn đầu (isInitial) nhưng vẫn giao theo trang.
+  if (tasks?.some((t) => t.pipelineStageId === stage.id)) return false;
   const slug = (stage.slug || stage.name).toLowerCase();
   if (slug === 'script' || slug === 'review') return true;
   if (stage.isInitial || stage.isTerminal) return true;

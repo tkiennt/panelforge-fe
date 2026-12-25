@@ -134,6 +134,27 @@ describe('VisualChecksTab', () => {
     expect(artworkService.getArtworkAccessLink).toHaveBeenCalledWith('c1', 'art-stale-1');
   });
 
+  it('ghi "Ảnh cũ đã chấm" cho độ lệch đang mở khi khung đã có bản mới hơn', async () => {
+    const tab = (stageArtworks: { id: string; panelId: string; versionNumber: number }[]) => (
+      <VisualChecksTab
+        report={makeReport([makeDeviation({ panelId: 'pnl-1', assetReferenceId: 'art-v1' })])}
+        pageId='p1'
+        panels={panels}
+        stageArtworks={stageArtworks}
+        canTriage={true}
+        busy={null}
+        onRun={vi.fn()}
+        onTriage={vi.fn()}
+      />
+    );
+    const v1 = { id: 'art-v1', panelId: 'pnl-1', versionNumber: 1 };
+    const { rerender } = render(tab([v1]));
+    expect(await screen.findByAltText('Bản vẽ')).toBeInTheDocument();
+
+    rerender(tab([v1, { id: 'art-v2', panelId: 'pnl-1', versionNumber: 2 }]));
+    expect(await screen.findByAltText('Ảnh cũ đã chấm')).toBeInTheDocument();
+  });
+
   it('giữ nguyên các nút phân loại và cảnh báo xung đột 409', async () => {
     const onReload = vi.fn();
     const user = userEvent.setup();

@@ -185,8 +185,7 @@
       "compare": "Compare with previous",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "zoomReset": "Reset to 100%",
-      "reworkCount": "Rework requests ({count})"
+      "zoomReset": "Reset to 100%"
     },
     "canvas": {
       "drawHint": "Drag on the submission to mark an area that needs changes.",
@@ -197,6 +196,7 @@
       "orphan": "Submission {attempt}: its panel layout no longer exists, so the page cannot be composed; only individual panel images are shown."
     },
     "notes": {
+      "tab": "Notes",
       "aiDeviatesReason": "Deviates from the previous step",
       "region": "Area {label}",
       "whole": "Whole page",
@@ -277,8 +277,10 @@
     "visualReport": "Visual Report"
   },
   "chapterReview": {
-    "gate2Badge": "Page review",
     "gate2Subtitle": "Page review",
+    "moreActions": "More actions",
+    "leftTabsLabel": "Pages and script",
+    "rightTabsLabel": "Review details",
     "status": {
       "unassigned": "Unassigned",
       "assigned": "Assigned",
@@ -319,7 +321,6 @@
     "backToDeskAria": "Back to Review Desk",
     "roleLabel": "Role",
     "finishedPagesCount": "{count} finished pages",
-    "provenanceTitle": "View chapter history and provenance (CF4)",
     "submissionsTitle": "View review submission history",
     "historyCount": "History ({count})",
     "startReviewBtn": "Start review",
@@ -327,9 +328,7 @@
     "approveTooltip": "Approve artwork page review",
     "approveGate2Btn": "Complete review",
     "missingSubmissionId": "Missing submission ID to approve.",
-    "approvedChapterBadge": "Approved",
     "unfinishedBannerPrefix": "Can’t finish the review yet. Unfinished pages:",
-    "selectedPageLabel": "Selected: Page {page}",
     "thumbImage": "Image",
     "thumbNoImage": "No image",
     "thumbLoading": "Loading...",
@@ -456,7 +455,6 @@
       "visualDoneDesc": "Threshold: {threshold}%",
       "visualErrorDesc": "Could not run visual check"
     },
-    "redrawRequestsBtn": "Redraw ({count})",
     "scriptTab": "Script",
     "scriptReferenceTitle": "Reference script",
     "pageBadge": "Page {page}",
@@ -716,7 +714,7 @@
     "openPrototypeBtn": "Scroll view",
     "page": {
       "stageHasAiBadge": "AI Step",
-      "pageAiFinalBadge": "AI Final Flag",
+      "pageAiFinalBadge": "AI art in final",
       "pageUneditedAiBadge": "Unedited AI",
       "pageUneditedAiTitle": "Current version uses an AI image directly without a subsequent manual edit upload.",
       "basedOnAiBadge": "Based on AI {refs}",
