@@ -314,6 +314,7 @@ export const StudioMembersView: React.FC = () => {
     >
       {/* Header với nút + Mời thành viên */}
       <PageHeader
+        titleInTopbar
         eyebrow={t('producerStudioOverview.header.eyebrow')}
         title={t('producer.members.title', 'Nhân sự')}
         actions={

@@ -3,10 +3,12 @@ import type { MyTodo } from '@/shared/lib/myTodos';
 import type { MyTaskLotDto } from '@/types';
 import {
   describeTodoDeadline,
+  formatBibleEntryName,
   pickFocusTodo,
   todoActionKey,
   todoColumn,
   todoProgress,
+  todoTitle,
 } from './myWorkBoard';
 
 const todo = (over: Partial<MyTodo>): MyTodo => ({
@@ -92,5 +94,22 @@ describe('myWorkBoard', () => {
     });
     expect(todoActionKey(startable)).toBe('start');
     expect(todoActionKey(locked)).toBe('view');
+  });
+
+  it('omits default Bible appearance names while preserving custom ones', () => {
+    expect(formatBibleEntryName({ entryName: 'Hana', stageName: 'Mặc định' })).toBe('Hana');
+    expect(formatBibleEntryName({ entryName: 'Hana', stageName: 'Default' })).toBe('Hana');
+    expect(formatBibleEntryName({ entryName: 'Goku', stageName: 'Trưởng thành' })).toBe(
+      'Goku (Trưởng thành)',
+    );
+    expect(
+      todoTitle(
+        todo({
+          seriesTitle: 'Dragon Ball',
+          bibleCell: { entryName: 'Hana', stageName: 'Mặc định' } as MyTodo['bibleCell'],
+        }),
+        (n) => `Chương ${n}`,
+      ),
+    ).toBe('Dragon Ball · Hana');
   });
 });

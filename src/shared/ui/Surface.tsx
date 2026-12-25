@@ -46,6 +46,8 @@ export interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   headingLevel?: HeadingLevel;
   /** Vạch nhấn cam nhỏ dưới header (mặc định bật với variant="page", tắt với variant="card"). */
   accentRule?: boolean;
+  /** Header chung đã hiện tên này: từ lg trở lên chỉ giữ tiêu đề cho trình đọc màn hình. */
+  titleInTopbar?: boolean;
 }
 
 export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function PageHeader(
@@ -61,6 +63,7 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
     as,
     headingLevel,
     accentRule,
+    titleInTopbar = false,
     className,
     children,
     ...props
@@ -149,7 +152,12 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
             )}
             <div className='min-w-0'>
               {eyebrow && (
-                <div className='text-xs font-semibold uppercase tracking-wider text-sienna'>
+                <div
+                  className={cn(
+                    'text-xs font-semibold uppercase tracking-wider text-sienna',
+                    titleInTopbar && 'lg:hidden',
+                  )}
+                >
                   {eyebrow}
                 </div>
               )}
@@ -159,6 +167,7 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
                   className={cn(
                     'font-serif font-bold text-studio-ink',
                     isCard ? 'text-xl sm:text-2xl leading-tight' : 'pf-page-title text-2xl',
+                    titleInTopbar && 'lg:sr-only',
                   )}
                 >
                   {title}

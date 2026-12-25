@@ -3,7 +3,7 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { ChapterDto } from '@/services/chapter.service';
 import { getStatusTone } from '@/shared/lib/statusTone';
-import { Badge, Select, Pressable } from '@/shared/ui';
+import { Select, Pressable } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 
 export type ReaderPageLayout = 'scroll' | 'double';
@@ -36,13 +36,11 @@ export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
   const { t } = useTranslation('review');
   const { t: tCommon } = useTranslation('common');
   const TocIcon = tocOpen ? PanelLeftClose : PanelLeftOpen;
-  const isAllApproved =
-    approvedPages != null && approvedPages.total > 0 && approvedPages.done === approvedPages.total;
 
   return (
     <div
       data-testid='series-reader-top-bar'
-      className='flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-studio-line bg-studio-paper-pure px-8 py-3'
+      className='flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-studio-line-soft bg-studio-paper-pure px-8 py-2.5'
     >
       <Pressable
         type='button'
@@ -50,7 +48,7 @@ export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
         aria-expanded={tocOpen}
         aria-label={tocOpen ? t('seriesReader.toc.collapse') : t('seriesReader.toc.expand')}
         title={tocOpen ? t('seriesReader.toc.collapse') : t('seriesReader.toc.expand')}
-        className='focus-ring inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-studio-line text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink'
+        className='focus-ring inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-studio-ink text-studio-ink hover:bg-studio-hover hover:text-studio-ink'
       >
         <TocIcon className='h-4 w-4' aria-hidden='true' />
       </Pressable>
@@ -77,12 +75,12 @@ export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
         ))}
       </Select>
       {approvedPages && (
-        <Badge
-          tone={isAllApproved ? 'success' : 'neutral'}
+        <span
           data-testid='series-reader-approved-pages'
+          className='text-xs tabular-nums text-studio-ink-muted'
         >
           {t('seriesReader.toolbar.approvedPages', approvedPages)}
-        </Badge>
+        </span>
       )}
       <div className='ml-auto flex flex-wrap items-center gap-3'>
         <SegTabs

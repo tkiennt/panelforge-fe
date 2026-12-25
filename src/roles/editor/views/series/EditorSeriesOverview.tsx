@@ -14,6 +14,7 @@ import {
   type ChapterProgressDto,
 } from '@/services/series.service';
 import { chapterService, type ReadinessCheckDto } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { getSeriesDashboard } from '@/services/pending/seriesDashboard.adapter';
 import { reviewReasons } from '@/shared/lib/reviewReasons';
 import { assignmentService } from '@/services/assignment.service';
@@ -136,8 +137,8 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
   });
   const progressForbidden = isForbiddenError(progressQuery.error);
   const chapterListQuery = useQuery({
-    queryKey: ['series-chapters', seriesId, 100],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
+    queryKey: ['series-chapters', seriesId, 'all'],
+    queryFn: () => fetchAllChapters(seriesId),
     enabled: Boolean(seriesId) && progressForbidden,
   });
   const chaptersSource = progressForbidden ? chapterListQuery : progressQuery;
@@ -155,7 +156,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
 
   const chapters: ChapterRow[] = useMemo(() => {
     const rows: ChapterRow[] = progressForbidden
-      ? (chapterListQuery.data?.items ?? []).map((c) => ({
+      ? (chapterListQuery.data ?? []).map((c) => ({
           chapterId: c.id,
           chapterNumber: c.chapterNumber,
           title: c.title ?? null,

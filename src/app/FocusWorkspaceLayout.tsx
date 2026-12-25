@@ -272,7 +272,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                   data-testid='focus-chapter-select'
                   value={activeChapterId || chapters[0].id}
                   onChange={(e) => headerConfig.onSelectChapter?.(e.target.value)}
-                  className='w-auto max-w-full truncate bg-studio-paper-warm border border-studio-line-soft hover:border-studio-accent-border rounded px-2 py-1 text-xs font-medium text-studio-ink hover:text-studio-accent-hover focus:outline-none focus:ring-1 focus:ring-studio-accent-hover cursor-pointer transition-colors'
+                  className='w-auto max-w-full truncate focus-ring min-h-9 cursor-pointer border border-studio-ink bg-studio-paper-pure px-2 text-xs font-medium text-studio-ink'
                 >
                   {chapters.map((ch) => {
                     const baseLabel = formatChapterLabel(ch.chapterNumber, ch.title);
@@ -467,9 +467,9 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             to={headerConfig.readerUrl}
             data-testid='focus-header-read-btn'
             title={t('navigation.focus.readChapterTooltip', 'Đọc thử toàn bộ chương')}
-            className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted text-xs font-medium active:scale-95 transition-all cursor-pointer shrink-0 whitespace-nowrap'
+            className='inline-flex items-center gap-1.5 focus-ring min-h-9 px-3 bg-studio-paper-pure hover:bg-studio-hover border border-studio-ink text-studio-ink text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap'
           >
-            <BookOpen className='w-3.5 h-3.5 text-studio-accent-text' />
+            <BookOpen className='w-3.5 h-3.5' aria-hidden='true' />
             <span className='hidden sm:inline'>
               {t('navigation.focus.readChapterBtn', 'Đọc thử')}
             </span>
@@ -542,7 +542,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                 : headerConfig?.withdrawDisabledReason ||
                   t('navigation.focus.withdrawDisabledTooltip')
             }
-            className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted text-xs font-medium active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 shrink-0 whitespace-nowrap'
+            className='inline-flex items-center gap-1 focus-ring min-h-9 px-3 bg-studio-paper-pure hover:bg-studio-hover border border-studio-ink text-studio-ink text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 shrink-0 whitespace-nowrap'
           >
             {headerConfig?.isWithdrawingStage ? <Spinner /> : <RotateCcw className='w-3.5 h-3.5' />}
             <span>

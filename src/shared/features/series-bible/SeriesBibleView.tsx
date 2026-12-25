@@ -64,11 +64,9 @@ import { useUploadLimit } from '@/hooks/useUploadLimit';
 import {
   Alert,
   CollapsibleSidebar,
-  Modal,
   PageHeader,
   SearchInput,
   SidebarSection,
-  Spinner,
   Badge,
 } from '@/shared/ui';
 import { Button } from '@/shared/ui/Button';
@@ -83,8 +81,9 @@ import { sanitizeArtistNotes } from './bibleSpec';
 import { AddRevisionModal } from './AddRevisionModal';
 import { ReworkModal } from './ReworkModal';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
-import { chapterService } from '@/services/chapter.service';
+import { allChaptersQueryKey, fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { ArtistBibleOverview } from './ArtistBibleOverview';
+import { BibleHistoryModal } from './BibleHistoryModal';
 import { BibleGlossaryPanel } from './BibleGlossaryPanel';
 import { ProducerBibleLayout } from './ProducerBibleLayout';
 
@@ -475,15 +474,11 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     }
   }, [currentUserRole, workspaceRole]);
 
-  const { data: chaptersResult } = useQuery({
-    queryKey: ['series', effectiveSeries?.id, 'chapters'],
-    queryFn: () =>
-      effectiveSeries?.id
-        ? chapterService.getChaptersBySeries(effectiveSeries.id, 1, 100)
-        : Promise.resolve({ items: [], totalCount: 0, pageIndex: 1, pageSize: 100, totalPages: 1 }),
+  const { data: chaptersList = [] } = useQuery({
+    queryKey: allChaptersQueryKey(effectiveSeries?.id ?? ''),
+    queryFn: () => fetchAllChapters(effectiveSeries!.id),
     enabled: Boolean(effectiveSeries?.id) && isProducer,
   });
-  const chaptersList = chaptersResult?.items || [];
 
   // Revision History Modal State
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
@@ -1387,7 +1382,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       {isProducer ? (
         !workbenchOpen && (
           <ProducerBibleLayout
-            seriesTitle={effectiveSeries?.title}
             entities={localEntities}
             rawEntries={rawEntries}
             designQueue={designQueue}
@@ -1412,7 +1406,6 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       ) : !workbenchOpen && (isArtist || isWriter) && renderContributorOverview ? (
         renderContributorOverview({
           workspaceRole: currentUserRole,
-          description: t('bible.view.lead'),
           headerActions: canCreateDraft ? (
             <Button
               size='sm'
@@ -2618,92 +2611,14 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       />
 
       {/* HISTORY MODAL */}
-      <Modal
+      <BibleHistoryModal
         isOpen={historyModalOpen}
+        entryName={historyEntityName}
+        revisions={historyRevisions}
+        loading={loadingHistory}
+        onLockCanon={canEndorse ? (rev) => void handleConfirmCanon(rev) : undefined}
         onClose={() => setHistoryModalOpen(false)}
-        size='lg'
-        closeLabel={t('bible.view.closeHistoryAria', 'Đóng')}
-        title={t(
-          'bible.view.historyModalTitle',
-          { name: historyEntityName },
-          `Lịch sử phiên bản: ${historyEntityName}`,
-        )}
-      >
-        <div className='space-y-4 text-xs'>
-          {loadingHistory ? (
-            <div className='py-8 text-center text-studio-ink-subtle flex items-center justify-center gap-2'>
-              <Spinner size='sm' tone='current' />
-              <span>{t('bible.view.loadingHistory', 'Đang tải lịch sử phiên bản...')}</span>
-            </div>
-          ) : historyRevisions.length === 0 ? (
-            <p className='py-6 text-center text-studio-ink-subtle'>
-              {t('bible.view.noHistory', 'Chưa có phiên bản nào được ghi nhận.')}
-            </p>
-          ) : (
-            <div className='space-y-3'>
-              {historyRevisions.map((rev) => (
-                <div key={rev.id} className='border-l border-studio-line py-1 pl-3 space-y-2'>
-                  <div className='flex items-center justify-between'>
-                    <div className='flex items-center gap-2'>
-                      <span className='font-mono font-bold text-xs px-2 py-0.5 rounded bg-studio-paper-pure border border-studio-line-soft/80'>
-                        v{rev.versionNumber}
-                      </span>
-                      <span className='font-semibold text-studio-ink'>
-                        {rev.stageName || t('bible.view.defaultVariant', 'Mặc định')}
-                      </span>
-                      {rev.reviewStatus === 'CanonLocked' ? (
-                        <Badge tone='success' size='sm'>
-                          {t('bible.view.statusCanonLocked', 'Đã khóa Canon')}
-                        </Badge>
-                      ) : rev.reviewStatus === 'ConceptSubmitted' ? (
-                        <Badge tone='info' size='sm'>
-                          {t('bible.view.statusWaitingInker', 'Chờ nét in')}
-                        </Badge>
-                      ) : rev.reviewStatus === 'ReworkRequired' ? (
-                        <Badge tone='danger' size='sm'>
-                          {t('bible.view.statusReworkNeeded', 'Cần sửa')}
-                        </Badge>
-                      ) : null}
-                    </div>
-                    <span className='text-xs text-studio-ink-subtle font-mono'>
-                      {new Date(rev.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-
-                  {rev.summary && <p className='text-xs text-studio-ink-muted'>{rev.summary}</p>}
-
-                  {rev.reworkFeedback && (
-                    <div className='p-2 rounded bg-studio-danger-soft border border-studio-danger/30 text-xs text-studio-danger'>
-                      <span className='font-semibold'>
-                        {t('bible.view.reworkComment', 'Nhận xét sửa:')}{' '}
-                      </span>
-                      {rev.reworkFeedback}
-                    </div>
-                  )}
-
-                  <div className='flex items-center justify-between pt-2 border-t border-studio-line-soft/60'>
-                    <span className='text-xs text-studio-ink-subtle'>
-                      {t('bible.view.revisionRecordedLabel', 'Đã lưu phiên bản')}
-                    </span>
-                    <div className='flex items-center gap-1.5'>
-                      {canEndorse && rev.reviewStatus === 'ConceptSubmitted' && (
-                        <button
-                          type='button'
-                          onClick={() => void handleConfirmCanon(rev)}
-                          className='px-3 py-1 rounded-full bg-studio-action hover:bg-studio-action-hover text-studio-accent-ink text-xs font-semibold'
-                          data-testid={`btn-lock-canon-${rev.id}`}
-                        >
-                          {t('bible.view.lockCanonBtn', 'Khóa chuẩn')}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </Modal>
+      />
     </PageContainer>
   );
 };

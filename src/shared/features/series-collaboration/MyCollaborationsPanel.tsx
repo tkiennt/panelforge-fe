@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Handshake } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import {
   seriesCollaborationService,
@@ -50,9 +49,8 @@ export const MyCollaborationsPanel: React.FC<{
   return (
     <Panel
       headingLevel='h2'
-      emphasis='quiet'
+      emphasis='frame'
       title={t('workspace.collab.mine.title')}
-      icon={Handshake}
       loading={isLoading}
       data-testid='my-collaborations'
     >

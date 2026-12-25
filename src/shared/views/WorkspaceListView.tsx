@@ -20,7 +20,7 @@ import { formatBytes } from './studio-overview/formatters';
 import { PendingInvitations, type PendingInvitation } from './WorkspaceShelfSections';
 import { flattenMyWork } from './myWorkItems';
 import { formatWorkDeadline, workDeadlineBucket, workStageLabel } from '@/shared/lib/workDisplay';
-import { Alert, Badge, Button, Panel } from '@/shared/ui';
+import { Alert, Badge, Button, Panel, Popover } from '@/shared/ui';
 import { sortByDue, type TodayTask } from './workspaceShelfTasks';
 import { extractInitials, getAvatarColor } from '@/shared/ui/dashboard/AvatarInitials';
 import {
@@ -425,7 +425,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   }, [workspaces, selectedRoleFilter, showFilter]);
 
   // Tìm kiếm, lọc việc & chế độ hiển thị Studio
-  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [scope, setScope] = useState<'all' | 'owned' | 'joined'>('all');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<'created' | 'recent' | 'name'>('recent');
@@ -681,20 +680,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
       >
         <div className='wd-columns'>
           <div className='wd-identity'>
-            <div className='wd-thumb'>
-              {studioArt(ws, 'hero')}
-              {mayManageCover && (
-                <button
-                  type='button'
-                  className='wd-camera'
-                  aria-label={t('workspace.shelf.changeCover')}
-                  title={t('workspace.shelf.changeCover')}
-                  onClick={() => setCoverModalWorkspace(ws)}
-                >
-                  <Camera size={16} />
-                </button>
-              )}
-            </div>
+            <div className='wd-thumb'>{studioArt(ws, 'hero')}</div>
             <div className='wd-name'>
               <h3 onClick={open} title={ws.name}>
                 {ws.name}
@@ -768,50 +754,70 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               <ArrowRight size={19} />
             </button>
             {hasInfo && (
-              <button
-                className='wd-more'
-                type='button'
-                aria-expanded={expandedId === ws.id}
-                onClick={() => setExpandedId(expandedId === ws.id ? null : ws.id)}
-                title={t('workspace.shelf.directory.more')}
-                aria-label={t('workspace.shelf.directory.more')}
+              <Popover
+                placement='bottom-end'
+                className='wd-popover'
+                aria-label={t('workspace.shelf.directory.more') + ': ' + ws.name}
+                trigger={(props) => (
+                  <button
+                    {...props}
+                    type='button'
+                    className='wd-more'
+                    title={t('workspace.shelf.directory.more')}
+                    aria-label={t('workspace.shelf.directory.more')}
+                  >
+                    <MoreHorizontal size={20} />
+                  </button>
+                )}
               >
-                <MoreHorizontal size={20} />
-              </button>
+                {({ close }) => (
+                  <>
+                    {ws.description?.trim() && <p>{ws.description.trim()}</p>}
+                    {!ws.isOwner && ws.ownerName && singleInviter && (
+                      <p>{t('workspace.shelf.invitedBy', { name: ws.ownerName })}</p>
+                    )}
+                    {previews.length > 0 && (
+                      <p
+                        data-testid='ws-series-shelf'
+                        title={previews.map((s) => s.title).join(', ')}
+                      >
+                        <BookOpen size={16} aria-hidden='true' />
+                        <span>
+                          {previews
+                            .slice(0, 2)
+                            .map((s) => s.title)
+                            .join(', ')}
+                          {moreSeries > 0 && <span> +{moreSeries}</span>}
+                        </span>
+                      </p>
+                    )}
+                    {showStorage && (
+                      <p data-testid='ws-card-storage'>
+                        <HardDrive size={16} aria-hidden='true' />
+                        <span>
+                          {formatBytes(used)} / {formatBytes(quota)} ·{' '}
+                          {used > 0 && storagePercent === 0 ? '<1' : storagePercent}%
+                        </span>
+                      </p>
+                    )}
+                    {mayManageCover && (
+                      <button
+                        type='button'
+                        onClick={() => {
+                          close();
+                          setCoverModalWorkspace(ws);
+                        }}
+                      >
+                        <Camera size={16} aria-hidden='true' />
+                        {t('workspace.shelf.changeCover')}
+                      </button>
+                    )}
+                  </>
+                )}
+              </Popover>
             )}
           </div>
         </div>
-        {hasInfo && (
-          <div className='wd-info-body' hidden={expandedId !== ws.id}>
-            {ws.description?.trim() && <p>{ws.description.trim()}</p>}
-            {!ws.isOwner && ws.ownerName && singleInviter && (
-              <p>{t('workspace.shelf.invitedBy', { name: ws.ownerName })}</p>
-            )}
-            {previews.length > 0 && (
-              <p data-testid='ws-series-shelf' title={previews.map((s) => s.title).join(', ')}>
-                <BookOpen size={16} />
-                {previews
-                  .slice(0, 2)
-                  .map((s) => s.title)
-                  .join(', ')}
-                {moreSeries > 0 && <span>+{moreSeries}</span>}
-              </p>
-            )}
-            {showStorage && (
-              <p data-testid='ws-card-storage'>
-                <HardDrive size={16} />
-                {formatBytes(used)} / {formatBytes(quota)} ·{' '}
-                {used > 0 && storagePercent === 0 ? '<1' : storagePercent}%
-              </p>
-            )}
-            {mayManageCover && (
-              <button type='button' onClick={() => setCoverModalWorkspace(ws)}>
-                <Camera size={15} />
-                {t('workspace.shelf.changeCover')}
-              </button>
-            )}
-          </div>
-        )}
       </article>
     );
   };
@@ -943,7 +949,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             <>
               <div className='wd-top'>
                 <div>
-                  <h1>{t('workspace.shelf.title')}</h1>
+                  <h1 className='lg:sr-only'>{t('workspace.shelf.title')}</h1>
                   <div className='wd-metrics'>
                     <span>{workspaces.length} Studio</span>
                     {summary && (
@@ -969,21 +975,21 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 </div>
                 {(canCreate || writeAloneButton) && (
                   <div className='wd-tools'>
+                    {canCreate && (
+                      <button
+                        data-testid='open-studio-resources'
+                        onClick={() => navigate('/workspaces/resources')}
+                      >
+                        <HardDrive size={17} />
+                        {t('workspace.shelf.directory.resources')}
+                      </button>
+                    )}
                     {writeAloneButton}
                     {canCreate && (
-                      <>
-                        <button
-                          data-testid='open-studio-resources'
-                          onClick={() => navigate('/workspaces/resources')}
-                        >
-                          <HardDrive size={17} />
-                          {t('workspace.shelf.directory.resources')}
-                        </button>
-                        <button className='wd-primary' onClick={handleOpenCreate}>
-                          <Plus size={18} />
-                          {t('workspace.shelf.directory.create')}
-                        </button>
-                      </>
+                      <button className='wd-primary' onClick={handleOpenCreate}>
+                        <Plus size={18} />
+                        {t('workspace.shelf.directory.create')}
+                      </button>
                     )}
                   </div>
                 )}

@@ -126,6 +126,20 @@ export const Select = forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<H
   },
 );
 
+export const Radio = forwardRef<
+  HTMLInputElement,
+  Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>
+>(function Radio({ className, ...rest }, ref) {
+  return (
+    <input
+      ref={ref}
+      type='radio'
+      className={cn('shrink-0 accent-studio-accent', className)}
+      {...rest}
+    />
+  );
+});
+
 export interface SearchInputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
   'size'

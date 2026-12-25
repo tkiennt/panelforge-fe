@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ClipboardList, X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { panelService } from '@/services/panel.service';
 import { seriesService } from '@/services/series.service';
@@ -16,9 +16,7 @@ import {
   type MyTodoState,
 } from '@/shared/lib/myTodos';
 import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
-import { Badge, OverviewLayout, Panel } from '@/shared/ui';
-import { cn } from '@/lib/utils';
-import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
+import { OverviewLayout } from '@/shared/ui';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoStateTabs } from '@/shared/features/my-todos/MyTodoStateTabs';
@@ -220,141 +218,152 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
       ),
     ).sort((a, b) => a - b);
     return (
-      <Badge tone='danger' size='sm' data-testid={`my-work-flagged-panels-${item.key}`}>
+      <span
+        className='inline-flex items-center border border-studio-line px-1.5 py-0.5 text-xs font-semibold text-studio-danger'
+        data-testid={`my-work-flagged-panels-${item.key}`}
+      >
         {nums.length > 0
           ? t('workspace.myWorkHub.flaggedPanels', { panels: nums.join(', ') })
           : t('workspace.myWorkHub.flaggedPanelsCount', { count: flaggedIds.length })}
-      </Badge>
+      </span>
     );
   };
 
   const viewMode = searchParams.get('view') === 'board' ? 'board' : 'list';
-  // Id studio lạ trong link cũ: vẫn hiện danh sách studio để người dùng bỏ lọc.
-  const showStudios = accountLevel && !selectedStudio;
+  const noWorkAtAll =
+    accountLevel && !studioFilter && !isBibleTab && !loading && !isError && allTodos.length === 0;
+  // Chỉ hiện danh sách studio ở aside khi có nhiều studio để lọc, hoặc đang lỗi / lọc id lạ.
+  const showStudiosAside =
+    accountLevel &&
+    !selectedStudio &&
+    !noWorkAtAll &&
+    (studioSummaries.length >= 2 || seriesQuery.isError || Boolean(studioFilter));
   const deadlineFilterLabel = dayFilter
     ? formatWorkDeadline(`${dayFilter}T12:00:00`, lang)
     : dueFilter
       ? t(`workspace.myTodos.group.${dueFilter}`)
       : null;
-  const studiosEmpty =
-    !seriesQuery.isLoading && !loading && !seriesQuery.isError && studioSummaries.length === 0;
-  const hasAside = (showStudios && !studiosEmpty) || (!loading && scoped.length > 0);
+  const hasAside =
+    !noWorkAtAll && !isBibleTab && (showStudiosAside || (!loading && scoped.length > 0));
   const stateCounts = countTodoStates(dueScoped);
-  const focusKey = stateFilter || dueFilter ? null : (pickFocusTodo(shown)?.key ?? null);
+  const focusKey =
+    stateFilter || dueFilter || dayFilter ? null : (pickFocusTodo(shown)?.key ?? null);
   const selectClass =
-    'h-8 rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]';
+    'h-9 max-w-full cursor-pointer rounded-none border border-studio-line bg-studio-paper-pure px-2.5 text-[13px] font-medium text-studio-ink focus-ring';
+  const showStateTabs = !isBibleTab && !noWorkAtAll && !loading && !isError && scoped.length > 0;
+  const showRoleSelect = !isBibleTab && !noWorkAtAll && roles.length >= 2;
+  const showViewSelect = !isBibleTab && !noWorkAtAll && !loading && !isError && scoped.length > 0;
+  const hasFilterRow = showStateTabs || showBibleTab || showRoleSelect || showViewSelect;
 
-  const viewButton = (id: 'list' | 'board') => (
-    <button
-      type='button'
-      aria-pressed={viewMode === id}
-      onClick={() => setParam('view', id === 'board' ? 'board' : null)}
-      className={cn(
-        'focus-ring min-h-11 cursor-pointer px-3 text-sm transition-colors',
-        viewMode === id
-          ? 'font-bold text-studio-accent-text'
-          : 'font-medium text-studio-ink-muted hover:text-studio-ink',
-      )}
-    >
-      {t(`workspace.myTodos.view.${id}`)}
-    </button>
-  );
+  const pageTitle = selectedStudioName
+    ? t('workspace.myWorkHub.titleStudio', { name: selectedStudioName })
+    : t('workspace.myWorkHub.title');
 
   return (
     <div className='min-h-full bg-studio-canvas'>
+      {!selectedStudioName && <h1 className='sr-only'>{pageTitle}</h1>}
       <OverviewLayout
         className='mx-auto w-full max-w-[1440px]'
         header={
-          <div>
-            {accountLevel && studioFilter && (
-              <Link
-                to='/my-work'
-                className='focus-ring mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-studio-accent-text hover:underline lg:hidden'
-              >
-                <ArrowLeft className='size-4' aria-hidden='true' />
-                {t('workspace.myWorkHub.allStudios')}
-              </Link>
-            )}
-            <div className='flex flex-wrap items-end justify-between gap-x-6 gap-y-2'>
+          selectedStudioName ? (
+            <div>
+              {accountLevel && studioFilter && (
+                <Link
+                  to='/my-work'
+                  className='focus-ring mb-1.5 inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink hover:underline'
+                >
+                  <ArrowLeft className='size-3.5' aria-hidden='true' />
+                  {t('workspace.myWorkHub.allStudios')}
+                </Link>
+              )}
+              <h1 className='text-xl font-bold tracking-tight text-studio-ink'>{pageTitle}</h1>
+              {responsibleWork && onlyRole && (
+                <p className='mt-0.5 text-sm text-studio-ink-muted'>
+                  {t('workspace.myWorkHub.responsible', {
+                    work: responsibleWork,
+                    count: onlyRole.count,
+                  })}
+                </p>
+              )}
+            </div>
+          ) : undefined
+        }
+        turn={
+          hasFilterRow ? (
+            <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-studio-line'>
               <div className='min-w-0'>
-                <h1 className='text-3xl font-bold tracking-tight text-studio-ink'>
-                  {selectedStudioName
-                    ? t('workspace.myWorkHub.titleStudio', { name: selectedStudioName })
-                    : t('workspace.myWorkHub.title')}
-                </h1>
-                {responsibleWork && onlyRole && (
-                  <p className='mt-1 text-base text-studio-ink-muted'>
-                    {t('workspace.myWorkHub.responsible', {
-                      work: responsibleWork,
-                      count: onlyRole.count,
-                    })}
-                  </p>
+                {showStateTabs && (
+                  <MyTodoStateTabs
+                    flat
+                    counts={stateCounts}
+                    selected={stateFilter}
+                    onChange={(state) => setFilters({ bucket: null, state })}
+                  />
                 )}
               </div>
-              {!isBibleTab && (
-                <div
-                  role='group'
-                  aria-label={t('workspace.myTodos.view.label')}
-                  className='flex items-center'
-                  data-testid='my-work-view'
-                >
-                  {viewButton('list')}
-                  <span className='h-5 w-px bg-studio-line-strong' aria-hidden='true' />
-                  {viewButton('board')}
+              {(showBibleTab || showRoleSelect || showViewSelect) && (
+                <div className='flex flex-wrap items-center gap-2 pb-1.5'>
+                  {showBibleTab && (
+                    <select
+                      aria-label={t('bible.productionBoard.workTypes')}
+                      value={workKind}
+                      onChange={(e) =>
+                        setParam('kind', e.target.value === 'all' ? null : e.target.value)
+                      }
+                      data-testid='my-work-kind'
+                      className={selectClass}
+                    >
+                      <option value='all'>{t('workspace.myWorkHub.allKinds')}</option>
+                      <option value='bible'>{t('bible.productionBoard.bibleTab')}</option>
+                      <option value='chapter'>{t('bible.productionBoard.chapterWork')}</option>
+                    </select>
+                  )}
+                  {showRoleSelect && (
+                    <select
+                      aria-label={t('workspace.myWorkHub.filterRole')}
+                      value={roleFilter}
+                      onChange={(e) => setParam('role', e.target.value || null)}
+                      data-testid='my-work-role'
+                      className={selectClass}
+                    >
+                      <option value=''>{t('workspace.myWorkHub.allRoles')}</option>
+                      {roles.map((r) => (
+                        <option key={r} value={r}>
+                          {workRoleLabel(r, lang)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {showViewSelect && (
+                    <select
+                      aria-label={t('workspace.myTodos.view.label')}
+                      value={viewMode}
+                      onChange={(e) =>
+                        setParam('view', e.target.value === 'board' ? 'board' : null)
+                      }
+                      data-testid='my-work-view'
+                      className={selectClass}
+                    >
+                      <option value='list'>{t('workspace.myTodos.view.list')}</option>
+                      <option value='board'>{t('workspace.myTodos.view.board')}</option>
+                    </select>
+                  )}
                 </div>
               )}
             </div>
-          </div>
-        }
-        turn={
-          <>
-            {!isBibleTab && roles.length >= 2 && (
-              <div className='flex flex-wrap items-center gap-2'>
-                <select
-                  aria-label={t('workspace.myWorkHub.filterRole')}
-                  value={roleFilter}
-                  onChange={(e) => setParam('role', e.target.value || null)}
-                  className={`${selectClass} ml-auto`}
-                >
-                  <option value=''>{t('workspace.myWorkHub.allRoles')}</option>
-                  {roles.map((r) => (
-                    <option key={r} value={r}>
-                      {workRoleLabel(r, lang)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {showBibleTab && (
-              <SegTabs
-                aria-label={t('bible.productionBoard.workTypes')}
-                value={workKind}
-                onChange={(id) => setParam('kind', id === 'all' ? null : id)}
-                items={[
-                  { id: 'all', label: t('bible.productionBoard.allWork') },
-                  { id: 'bible', label: t('bible.productionBoard.bibleTab') },
-                  { id: 'chapter', label: t('bible.productionBoard.chapterWork') },
-                ]}
-              />
-            )}
-            {!isBibleTab && !loading && !isError && scoped.length > 0 && (
-              <MyTodoStateTabs
-                counts={stateCounts}
-                selected={stateFilter}
-                onChange={(state) => setFilters({ bucket: null, state })}
-              />
-            )}
-          </>
+          ) : undefined
         }
         main={
           isBibleTab ? (
-            <Panel
-              icon={ClipboardList}
-              title={t('bible.productionBoard.bibleTab')}
-              headingLevel='h2'
-              count={bibleAssignments.length}
-            >
+            <section className='min-w-0 space-y-4'>
+              <div className='flex min-h-12 items-center gap-2.5 border-b border-studio-line'>
+                <h2 className='text-lg font-bold text-studio-ink'>
+                  {t('bible.productionBoard.bibleTab')}
+                </h2>
+                <span className='text-[13px] font-semibold tabular-nums text-studio-ink-muted'>
+                  {bibleAssignments.length}
+                </span>
+              </div>
               {bibleQueries.some((query) => query.isError) && (
                 <BlockError
                   testId='my-bible-work-error'
@@ -363,11 +372,24 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                 />
               )}
               {bibleQueries.some((query) => query.isLoading) ? (
-                <p role='status'>{t('workspace.myWorkHub.loading')}</p>
+                <p role='status' className='text-sm text-studio-ink-muted'>
+                  {t('workspace.myWorkHub.loading')}
+                </p>
               ) : (
                 <BibleArtistAssignments assignments={bibleAssignments} onChanged={refetchBible} />
               )}
-            </Panel>
+            </section>
+          ) : noWorkAtAll ? (
+            <section className='min-w-0 space-y-6' data-testid='my-work-list'>
+              <p className='text-sm text-studio-ink-muted'>{t('workspace.myWorkHub.empty')}</p>
+              <MyStudiosPanel
+                flat
+                studios={studioSummaries}
+                loading={seriesQuery.isLoading}
+                error={seriesQuery.isError ? t('workspace.myWorkHub.studiosLoadError') : null}
+                onRetry={() => void seriesQuery.refetch()}
+              />
+            </section>
           ) : (
             <section
               aria-label={t('workspace.myWorkHub.todoTitle')}
@@ -379,15 +401,18 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                 <h2 className='sr-only'>{t('workspace.myWorkHub.todoTitle')}</h2>
               )}
               {deadlineFilterLabel && (
-                <button
-                  type='button'
-                  onClick={() => setFilters({ due: null, day: null })}
-                  className='focus-ring mb-4 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full bg-studio-accent-soft px-3 text-sm font-semibold text-studio-accent-text transition-colors hover:underline'
-                  data-testid='my-work-clear-deadline'
-                >
-                  {t('workspace.myWorkHub.clearDeadline', { label: deadlineFilterLabel })}
-                  <X className='size-3.5' aria-hidden='true' />
-                </button>
+                <div className='mb-4 flex flex-wrap items-center gap-3 text-xs text-studio-ink-muted'>
+                  <span>{deadlineFilterLabel}</span>
+                  <button
+                    type='button'
+                    onClick={() => setFilters({ due: null, day: null })}
+                    className='focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-none border border-studio-line bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink transition-colors hover:border-studio-ink hover:bg-studio-hover'
+                    data-testid='my-work-clear-deadline'
+                  >
+                    <X className='size-3.5' aria-hidden='true' />
+                    {t('workspace.myWorkHub.clearFilter')}
+                  </button>
+                </div>
               )}
               {editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER') && (
                 <BlockError
@@ -408,8 +433,8 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                   {t('workspace.myWorkHub.loading')}
                 </p>
               ) : viewMode === 'board' && (shown.length > 0 || !isError) ? (
-                <MyWorkBoard todos={shown} showStudio={showStudio} />
-              ) : shown.length > 0 || !isError ? (
+                <MyWorkBoard todos={shown} showStudio={showStudio} flat />
+              ) : shown.length > 0 ? (
                 <MyTodoList
                   todos={shown}
                   compactEmpty
@@ -419,18 +444,19 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                   flat
                   renderExtra={flaggedBadge}
                   focusKey={focusKey}
-                  emptyTitle={
-                    stateFilter || dueFilter
-                      ? t('workspace.myWorkHub.emptyFiltered')
-                      : t('workspace.myWorkHub.empty')
-                  }
                 />
+              ) : !isError ? (
+                <p className='py-4 text-sm text-studio-ink-muted'>
+                  {stateFilter || dueFilter || dayFilter
+                    ? t('workspace.myWorkHub.emptyFiltered')
+                    : t('workspace.myWorkHub.empty')}
+                </p>
               ) : null}
             </section>
           )
         }
         aside={
-          hasAside && !isBibleTab ? (
+          hasAside ? (
             <div className='flex-1 border-studio-line max-@5xl:border-t max-@5xl:pt-6 @5xl:border-l @5xl:pl-8'>
               <div className='space-y-8 lg:sticky lg:top-4'>
                 {!loading && scoped.length > 0 && (
@@ -443,8 +469,9 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                     flat
                   />
                 )}
-                {showStudios && (
+                {showStudiosAside && (
                   <MyStudiosPanel
+                    flat
                     studios={studioSummaries}
                     loading={seriesQuery.isLoading || loading}
                     error={seriesQuery.isError ? t('workspace.myWorkHub.studiosLoadError') : null}

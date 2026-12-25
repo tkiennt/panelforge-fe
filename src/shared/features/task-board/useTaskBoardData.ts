@@ -3,7 +3,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { getSeriesToken } from '@/roles/producer/lib/seriesTokens';
 import { assignmentService } from '@/services/assignment.service';
 import { bibleService } from '@/services/bible.service';
-import { chapterService } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import {
   chapterEditionService,
   type PageTranslationStatus,
@@ -63,7 +63,7 @@ async function fetchTranslationTasks(
   seriesId: string,
   includeApproved: boolean,
 ): Promise<TranslationTask[]> {
-  const chapters = (await chapterService.getChaptersBySeries(seriesId, 1, 100)).items.filter(
+  const chapters = (await fetchAllChapters(seriesId)).filter(
     (c) => c.status && TRANSLATABLE_CHAPTERS.has(c.status),
   );
   const perChapter = await Promise.all(
@@ -130,13 +130,14 @@ async function fetchTranslationTasks(
 export interface TaskBoardDataOptions {
   /** Bảng vai sáng tác: lấy cả việc đã duyệt (làn Hoàn thành), thẻ nộp/duyệt ở lại cột công đoạn. */
   creator?: boolean;
+  chapterWork?: boolean;
 }
 
 export function useTaskBoardData(
   workspaceId: string,
   scope: BoardScope,
   lockedSeriesId?: string,
-  { creator = false }: TaskBoardDataOptions = {},
+  { creator = false, chapterWork = false }: TaskBoardDataOptions = {},
 ): TaskBoardData {
   const seriesListQuery = useQuery({
     queryKey: SERIES_QUERY_KEYS.all(workspaceId),
@@ -181,10 +182,11 @@ export function useTaskBoardData(
 
   const translationQueries = useQueries({
     queries: series.map((s) => ({
-      queryKey: creator
-        ? ['series', s.id, 'translationTasks', 'withApproved']
-        : ['series', s.id, 'translationTasks'],
-      queryFn: () => fetchTranslationTasks(s.id, creator),
+      queryKey:
+        creator || chapterWork
+          ? ['series', s.id, 'translationTasks', 'withApproved']
+          : ['series', s.id, 'translationTasks'],
+      queryFn: () => fetchTranslationTasks(s.id, creator || chapterWork),
       staleTime: 30 * 1000,
     })),
   });

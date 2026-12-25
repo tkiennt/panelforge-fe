@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookMarked, BookOpen, PenLine, Plus, Route as RouteIcon, Send } from 'lucide-react';
+import { PenLine, Plus, Send } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { buildScriptEditorUrl, buildSeriesPath } from '@/app/routePaths';
 import { useSeriesDetail } from '@/hooks/queries/useSeries';
@@ -10,6 +10,7 @@ import {
   type ChapterDto,
   type CreateChapterRequest,
 } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import {
   seriesCollaborationService,
   type StudioChapterDto,
@@ -25,8 +26,6 @@ import { MY_COLLABORATIONS_KEY } from '@/shared/features/series-collaboration/us
 import { EditSeriesBasicsDialog } from '@/shared/features/series-header/EditSeriesBasicsDialog';
 import { Alert, Button, ButtonLink, IconButton, OverviewLayout, Panel } from '@/shared/ui';
 
-const API_PAGE_SIZE = 100;
-
 // ponytail: trùng bảng trong LinkBoard và ChapterStoryboardBoard, gộp khi hai file đó hết sửa dở.
 const bibleCategoryKey: Record<string, string> = {
   Character: 'bible.categories.character',
@@ -37,18 +36,9 @@ const bibleCategoryKey: Record<string, string> = {
   PlotFact: 'bible.categories.lore',
 };
 
-/** Mọi chương của series: API trả tối đa 100 chương mỗi trang. */
-const loadAllChapters = async (seriesId: string): Promise<ChapterDto[]> => {
-  const first = await chapterService.getChaptersBySeries(seriesId, 1, API_PAGE_SIZE);
-  const rest = await Promise.all(
-    Array.from({ length: Math.max(0, (first.totalPages ?? 1) - 1) }, (_, i) =>
-      chapterService.getChaptersBySeries(seriesId, i + 2, API_PAGE_SIZE),
-    ),
-  );
-  return [first, ...rest]
-    .flatMap((page) => page.items)
-    .sort((a, b) => a.chapterNumber - b.chapterNumber);
-};
+/** Mọi chương của series, theo số chương. */
+const loadAllChapters = async (seriesId: string): Promise<ChapterDto[]> =>
+  [...(await fetchAllChapters(seriesId))].sort((a, b) => a.chapterNumber - b.chapterNumber);
 
 const hasScript = (chapter: ChapterDto) => chapter.pagesCount > 0;
 
@@ -306,7 +296,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
       main={
         <Panel
           headingLevel='h2'
-          icon={BookOpen}
+          emphasis='frame'
           title={t('workspace.contributorSeries.chapters.title')}
           count={chapters.length || undefined}
           note={
@@ -392,7 +382,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
                     <div className='min-w-0 flex-1 basis-56 space-y-0.5'>
                       <Link
                         to={openUrl}
-                        className='focus-ring rounded-sm font-semibold text-studio-ink hover:underline'
+                        className='focus-ring font-bold text-studio-ink hover:underline'
                       >
                         {label}
                       </Link>
@@ -455,8 +445,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
         <>
           <Panel
             headingLevel='h2'
-            emphasis='quiet'
-            icon={RouteIcon}
+            emphasis='frame'
             title={t('navigation.seriesHeader.tabs.story')}
             loading={graphQuery.isPending}
             skeletonRows={2}
@@ -505,8 +494,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
           </Panel>
           <Panel
             headingLevel='h2'
-            emphasis='quiet'
-            icon={BookMarked}
+            emphasis='frame'
             title={t('navigation.nav.items.bible')}
             loading={bibleQuery.isPending}
             skeletonRows={2}

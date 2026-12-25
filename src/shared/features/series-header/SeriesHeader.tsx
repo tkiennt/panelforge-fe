@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate, useParams, useSearchParams } from 're
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PenLine, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { seriesService } from '@/services/series.service';
 import { scriptPoolService } from '@/services/scriptPool.service';
 import {
@@ -86,91 +87,143 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
       { replace: true },
     );
 
-  // Dòng dưới tên: Studio (Writer), nguyên tác (COL-07), thể loại, hướng đọc, số chương.
-  const meta: React.ReactNode[] = series
-    ? [
-        studioName && (
-          <span key='studio' data-testid='series-studio-name'>
-            {studioName}
-          </span>
-        ),
-        series.ownershipMode === 'CoProduced' && series.originAuthorName && (
-          <span key='origin' data-testid='series-origin-author'>
-            {t('navigation.seriesHeader.originAuthor', { name: series.originAuthorName })}
-          </span>
-        ),
-        series.genre,
-        series.readerLayout &&
-          t(
-            `navigation.seriesHeader.reading.${
-              isVerticalScroll(series.readerLayout)
-                ? 'VerticalScroll'
-                : toReadingDirection(series.readingDirection)
-            }`,
-          ),
-        typeof series.chaptersCount === 'number' &&
-          t('navigation.seriesHeader.chapters', { count: series.chaptersCount }),
-      ]
-        .filter(Boolean)
-        .flatMap((part, index) => (index > 0 ? [' · ', part] : [part]))
-    : [];
+  // Dòng thông tin phụ: Studio (Writer), nguyên tác (COL-07), thể loại, hướng đọc, số chương.
+  const metaItems: { key: string; text: string; node: React.ReactNode }[] = [];
+  if (series) {
+    if (studioName) {
+      metaItems.push({
+        key: 'studio',
+        text: studioName,
+        node: <span data-testid='series-studio-name'>{studioName}</span>,
+      });
+    }
+    if (series.ownershipMode === 'CoProduced' && series.originAuthorName) {
+      const originText = t('navigation.seriesHeader.originAuthor', {
+        name: series.originAuthorName,
+      });
+      metaItems.push({
+        key: 'origin',
+        text: originText,
+        node: <span data-testid='series-origin-author'>{originText}</span>,
+      });
+    }
+    if (series.genre) {
+      metaItems.push({ key: 'genre', text: series.genre, node: series.genre });
+    }
+    if (series.readerLayout) {
+      const readingText = t(
+        `navigation.seriesHeader.reading.${
+          isVerticalScroll(series.readerLayout)
+            ? 'VerticalScroll'
+            : toReadingDirection(series.readingDirection)
+        }`,
+      );
+      metaItems.push({ key: 'reading', text: readingText, node: readingText });
+    }
+    if (typeof series.chaptersCount === 'number') {
+      const chaptersText = t('navigation.seriesHeader.chapters', { count: series.chaptersCount });
+      metaItems.push({ key: 'chapters', text: chaptersText, node: chaptersText });
+    }
+  }
+  const metaText = metaItems.map((item) => item.text).join(' · ');
+  const metaContent = metaItems.map((item, index) => (
+    <React.Fragment key={item.key}>
+      {index > 0 && ' · '}
+      {item.node}
+    </React.Fragment>
+  ));
 
   const memberCount = members?.length ?? 0;
 
+  const actionButtons = (
+    <>
+      {canEditBasics && series && (
+        <Button
+          variant='secondary'
+          size='sm'
+          onClick={() => setEditOpen(true)}
+          leadingIcon={<PenLine className='w-4 h-4' aria-hidden='true' />}
+          data-testid='series-header-edit-basics'
+        >
+          {t('navigation.seriesHeader.editBasics.button')}
+        </Button>
+      )}
+      {!isPersonal && (
+        <Button
+          variant='secondary'
+          size='sm'
+          onClick={() => setCrewOpen(true)}
+          leadingIcon={<Users className='w-4 h-4' aria-hidden='true' />}
+          aria-label={t('navigation.seriesHeader.crewButtonLabel', { count: memberCount })}
+          data-testid='series-header-crew'
+        >
+          {t('navigation.seriesHeader.crew')}
+          {members && (
+            <Badge size='sm' data-testid='series-header-crew-count'>
+              {memberCount}
+            </Badge>
+          )}
+        </Button>
+      )}
+    </>
+  );
+
   return (
     <>
-      <div className='px-7 pt-5 max-md:px-4 max-md:pt-4' data-testid='series-header'>
-        <PageHeader
-          title={series?.title ?? ''}
-          eyebrow={t('navigation.seriesHeader.eyebrow')}
-          description={meta.length > 0 ? meta : undefined}
-          actions={
-            <div className='flex flex-wrap items-center gap-2'>
-              {canEditBasics && series && (
-                <Button
-                  variant='secondary'
-                  size='sm'
-                  onClick={() => setEditOpen(true)}
-                  leadingIcon={<PenLine className='w-4 h-4' aria-hidden='true' />}
-                  data-testid='series-header-edit-basics'
-                >
-                  {t('navigation.seriesHeader.editBasics.button')}
-                </Button>
-              )}
-              {!isPersonal && (
-                <Button
-                  variant='secondary'
-                  size='sm'
-                  onClick={() => setCrewOpen(true)}
-                  leadingIcon={<Users className='w-4 h-4' aria-hidden='true' />}
-                  aria-label={t('navigation.seriesHeader.crewButtonLabel', { count: memberCount })}
-                  data-testid='series-header-crew'
-                >
-                  {t('navigation.seriesHeader.crew')}
-                  {members && (
-                    <Badge size='sm' data-testid='series-header-crew-count'>
-                      {memberCount}
-                    </Badge>
-                  )}
-                </Button>
-              )}
-            </div>
-          }
-        />
-        {/* Series riêng: Tổng quan, Cốt truyện, Bible đều nằm ở sidebar (spec V3 §13). */}
-        {!isPersonal && (
-          <Tabs
-            className='mt-3'
-            aria-label={t('navigation.seriesHeader.tabsLabel')}
-            value={activeTab ?? 'overview'}
-            onChange={(tab) => navigate(buildSeriesPath(workspaceId, seriesId, tab))}
-            items={tabs.map((tab) => ({
-              id: tab,
-              label: t(TAB_LABEL_KEY[tab]),
-              count: tab === 'script-pool' && poolCount > 0 ? poolCount : undefined,
-              testId: `series-header-tab-${tab}`,
-            }))}
+      <div
+        className={cn('px-7 pt-5 max-md:px-4 max-md:pt-4', !isPersonal && 'lg:pt-3')}
+        data-testid='series-header'
+      >
+        {isPersonal ? (
+          <PageHeader
+            titleInTopbar
+            title={series?.title ?? ''}
+            eyebrow={t('navigation.seriesHeader.eyebrow')}
+            description={metaItems.length > 0 ? metaContent : undefined}
+            actions={<div className='flex flex-wrap items-center gap-2'>{actionButtons}</div>}
           />
+        ) : (
+          /* Series riêng: Tổng quan, Cốt truyện, Bible đều nằm ở sidebar (spec V3 §13). */
+          <div className='relative lg:flex lg:items-center lg:gap-4 lg:border-b lg:border-studio-line-soft'>
+            <div className='flex flex-col gap-3 border-b border-head-line pb-4 pt-1 sm:flex-row sm:items-center sm:justify-between v3:border-studio-ink v3:sm:items-end lg:contents'>
+              <div className='min-w-0 lg:contents'>
+                <PageHeader
+                  titleInTopbar
+                  accentRule={false}
+                  title={series?.title ?? ''}
+                  className='border-b-0 p-0 lg:sr-only'
+                />
+                {metaItems.length > 0 && (
+                  <p
+                    title={metaText}
+                    className='mt-1 text-sm text-studio-ink-muted lg:order-2 lg:mt-0 lg:ml-auto lg:min-w-0 lg:truncate lg:text-xs'
+                  >
+                    {metaContent}
+                  </p>
+                )}
+              </div>
+              <div
+                className={cn(
+                  'flex shrink-0 flex-wrap items-center gap-2 lg:order-3 lg:flex-nowrap',
+                  metaItems.length === 0 && 'lg:ml-auto',
+                )}
+              >
+                {actionButtons}
+              </div>
+            </div>
+            <Tabs
+              className='mt-3 lg:order-1 lg:mt-0 lg:-mb-px lg:self-end lg:shrink-0 lg:border-b-0'
+              aria-label={t('navigation.seriesHeader.tabsLabel')}
+              value={activeTab ?? 'overview'}
+              onChange={(tab) => navigate(buildSeriesPath(workspaceId, seriesId, tab))}
+              items={tabs.map((tab) => ({
+                id: tab,
+                label: t(TAB_LABEL_KEY[tab]),
+                count: tab === 'script-pool' && poolCount > 0 ? poolCount : undefined,
+                testId: `series-header-tab-${tab}`,
+              }))}
+            />
+          </div>
         )}
       </div>
       <Outlet />

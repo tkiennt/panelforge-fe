@@ -49,6 +49,7 @@
     "profile": "Hồ sơ cá nhân",
     "changePassword": "Đổi mật khẩu",
     "twoFactor": "Bảo mật hai lớp (2FA)",
+    "language": "Ngôn ngữ",
     "switchWorkspace": "Đổi Workspace",
     "logout": "Đăng xuất",
     "chapterProduction": "Sản xuất chương"
@@ -81,9 +82,9 @@
     "activeSeriesFallback": "Series",
     "themes": {
       "paper": "Giấy sáng",
-      "ink": "Mực đậm",
-      "ocean": "Biển đêm",
-      "plum": "Tím bản thảo"
+      "ink": "Nâu cà phê",
+      "ocean": "Cam mực in",
+      "plum": "Kem bản thảo"
     },
     "colorMode": "Chế độ màu",
     "colorModes": {

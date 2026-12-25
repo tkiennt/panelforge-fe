@@ -1,22 +1,10 @@
 import { workNotificationCopy } from '@/shared/lib/workDisplay';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Alert, Button, Pagination } from '@/shared/ui';
+import { Button, Pagination } from '@/shared/ui';
 import { useNavigate } from 'react-router-dom';
-import {
-  Bell,
-  CheckCircle2,
-  AlertTriangle,
-  X,
-  CheckCheck,
-  RefreshCw,
-  Clock,
-  Layers,
-  Sparkles,
-  Inbox,
-  Filter,
-  Palette,
-  Trash2,
-} from 'lucide-react';
+import { ArrowLeft, RefreshCw, ChevronRight, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { formatDateTime } from '@/lib/format';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { normalizeWorkspaceRole, type NotificationDto } from '@/types';
 import { notificationService } from '@/services/notification.service';
@@ -27,18 +15,20 @@ import { seriesService } from '@/services/series.service';
 import {
   PRIORITY_ORDER,
   buildNotificationWorkIndex,
-  findLotStageName,
+  findNotificationLot,
   findStuckCells,
   stuckKind,
   prioritizeNotifications,
-  type NotificationPriority,
+  groupNotifications,
+  type NotificationGroup,
+  type StuckCellGroup,
   type PrioritizedNotification,
 } from '@/shared/lib/notificationDetails';
 import {
   NotificationDetailPane,
   NotificationListRow,
+  NotificationPaneFrame,
   type NotificationContext,
-  type NotificationTypeStyle,
 } from './NotificationDetailCard';
 import {
   CONNECTED_POLL_INTERVAL_MS,
@@ -51,7 +41,6 @@ import { Spinner } from '@/shared/ui/Spinner';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { formatRelativeTime } from '@/shared/features/collaboration/collaborationRules';
 import { PendingInvitations, type PendingInvitation } from './WorkspaceShelfSections';
-import { CountChip } from '@/shared/ui/CountChip';
 
 interface NotificationCenterViewProps {
   onClose?: () => void;
@@ -62,191 +51,7 @@ interface NotificationCenterViewProps {
   invitationsSlot?: React.ReactNode;
 }
 
-const TYPE_CONFIG: Record<
-  string,
-  { labelKey: string; icon: React.ComponentType<{ className?: string }>; color: string; bg: string }
-> = {
-  AssignmentAssigned: {
-    labelKey: 'notifications.types.AssignmentAssigned',
-    icon: Layers,
-    color: 'text-blue-600',
-    bg: 'bg-blue-50 border-blue-200',
-  },
-  AssignmentUnassigned: {
-    labelKey: 'notifications.types.AssignmentUnassigned',
-    icon: AlertTriangle,
-    color: 'text-studio-ink-muted',
-    bg: 'bg-studio-paper-warm border-studio-line-soft',
-  },
-  AssignmentUpdated: {
-    labelKey: 'notifications.types.AssignmentUpdated',
-    icon: RefreshCw,
-    color: 'text-sky-600',
-    bg: 'bg-sky-50 border-sky-200',
-  },
-  AssignmentSubmitted: {
-    labelKey: 'notifications.types.AssignmentSubmitted',
-    icon: Clock,
-    color: 'text-amber-600',
-    bg: 'bg-amber-50 border-amber-200',
-  },
-  AssignmentApproved: {
-    labelKey: 'notifications.types.AssignmentApproved',
-    icon: CheckCircle2,
-    color: 'text-emerald-600',
-    bg: 'bg-emerald-50 border-emerald-200',
-  },
-  AssignmentChangesRequested: {
-    labelKey: 'notifications.types.AssignmentChangesRequested',
-    icon: AlertTriangle,
-    color: 'text-rose-600',
-    bg: 'bg-rose-50 border-rose-200',
-  },
-  AssignmentReady: {
-    labelKey: 'workspace.notifications.assignmentReady',
-    icon: CheckCircle2,
-    color: 'text-emerald-600',
-    bg: 'bg-emerald-50 border-emerald-200',
-  },
-  ChangeRequestResolved: {
-    labelKey: 'notifications.types.ChangeRequestResolved',
-    icon: CheckCircle2,
-    color: 'text-teal-600',
-    bg: 'bg-teal-50 border-teal-200',
-  },
-  ChangeRequestReopened: {
-    labelKey: 'notifications.types.ChangeRequestReopened',
-    icon: AlertTriangle,
-    color: 'text-amber-600',
-    bg: 'bg-amber-50 border-amber-200',
-  },
-  ChapterReadyForPublication: {
-    labelKey: 'notifications.types.ChapterReadyForPublication',
-    icon: Sparkles,
-    color: 'text-purple-600',
-    bg: 'bg-purple-50 border-purple-200',
-  },
-  ChapterReopened: {
-    labelKey: 'notifications.types.ChapterReopened',
-    icon: AlertTriangle,
-    color: 'text-amber-600',
-    bg: 'bg-amber-50 border-amber-200',
-  },
-  ChapterPublished: {
-    labelKey: 'notifications.types.ChapterPublished',
-    icon: Sparkles,
-    color: 'text-purple-600',
-    bg: 'bg-purple-50 border-purple-200',
-  },
-  AssignmentDueSoon: {
-    labelKey: 'notifications.types.AssignmentDueSoon',
-    icon: Clock,
-    color: 'text-amber-600',
-    bg: 'bg-amber-50 border-amber-200',
-  },
-  AssignmentOverdue: {
-    labelKey: 'notifications.types.AssignmentOverdue',
-    icon: AlertTriangle,
-    color: 'text-rose-600',
-    bg: 'bg-rose-50 border-rose-200',
-  },
-  ChangeRequestDueSoon: {
-    labelKey: 'notifications.types.ChangeRequestDueSoon',
-    icon: Clock,
-    color: 'text-amber-600',
-    bg: 'bg-amber-50 border-amber-200',
-  },
-  ChangeRequestOverdue: {
-    labelKey: 'notifications.types.ChangeRequestOverdue',
-    icon: AlertTriangle,
-    color: 'text-rose-600',
-    bg: 'bg-rose-50 border-rose-200',
-  },
-  ConceptCommentAdded: {
-    labelKey: 'notifications.types.ConceptCommentAdded',
-    icon: Bell,
-    color: 'text-sky-600',
-    bg: 'bg-sky-50 border-sky-200',
-  },
-  ConceptCommentReplied: {
-    labelKey: 'notifications.types.ConceptCommentReplied',
-    icon: Bell,
-    color: 'text-sky-600',
-    bg: 'bg-sky-50 border-sky-200',
-  },
-  BibleConceptSubmitted: {
-    labelKey: 'notifications.types.BibleConceptSubmitted',
-    icon: Clock,
-    color: 'text-orange-600',
-    bg: 'bg-orange-50 border-orange-200',
-  },
-  BibleConceptReworkRequested: {
-    labelKey: 'notifications.types.BibleConceptReworkRequested',
-    icon: AlertTriangle,
-    color: 'text-rose-600',
-    bg: 'bg-rose-50 border-rose-200',
-  },
-  BibleCanonLocked: {
-    labelKey: 'notifications.types.BibleCanonLocked',
-    icon: CheckCircle2,
-    color: 'text-emerald-600',
-    bg: 'bg-emerald-50 border-emerald-200',
-  },
-  BibleDesignAssigned: {
-    labelKey: 'notifications.types.BibleDesignAssigned',
-    icon: Palette,
-    color: 'text-violet-600',
-    bg: 'bg-violet-50 border-violet-200',
-  },
-  ReworkLoopWarning: {
-    labelKey: 'notifications.types.ReworkLoopWarning',
-    icon: AlertTriangle,
-    color: 'text-amber-600',
-    bg: 'bg-amber-50 border-amber-200',
-  },
-  BibleChangeAffectsChapters: {
-    labelKey: 'notifications.types.BibleChangeAffectsChapters',
-    icon: AlertTriangle,
-    color: 'text-amber-700',
-    bg: 'bg-amber-50 border-amber-200',
-  },
-  AiImageQuotaWarning: {
-    labelKey: 'notifications.types.AiImageQuotaWarning',
-    icon: AlertTriangle,
-    color: 'text-amber-600',
-    bg: 'bg-amber-50 border-amber-200',
-  },
-  CollaborationProposed: {
-    labelKey: 'notifications.types.CollaborationProposed',
-    icon: Bell,
-    color: 'text-studio-accent-text',
-    bg: 'bg-studio-accent-soft border-studio-line-soft',
-  },
-  CollaborationAccepted: {
-    labelKey: 'notifications.types.CollaborationAccepted',
-    icon: CheckCircle2,
-    color: 'text-studio-ink-muted',
-    bg: 'bg-studio-hover border-studio-line-soft',
-  },
-  CollaborationDeclined: {
-    labelKey: 'notifications.types.CollaborationDeclined',
-    icon: Bell,
-    color: 'text-studio-ink-muted',
-    bg: 'bg-studio-hover border-studio-line-soft',
-  },
-};
-
-const PRIORITY_TILE: Record<
-  NotificationPriority,
-  { icon: React.ComponentType<{ className?: string }>; tone: string }
-> = {
-  urgent: { icon: AlertTriangle, tone: 'text-rose-700' },
-  action: { icon: Clock, tone: 'text-amber-700' },
-  info: { icon: CheckCircle2, tone: 'text-studio-ink-muted' },
-};
-
-const NOTIFICATION_PAGE_SIZE = 20;
-
+const NOTIFICATION_PAGE_SIZE = 50;
 export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
   onClose,
   invitationsSlot,
@@ -257,8 +62,6 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
   const confirm = useConfirm();
   const [notifications, setNotifications] = useState<NotificationDto[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
-  const [totalCount, setTotalCount] = useState<number>(0);
-  const [trashCount, setTrashCount] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [filter, setFilter] = useState<'all' | 'unread' | 'trash'>('all');
   const [page, setPage] = useState(1);
@@ -267,13 +70,129 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
     setFilter(next);
     setPage(1);
   };
-  const [markingAll, setMarkingAll] = useState<boolean>(false);
   const [hubConnected, setHubConnected] = useState<boolean>(() =>
     notificationHubService.isConnected(),
   );
 
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [innerId, setInnerId] = useState<string | null>(null);
+  const pane = React.useRef<HTMLDivElement>(null);
+  const activeTab = React.useRef<HTMLButtonElement>(null);
+  const trigger = React.useRef<HTMLButtonElement | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const writing = React.useRef(false);
+  const request = React.useRef(0);
+  const refill = React.useRef(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const clearSelection = () => {
+    setSelectedKey(null);
+    setInnerId(null);
+    setActionError(null);
+  };
+  useEffect(() => {
+    if (selectedKey && pane.current) {
+      pane.current.scrollTop = 0;
+      pane.current.focus();
+    }
+  }, [selectedKey, innerId]);
+
+  const mutate = async (
+    items: NotificationDto[],
+    action: 'read' | 'unread' | 'trash' | 'restore' | 'all',
+  ) => {
+    if (writing.current) return false;
+    writing.current = true;
+    request.current++;
+    setBusy(true);
+    setActionError(null);
+    try {
+      if (action === 'all') {
+        if (!(await notificationService.markAllAsRead())) throw new Error();
+        const now = new Date().toISOString();
+        if (filter !== 'trash')
+          setNotifications((prev) => prev.map((item) => ({ ...item, readAt: item.readAt || now })));
+        setUnreadCount(0);
+        if (filter === 'unread') {
+          clearSelection();
+          setListTotal(0);
+          setPage(1);
+        }
+        return true;
+      }
+      const successful = new Set<string>();
+      // Limit concurrent per-id writes and keep failed entries retryable.
+      for (let i = 0; i < items.length; i += 5) {
+        await Promise.allSettled(
+          items.slice(i, i + 5).map(async ({ id }) => {
+            if (action === 'read') {
+              if (!(await notificationService.markAsRead(id))) return;
+            } else if (action === 'unread') await notificationService.markAsUnread(id);
+            else if (action === 'restore') await notificationService.restore(id);
+            else await notificationService.moveToTrash(id);
+            successful.add(id);
+          }),
+        );
+      }
+      const removed = action === 'trash' || action === 'restore';
+      const now = new Date().toISOString();
+      setNotifications((prev) =>
+        removed
+          ? prev.filter((n) => !successful.has(n.id))
+          : prev.map((n) =>
+              successful.has(n.id) ? { ...n, readAt: action === 'read' ? now : null } : n,
+            ),
+      );
+      const unreadChanged = items.filter((n) => successful.has(n.id) && !n.readAt).length;
+      const delta =
+        action === 'unread'
+          ? successful.size
+          : action === 'restore'
+            ? unreadChanged
+            : filter === 'trash'
+              ? 0
+              : -unreadChanged;
+      setUnreadCount((prev) => Math.max(0, prev + delta));
+      if (removed || filter === 'unread') {
+        const total = Math.max(0, listTotal + (filter === 'unread' ? delta : -successful.size));
+        setListTotal(total);
+        if (listTotal > page * NOTIFICATION_PAGE_SIZE && total < listTotal) refill.current = true;
+        if (page > 1 && total <= (page - 1) * NOTIFICATION_PAGE_SIZE)
+          setPage((p) => Math.max(1, p - 1));
+      }
+      if (removed && successful.size) {
+        setInnerId(null);
+        if (successful.size === items.length && !innerId) {
+          clearSelection();
+          requestAnimationFrame(() => activeTab.current?.focus());
+        }
+      }
+      if (successful.size !== items.length) throw new Error();
+      return true;
+    } catch {
+      const key =
+        action === 'unread'
+          ? 'markUnreadError'
+          : action === 'read' || action === 'all'
+            ? 'readError'
+            : action + 'Error';
+      setActionError(t('notifications.center.' + key));
+      return false;
+    } finally {
+      writing.current = false;
+      setBusy(false);
+    }
+  };
+  const openTarget = async (n: NotificationDto) => {
+    if (filter !== 'trash' && !n.readAt) await mutate([n], 'read');
+    const path = await resolveNotificationTargetPath(n);
+    onClose?.();
+    navigate(path);
+  };
   const fetchNotifications = useCallback(
     async (silent = false) => {
+      if (writing.current) return;
+      const id = ++request.current;
       if (!silent) setLoading(true);
       try {
         const res = await notificationService.getNotifications(
@@ -282,21 +201,24 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
           NOTIFICATION_PAGE_SIZE,
           filter === 'trash',
         );
+        if (id !== request.current) return;
+        refill.current = false;
+        setLoadError(null);
         setNotifications(res?.items || []);
         setListTotal(res?.totalCount || 0);
         setUnreadCount(res?.unreadCount || 0);
-        if (filter === 'trash') setTrashCount(res?.totalCount || 0);
-        else setTotalCount(res?.totalCount || 0);
       } catch (err) {
-        console.warn('Lỗi khi tải thông báo từ API:', err);
+        if (id === request.current)
+          setLoadError((err as Error)?.message || t('notifications.center.loadError'));
       } finally {
-        if (!silent) setLoading(false);
+        if (id === request.current) setLoading(false);
       }
     },
-    [filter, page],
+    [filter, page, t],
   );
 
   useEffect(() => {
+    refill.current = false;
     void fetchNotifications(false);
     return notificationHubService.subscribe(() => void fetchNotifications(true), setHubConnected);
   }, [fetchNotifications]);
@@ -311,98 +233,6 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
     }, intervalMs);
     return () => window.clearInterval(timer);
   }, [fetchNotifications, hubConnected]);
-
-  // Kiểu hộp thư: chọn một thông báo thì mở ở khung phải và coi như đã đọc.
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const handleSelect = async (n: NotificationDto) => {
-    setSelectedId(n.id);
-    if (n.readAt) return;
-    const marked = await notificationService.markAsRead(n.id);
-    if (marked > 0) {
-      const now = new Date().toISOString();
-      setNotifications((prev) =>
-        prev.map((item) => (item.id === n.id ? { ...item, readAt: now } : item)),
-      );
-      setUnreadCount((prev) => Math.max(0, prev - 1));
-    }
-  };
-
-  const handleMarkAllAsRead = async () => {
-    if (unreadCount === 0 || markingAll) return;
-    setMarkingAll(true);
-    try {
-      await notificationService.markAllAsRead();
-      const now = new Date().toISOString();
-      setNotifications((prev) => prev.map((item) => ({ ...item, readAt: item.readAt || now })));
-      setUnreadCount(0);
-    } catch (err) {
-      console.warn('Lỗi khi đánh dấu đọc tất cả:', err);
-    } finally {
-      setMarkingAll(false);
-    }
-  };
-
-  const handleMarkUnread = async (n: NotificationDto) => {
-    setActionError(null);
-    try {
-      await notificationService.markAsUnread(n.id);
-      setNotifications((prev) =>
-        prev.map((item) => (item.id === n.id ? { ...item, readAt: null } : item)),
-      );
-      setUnreadCount((prev) => prev + 1);
-    } catch {
-      setActionError(t('notifications.center.markUnreadError'));
-    }
-  };
-
-  // Thùng rác: xoá mềm phía BE, khôi phục được. Bỏ khỏi danh sách đang xem ngay khi API thành công.
-  const [trashBusyId, setTrashBusyId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const handleTrash = async (n: NotificationDto, restore: boolean) => {
-    setTrashBusyId(n.id);
-    setActionError(null);
-    try {
-      if (restore) await notificationService.restore(n.id);
-      else await notificationService.moveToTrash(n.id);
-      setNotifications((prev) => prev.filter((item) => item.id !== n.id));
-      setSelectedId(null);
-      const delta = restore ? -1 : 1;
-      setTrashCount((prev) => (prev === null ? prev : Math.max(0, prev + delta)));
-      setTotalCount((prev) => Math.max(0, prev - delta));
-      if (!n.readAt) setUnreadCount((prev) => Math.max(0, prev - delta));
-    } catch {
-      setActionError(
-        t(restore ? 'notifications.center.restoreError' : 'notifications.center.trashError'),
-      );
-    } finally {
-      setTrashBusyId(null);
-    }
-  };
-
-  const handleItemClick = async (n: NotificationDto) => {
-    if (!n.readAt) {
-      await notificationService.markAsRead(n.id);
-      const now = new Date().toISOString();
-      setNotifications((prev) =>
-        prev.map((item) => (item.id === n.id ? { ...item, readAt: now } : item)),
-      );
-      setUnreadCount((prev) => Math.max(0, prev - 1));
-    }
-
-    if (onClose) {
-      onClose();
-    }
-
-    navigate(await resolveNotificationTargetPath(n));
-  };
-
-  const displayedNotifications = useMemo(() => {
-    if (filter === 'unread') {
-      // Thông báo đang mở vừa được đánh dấu đọc vẫn ở lại danh sách tới lần tải sau.
-      return notifications.filter((n) => !n.readAt || n.id === selectedId);
-    }
-    return notifications;
-  }, [notifications, filter, selectedId]);
 
   // Bối cảnh để thẻ thông báo nói rõ việc gì, ở đâu, hạn bao giờ (chuông góc trên chỉ hiện tiêu đề).
   const myWorkQuery = useQuery({
@@ -420,8 +250,8 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
     [myWorkQuery.data],
   );
   const prioritized = useMemo(
-    () => prioritizeNotifications(displayedNotifications, workIndex),
-    [displayedNotifications, workIndex],
+    () => prioritizeNotifications(notifications, workIndex),
+    [notifications, workIndex],
   );
 
   // Thông báo không khớp việc của tôi (vd. Producer/Editor nhận tin chương): tra chương và series.
@@ -501,11 +331,67 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
     };
   };
 
-  const [priorityFilter, setPriorityFilter] = useState<NotificationPriority | 'all' | 'completed'>(
-    'all',
+  const rows = useMemo(() => groupNotifications(prioritized), [prioritized]);
+  const visibleRows = rows.filter(
+    (row) =>
+      filter !== 'unread' ||
+      row.key === selectedKey ||
+      row.items.some((p) => !p.notification.readAt),
   );
-  const selected = prioritized.find((p) => p.notification.id === selectedId);
-
+  const picked = visibleRows.find((row) => row.key === selectedKey);
+  useEffect(() => {
+    if (!picked && !busy && refill.current) {
+      refill.current = false;
+      void fetchNotifications(true);
+    }
+  }, [picked, busy, fetchNotifications]);
+  const sectionOf = (row: NotificationGroup) =>
+    filter === 'trash'
+      ? 'trash'
+      : row.items[0].completed
+        ? 'completed'
+        : PRIORITY_ORDER.find((priority) => row.items.some((item) => item.priority === priority))!;
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ completed: true });
+  const sections = (filter === 'trash' ? ['trash'] : [...PRIORITY_ORDER, 'completed'])
+    .map((key) => ({ key, items: visibleRows.filter((row) => sectionOf(row) === key) }))
+    .filter(({ items }) => items.length > 0);
+  // Chưa chọn gì thì khung phải xem trước tin đầu danh sách; xem trước không đánh dấu đã đọc.
+  const current = picked ?? sections.find(({ key }) => !collapsed[key])?.items[0];
+  const selected =
+    current?.items.length === 1
+      ? current.items[0]
+      : current?.items.find((p) => p.notification.id === innerId);
+  const sectionLabel = (key: string) =>
+    t(
+      'notifications.center.' +
+        (key === 'completed'
+          ? 'completedGroup'
+          : key === 'trash'
+            ? 'trash'
+            : 'priorityGroup.' + key),
+    );
+  /** Dòng bên trái hiện số lần ở ô riêng nên không ghép vào tiêu đề. */
+  const titleFor = (row: NotificationGroup, inList = false) => {
+    const count = row.items.length;
+    const title = workNotificationCopy(row.items[0].notification, lang).title;
+    if (count === 1 || (inList && !row.canon)) return title;
+    return row.canon
+      ? t('notifications.center.canon', { count })
+      : t('notifications.center.repeat', { title, count });
+  };
+  const unread =
+    current?.items.filter((p) => !p.notification.readAt).map((p) => p.notification) ?? [];
+  const goBack = () => {
+    if (innerId && current && current.items.length > 1) {
+      setInnerId(null);
+      return;
+    }
+    clearSelection();
+    requestAnimationFrame(() => {
+      if (trigger.current?.isConnected) trigger.current.focus();
+      else activeTab.current?.focus();
+    });
+  };
   // Producer cần biết ngay ô nào kẹt và ai phụ trách: chỉ tra lưới của thông báo đang mở.
   const selectedChapterId = selected?.notification.chapterId ?? '';
   const selectedKind = selected && !selected.completed ? stuckKind(selected.notification) : null;
@@ -528,13 +414,18 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
     enabled: selectedKind !== null && selectedWorkspaceId !== '',
     staleTime: 5 * 60 * 1000,
   });
+  const withAssignee = (group: StuckCellGroup) => {
+    const member = membersQuery.data?.find((m) => m.userId === group.assigneeUserId);
+    return { ...group, assigneeName: member?.fullName || member?.email };
+  };
   const stuckCells =
     selected && selectedKind && gridQuery.data
-      ? findStuckCells(selected.notification, gridQuery.data).map((group) => {
-          const member = membersQuery.data?.find((m) => m.userId === group.assigneeUserId);
-          return { ...group, assigneeName: member?.fullName || member?.email };
-        })
+      ? findStuckCells(selected.notification, gridQuery.data).map(withAssignee)
       : [];
+  const lot =
+    selected && selectedKind === 'lot' && gridQuery.data
+      ? findNotificationLot(selected.notification, gridQuery.data)
+      : undefined;
 
   // Lời mời vào Studio: BE chưa sinh Notification cho lời mời nên lấy từ pending-invitations.
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
@@ -581,174 +472,79 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
     const translated = t(key);
     return translated !== key ? translated : role;
   };
-  const priorityCounts = useMemo(() => {
-    const counts: Record<NotificationPriority, { total: number; unread: number }> = {
-      urgent: { total: 0, unread: 0 },
-      action: { total: 0, unread: 0 },
-      info: { total: 0, unread: 0 },
-    };
-    for (const p of prioritized) {
-      if (p.completed) continue;
-      counts[p.priority].total += 1;
-      if (!p.notification.readAt) counts[p.priority].unread += 1;
-    }
-    return counts;
-  }, [prioritized]);
-  // Nhóm theo mức ưu tiên; việc đã hoàn thành gom riêng ở cuối. Thùng rác là một danh sách phẳng.
-  const groups: { key: string; label: string; tone: string; items: PrioritizedNotification[] }[] =
-    filter === 'trash'
-      ? [
-          {
-            key: 'trash',
-            label: t('notifications.center.trash'),
-            tone: 'text-studio-ink-muted',
-            items: prioritized,
-          },
-        ]
-      : [
-          ...PRIORITY_ORDER.filter((p) => priorityFilter === 'all' || p === priorityFilter).map(
-            (priority) => ({
-              key: priority,
-              label: t(`notifications.center.priorityGroup.${priority}`),
-              tone: PRIORITY_TILE[priority].tone,
-              items: prioritized.filter((p) => !p.completed && p.priority === priority),
-            }),
-          ),
-          {
-            key: 'completed',
-            label: t('notifications.center.completedGroup'),
-            tone: 'text-emerald-700',
-            items:
-              priorityFilter === 'all' || priorityFilter === 'completed'
-                ? prioritized.filter((p) => p.completed)
-                : [],
-          },
-        ];
-  const completedCount = prioritized.filter((p) => p.completed).length;
-  const visibleGroups = groups.filter((g) => g.items.length > 0);
-
-  const typeStyleFor = (n: NotificationDto): NotificationTypeStyle => {
-    const config = TYPE_CONFIG[String(n.type)] || {
-      labelKey: 'notifications.types.default',
-      icon: Bell,
-      color: 'text-studio-ink-subtle',
-      bg: 'bg-[#F1EEE8] border-studio-line',
-    };
-    return { label: t(config.labelKey), icon: config.icon, color: config.color, bg: config.bg };
-  };
-
   return (
-    <div className='w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-5 v3:max-w-none animate-in fade-in duration-150'>
-      {/* Editorial Header */}
-      <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-studio-line v3:border-studio-ink'>
-        <div>
-          <div className='flex items-center gap-3'>
-            <div className='w-10 h-10 rounded-xl bg-studio-accent-soft border border-studio-accent/30 flex items-center justify-center text-studio-accent shrink-0 v3:hidden'>
-              <Bell className='w-5 h-5' />
-            </div>
-            <div>
-              <div className='flex items-center gap-2.5'>
-                <h1 className='text-2xl font-serif font-bold text-studio-ink tracking-tight v3:text-3xl'>
-                  {t('notifications.title')}
-                </h1>
-              </div>
-            </div>
-          </div>
+    <div className='mx-auto w-full max-w-7xl space-y-5 p-4 text-studio-ink sm:p-6 lg:p-8 v3:max-w-none'>
+      <header className='flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-studio-line'>
+        <h1 className='text-xl font-bold'>{t('notifications.title')}</h1>
+        <div data-filter-tabs className='flex flex-wrap gap-4 text-sm'>
+          {(['all', 'unread', 'trash'] as const).map((key) => (
+            <button
+              type='button'
+              key={key}
+              ref={filter === key ? activeTab : undefined}
+              aria-pressed={filter === key}
+              disabled={busy}
+              data-testid={key === 'trash' ? 'notification-tab-trash' : undefined}
+              className={cn(
+                'focus-ring cursor-pointer min-h-12 border-b-2',
+                filter === key
+                  ? 'font-bold border-studio-ink'
+                  : 'border-transparent text-studio-ink-muted hover:text-studio-ink',
+              )}
+              onClick={() => {
+                clearSelection();
+                changeFilter(key);
+              }}
+            >
+              {t(
+                key === 'all'
+                  ? 'notifications.tabAll'
+                  : key === 'unread'
+                    ? 'notifications.unreadTab'
+                    : 'notifications.center.trash',
+              )}
+              {key === 'unread' && unreadCount > 0 && (
+                <span className='ml-1 font-bold tabular-nums text-studio-accent-text'>
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
-
-        {/* Action Buttons */}
-        <div className='flex items-center gap-2 self-start sm:self-auto'>
+        <div className='ml-auto flex flex-wrap items-center gap-1 py-1'>
           <Button
             size='icon'
-            radius='xl'
             variant='ghost'
-            className='rounded-[6px]'
-            onClick={() => void fetchNotifications()}
-            disabled={loading}
+            className='rounded-none'
+            disabled={busy || loading}
             title={t('notifications.refreshTooltip')}
             aria-label={t('notifications.refresh')}
+            onClick={() => void fetchNotifications()}
           >
-            <RefreshCw className={loading ? 'animate-spin' : undefined} aria-hidden='true' />
+            <RefreshCw aria-hidden />
           </Button>
           <Button
             size='sm'
-            radius='xl'
-            className='min-h-9 rounded-[6px]'
-            onClick={() => void handleMarkAllAsRead()}
-            disabled={unreadCount === 0 || markingAll}
-            leadingIcon={<CheckCheck aria-hidden='true' />}
+            variant='secondary'
+            className='rounded-none'
+            disabled={!unreadCount || busy || loading}
+            onClick={() => void mutate([], 'all')}
           >
             {t('notifications.markAllAsRead')}
           </Button>
           {onClose && (
-            <button
-              type='button'
+            <Button
+              variant='ghost'
+              size='icon'
+              className='rounded-none'
               onClick={onClose}
               aria-label={t('common.actions.close')}
-              className='p-2 rounded-lg hover:bg-[#EFECE6] border border-transparent hover:border-studio-line text-studio-ink-muted hover:text-studio-ink transition-colors cursor-pointer'
             >
-              <X className='w-5 h-5' />
-            </button>
+              <X aria-hidden />
+            </Button>
           )}
         </div>
-      </div>
-
-      {/* Filter Tabs */}
-      <div
-        data-filter-tabs
-        className='flex items-center gap-2 border-b border-[#E7E2D9] v3:border-studio-line pb-1 text-xs'
-      >
-        <button
-          type='button'
-          aria-pressed={filter === 'all'}
-          onClick={() => {
-            changeFilter('all');
-            setPriorityFilter('all');
-          }}
-          className={`px-3 py-1.5 rounded-[6px] font-medium transition-colors cursor-pointer ${
-            filter === 'all'
-              ? 'bg-[#1C1917] text-[#FCFBF8] v3:bg-studio-accent-soft v3:text-studio-accent-text'
-              : 'text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
-          }`}
-        >
-          {t('notifications.allCount', { count: totalCount })}
-        </button>
-        <button
-          type='button'
-          aria-pressed={filter === 'unread'}
-          onClick={() => changeFilter('unread')}
-          className={`px-3 py-1.5 rounded-[6px] font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-            filter === 'unread'
-              ? 'bg-[#1C1917] text-[#FCFBF8] v3:bg-studio-accent-soft v3:text-studio-accent-text'
-              : 'text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
-          }`}
-        >
-          <span>{t('notifications.unreadTab')}</span>
-          {unreadCount > 0 && <CountChip className='tabular-nums'>{unreadCount}</CountChip>}
-        </button>
-        <button
-          type='button'
-          onClick={() => {
-            changeFilter('trash');
-            setSelectedId(null);
-          }}
-          aria-pressed={filter === 'trash'}
-          data-testid='notification-tab-trash'
-          className={`ml-auto px-3 py-1.5 rounded-[6px] font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-            filter === 'trash'
-              ? 'bg-[#1C1917] text-[#FCFBF8] v3:bg-studio-accent-soft v3:text-studio-accent-text'
-              : 'text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
-          }`}
-        >
-          <Trash2 className='size-3.5' aria-hidden='true' />
-          <span>{t('notifications.center.trash')}</span>
-          {trashCount !== null && trashCount > 0 && (
-            <span className='tabular-nums text-studio-ink-subtle'>{trashCount}</span>
-          )}
-        </button>
-      </div>
-
-      {/* Lời mời vào Studio: ngăn riêng nổi bật trên cùng, nhận/từ chối ngay tại đây. */}
+      </header>
       {!ownInvitations && invitationsSlot}
       {ownInvitations && invitations.length > 0 && (
         <PendingInvitations
@@ -763,171 +559,257 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
         />
       )}
 
-      {actionError && <Alert tone='danger'>{actionError}</Alert>}
-
-      {/* Mức ưu tiên dạng chip gọn; bấm để chỉ xem mức đó. */}
-      {!loading && filter !== 'trash' && prioritized.length > 0 && (
-        <div
-          className='flex flex-wrap gap-2'
-          role='group'
-          aria-label={t('notifications.center.priorityFilter')}
-        >
-          {PRIORITY_ORDER.map((priority) => {
-            const TileIcon = PRIORITY_TILE[priority].icon;
-            const active = priorityFilter === priority;
-            return (
-              <button
-                key={priority}
-                type='button'
-                aria-pressed={active}
-                data-testid={`notification-priority-${priority}`}
-                onClick={() => setPriorityFilter(active ? 'all' : priority)}
-                className={`focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? 'border-studio-ink bg-studio-hover'
-                    : priority === 'urgent' && priorityCounts.urgent.total > 0
-                      ? 'border-rose-200 bg-rose-50/60 hover:border-rose-300'
-                      : 'border-studio-line bg-studio-paper-card hover:bg-studio-hover'
-                }`}
-              >
-                <TileIcon className={`size-3.5 ${PRIORITY_TILE[priority].tone}`} />
-                <span className='text-studio-ink'>
-                  {t(`notifications.center.priorityGroup.${priority}`)}
-                </span>
-                <span className={`tabular-nums ${PRIORITY_TILE[priority].tone}`}>
-                  {priorityCounts[priority].total}
-                </span>
-                {priorityCounts[priority].unread > 0 && (
-                  <span className='font-normal text-studio-ink-subtle'>
-                    (
-                    {t('notifications.center.newCount', { count: priorityCounts[priority].unread })}
-                    )
-                  </span>
-                )}
-              </button>
-            );
-          })}
+      {loadError && (
+        <p role='alert' className='text-studio-danger'>
+          {loadError}{' '}
           <button
             type='button'
-            aria-pressed={priorityFilter === 'completed'}
-            data-testid='notification-priority-completed'
-            onClick={() => setPriorityFilter(priorityFilter === 'completed' ? 'all' : 'completed')}
-            className={`focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 py-1.5 text-xs font-semibold transition-colors ${
-              priorityFilter === 'completed'
-                ? 'border-studio-ink bg-studio-hover'
-                : 'border-studio-line bg-studio-paper-card hover:bg-studio-hover'
-            }`}
+            className='focus-ring underline'
+            onClick={() => void fetchNotifications()}
           >
-            <CheckCircle2 className='size-3.5 text-emerald-700' />
-            <span className='text-studio-ink'>{t('notifications.center.completedGroup')}</span>
-            <span className='tabular-nums text-emerald-700'>{completedCount}</span>
+            {t('notifications.refresh')}
           </button>
-        </div>
+        </p>
       )}
-
-      {/* Kiểu hộp thư: danh sách bên trái, chi tiết bên phải (màn hẹp: chi tiết thay danh sách). */}
+      {actionError && !picked && (
+        <p role='alert' className='text-studio-danger'>
+          {actionError}
+        </p>
+      )}
       {loading ? (
-        <div className='py-6 text-center text-studio-ink-subtle flex flex-col items-center justify-center gap-3'>
-          <Spinner size='lg' tone='brand' />
-          <span className='text-sm font-medium text-studio-ink-muted'>
-            {t('notifications.loading')}
-          </span>
-        </div>
-      ) : visibleGroups.length === 0 ? (
-        <div className='py-6 text-center text-studio-ink-subtle flex flex-col items-center justify-center gap-3'>
-          <div className='w-14 h-14 rounded-2xl bg-studio-paper flex items-center justify-center text-studio-ink-faint'>
-            <Inbox className='w-7 h-7' />
-          </div>
-          <div className='space-y-1'>
-            <h3 className='text-base font-semibold text-studio-ink'>
-              {filter === 'unread'
-                ? t('notifications.emptyUnread')
-                : filter === 'trash'
-                  ? t('notifications.center.emptyTrash')
-                  : t('notifications.emptyAll')}
-            </h3>
-          </div>
+        <div role='status' className='flex items-center gap-2 text-sm'>
+          <Spinner tone='muted' />
+          {t('notifications.loading')}
         </div>
       ) : (
-        <div className='grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]'>
-          <div className={selected ? 'max-lg:hidden' : undefined}>
-            {visibleGroups.map((group) => (
-              <section key={group.key} aria-labelledby={`notif-group-${group.key}`}>
-                <h2
-                  id={`notif-group-${group.key}`}
-                  className={`flex items-center gap-2 border-b border-studio-line-soft bg-studio-paper-warm px-3 py-1.5 text-xs font-bold uppercase tracking-wide ${group.tone}`}
-                >
-                  {group.key === 'completed' && (
-                    <CheckCircle2 className='size-3.5' aria-hidden='true' />
+        <div className='grid grid-cols-1 border-2 border-studio-ink bg-studio-paper-pure lg:h-[calc(100dvh-12rem)] lg:min-h-[30rem] lg:grid-cols-2'>
+          <div className={cn('flex min-h-0 min-w-0 flex-col', picked && 'max-lg:hidden')}>
+            {/* relative: giữ nhãn sr-only trong vùng cuộn, không kéo dài cả trang. */}
+            <div className='relative min-h-0 flex-1 lg:overflow-y-auto'>
+              {!visibleRows.length && !loadError && (
+                <p className='p-4 text-sm text-studio-ink-muted'>
+                  {t(
+                    filter === 'trash'
+                      ? 'notifications.center.emptyTrash'
+                      : filter === 'unread'
+                        ? 'notifications.emptyUnread'
+                        : 'notifications.emptyAll',
                   )}
-                  {group.key === 'trash' && <Trash2 className='size-3.5' aria-hidden='true' />}
-                  {group.label}
-                  <span className='font-normal tabular-nums text-studio-ink-subtle'>
-                    {group.items.length}
-                  </span>
-                </h2>
-                <ul className='divide-y divide-studio-line-soft'>
-                  {group.items.map((p) => (
-                    <li key={p.notification.id}>
-                      <NotificationListRow
-                        notification={p.notification}
-                        title={workNotificationCopy(p.notification, lang).title}
-                        priority={p.priority}
-                        typeStyle={typeStyleFor(p.notification)}
-                        context={contextFor(p)}
-                        completed={p.completed}
-                        selected={p.notification.id === selectedId}
-                        onSelect={() => void handleSelect(p.notification)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
+                </p>
+              )}
+              {sections.map(({ key, items }) => {
+                return (
+                  <section key={key} aria-labelledby={`notif-group-${key}`}>
+                    <h2
+                      id={`notif-group-${key}`}
+                      className='sticky top-0 z-10 bg-studio-paper-pure'
+                    >
+                      <button
+                        type='button'
+                        className='focus-ring flex w-full cursor-pointer items-center gap-2.5 !min-h-12 !bg-transparent border-b-2 border-studio-ink px-4 text-left font-bold'
+                        aria-expanded={!collapsed[key]}
+                        data-testid={`notification-priority-${key}`}
+                        onClick={() => setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }))}
+                      >
+                        {sectionLabel(key)}{' '}
+                        <span
+                          className={cn(
+                            'grid h-6 min-w-6 place-items-center border border-studio-ink px-1.5 text-xs font-bold tabular-nums',
+                            key === 'urgent' && 'bg-studio-ink text-studio-paper-pure',
+                          )}
+                        >
+                          {items.reduce((sum, row) => sum + row.items.length, 0)}
+                        </span>
+                        <ChevronRight
+                          aria-hidden
+                          className={cn('ml-auto size-4', !collapsed[key] && 'rotate-90')}
+                        />
+                      </button>
+                    </h2>
+                    {!collapsed[key] && (
+                      <ul className='divide-y divide-studio-line border-b border-studio-line'>
+                        {items.map((row) => {
+                          const p = row.items[0];
+                          return (
+                            <li key={row.key}>
+                              <NotificationListRow
+                                notification={p.notification}
+                                title={titleFor(row, true)}
+                                context={contextFor(p)}
+                                priority={p.priority}
+                                completed={p.completed}
+                                unread={row.items.some((item) => !item.notification.readAt)}
+                                count={row.canon ? 1 : row.items.length}
+                                selected={row === current}
+                                onSelect={(event) => {
+                                  if (busy) return;
+                                  trigger.current = event.currentTarget;
+                                  setActionError(null);
+                                  setSelectedKey(row.key);
+                                  setInnerId(null);
+                                  if (
+                                    filter !== 'trash' &&
+                                    row.items.length === 1 &&
+                                    !p.notification.readAt
+                                  )
+                                    void mutate([p.notification], 'read');
+                                }}
+                              />
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
             {listTotal > NOTIFICATION_PAGE_SIZE && (
               <Pagination
                 compact
                 page={page}
                 totalPages={Math.ceil(listTotal / NOTIFICATION_PAGE_SIZE)}
-                onPageChange={setPage}
-                disabled={loading}
-                className='border-t border-studio-line-soft px-3 py-2'
+                onPageChange={(next) => {
+                  clearSelection();
+                  setPage(next);
+                }}
+                disabled={busy}
+                className='min-h-16 shrink-0 border-t border-studio-ink px-4 py-2'
               />
             )}
           </div>
-
-          <div className={`lg:sticky lg:top-4 ${selected ? '' : 'max-lg:hidden'}`}>
-            {selected ? (
+          <div
+            key={current?.key}
+            ref={pane}
+            tabIndex={-1}
+            className={cn(
+              'focus-ring flex min-h-0 min-w-0 flex-col text-sm [overflow-wrap:anywhere] lg:border-l-2 lg:border-studio-ink',
+              !picked && 'max-lg:hidden',
+            )}
+          >
+            {actionError && picked && (
+              <p role='alert' className='px-4 pt-3 text-studio-danger'>
+                {actionError}
+              </p>
+            )}
+            {current && (
+              <button
+                type='button'
+                className={cn(
+                  'focus-ring flex min-h-11 shrink-0 cursor-pointer items-center gap-1 border-b border-studio-line px-4 text-sm font-semibold',
+                  (!innerId || current.items.length === 1) && 'lg:hidden',
+                )}
+                onClick={goBack}
+              >
+                <ArrowLeft aria-hidden className='size-4' />
+                {t('notifications.center.backToList')}
+              </button>
+            )}
+            {current && selected ? (
               <NotificationDetailPane
                 key={selected.notification.id}
                 notification={selected.notification}
+                urgent={selected.priority === 'urgent' && !selected.completed}
                 copy={workNotificationCopy(selected.notification, lang)}
-                priority={selected.priority}
-                typeStyle={typeStyleFor(selected.notification)}
+                section={sectionLabel(sectionOf(current))}
                 context={contextFor(selected)}
                 contextLoading={contextLoading}
                 stuckCells={stuckCells}
                 stuckKind={selectedKind}
-                lotStage={gridQuery.data && findLotStageName(selected.notification, gridQuery.data)}
+                lot={lot && withAssignee(lot)}
                 completed={selected.completed}
                 trashed={filter === 'trash'}
-                busy={trashBusyId === selected.notification.id}
-                onOpen={() => void handleItemClick(selected.notification)}
-                onMarkUnread={() => void handleMarkUnread(selected.notification)}
-                onTrash={() => void handleTrash(selected.notification, false)}
-                onRestore={() => void handleTrash(selected.notification, true)}
-                onBack={() => setSelectedId(null)}
+                busy={busy}
+                onOpen={() => void openTarget(selected.notification)}
+                onMarkUnread={() => void mutate([selected.notification], 'unread')}
+                onTrash={() => void mutate([selected.notification], 'trash')}
+                onRestore={() => void mutate([selected.notification], 'restore')}
               />
+            ) : current ? (
+              <NotificationPaneFrame
+                id={current.items[0].notification.id}
+                type={String(current.items[0].notification.type)}
+                urgent={sectionOf(current) === 'urgent'}
+                section={sectionLabel(sectionOf(current))}
+                createdAt={current.items[0].notification.createdAt}
+                title={titleFor(current)}
+                footer={
+                  <>
+                    {filter !== 'trash' && unread.length > 0 && (
+                      <Button
+                        className='rounded-none !whitespace-normal h-auto min-h-9'
+                        size='sm'
+                        disabled={busy}
+                        onClick={() => void mutate(unread, 'read')}
+                      >
+                        {t('notifications.center.readGroup', { count: unread.length })}
+                      </Button>
+                    )}
+                    <Button
+                      variant='ghost'
+                      className='rounded-none !whitespace-normal h-auto min-h-9'
+                      size='sm'
+                      disabled={busy}
+                      onClick={() =>
+                        void mutate(
+                          current.items.map((p) => p.notification),
+                          filter === 'trash' ? 'restore' : 'trash',
+                        )
+                      }
+                    >
+                      {t(
+                        filter === 'trash'
+                          ? 'notifications.center.restoreGroup'
+                          : 'notifications.center.trashGroup',
+                        { count: current.items.length },
+                      )}
+                    </Button>
+                  </>
+                }
+              >
+                <ul className='divide-y divide-studio-line border border-studio-line-strong'>
+                  {current.items.map(({ notification: n }) => {
+                    const copy = workNotificationCopy(n, lang);
+                    return (
+                      <li key={n.id} className='flex items-center gap-2 pl-3'>
+                        <button
+                          type='button'
+                          className='focus-ring min-w-0 flex-1 cursor-pointer py-2 text-left min-h-[60px]'
+                          disabled={busy}
+                          data-testid={`notification-open-${n.id}`}
+                          onClick={() => void openTarget(n)}
+                        >
+                          <span className={cn('block', !n.readAt && 'font-bold')}>
+                            {copy.title}
+                          </span>
+                          {current.items.some((p) => p.notification.message !== n.message) && (
+                            <span className='block'>{copy.message}</span>
+                          )}
+                          <span className='block text-xs text-studio-ink-muted'>
+                            {formatDateTime(n.createdAt)} ·{' '}
+                            {t(n.readAt ? 'notifications.center.read' : 'notifications.unreadTab')}
+                          </span>
+                        </button>
+                        <button
+                          type='button'
+                          className='focus-ring cursor-pointer p-2'
+                          disabled={busy}
+                          aria-label={t('notifications.center.preview', { title: copy.title })}
+                          onClick={() => {
+                            setSelectedKey(current.key);
+                            setInnerId(n.id);
+                            if (filter !== 'trash' && !n.readAt) void mutate([n], 'read');
+                          }}
+                        >
+                          <ChevronRight aria-hidden className='size-4' />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </NotificationPaneFrame>
             ) : (
-              <div className='flex min-h-72 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-studio-line bg-studio-paper-card/60 p-8 text-center'>
-                <Inbox className='size-8 text-studio-ink-faint' aria-hidden='true' />
-                <p className='text-sm font-semibold text-studio-ink'>
-                  {t('notifications.center.selectHint')}
-                </p>
-                <p className='max-w-xs text-xs text-studio-ink-subtle'>
-                  {t('notifications.center.selectHintDesc')}
-                </p>
-              </div>
+              <p className='p-4 text-studio-ink-muted'>{t('notifications.center.selectHint')}</p>
             )}
           </div>
         </div>

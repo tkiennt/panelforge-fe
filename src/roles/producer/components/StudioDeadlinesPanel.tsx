@@ -31,6 +31,7 @@ export const StudioDeadlinesPanel: React.FC<StudioDeadlinesPanelProps> = ({
   loading,
 }) => {
   const { t, lang } = useTranslation('workspace');
+  if (!loading && deadlines.length === 0) return null;
   const hidden = deadlines.length - ROWS;
   return (
     <Panel
@@ -46,45 +47,47 @@ export const StudioDeadlinesPanel: React.FC<StudioDeadlinesPanelProps> = ({
         </Link>
       }
     >
-      {deadlines.length === 0 ? (
-        <p className='text-studio-ink-muted'>{t('producerStudioOverview.deadlines.empty')}</p>
-      ) : (
-        <ul className='space-y-2'>
-          {deadlines.slice(0, ROWS).map((d) => (
-            <li key={d.chapterId}>
-              <Link
-                to={buildChapterProductionUrl(workspaceId, d.seriesId, { chapterId: d.chapterId })}
-                className='focus-ring flex items-center justify-between gap-3 rounded-lg border border-studio-line bg-studio-zone px-3 py-2 hover:bg-studio-hover'
-              >
-                <span className='min-w-0'>
-                  <span className='block truncate text-sm font-semibold text-studio-ink'>
-                    {d.seriesTitle} ·{' '}
-                    {t('producerStudioOverview.series.chapterShort', { number: d.chapterNumber })}
-                  </span>
-                  <span className='block text-xs text-studio-ink-muted'>
-                    {d.overdue
-                      ? `${d.phaseLabel} · ${t('producerStudioOverview.deadlines.overdue')}`
-                      : d.phaseLabel}
-                  </span>
+      <ul className='-mt-3 divide-y divide-studio-line-soft'>
+        {deadlines.slice(0, ROWS).map((d) => (
+          <li key={d.chapterId}>
+            <Link
+              to={buildChapterProductionUrl(workspaceId, d.seriesId, { chapterId: d.chapterId })}
+              className='focus-ring flex items-center justify-between gap-3 px-1 py-2.5 transition-colors hover:bg-studio-hover motion-reduce:transition-none'
+            >
+              <span className='min-w-0'>
+                <span className='block truncate text-sm font-semibold text-studio-ink'>
+                  {d.seriesTitle} ·{' '}
+                  {t('producerStudioOverview.series.chapterShort', { number: d.chapterNumber })}
                 </span>
-                <time
-                  dateTime={d.due.toISOString()}
-                  className={cn(
-                    'shrink-0 font-mono text-xs',
-                    d.overdue ? 'text-studio-danger' : 'text-studio-ink-muted',
+                <span className='block truncate text-xs text-studio-ink-muted'>
+                  {d.phaseLabel}
+                  {d.overdue && (
+                    <>
+                      {' · '}
+                      <span className='font-medium text-studio-danger'>
+                        {t('producerStudioOverview.deadlines.overdue')}
+                      </span>
+                    </>
                   )}
-                >
-                  {formatWorkDayMonth(d.due, lang)}
-                </time>
-              </Link>
-            </li>
-          ))}
-          {hidden > 0 && (
-            <li className='text-xs text-studio-ink-muted'>
-              {t('producerStudioOverview.deadlines.more', { count: hidden })}
-            </li>
-          )}
-        </ul>
+                </span>
+              </span>
+              <time
+                dateTime={d.due.toISOString()}
+                className={cn(
+                  'shrink-0 font-mono text-xs tabular-nums',
+                  d.overdue ? 'font-semibold text-studio-danger' : 'text-studio-ink-muted',
+                )}
+              >
+                {formatWorkDayMonth(d.due, lang)}
+              </time>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {hidden > 0 && (
+        <p className='mt-2 px-1 text-xs text-studio-ink-muted'>
+          {t('producerStudioOverview.deadlines.more', { count: hidden })}
+        </p>
       )}
     </Panel>
   );

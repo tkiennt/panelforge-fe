@@ -4,7 +4,8 @@ import { formatWorkDayMonth } from '@/shared/lib/workDisplay';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, Card, Skeleton } from '@/shared/ui';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
-import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { phaseTokens } from '@/shared/ui/dashboard/statusTokens';
+import { cn } from '@/lib/utils';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 
 export type SeriesCompactStatus = 'completed' | 'pre-prod' | 'in-prod';
@@ -45,6 +46,8 @@ export interface SeriesCompactListProps {
   /** list = bảng gọn (mặc định), grid = thẻ có ảnh ngang, directory = danh mục series. */
   variant?: 'list' | 'grid' | 'directory';
 }
+
+const PHASE_KEYS = ['preProduction', 'production', 'postProduction'] as const;
 
 const GRID_CLASS = 'grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3';
 
@@ -97,10 +100,14 @@ export const SeriesCompactListSkeleton: React.FC<{ variant?: 'list' | 'grid' }> 
       ))}
     </div>
   ) : (
-    <Card className='divide-y divide-studio-line-soft text-xs' aria-busy='true'>
+    <Card
+      data-variant='list'
+      className='divide-y divide-studio-line-soft border-b border-studio-line-soft text-xs'
+      aria-busy='true'
+    >
       {[0, 1, 2].map((n) => (
-        <div key={n} className='flex items-center gap-3 px-4 py-3'>
-          <Skeleton className='size-2.5 rounded-full' />
+        <div key={n} className='flex items-center gap-3 px-3 py-3'>
+          <Skeleton className='size-2.5 rounded-none' />
           <Skeleton className='h-3.5 w-40 rounded' />
           <Skeleton className='h-2 w-24 rounded' />
         </div>
@@ -144,7 +151,7 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
 
               {renderMenu && (
                 <div
-                  className='absolute right-2 top-2 rounded-lg bg-studio-raised shadow-xs'
+                  className='absolute right-2 top-2 rounded-lg bg-studio-raised shadow-xs panel:rounded-none panel:border panel:border-studio-ink panel:shadow-none'
                   data-testid={`series-menu-${row.id}`}
                 >
                   {renderMenu(row.id)}
@@ -356,124 +363,136 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
       </div>
     );
   }
+  const hasStatus = rows.some(
+    (row) => row.attention !== undefined || row.nearestDue !== null || (row.openCr ?? 0) > 0,
+  );
   return (
-    <Card className='@container divide-y divide-studio-line-soft text-xs'>
-      {rows.map((row) => (
-        <div
-          key={row.id}
-          role='article'
-          aria-label={row.title}
-          data-status={row.status}
-          data-testid={`series-card-${row.id}`}
-          className='flex flex-wrap @3xl:grid @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_7rem_6.5rem_7rem_auto] items-center gap-x-4 gap-y-1.5 px-4 py-2.5 hover:bg-studio-hover transition-colors'
-        >
-          <div className='flex items-center gap-2.5 min-w-0 basis-full @3xl:basis-auto'>
-            <span
-              className={`size-2.5 rounded-full shrink-0 ${row.colorClass}`}
-              aria-hidden='true'
-            />
-            <div className='min-w-0'>
-              <button
-                type='button'
-                onClick={() => onOpen(row.id)}
-                title={`${openLabel}: ${row.title}`}
-                data-testid={`series-title-btn-${row.id}`}
-                className='focus-ring block max-w-full truncate rounded-sm text-left font-serif text-sm font-bold text-studio-ink hover:text-accent-dark transition-colors cursor-pointer'
-              >
-                {row.title}
-              </button>
-              <div className='flex items-center gap-1.5 text-studio-ink-subtle truncate'>
-                <span>{row.statusLabel}</span>
-                {row.formatLabel && (
-                  <>
-                    <span aria-hidden='true'>·</span>
-                    <span>{row.formatLabel}</span>
-                  </>
-                )}
-                {row.views !== undefined && row.views > 0 && (
-                  <span
-                    className='inline-flex items-center gap-1 tabular-nums'
-                    data-testid={`series-views-${row.id}`}
-                  >
-                    <span aria-hidden='true'>·</span>
-                    <Eye className='size-3.5 text-studio-ink-subtle' aria-hidden='true' />
-                    {t('workspace.studioHub.series.viewsCount', {
-                      views: numberFmt.format(row.views),
-                    })}
-                  </span>
-                )}
-              </div>
-            </div>
+    <Card
+      data-variant='list'
+      className='@container divide-y divide-studio-line-soft border-b border-studio-line-soft text-xs'
+    >
+      {rows.map((row) => {
+        const phaseIndex = row.currentChapter?.prog.findIndex((done) => done < 100) ?? 0;
+        const phase = phaseTokens[PHASE_KEYS[phaseIndex] ?? 'postProduction'];
+        const progressContent = row.isPending ? (
+          <Skeleton className='h-2 rounded-none' />
+        ) : row.isError ? (
+          <span className='text-studio-ink-subtle'>—</span>
+        ) : row.currentChapter ? (
+          <div className='flex items-center gap-2'>
+            <span className='shrink-0 text-studio-ink-subtle tabular-nums'>
+              {t('producerStudioOverview.series.chapterShort', {
+                number: row.currentChapter.chapterNumber,
+              })}
+            </span>
+            <PhaseBar phases={row.currentChapter.prog} className='min-w-12 flex-1' />
+            <span className='shrink-0 text-studio-ink-muted'>
+              {t(`shared.${phase.shortLabelKey}`, phase.defaultShortLabel)}
+            </span>
           </div>
-
-          <div className='min-w-0 w-32 @3xl:w-auto'>
-            {row.isPending ? (
-              <Skeleton className='h-2 rounded-full' />
-            ) : row.currentChapter ? (
-              <div className='flex items-center gap-2'>
-                <span className='shrink-0 text-studio-ink-subtle tabular-nums'>
-                  {t('producerStudioOverview.series.chapterShort', {
-                    number: row.currentChapter.chapterNumber,
-                  })}
-                </span>
-                <PhaseBar phases={row.currentChapter.prog} />
-              </div>
-            ) : (
-              <span className='text-studio-ink-subtle'>—</span>
-            )}
-          </div>
-
+        ) : row.activeCount > 0 ? (
           <span className='text-studio-ink-muted tabular-nums'>
-            {row.isPending
-              ? '…'
-              : row.isError
-                ? '—'
-                : t('producerStudioOverview.series.activeCount', {
-                    count: numberFmt.format(row.activeCount),
-                  })}
+            {t('producerStudioOverview.series.activeCount', {
+              count: numberFmt.format(row.activeCount),
+            })}
           </span>
-
-          <span
-            className={`tabular-nums ${
-              row.isDueOverdue ? 'text-studio-danger font-semibold' : 'text-studio-ink-muted'
-            }`}
-          >
-            {row.isPending
-              ? '…'
-              : row.nearestDue !== null
-                ? t('producerStudioOverview.series.due', {
-                    date: formatWorkDayMonth(row.nearestDue, lang),
-                  })
-                : t('producerStudioOverview.series.noDue')}
+        ) : row.chapterCount !== undefined ? (
+          <span className='text-studio-ink-muted tabular-nums'>
+            {t('producerStudioOverview.series.chapterCount', {
+              count: numberFmt.format(row.chapterCount),
+            })}
           </span>
+        ) : null;
 
-          <span className='tabular-nums'>
-            {row.attention !== undefined ? (
-              row.attention
-            ) : row.openCr === null ? (
-              <span className='text-studio-ink-subtle'>—</span>
-            ) : row.openCr > 0 ? (
-              <span
-                className={`inline-flex items-center rounded-full border px-2 py-0.5 font-medium ${toneTokens.bad.chip}`}
-              >
-                {t('producerStudioOverview.series.openCr', {
-                  count: numberFmt.format(row.openCr),
+        const statusContent =
+          row.attention !== undefined ? (
+            row.attention
+          ) : row.isPending ? (
+            <span className='text-studio-ink-subtle tabular-nums'>…</span>
+          ) : row.isError ? (
+            <span className='text-studio-ink-subtle tabular-nums'>—</span>
+          ) : row.nearestDue !== null && row.isDueOverdue ? (
+            <span className='font-semibold text-studio-danger tabular-nums'>
+              <span>
+                {t('producerStudioOverview.series.due', {
+                  date: formatWorkDayMonth(row.nearestDue, lang),
                 })}
               </span>
-            ) : (
-              <span className='text-studio-ink-subtle'>
-                {t('producerStudioOverview.series.noOpenCr')}
-              </span>
-            )}
-          </span>
+              <span className='sr-only'> ({t('producerStudioOverview.deadlines.overdue')})</span>
+            </span>
+          ) : row.openCr !== null && row.openCr > 0 ? (
+            <span className='font-semibold text-studio-danger tabular-nums'>
+              {t('producerStudioOverview.series.openCr', {
+                count: numberFmt.format(row.openCr),
+              })}
+            </span>
+          ) : row.nearestDue !== null ? (
+            <span className='text-studio-ink-muted tabular-nums'>
+              {t('producerStudioOverview.series.due', {
+                date: formatWorkDayMonth(row.nearestDue, lang),
+              })}
+            </span>
+          ) : null;
 
-          {renderMenu && (
-            <div className='ml-auto @3xl:ml-0' data-testid={`series-menu-${row.id}`}>
-              {renderMenu(row.id)}
+        return (
+          <div
+            key={row.id}
+            role='article'
+            aria-label={row.title}
+            data-status={row.status}
+            data-testid={`series-card-${row.id}`}
+            className={cn(
+              'group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-1.5 py-2.5 transition-colors @xl:min-h-15 hover:bg-studio-hover motion-reduce:transition-none',
+              renderMenu
+                ? hasStatus
+                  ? '@xl:grid-cols-[minmax(0,1.4fr)_minmax(7.5rem,1fr)_minmax(8rem,auto)_auto]'
+                  : '@xl:grid-cols-[minmax(0,1.4fr)_minmax(7.5rem,1fr)_0px_auto]'
+                : '@xl:grid-cols-[minmax(0,1.4fr)_minmax(7.5rem,1fr)_minmax(8rem,auto)]',
+            )}
+          >
+            <div className='flex min-w-0 items-center gap-2.5'>
+              <span
+                className={cn('size-2.5 shrink-0 rounded-none', row.colorClass)}
+                aria-hidden='true'
+              />
+              <div className='min-w-0'>
+                <button
+                  type='button'
+                  onClick={() => onOpen(row.id)}
+                  title={`${openLabel}: ${row.title}`}
+                  data-testid={`series-title-btn-${row.id}`}
+                  className="focus-ring block max-w-full cursor-pointer rounded-none text-left font-serif text-sm font-bold text-studio-ink transition-colors hover:text-studio-accent-text after:absolute after:inset-0 after:content-['']"
+                >
+                  <span className='block truncate'>{row.title}</span>
+                </button>
+                {row.formatLabel && (
+                  <div className='truncate text-xs text-studio-ink-subtle'>{row.formatLabel}</div>
+                )}
+              </div>
             </div>
-          )}
-        </div>
-      ))}
+
+            {(progressContent !== null || statusContent !== null) && (
+              <div className='col-span-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pl-5 @xl:contents'>
+                <div className='min-w-0 flex-1 basis-28 @xl:flex-none @xl:basis-auto'>
+                  {progressContent}
+                </div>
+                {statusContent !== null && (
+                  <div className='shrink-0 text-right tabular-nums'>{statusContent}</div>
+                )}
+              </div>
+            )}
+
+            {renderMenu && (
+              <div
+                className='relative z-10 col-start-2 row-start-1 @xl:col-start-4 @xl:row-start-1'
+                data-testid={`series-menu-${row.id}`}
+              >
+                {renderMenu(row.id)}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </Card>
   );
 };

@@ -276,7 +276,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
 
   return (
     <div
-      className='space-y-4 max-w-7xl mx-auto px-4 py-5 text-studio-ink'
+      className='w-full space-y-4 max-w-7xl mx-auto px-4 py-5 text-studio-ink'
       data-testid='editor-studio-overview'
     >
       {/* 1. Header chào mừng & hành động */}

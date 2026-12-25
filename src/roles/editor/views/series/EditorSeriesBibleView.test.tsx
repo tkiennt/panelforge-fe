@@ -222,9 +222,12 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(screen.queryByTestId('bible-entries-show-more')).toBeNull();
   });
 
-  it('header 1 dòng kèm số mục chờ duyệt', async () => {
+  it('ẩn bộ lọc nhanh không có mục nào', async () => {
+    vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([queueItem('kai', [])]);
     renderView();
-    expect(await screen.findByText(/1 mục chờ duyệt/)).toBeInTheDocument();
+    const filters = within(await screen.findByRole('group', { name: 'Lọc nhanh Series Bible' }));
+    expect(filters.getByRole('button', { name: /^Chờ duyệt\s*\(1\)$/ })).toBeInTheDocument();
+    expect(filters.queryByRole('button', { name: /Có chương đang chờ/ })).not.toBeInTheDocument();
   });
 
   it('counts each status once per entry across categories and keeps the counts while searching', async () => {

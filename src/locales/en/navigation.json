@@ -49,6 +49,7 @@
     "profile": "Profile",
     "changePassword": "Change Password",
     "twoFactor": "Two-Factor Auth (2FA)",
+    "language": "Language",
     "switchWorkspace": "Switch Workspace",
     "logout": "Log Out",
     "chapterProduction": "Chapter Production"
@@ -81,9 +82,9 @@
     "activeSeriesFallback": "Series",
     "themes": {
       "paper": "Light Paper",
-      "ink": "Deep Ink",
-      "ocean": "Midnight Ocean",
-      "plum": "Manuscript Plum"
+      "ink": "Dark Coffee",
+      "ocean": "Print Orange",
+      "plum": "Manuscript Cream"
     },
     "colorMode": "Color mode",
     "colorModes": {

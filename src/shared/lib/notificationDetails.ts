@@ -214,11 +214,28 @@ export function stuckKind(n: NotificationDto): 'lot' | 'stale' | null {
   return notificationRefId(n.message) ? 'lot' : null;
 }
 
-/** Công đoạn của lô nhắc trong thông báo; vẫn có khi mọi ô của lô đã xong. */
-export function findLotStageName(n: NotificationDto, grid: TaskGridDto): string | undefined {
+/** Lô nhắc trong thông báo theo lưới hiện tại; vẫn có khi mọi ô của lô đã xong. */
+export function findNotificationLot(
+  n: NotificationDto,
+  grid: TaskGridDto,
+): StuckCellGroup | undefined {
   const lotId = notificationRefId(n.message)?.toLowerCase();
   const lot = grid.lots.find((l) => l.id.toLowerCase() === lotId);
-  return grid.stages.find((s) => s.id === lot?.pipelineStageId)?.name;
+  const stageName = grid.stages.find((s) => s.id === lot?.pipelineStageId)?.name;
+  if (!lot || !stageName) return undefined;
+  const pageIds = new Set(
+    grid.tasks
+      .filter((task) => task.lotId === lot.id && task.status !== 'Cancelled')
+      .map((task) => task.pageId),
+  );
+  return {
+    stageName,
+    pageNumbers: grid.pages
+      .filter((p) => pageIds.has(p.id))
+      .map((p) => p.pageNumber)
+      .sort((a, b) => a - b),
+    assigneeUserId: lot.assigneeUserId,
+  };
 }
 
 /** Các ô còn kẹt theo lưới hiện tại, gom theo công đoạn và người phụ trách. */
@@ -251,5 +268,59 @@ export function findStuckCells(n: NotificationDto, grid: TaskGridDto): StuckCell
     groups.set(key, group);
   }
   for (const group of groups.values()) group.pageNumbers.sort((a, b) => a - b);
+  return [...groups.values()];
+}
+
+export interface NotificationGroup {
+  key: string;
+  canon: boolean;
+  items: PrioritizedNotification[];
+}
+
+// Only recurring system notices are safe to combine. New types may contain personal feedback.
+const recurring = new Set([
+  'ReviewQueueStale',
+  'PreProductionIdle',
+  'AiRunCompleted',
+  'AssignmentDueSoon',
+  'AssignmentOverdue',
+  'AssignmentUpdated',
+  'ChangeRequestDueSoon',
+  'ChangeRequestOverdue',
+  'ReleaseAtRisk',
+  'EditionDue',
+  'EditionOverdue',
+  'BibleDesignDue',
+  'ReviewLockHeld',
+  'ChapterReadyForPublication',
+  'AssignmentReady',
+  'AssignmentSubmitted',
+  'AssignmentApproved',
+  'AiRunFailed',
+]);
+
+/** Preserve priority order between rows, but display the newest occurrence in each row. */
+export function groupNotifications(items: PrioritizedNotification[]): NotificationGroup[] {
+  const groups = new Map<string, NotificationGroup>();
+  for (const item of items) {
+    const { notification: n, completed } = item;
+    const place = n.chapterId
+      ? ['chapter', n.chapterId]
+      : n.seriesId
+        ? ['series', n.seriesId]
+        : null;
+    const canon = n.type === 'ReviewQueueStale' && /chờ (?:khoá|khóa) Canon/iu.test(n.title);
+    const kind = canon ? 'canon' : (stuckKind(n) ?? n.title);
+    const key =
+      place && recurring.has(n.type) ? JSON.stringify([place, n.type, completed, kind]) : n.id;
+    const group = groups.get(key);
+    if (group) group.items.push(item);
+    else groups.set(key, { key, canon, items: [item] });
+  }
+  for (const group of groups.values()) {
+    group.items.sort(
+      (a, b) => Date.parse(b.notification.createdAt) - Date.parse(a.notification.createdAt),
+    );
+  }
   return [...groups.values()];
 }

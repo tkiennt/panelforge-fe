@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   BookOpen,
-  PenTool,
   ArrowRight,
   Bookmark,
   ChevronDown,
@@ -13,14 +12,12 @@ import {
   Wallet,
   User,
   Compass,
-  LogOut,
-  Bell,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { formatGenre } from '@/roles/reader/genreLabel';
 import { catalogService, type PublicSeriesDto } from '@/services/catalog.service';
 import { readerLibraryService, type ReaderLibraryDto } from '@/services/readerLibrary.service';
-import { ReaderInterfaceLanguage } from '@/roles/reader/components/ReaderLanguagePicker';
+import { SiteHeader } from '@/roles/reader/layout/SiteHeader';
 import {
   distinctGenres,
   pickFeatured,
@@ -28,13 +25,15 @@ import {
   sortByLatestUpdate,
 } from '@/roles/reader/components/catalogSections';
 import { catalogReadPath, catalogSeriesPath } from '@/roles/reader/readerPaths';
+import { HeroLine } from './HeroLine';
 import { HomeStory } from './HomeStory';
-import { BrushButton, InkFrame, InkSearchInput, InkUnderline } from './Ink';
+import { BrushButton, InkFrame, InkSearchInput } from './Ink';
+import { WetInkButton } from './WetInkButton';
 import { useScrollActs } from './useScrollActs';
 import artist from './art/artist.webp';
 import flight from './art/flight.webp';
 import story from './art/story.webp';
-import { Brand, SiteFooter } from '@/shared/components/SiteFooter';
+import { SiteFooter } from '@/shared/components/SiteFooter';
 import './home.css';
 
 const browse = '/catalog?tab=browse';
@@ -66,7 +65,7 @@ function ComicSearch({ series }: { series: PublicSeriesDto[] }) {
       onSubmit={() => navigate(target)}
     >
       {query && (
-        <div className='matches'>
+        <>
           {matches.map((s) => (
             <Link key={s.id} to={catalogSeriesPath(s.id)} state={back}>
               {s.title}
@@ -75,7 +74,7 @@ function ComicSearch({ series }: { series: PublicSeriesDto[] }) {
           <Link to={target}>
             {t('home.more')} <ArrowRight />
           </Link>
-        </div>
+        </>
       )}
     </InkSearchInput>
   );
@@ -173,53 +172,18 @@ export default function HomePage({ signedIn, userId, studioPath, onLogout }: Pro
   });
   return (
     <div className='pf-home' ref={root}>
-      <header>
-        <div className='wrap bar'>
-          <Brand />
-          <nav>
-            <Link to='/catalog' className='active'>
-              {t('home.explore')}
-            </Link>
-            <Link to={ranking}>{t('home.rank')}</Link>
-            <Link to='/catalog/pricing'>{t('home.pricing')}</Link>
-          </nav>
-          <ComicSearch series={series} />
-          <div className='lang-ink'>
-            <InkFrame shape='tight' />
-            <ReaderInterfaceLanguage />
-          </div>
-          <Link className='later' to='/catalog/library' aria-label={t('home.library')}>
-            <Bookmark />
-          </Link>
-          {signedIn ? (
-            <>
-              <Link to='/catalog/notifications' aria-label={t('home.notifications')}>
-                <Bell />
-              </Link>
-              <Link className='profile' to='/catalog/profile' aria-label={t('home.profile')}>
-                <User />
-              </Link>
-              <button aria-label={t('home.logout')} onClick={onLogout}>
-                <LogOut />
-              </button>
-            </>
-          ) : (
-            <Link className='login' to='/login'>
-              {t('nav.login')}
-              <InkUnderline />
-            </Link>
-          )}
-          <BrushButton tone='ink' compact to={studioPath}>
-            <PenTool />
-            {t('home.studio')}
-          </BrushButton>
-        </div>
-      </header>
+      <SiteHeader
+        signedIn={signedIn}
+        studioPath={studioPath}
+        onLogout={onLogout}
+        search={<ComicSearch series={series} />}
+      />
       <main>
         <section className='hero' data-act='pin'>
           <div className='hero-stage'>
             <div className='hero-frame'>
               <img className='distant' src={flight} alt='' />
+              <HeroLine />
               <div className='wrap intro'>
                 <h1>
                   {t('home.read')}
@@ -232,21 +196,12 @@ export default function HomePage({ signedIn, userId, studioPath, onLogout }: Pro
                     <BookOpen />
                     {t('home.browse')}
                   </BrushButton>
-                  <BrushButton tone='ink' to={studioPath}>
-                    <PenTool />
-                    {t('home.studio')}
-                  </BrushButton>
+                  <WetInkButton to={studioPath}>{t('home.studio')}</WetInkButton>
                 </div>
               </div>
               <div className='drawing'>
                 <div className='pen'>
                   <img src={artist} alt={t('home.art')} fetchPriority='high' />
-                  <svg viewBox='0 0 1000 1000' fill='none' aria-hidden='true'>
-                    <path
-                      pathLength='1'
-                      d='M14 949 C-280 1180 -1090 983 -904 641 S-203 650 -532 814 S-671 175 -57 302 Q388 396 733 92'
-                    />
-                  </svg>
                 </div>
               </div>
               <div className='manuscript proof' aria-hidden='true'>

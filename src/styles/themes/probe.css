@@ -332,5 +332,9 @@
   --studio-sb-plum-muted: #00e5ff;
   --studio-sb-plum-border: #ff00ff;
   --studio-sb-plum-accent: #00e5ff;
+  --studio-sb-plum-surface: #ff00ff;
+  --studio-sb-plum-surface-hover: #ff00ff;
+  --studio-sb-plum-hover: #ff00ff;
+  --studio-sb-plum-active-bg: #ff00ff;
   --studio-sb-plum-popover: #ff00ff;
 }

@@ -16,6 +16,7 @@ export interface ChapterFrameStepperProps {
   /** Công đoạn chạy song song (Letter của Letterer). */
   parallelStageIds?: string[];
   compact?: boolean;
+  variant?: 'default' | 'menu';
   className?: string;
 }
 
@@ -31,8 +32,11 @@ export const ChapterFrameStepper: React.FC<ChapterFrameStepperProps> = ({
   hideStage,
   parallelStageIds,
   compact,
-  className = 'flex-nowrap overflow-x-auto',
+  variant,
+  className,
 }) => {
+  const resolvedClassName =
+    className ?? (variant === 'menu' ? undefined : 'flex-nowrap overflow-x-auto');
   const gateStageId = useMemo(
     () =>
       pipelineStages.length === 0
@@ -83,7 +87,8 @@ export const ChapterFrameStepper: React.FC<ChapterFrameStepperProps> = ({
   return (
     <ChapterStageStepper
       compact={compact}
-      className={className}
+      variant={variant}
+      className={resolvedClassName}
       phase={phase}
       isScriptFrozen={isScriptFrozen}
       stages={stages}

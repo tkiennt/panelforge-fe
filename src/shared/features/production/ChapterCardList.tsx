@@ -110,10 +110,10 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
             onClick={() => onSelectChapter(ch)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
             className={cn(
-              'text-left p-3 rounded-xl border transition-all cursor-pointer flex flex-col justify-between gap-2.5',
+              'flex cursor-pointer flex-col justify-between gap-2.5 border border-t-4 bg-studio-paper-pure px-4 pb-3 pt-2.5 text-left transition-colors motion-reduce:transition-none',
               isSelected
-                ? 'border-studio-accent bg-studio-accent-soft/50 shadow-xs ring-1 ring-studio-accent'
-                : 'border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line hover:bg-studio-hover',
+                ? 'border-studio-ink border-t-studio-accent'
+                : 'border-studio-line-soft hover:border-studio-ink',
             )}
           >
             <div className='flex items-center justify-between gap-1'>
@@ -135,7 +135,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
             <div className='flex items-center justify-between text-xs text-studio-ink-subtle'>
               <span>
                 {pendingCount > 0 ? (
-                  <strong className='text-studio-warning font-bold'>
+                  <strong className='font-bold text-studio-accent-text'>
                     {formatPendingLabel
                       ? formatPendingLabel(pendingCount)
                       : t(
@@ -155,7 +155,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
                       { date: formattedDate },
                       `Hạn ${formattedDate}`,
                     )
-                  : '—'}
+                  : null}
               </span>
             </div>
           </button>
@@ -165,10 +165,10 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
       {publishedChapters.length > 0 && (
         <div
           className={cn(
-            'border-l border-studio-line py-1 pl-3 flex flex-col justify-between gap-2.5 transition-all',
+            'flex flex-col justify-between gap-2.5 border border-t-4 bg-studio-paper-pure px-4 pb-3 pt-2.5',
             isCurrentChapterPublished
-              ? 'border-studio-accent bg-studio-accent-soft/50 shadow-xs ring-1 ring-studio-accent'
-              : 'border-studio-line-soft/90 bg-studio-paper-pure',
+              ? 'border-studio-ink border-t-studio-accent'
+              : 'border-studio-line-soft',
           )}
         >
           <div className='flex items-center justify-between'>
@@ -186,7 +186,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
               )}
               value={isCurrentChapterPublished ? selectedChapter?.id : ''}
               onChange={(e) => onSelectPublishedChapter(e.target.value)}
-              className='w-full text-xs bg-studio-hover border border-studio-line rounded-lg p-1.5 font-medium text-studio-ink focus:outline-hidden focus:ring-1 focus:ring-studio-accent'
+              className='w-full text-xs bg-studio-paper-pure border border-studio-line p-1.5 font-medium text-studio-ink focus:outline-hidden focus:ring-1 focus:ring-studio-accent'
             >
               <option value='' disabled>
                 {t('production.chapterCards.selectPrompt', 'Chọn chương…')}

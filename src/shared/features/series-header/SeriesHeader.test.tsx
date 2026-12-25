@@ -19,7 +19,7 @@ vi.mock('@/services/series.service', async (importOriginal) => {
 
 vi.mock('@/services/workspace.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/workspace.service')>();
-  return { ...actual, workspaceService: { getMyWorkspaces: vi.fn() } };
+  return { ...actual, workspaceService: { getMyWorkspaces: vi.fn(), fetchMyWorkspaces: vi.fn() } };
 });
 
 vi.mock('@/roles/producer/modals/SeriesMembersModal', () => ({
@@ -74,6 +74,7 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
       title: 'Kiếm Sĩ Mưa',
     } as never);
     vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([]);
+    vi.mocked(workspaceService.fetchMyWorkspaces).mockResolvedValue([]);
     vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([
       member('u0', 'Lan Producer', 'Producer'),
       member('u1', 'Minh Anh', 'Writer'),
@@ -175,5 +176,47 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
     renderHeader('PRODUCER', '/workspaces/ws-1/series/ser-1/overview');
 
     expect(await screen.findByTestId('series-origin-author')).toHaveTextContent('Minh Anh');
+  });
+
+  it('drops the eyebrow, keeps one h1, and exposes full meta in title with test ids', async () => {
+    vi.mocked(workspaceService.fetchMyWorkspaces).mockResolvedValue([
+      { id: 'ws-1', name: 'Xưởng Gió', kind: 'Studio' } as never,
+    ]);
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 'ser-1',
+      title: 'Kiếm Sĩ Mưa',
+      ownershipMode: 'CoProduced',
+      originAuthorName: 'Minh Anh',
+      genre: 'Hành động',
+      readerLayout: 'Paged',
+      readingDirection: 'RightToLeft',
+      chaptersCount: 12,
+    } as never);
+    renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview');
+
+    const studioEl = await screen.findByTestId('series-studio-name');
+    expect(studioEl).toHaveTextContent('Xưởng Gió');
+    expect(screen.getByTestId('series-origin-author')).toHaveTextContent('Nguyên tác: Minh Anh');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    const header = screen.getByTestId('series-header');
+    expect(within(header).queryByText('Series')).not.toBeInTheDocument();
+
+    const meta = studioEl.closest('p');
+    expect(meta).toHaveAttribute(
+      'title',
+      'Xưởng Gió · Nguyên tác: Minh Anh · Hành động · Đọc phải sang trái · 12 chương',
+    );
+  });
+
+  it('keeps the Series eyebrow on a personal series header', async () => {
+    vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([
+      { id: 'ws-1', kind: 'Personal' } as never,
+    ]);
+    renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Kiếm Sĩ Mưa' })).toBeVisible();
+    expect(within(screen.getByTestId('series-header')).getByText('Series')).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('series-header-crew')).not.toBeInTheDocument();
   });
 });

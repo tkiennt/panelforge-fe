@@ -19,7 +19,8 @@ import {
   chapterStatusRank,
   type ChapterListFilter,
 } from '@/shared/features/chapter-list';
-import { chapterService, ChapterDto } from '@/services/chapter.service';
+import { ChapterDto } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { bibleService, type BibleDesignQueueItemDto } from '@/services/bible.service';
 import { useTranslation } from '@/lib/i18n';
@@ -72,7 +73,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
     try {
       const [seriesRes, chaptersRes] = await Promise.allSettled([
         seriesService.getSeriesById(seriesId),
-        chapterService.getChaptersBySeries(seriesId),
+        fetchAllChapters(seriesId),
       ]);
 
       if (seriesRes.status === 'fulfilled' && seriesRes.value) {
@@ -80,9 +81,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
       }
 
       if (chaptersRes.status === 'fulfilled' && chaptersRes.value) {
-        const raw = chaptersRes.value;
-        const items: ChapterDto[] = Array.isArray(raw) ? raw : (raw as any)?.items || [];
-        setChapters(items);
+        setChapters(chaptersRes.value);
       } else if (chaptersRes.status === 'rejected') {
         throw chaptersRes.reason;
       }

@@ -581,10 +581,7 @@ const EditionsSection: React.FC<{
           />
         </div>
 
-        <aside
-          aria-labelledby='edition-release-title'
-          className='space-y-4 xl:sticky xl:top-6'
-        >
+        <aside aria-labelledby='edition-release-title' className='space-y-4 xl:sticky xl:top-6'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <h2 id='edition-release-title' className='text-base font-semibold text-studio-ink'>
               {t('edition.releaseTitle')}

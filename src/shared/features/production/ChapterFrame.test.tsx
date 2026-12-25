@@ -90,4 +90,44 @@ describe('ChapterFrame (vỏ khung chương)', () => {
     );
     expect(screen.queryByTestId('chapter-frame-history')).not.toBeInTheDocument();
   });
+
+  it('appearance="head" puts selector/meta/actions on row 1, keeps tablist keyboard nav and omits PhasePill/standalone history', () => {
+    const onTabChange = vi.fn();
+    render(
+      <ChapterFrame
+        appearance='head'
+        seriesId='s1'
+        chapter={chapter as never}
+        selector={<div data-testid='head-selector' />}
+        meta='18 trang · Chưa có hạn'
+        actions={<button type='button'>Thêm</button>}
+        tabs={tabs}
+        activeTab='mine'
+        onTabChange={onTabChange}
+        stepper={<div data-testid='head-stepper' />}
+        historyOpen
+        renderHistory={({ isOpen }) => (isOpen ? <div data-testid='producer-history' /> : null)}
+      >
+        <p>Nội dung head</p>
+      </ChapterFrame>,
+    );
+
+    expect(screen.getByTestId('head-selector')).toBeInTheDocument();
+    expect(screen.getByTestId('chapter-head-meta')).toHaveTextContent('18 trang · Chưa có hạn');
+    expect(screen.getByRole('button', { name: 'Thêm' })).toBeInTheDocument();
+    expect(screen.getByTestId('head-stepper')).toBeInTheDocument();
+    expect(screen.getByTestId('producer-history')).toBeInTheDocument();
+    expect(screen.queryByTestId('chapter-frame-title')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('chapter-frame-history')).not.toBeInTheDocument();
+
+    const firstTab = screen.getByRole('tab', { name: 'Việc của tôi' });
+    const secondTab = screen.getByRole('tab', { name: 'Tiến độ' });
+    const panel = screen.getByRole('tabpanel');
+    expect(firstTab.getAttribute('aria-controls')).toBe(panel.id);
+    expect(panel.getAttribute('aria-labelledby')).toBe(firstTab.id);
+
+    fireEvent.keyDown(firstTab, { key: 'ArrowRight' });
+    expect(onTabChange).toHaveBeenCalledWith('pipe');
+    expect(secondTab).toHaveFocus();
+  });
 });

@@ -3,6 +3,8 @@ import { X, RefreshCw, Shield } from 'lucide-react';
 import { WorkspaceDto } from '@/services/workspace.service';
 import { Alert, Modal } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
+import { formatDateTime } from '@/lib/format';
+import { auditTime } from './auditEntry';
 
 export interface WorkspaceAuditModalProps {
   isOpen: boolean;
@@ -25,7 +27,7 @@ export const WorkspaceAuditModal: React.FC<WorkspaceAuditModalProps> = ({
   loading,
   logs,
 }) => {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
   return (
@@ -106,7 +108,11 @@ export const WorkspaceAuditModal: React.FC<WorkspaceAuditModalProps> = ({
                       {log.userEmail || log.userId || t('workspace.auditModal.systemActor')}
                     </td>
                     <td className='py-2.5 px-3 font-mono text-xs text-studio-ink-subtle whitespace-nowrap'>
-                      {new Date(log.createdAtUtc).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')}
+                      {formatDateTime(auditTime(log) ?? log.createdAtUtc, {
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                        timeZone: 'UTC',
+                      }) || '—'}
                     </td>
                     <td className='py-2.5 px-3 font-mono text-xs text-studio-ink-subtle max-w-xs truncate'>
                       {log.changesJson || log.details || '—'}

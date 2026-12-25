@@ -1,22 +1,20 @@
 import React from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
+  Bell,
   BookOpen,
-  Building2,
-  CalendarClock,
+  Check,
+  ClipboardCheck,
   Clock,
-  FileText,
-  Layers,
-  MailOpen,
-  MessageSquareWarning,
+  MessageSquare,
+  Pencil,
   RotateCcw,
-  StickyNote,
-  Trash2,
+  Sparkles,
+  Wallet,
+  type LucideIcon,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { Alert, Button } from '@/shared/ui';
+import { Button } from '@/shared/ui';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { formatRelativeTime } from '@/shared/features/collaboration/collaborationRules';
 import type { NotificationDto } from '@/types';
@@ -25,7 +23,13 @@ import {
   type NotificationPriority,
   type StuckCellGroup,
 } from '@/shared/lib/notificationDetails';
-import { notificationRefId, shortRefId, workStageLabel } from '@/shared/lib/workDisplay';
+import { formatPageRanges } from '@/shared/lib/taskGridSelection';
+import {
+  formatWorkDeadline,
+  formatWorkDeadlineTime,
+  parseLotReminder,
+  workStageLabel,
+} from '@/shared/lib/workDisplay';
 
 /** Mọi thông tin bối cảnh có thể gom được cho một thông báo (việc của tôi, chương, series, studio). */
 export interface NotificationContext {
@@ -43,19 +47,6 @@ export interface NotificationContext {
   releaseDate?: string | null;
 }
 
-export interface NotificationTypeStyle {
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  color: string;
-  bg: string;
-}
-
-const PRIORITY_STYLE: Record<NotificationPriority, { chip: string; rail: string }> = {
-  urgent: { chip: 'bg-rose-600 text-white', rail: 'border-l-rose-500' },
-  action: { chip: 'bg-amber-500 text-stone-900', rail: 'border-l-amber-400' },
-  info: { chip: 'bg-studio-hover text-studio-ink-muted', rail: 'border-l-transparent' },
-};
-
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 
 /** Hạn của việc: số ngày còn lại, quá hạn hay không, nhãn ngắn. */
@@ -70,131 +61,159 @@ function describeDue(context: NotificationContext | undefined, c: Translate) {
         : due === 0
           ? c('due.today')
           : c('due.left', { count: due });
-  const tone = overdue
-    ? 'text-rose-700'
-    : due !== null && due <= 2
-      ? 'text-amber-700'
-      : 'text-studio-ink';
-  return { due, overdue, text, tone };
+  return { text, tone: overdue ? 'text-studio-danger' : 'text-studio-ink' };
 }
-
 const chapterLabel = (context: NotificationContext | undefined, c: Translate) =>
   context?.chapterNumber != null
     ? `${c('chapterNo', { number: context.chapterNumber })}${context.chapterTitle ? ` · ${context.chapterTitle}` : ''}`
     : null;
 
-/** Loại đã nói rõ "quá hạn": một badge đỏ là đủ, không kèm chip mức ưu tiên. */
 const OVERDUE_TYPES = new Set(['AssignmentOverdue', 'ChangeRequestOverdue']);
-const MAX_STUCK_GROUPS = 3;
+/** Biểu tượng theo nhóm loại thông báo; xét từ trên xuống, khớp đầu tiên thắng. */
+const ICONS: [RegExp, LucideIcon][] = [
+  [/Overdue|Due|Idle|Held|AtRisk|Updated/, Clock],
+  [/Rework|ChangesRequested|Reopened|SentBack|Returned/, RotateCcw],
+  [/Comment|Objected/, MessageSquare],
+  [/^Ai/, Sparkles],
+  [/Submitted|Stale|Review/, ClipboardCheck],
+  [/Approved|Resolved|Accepted|Completed|Locked/, Check],
+  [/Assign/, Pencil],
+  [/Wallet|Payment|Order/, Wallet],
+  [/Bible|Chapter|Script|Story|Episode|Edition/, BookOpen],
+];
 
-const COMPLETED_RAIL = 'border-l-emerald-400';
+/** Ô vuông biểu tượng: nền mực cho việc gấp, viền mực cho phần còn lại. */
+export const NotificationTile: React.FC<{ type: string; urgent: boolean; unread?: boolean }> = ({
+  type,
+  urgent,
+  unread = false,
+}) => {
+  const Icon = ICONS.find(([pattern]) => pattern.test(type))?.[1] ?? Bell;
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'relative grid size-10 shrink-0 place-items-center border-2 border-studio-ink',
+        urgent ? 'bg-studio-ink text-studio-paper-pure' : 'bg-studio-paper-pure text-studio-ink',
+      )}
+    >
+      <Icon className='size-[18px]' />
+      {unread && (
+        <span className='absolute -top-1.5 -right-1.5 size-3 border-2 border-studio-paper-pure bg-studio-accent' />
+      )}
+    </span>
+  );
+};
+
+/** Khung bên phải: thanh đầu, nội dung cuộn, hàng nút ở đáy; dùng cho một tin và cho nhóm tin. */
+export const NotificationPaneFrame: React.FC<{
+  id: string;
+  type: string;
+  urgent: boolean;
+  section: string;
+  createdAt: string;
+  title: React.ReactNode;
+  danger?: boolean;
+  footer: React.ReactNode;
+  children?: React.ReactNode;
+}> = ({ id, type, urgent, section, createdAt, title, danger, footer, children }) => (
+  <article
+    aria-labelledby={`notification-pane-title-${id}`}
+    data-testid={`notification-pane-${id}`}
+    className='flex min-h-0 flex-1 flex-col'
+  >
+    <p className='flex min-h-12 shrink-0 items-center justify-between gap-3 border-b-2 border-studio-ink px-4 text-sm'>
+      <span className='font-bold'>{section}</span>
+      <span className='text-xs tabular-nums text-studio-ink-muted'>
+        {formatDateTime(createdAt)}
+      </span>
+    </p>
+    <div className='relative min-h-0 flex-1 space-y-5 p-4 sm:p-5 lg:overflow-y-auto'>
+      <div className='flex items-start gap-3'>
+        <NotificationTile type={type} urgent={urgent} />
+        <h2
+          id={`notification-pane-title-${id}`}
+          className={cn('min-w-0 self-center text-xl font-bold', danger && 'text-studio-danger')}
+        >
+          {title}
+        </h2>
+      </div>
+      {children}
+    </div>
+    <div className='flex min-h-16 shrink-0 flex-wrap items-center gap-2 border-t border-studio-ink px-4 py-3 sm:px-5'>
+      {footer}
+    </div>
+  </article>
+);
 
 interface RowProps {
   notification: NotificationDto;
-  title: string;
+  title: React.ReactNode;
   priority: NotificationPriority;
-  completed?: boolean;
-  typeStyle: NotificationTypeStyle;
   context?: NotificationContext;
+  completed: boolean;
+  unread: boolean;
+  /** Số tin gộp trong dòng này. */
+  count: number;
   selected: boolean;
-  onSelect: () => void;
+  onSelect: React.MouseEventHandler<HTMLButtonElement>;
 }
 
-/** Một dòng gọn trong danh sách bên trái (kiểu hộp thư): bấm để mở chi tiết ở khung bên phải. */
 export const NotificationListRow: React.FC<RowProps> = ({
   notification: n,
   title,
   priority,
-  typeStyle,
   context,
-  completed = false,
+  completed,
+  unread,
+  count,
   selected,
   onSelect,
 }) => {
   const { t } = useTranslation('notifications');
-  const c: Translate = (key, params) => t(`center.${key}`, params);
-  const isUnread = !n.readAt;
-  const Icon = typeStyle.icon;
-  const dueInfo = describeDue(context, c);
-  const summary = [context?.seriesTitle, chapterLabel(context, c), context?.stageName]
+  const summary = [
+    context?.seriesTitle,
+    context?.chapterNumber != null && t('center.chapterNo', { number: context.chapterNumber }),
+  ]
     .filter(Boolean)
     .join(' · ');
-
   return (
     <button
       type='button'
-      onClick={onSelect}
-      aria-current={selected ? 'true' : undefined}
       data-testid={`notification-center-item-${n.id}`}
       data-priority={priority}
       data-completed={completed || undefined}
+      aria-pressed={selected}
+      onClick={onSelect}
       className={cn(
-        // Mức độ đã nằm ở tiêu đề nhóm; vạch trái chỉ đánh dấu thông báo chưa đọc.
-        'focus-ring flex w-full cursor-pointer items-center gap-3 border-l-[3px] py-2.5 pl-3 pr-3 text-left transition-colors',
-        isUnread && !completed ? 'border-l-studio-accent' : 'border-l-transparent',
-        selected
-          ? 'bg-studio-accent-soft'
-          : isUnread
-            ? 'bg-studio-paper-pure hover:bg-studio-hover'
-            : 'bg-studio-paper-warm/50 hover:bg-studio-hover',
+        'focus-ring grid min-h-[72px] w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 text-left hover:bg-studio-hover',
+        selected && 'bg-studio-hover',
       )}
     >
-      <span
-        className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-lg border border-studio-line-soft bg-studio-paper-warm',
-          completed ? 'text-emerald-600' : typeStyle.color,
-          !isUnread && 'opacity-70',
-        )}
-      >
-        <Icon className='size-4' />
-      </span>
-      <span className='min-w-0 flex-1'>
-        <span className='flex min-w-0 items-center gap-1.5'>
-          {isUnread && (
-            <span
-              className='size-2 shrink-0 rounded-full bg-studio-accent'
-              role='img'
-              aria-label={c('new')}
-            />
-          )}
-          <span
-            className={cn(
-              'truncate text-sm',
-              isUnread ? 'font-semibold text-studio-ink' : 'text-studio-ink-muted',
-            )}
-          >
-            {title}
-          </span>
-        </span>
-        <span className='mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-studio-ink-subtle'>
-          {!completed && (
-            <span
-              className={cn(
-                'shrink-0 font-medium',
-                isUnread ? typeStyle.color : 'text-studio-ink-muted',
-              )}
-            >
-              {typeStyle.label}
-            </span>
-          )}
-          {summary && (
-            <span className='truncate'>
-              {completed ? '' : '· '}
-              {summary}
-            </span>
-          )}
-        </span>
-      </span>
-      <span className='flex shrink-0 flex-col items-end gap-0.5'>
+      <NotificationTile
+        type={String(n.type)}
+        urgent={priority === 'urgent' && !completed}
+        unread={unread}
+      />
+      <span className='min-w-0'>
+        {unread && <span className='sr-only'>{t('center.new')} </span>}
         <span
-          className='whitespace-nowrap text-xs text-studio-ink-subtle'
-          title={formatDateTime(n.createdAt)}
+          className={cn(
+            'line-clamp-2 text-sm text-studio-ink [overflow-wrap:anywhere]',
+            unread ? 'font-bold' : 'font-medium',
+          )}
         >
-          {formatRelativeTime(n.createdAt)}
+          {title}
         </span>
-        {dueInfo.text && !completed && (
-          <span className={cn('whitespace-nowrap text-xs font-semibold', dueInfo.tone)}>
-            {dueInfo.text}
+        {summary && (
+          <span className='mt-0.5 block truncate text-xs text-studio-ink-muted'>{summary}</span>
+        )}
+      </span>
+      <span className='flex flex-col items-end gap-1 text-xs text-studio-ink-muted'>
+        <span>{formatRelativeTime(n.createdAt)}</span>
+        {count > 1 && (
+          <span className='border border-studio-ink px-1.5 font-bold tabular-nums text-studio-ink'>
+            {t('center.times', { count })}
           </span>
         )}
       </span>
@@ -204,9 +223,9 @@ export const NotificationListRow: React.FC<RowProps> = ({
 
 interface PaneProps {
   notification: NotificationDto;
+  urgent: boolean;
   copy: { title: string; message: string };
-  priority: NotificationPriority;
-  typeStyle: NotificationTypeStyle;
+  section: string;
   context?: NotificationContext;
   contextLoading?: boolean;
   completed?: boolean;
@@ -217,23 +236,21 @@ interface PaneProps {
   /** Ô đang kẹt và người phụ trách, tra từ lưới giao việc của chương. */
   stuckCells?: (StuckCellGroup & { assigneeName?: string | null })[];
   stuckKind?: 'lot' | 'stale' | null;
-  /** Công đoạn của lô nhắc trong nội dung thông báo. */
-  lotStage?: string;
+  /** Lô việc nhắc trong thông báo: công đoạn, trang, người phụ trách. */
+  lot?: StuckCellGroup & { assigneeName?: string | null };
   /** Mở màn làm việc của thông báo. */
   onOpen: () => void;
   onMarkUnread: () => void;
   onTrash: () => void;
   onRestore: () => void;
-  /** Màn hẹp: quay về danh sách. */
-  onBack: () => void;
 }
 
 /** Khung chi tiết bên phải: đủ thông tin việc được giao để quyết định mà chưa cần mở màn làm việc. */
 export const NotificationDetailPane: React.FC<PaneProps> = ({
   notification: n,
+  urgent,
   copy,
-  priority,
-  typeStyle,
+  section,
   context,
   contextLoading,
   completed = false,
@@ -241,68 +258,60 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
   busy = false,
   stuckCells = [],
   stuckKind,
-  lotStage,
+  lot,
   onOpen,
   onMarkUnread,
   onTrash,
   onRestore,
-  onBack,
 }) => {
   const { t, lang } = useTranslation('notifications');
   const c: Translate = (key, params) => t(`center.${key}`, params);
-  const Icon = typeStyle.icon;
   const dueInfo = describeDue(context, c);
   const chapterText = chapterLabel(context, c);
   const overdueType = OVERDUE_TYPES.has(String(n.type));
 
-  // Mã lô: hiện tên công đoạn (hoặc mã rút gọn khi chưa tra được), UUID đầy đủ nằm ở tooltip.
-  const refId = notificationRefId(n.message);
-  const [beforeRef, afterRef] = refId ? copy.message.split(`lô ${shortRefId(refId)}`) : [];
-  const lotName =
-    refId && lotStage
-      ? `${c('lotCells', { stage: workStageLabel(lotStage, lang) })} ${shortRefId(refId)}`
-      : refId && `lô ${shortRefId(refId)}`;
+  // Câu nhắc lô việc: hạn thành một ô dữ kiện, chỉ giữ lại lời nhắc.
+  const lotReminder = parseLotReminder(n.message);
+  const message = (lotReminder ? lotReminder.rest : copy.message).trim();
+  const lotDone = Boolean(lot) && stuckCells.length === 0;
+  const reminderDays =
+    lotReminder && !completed && !lotDone ? daysUntil(lotReminder.dueDate) : null;
 
   const fields: {
     key: string;
-    icon: React.ComponentType<{ className?: string }>;
     label: string;
     value: React.ReactNode;
-    /** Chiếm cả hàng. */
+    /** Nội dung dài: chiếm cả hàng. */
     wide?: boolean;
   }[] = [];
   if (context?.workspaceName)
     fields.push({
       key: 'studio',
-      icon: Building2,
       label: c('fields.studio'),
       value: context.workspaceName,
     });
   if (context?.seriesTitle)
     fields.push({
       key: 'series',
-      icon: BookOpen,
       label: c('fields.series'),
       value: context.seriesTitle,
     });
-  if (chapterText)
-    fields.push({ key: 'chapter', icon: FileText, label: c('fields.chapter'), value: chapterText });
-  if (context?.stageName)
-    fields.push({ key: 'stage', icon: Layers, label: c('fields.stage'), value: context.stageName });
-  if (context?.pageNumbers && context.pageNumbers.length > 0)
+  if (chapterText) fields.push({ key: 'chapter', label: c('fields.chapter'), value: chapterText });
+  const stageName = context?.stageName ?? (lot && workStageLabel(lot.stageName, lang));
+  if (stageName) fields.push({ key: 'stage', label: c('fields.stage'), value: stageName });
+  const pageNumbers = context?.pageNumbers?.length ? context.pageNumbers : lot?.pageNumbers;
+  if (pageNumbers && pageNumbers.length > 0)
     fields.push({
       key: 'pages',
-      icon: StickyNote,
       label: c('fields.pages'),
       value: c('pagesValue', {
-        pages: context.pageNumbers.join(', '),
-        count: context.pageNumbers.length,
+        pages: formatPageRanges(pageNumbers, ''),
+        count: pageNumbers.length,
       }),
     });
   if (context?.dueDate)
     fields.push({
       key: 'due',
-      icon: CalendarClock,
       label: c('fields.due'),
       value: (
         <span className={cn('font-semibold', dueInfo.tone)}>
@@ -311,30 +320,45 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
         </span>
       ),
     });
+  else if (lotReminder)
+    fields.push({
+      key: 'due',
+      label: c('fields.due'),
+      value: (
+        <span className={cn(reminderDays !== null && reminderDays < 0 && 'text-studio-danger')}>
+          {formatWorkDeadlineTime(lotReminder.dueDate, lang)}{' '}
+          {formatWorkDeadline(lotReminder.dueDate, lang)}
+          {reminderDays !== null && reminderDays < 0 && (
+            <span className='ml-1 font-normal'>({c('due.overdue', { count: -reminderDays })})</span>
+          )}
+        </span>
+      ),
+    });
   else if (context?.releaseDate)
     fields.push({
       key: 'release',
-      icon: CalendarClock,
       label: c('fields.releaseDate'),
       value: formatDate(context.releaseDate),
     });
   if (context?.submittedAt)
     fields.push({
       key: 'submitted',
-      icon: Clock,
       label: c('fields.submittedAt'),
       value: formatDateTime(context.submittedAt),
     });
 
+  if (lot?.assigneeName)
+    fields.push({ key: 'assignee', label: c('fields.assignee'), value: lot.assigneeName });
+  if (lotDone)
+    fields.push({ key: 'stuck', wide: true, label: c('fields.stuck'), value: c('noneLeft') });
   if (stuckCells.length > 0)
     fields.push({
       key: 'stuck',
-      icon: Layers,
-      label: c(stuckKind === 'stale' ? 'fields.notStarted' : 'fields.stuck'),
       wide: true,
+      label: c(stuckKind === 'stale' ? 'fields.notStarted' : 'fields.stuck'),
       value: (
         <ul data-testid={`notification-stuck-${n.id}`}>
-          {stuckCells.slice(0, MAX_STUCK_GROUPS).map((group) => {
+          {stuckCells.map((group) => {
             const stage = workStageLabel(group.stageName, lang);
             return (
               <li key={`${group.stageName}-${group.assigneeUserId}-${group.pageNumbers[0] ?? 0}`}>
@@ -350,188 +374,91 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
               </li>
             );
           })}
-          {stuckCells.length > MAX_STUCK_GROUPS && (
-            <li className='text-studio-ink-subtle'>
-              {c('moreStuck', { count: stuckCells.length - MAX_STUCK_GROUPS })}
-            </li>
-          )}
         </ul>
       ),
     });
 
+  if (context?.brief)
+    fields.push({ key: 'brief', wide: true, label: c('fields.brief'), value: context.brief });
+  if (context?.feedback)
+    fields.push({
+      key: 'feedback',
+      wide: true,
+      label: c('fields.feedback'),
+      value: context.feedback,
+    });
+  // Ô ngắn cuối cùng lẻ cặp thì kéo hết hàng để lưới luôn kín.
+  const shortCount = fields.filter((f) => !f.wide).length;
   return (
-    <article
-      aria-labelledby={`notification-pane-title-${n.id}`}
-      data-testid={`notification-pane-${n.id}`}
-      className={cn(
-        'border-b border-studio-line-soft px-2 py-3 space-y-4 border-l-4',
-        completed ? COMPLETED_RAIL : PRIORITY_STYLE[priority].rail,
-      )}
-    >
-      <button
-        type='button'
-        onClick={onBack}
-        className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded text-xs font-semibold text-studio-ink-muted hover:text-studio-ink lg:hidden'
-      >
-        <ArrowLeft className='size-3.5' aria-hidden='true' />
-        {c('backToList')}
-      </button>
-
-      <header className='flex items-start gap-3'>
-        <span
-          className={cn(
-            'flex size-11 shrink-0 items-center justify-center rounded-xl border',
-            typeStyle.bg,
-            typeStyle.color,
-          )}
-        >
-          <Icon className='size-5' />
-        </span>
-        <div className='min-w-0 flex-1 space-y-1'>
-          {/* Việc đã hoàn thành: bỏ chip mức ưu tiên và trạng thái cũ (vd. "Chờ xét duyệt"). */}
-          {!completed && (
-            <div className='flex flex-wrap items-center gap-1.5'>
-              {!overdueType && (
-                <span
-                  className={cn(
-                    'rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide',
-                    PRIORITY_STYLE[priority].chip,
-                  )}
-                >
-                  {c(`priority.${priority}`)}
-                </span>
-              )}
-              <span
-                className={cn(
-                  'rounded px-2 py-0.5 text-xs font-semibold',
-                  overdueType
-                    ? PRIORITY_STYLE.urgent.chip
-                    : ['border', typeStyle.bg, typeStyle.color],
-                )}
-              >
-                {typeStyle.label}
-              </span>
-            </div>
-          )}
-          <h2
-            id={`notification-pane-title-${n.id}`}
-            className='font-serif text-xl font-bold leading-snug text-studio-ink'
-          >
-            {copy.title}
-          </h2>
-          <p className='flex items-center gap-1 font-mono text-xs text-studio-ink-subtle'>
-            <Clock className='size-3' aria-hidden='true' />
-            {formatDateTime(n.createdAt)} · {formatRelativeTime(n.createdAt)}
-          </p>
-        </div>
-        {n.readAt && !trashed && (
+    <NotificationPaneFrame
+      id={n.id}
+      type={String(n.type)}
+      urgent={urgent}
+      section={section}
+      createdAt={n.createdAt}
+      title={copy.title}
+      danger={overdueType && !completed && !lotDone}
+      footer={
+        <>
           <Button
-            size='icon'
-            radius='xl'
-            variant='ghost'
-            className='rounded-[6px]'
-            onClick={onMarkUnread}
-            title={c('markUnread')}
-            aria-label={c('markUnread')}
-            data-testid={`notification-unread-${n.id}`}
+            variant='primary'
+            size='sm'
+            className='rounded-none'
+            onClick={onOpen}
+            disabled={busy}
           >
-            <MailOpen aria-hidden='true' />
+            {t('viewTaskDetail')}
           </Button>
-        )}
-      </header>
-
-      {copy.message && (
-        <p className='whitespace-pre-line text-sm leading-relaxed text-studio-ink'>
-          {afterRef === undefined ? (
-            copy.message
-          ) : (
-            <>
-              {beforeRef}
-              <span title={refId} className='cursor-help underline decoration-dotted'>
-                {lotName}
-              </span>
-              {afterRef}
-            </>
+          {n.readAt && !trashed && (
+            <Button
+              variant='ghost'
+              size='sm'
+              className='rounded-none'
+              onClick={onMarkUnread}
+              disabled={busy}
+              data-testid={`notification-unread-${n.id}`}
+            >
+              {c('markUnread')}
+            </Button>
           )}
-        </p>
-      )}
-
-      {fields.length > 0 ? (
+          <Button
+            size='sm'
+            className='rounded-none'
+            variant='ghost'
+            onClick={trashed ? onRestore : onTrash}
+            disabled={busy}
+            data-testid={`notification-${trashed ? 'restore' : 'trash'}-${n.id}`}
+          >
+            {c(trashed ? 'restore' : 'moveToTrash')}
+          </Button>
+        </>
+      }
+    >
+      {message &&
+        !copy.title.toLowerCase().includes(message.replace(/[.!]$/, '').toLowerCase()) && (
+          <p className='whitespace-pre-line text-sm'>{message}</p>
+        )}
+      {fields.length ? (
         <dl
-          className='border-t border-studio-line pt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2'
           data-testid={`notification-details-${n.id}`}
+          className='grid grid-cols-2 border-t border-l border-studio-line-strong text-sm'
         >
-          {fields.map((f) => {
-            const FieldIcon = f.icon;
-            return (
-              <div
-                key={f.key}
-                className={cn('flex min-w-0 items-start gap-2', f.wide && 'sm:col-span-2')}
-              >
-                <FieldIcon
-                  className='mt-0.5 size-4 shrink-0 text-studio-ink-subtle'
-                  aria-hidden='true'
-                />
-                <div className='min-w-0'>
-                  <dt className='text-xs text-studio-ink-subtle'>{f.label}</dt>
-                  <dd className='break-words font-medium text-studio-ink'>{f.value}</dd>
-                </div>
-              </div>
-            );
-          })}
+          {fields.map((f, i) => (
+            <div
+              key={f.key}
+              className={cn(
+                'min-w-0 border-r border-b border-studio-line-strong p-3',
+                (f.wide || (shortCount % 2 === 1 && i === shortCount - 1)) && 'col-span-2',
+              )}
+            >
+              <dt className='text-xs text-studio-ink-muted'>{f.label}</dt>
+              <dd className='mt-0.5 whitespace-pre-line font-semibold'>{f.value}</dd>
+            </div>
+          ))}
         </dl>
       ) : contextLoading ? (
-        <div role='status' className='h-24 animate-pulse rounded-xl bg-studio-paper-warm'>
-          <span className='sr-only'>{t('common.status.loading', 'Loading details...')}</span>
-        </div>
+        <div role='status'>{t('common.status.loading', 'Loading details...')}</div>
       ) : null}
-
-      {context?.brief && (
-        <Alert tone='info' icon={<StickyNote className='size-4' />}>
-          <span className='font-semibold'>{c('fields.brief')}:</span> {context.brief}
-        </Alert>
-      )}
-      {context?.feedback && (
-        <Alert tone='danger' icon={<MessageSquareWarning className='size-4' />}>
-          <span className='font-semibold'>{c('fields.feedback')}:</span> {context.feedback}
-        </Alert>
-      )}
-
-      <div className='flex flex-wrap items-center gap-2'>
-        <Button
-          variant='primary'
-          radius='xl'
-          className='rounded-[6px]'
-          onClick={onOpen}
-          trailingIcon={<ArrowRight aria-hidden='true' />}
-        >
-          {t('viewTaskDetail')}
-        </Button>
-        {trashed ? (
-          <Button
-            radius='xl'
-            className='rounded-[6px]'
-            onClick={onRestore}
-            disabled={busy}
-            data-testid={`notification-restore-${n.id}`}
-            leadingIcon={<RotateCcw aria-hidden='true' />}
-          >
-            {c('restore')}
-          </Button>
-        ) : (
-          <Button
-            radius='xl'
-            variant='ghost'
-            className='rounded-[6px]'
-            onClick={onTrash}
-            disabled={busy}
-            data-testid={`notification-trash-${n.id}`}
-            leadingIcon={<Trash2 aria-hidden='true' />}
-          >
-            {c('moveToTrash')}
-          </Button>
-        )}
-      </div>
-    </article>
+    </NotificationPaneFrame>
   );
 };

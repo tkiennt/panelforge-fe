@@ -2,10 +2,8 @@ import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge } from '@/shared/ui/Badge';
-import { DataTable } from '@/shared/ui/DataTable';
 import { formatDate } from '@/shared/ui/dashboard/format';
-import type { SurfaceTone } from '@/shared/ui/Surface';
+import { phaseTokens } from '@/shared/ui/dashboard/statusTokens';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { buildChapterProductionUrl } from '@/app/routePaths';
 import type { ChapterReadinessDto } from '@/services/chapter.service';
@@ -22,13 +20,6 @@ import {
   isDueDatePassed,
 } from '../../lib/seriesOverview';
 
-const PHASE_TONE: Record<ProducerChapterInfo['phase'], SurfaceTone> = {
-  preProduction: 'neutral',
-  production: 'info',
-  postProduction: 'warning',
-  published: 'success',
-};
-
 export interface SeriesChapterTableProps {
   workspaceId: string;
   seriesId: string;
@@ -40,7 +31,7 @@ export interface SeriesChapterTableProps {
   now: number;
 }
 
-/** Bảng mọi chương của Series (mock 01): mỗi hàng mở chương ở tab đúng giai đoạn. */
+/** Danh sách mọi chương của Series: mỗi hàng mở chương ở tab đúng giai đoạn. */
 export const SeriesChapterTable: React.FC<SeriesChapterTableProps> = ({
   workspaceId,
   seriesId,
@@ -81,6 +72,7 @@ export const SeriesChapterTable: React.FC<SeriesChapterTableProps> = ({
     if (readinessErrors.get(chapter.id))
       return (
         <InlineRetry
+          className='max-w-full'
           message={t('producerOverview.panels.preReadinessError')}
           onRetry={onRetryReadiness}
         />
@@ -98,87 +90,128 @@ export const SeriesChapterTable: React.FC<SeriesChapterTableProps> = ({
   };
 
   return (
-    <DataTable minWidth={680} wrapperClassName='rounded-[inherit]'>
-      <thead>
-        <tr>
-          {(['number', 'title', 'arc', 'script', 'pages', 'status'] as const).map((col) => (
-            <th key={col} scope='col'>
-              {k(`col.${col}`)}
-            </th>
-          ))}
-          <th>
-            <span className='sr-only'>{k('col.open')}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((c) => {
-          const { chapter } = c;
-          const tab = OVERVIEW_TAB_OF_PHASE[c.phase];
-          const frozen = chapter.isScriptFrozen || chapter.scriptStatus === 'Frozen';
-          const overdue = c.phase !== 'published' && isDueDatePassed(c.targetReleaseDate, now);
-          return (
-            <tr
-              key={chapter.id}
-              data-testid={`overview-row-${chapter.id}`}
-              className='relative [&>td]:!align-middle'
-            >
-              <td className='whitespace-nowrap tabular-nums'>{chapter.chapterNumber}</td>
-              <td className='min-w-40'>
-                {/* Lớp phủ after: cả hàng là vùng bấm, trình đọc màn hình chỉ thấy một link. */}
-                <Link
-                  to={buildChapterProductionUrl(workspaceId, seriesId, {
-                    chapterId: chapter.id,
-                    tab: tab && CHAPTER_TAB_OF_OVERVIEW_TAB[tab],
-                  })}
-                  data-testid={`overview-open-${chapter.id}`}
-                  className='focus-ring rounded font-semibold text-studio-ink after:absolute after:inset-0'
+    <ul
+      data-variant='list'
+      aria-label={k('title')}
+      className='@container min-w-0 divide-y divide-studio-line-soft border-b border-studio-line-soft text-xs text-studio-ink'
+    >
+      {rows.map((c) => {
+        const { chapter } = c;
+        const tab = OVERVIEW_TAB_OF_PHASE[c.phase];
+        const title = chapter.title || k('untitled');
+        const frozen = chapter.isScriptFrozen || chapter.scriptStatus === 'Frozen';
+        const overdue = c.phase !== 'published' && isDueDatePassed(c.targetReleaseDate, now);
+        const arcText = arcTitles.get(chapter.id)?.join(', ');
+        const detail = renderDetail(c);
+        const hasReadinessError =
+          c.phase !== 'published' &&
+          c.phase !== 'postProduction' &&
+          Boolean(readinessErrors.get(chapter.id));
+
+        const metaParts: { key: string; node: React.ReactNode }[] = [
+          {
+            key: 'script',
+            node: frozen ? (
+              <span className='inline-flex items-center gap-1 align-bottom'>
+                <Lock className='size-3 shrink-0' aria-hidden='true' />
+                <span>{k('script.frozen')}</span>
+              </span>
+            ) : (
+              k(chapter.scriptStatus === 'InReview' ? 'script.inReview' : 'script.draft')
+            ),
+          },
+        ];
+        if (chapter.targetPageCount) {
+          metaParts.push({
+            key: 'pages',
+            node: t('stageStepper.pageProgress', {
+              done: c.pageCount,
+              total: chapter.targetPageCount,
+            }),
+          });
+        } else if (c.pageCount > 0) {
+          metaParts.push({
+            key: 'pages',
+            node: t('totalPages', { count: c.pageCount }),
+          });
+        }
+        if (arcText) {
+          metaParts.push({ key: 'arc', node: arcText });
+        }
+        if (c.targetReleaseDate && c.phase !== 'published') {
+          metaParts.push({
+            key: 'due',
+            node: (
+              <span
+                className={cn(overdue && 'font-medium text-studio-danger')}
+                title={overdue ? t('producerOverview.table.overdueDue') : undefined}
+              >
+                {t('producerOverview.phaseTabs.due', { date: formatDate(c.targetReleaseDate) })}
+                {overdue && (
+                  <span className='sr-only'> ({t('producerOverview.table.overdueDue')})</span>
+                )}
+              </span>
+            ),
+          });
+        }
+
+        return (
+          <li
+            key={chapter.id}
+            data-testid={`overview-row-${chapter.id}`}
+            className='group relative grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-1.5 py-2.5 transition-colors hover:bg-studio-hover motion-reduce:transition-none @xl:min-h-15 @xl:grid-cols-[2.25rem_minmax(0,1.5fr)_minmax(10rem,1fr)_auto]'
+          >
+            <span className='col-start-1 row-start-1 text-xs font-medium tabular-nums text-studio-ink-muted'>
+              {chapter.chapterNumber}
+            </span>
+            <div className='col-start-2 row-start-1 min-w-0'>
+              {/* Lớp phủ after: cả hàng là vùng bấm, trình đọc màn hình chỉ thấy một link. */}
+              <Link
+                to={buildChapterProductionUrl(workspaceId, seriesId, {
+                  chapterId: chapter.id,
+                  tab: tab && CHAPTER_TAB_OF_OVERVIEW_TAB[tab],
+                })}
+                title={title}
+                data-testid={`overview-open-${chapter.id}`}
+                className="focus-ring block max-w-full rounded-none font-serif text-sm font-bold text-studio-ink transition-colors hover:text-studio-accent-text after:absolute after:inset-0 after:content-[''] motion-reduce:transition-none"
+              >
+                <span className='block truncate'>{title}</span>
+              </Link>
+              <div className='mt-0.5 text-xs tabular-nums text-studio-ink-muted [overflow-wrap:anywhere]'>
+                {metaParts.map((part, index) => (
+                  <React.Fragment key={part.key}>
+                    {index > 0 && ' · '}
+                    {part.node}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+            <div className='col-start-2 row-start-2 min-w-0 @xl:col-start-3 @xl:row-start-1'>
+              <div className='flex items-center gap-1.5 font-medium text-studio-ink'>
+                <span
+                  aria-hidden='true'
+                  className={cn('size-2 shrink-0 rounded-none', phaseTokens[c.phase].dot)}
+                />
+                <span>{k(`phase.${c.phase}`)}</span>
+              </div>
+              {detail != null && (
+                <div
+                  className={cn(
+                    'mt-0.5 text-xs tabular-nums text-studio-ink-subtle',
+                    hasReadinessError && 'relative z-10 w-fit max-w-full',
+                  )}
                 >
-                  {chapter.title || k('untitled')}
-                </Link>
-                {c.targetReleaseDate && c.phase !== 'published' && (
-                  <div
-                    className={cn(
-                      'text-xs text-studio-ink-subtle',
-                      overdue && 'font-medium text-studio-danger',
-                    )}
-                    title={overdue ? t('producerOverview.table.overdueDue') : undefined}
-                  >
-                    {t('producerOverview.phaseTabs.due', { date: formatDate(c.targetReleaseDate) })}
-                  </div>
-                )}
-              </td>
-              <td className='min-w-24 text-studio-ink-muted'>
-                {arcTitles.get(chapter.id)?.join(', ') ?? '—'}
-              </td>
-              <td className='whitespace-nowrap'>
-                {frozen ? (
-                  <span className='inline-flex items-center gap-1.5'>
-                    <Lock className='size-3.5' aria-hidden='true' />
-                    {k('script.frozen')}
-                  </span>
-                ) : (
-                  k(chapter.scriptStatus === 'InReview' ? 'script.inReview' : 'script.draft')
-                )}
-              </td>
-              <td className='whitespace-nowrap font-mono text-xs tabular-nums'>
-                {chapter.targetPageCount
-                  ? `${c.pageCount}/${chapter.targetPageCount}`
-                  : c.pageCount}
-              </td>
-              <td>
-                <Badge tone={PHASE_TONE[c.phase]}>{k(`phase.${c.phase}`)}</Badge>
-                <div className='relative z-10 mt-1 w-fit text-xs text-studio-ink-subtle'>
-                  {renderDetail(c)}
+                  {detail}
                 </div>
-              </td>
-              <td className='w-8 text-studio-ink-subtle'>
-                <ChevronRight className='size-4' aria-hidden='true' />
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </DataTable>
+              )}
+            </div>
+            <ChevronRight
+              className='col-start-3 row-start-1 size-4 shrink-0 text-studio-ink-subtle @xl:col-start-4'
+              aria-hidden='true'
+            />
+          </li>
+        );
+      })}
+    </ul>
   );
 };

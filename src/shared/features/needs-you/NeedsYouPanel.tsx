@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  ArrowRight,
   ChevronDown,
   CircleAlert,
   CircleCheck,
@@ -80,9 +81,8 @@ export interface NeedsYouPanelProps {
    */
   emphasis?: boolean;
   /**
-   * With `emphasis`: each card is one click target for its action, and the action is the
-   * primary button instead of lighting up on hover. For short queues where every item is
-   * the user's next step.
+   * With `emphasis`: plain ink heading (keeps count), each card is one click target for its
+   * action, and the action renders as ink text with a right arrow (underlined on hover/focus).
    */
   primaryRowAction?: boolean;
   actions?: React.ReactNode;
@@ -204,10 +204,27 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
         </button>
       );
     }
+    if (rowAction) {
+      return (
+        <Button
+          size='sm'
+          variant='ghost'
+          disabled={item.actionDisabled}
+          onClick={() => runAction(item)}
+          className={cn(
+            'min-h-0 shrink-0 gap-1 rounded-none px-0 py-0 text-xs font-semibold text-studio-ink hover:bg-transparent focus-visible:outline-studio-focus-ring focus:[&>span]:underline [&_svg]:size-3.5 motion-reduce:transition-none',
+            !item.actionDisabled && 'group-hover:[&>span]:underline',
+          )}
+        >
+          <span className='underline-offset-4'>{item.actionLabel}</span>
+          <ArrowRight aria-hidden='true' />
+        </Button>
+      );
+    }
     return (
       <Button
         size='sm'
-        variant={rowAction || (!emphasis && item.severity === 'bad') ? 'primary' : 'secondary'}
+        variant={!emphasis && item.severity === 'bad' ? 'primary' : 'secondary'}
         disabled={item.actionDisabled}
         onClick={() => runAction(item)}
         className={cn(
@@ -215,7 +232,6 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
           // The card the pointer or keyboard is on lights its action orange, so the colour follows
           // attention instead of being pinned to one position.
           emphasis &&
-            !rowAction &&
             'group-hover:border-transparent group-hover:bg-studio-accent-hover group-hover:text-white group-hover:hover:bg-studio-accent-dark group-focus-within:border-transparent group-focus-within:bg-studio-accent-hover group-focus-within:text-white',
         )}
       >
@@ -280,7 +296,8 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
             data-severity={item.severity}
             onClick={rowAction && item.actionLabel ? handleRowClick(item) : undefined}
             className={cn(
-              'group flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-studio-line-soft py-2.5 transition-colors hover:bg-studio-hover',
+              'group flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-studio-line-soft px-1.5 py-2.5 transition-colors hover:bg-studio-hover motion-reduce:transition-none',
+              rowAction && 'min-h-15',
               rowAction && item.actionLabel && !item.actionDisabled && 'cursor-pointer',
             )}
           >
@@ -305,7 +322,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
                 </div>
               )}
             </div>
-            {item.actionLabel && <div className='flex'>{renderAction(item)}</div>}
+            {item.actionLabel && <div className='ml-auto flex shrink-0'>{renderAction(item)}</div>}
           </li>
         );
       })}
@@ -392,8 +409,8 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
       note={labels.note}
       actions={actions}
       headerClassName={headerClassName}
-      emphasis={emphasis ? 'attention' : 'default'}
-      icon={emphasis ? ListChecks : undefined}
+      emphasis={emphasis && !rowAction ? 'attention' : 'default'}
+      icon={emphasis && !rowAction ? ListChecks : undefined}
       count={emphasis && !isLoading && items.length > 0 ? items.length : undefined}
     >
       {sourceErrors.length > 0 && (

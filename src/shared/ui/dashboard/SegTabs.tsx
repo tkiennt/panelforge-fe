@@ -59,7 +59,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
         'relative inline-flex max-w-full overflow-x-auto gap-0.5',
         underlined
           ? 'w-full border-b border-studio-line-soft'
-          : 'bg-studio-hover dark:bg-stone-800 rounded-[9px] p-[3px] v3:rounded-full v3:border v3:border-studio-line v3:bg-studio-zone',
+          : 'bg-studio-hover dark:bg-stone-800 rounded-[9px] p-[3px] v3:rounded-full v3:border v3:border-studio-line v3:bg-studio-zone panel:rounded-none panel:border-studio-ink panel:bg-studio-paper-pure panel:p-0',
         className,
       )}
       {...props}
@@ -69,7 +69,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
           aria-hidden='true'
           data-testid='segtabs-thumb'
           // The thumb mounts at its first position, so only later moves animate.
-          className='absolute top-[3px] bottom-[3px] left-0 rounded-[7px] bg-studio-paper-pure dark:bg-stone-900 ring-1 ring-inset ring-studio-ink-subtle v3:rounded-full v3:ring-0 motion-safe:transition-[translate,width] motion-safe:duration-200 motion-safe:ease-(--studio-ease-standard)'
+          className='absolute top-[3px] bottom-[3px] left-0 rounded-[7px] bg-studio-paper-pure dark:bg-stone-900 ring-1 ring-inset ring-studio-ink-subtle v3:rounded-full v3:ring-0 panel:inset-y-0 panel:rounded-none panel:bg-studio-ink motion-safe:transition-[translate,width] motion-safe:duration-200 motion-safe:ease-(--studio-ease-standard)'
           style={{ translate: `${thumb.x}px 0`, width: thumb.width }}
         />
       )}
@@ -99,12 +99,12 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
                       : 'border-transparent font-medium text-studio-ink-muted hover:text-studio-ink',
                   )
                 : cn(
-                    'rounded-[7px] v3:rounded-full',
+                    'rounded-[7px] v3:rounded-full panel:rounded-none',
                     selected
                       ? cn(
-                          'text-studio-ink dark:text-stone-100 font-semibold v3:text-studio-accent-text',
+                          'text-studio-ink dark:text-stone-100 font-semibold v3:text-studio-accent-text panel:text-studio-paper-pure',
                           !(showThumb && thumb) &&
-                            'bg-studio-paper-pure dark:bg-stone-900 ring-1 ring-inset ring-studio-ink-subtle v3:ring-0',
+                            'bg-studio-paper-pure dark:bg-stone-900 ring-1 ring-inset ring-studio-ink-subtle v3:ring-0 panel:bg-studio-ink',
                         )
                       : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink dark:hover:text-stone-200 font-medium',
                   ),

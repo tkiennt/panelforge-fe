@@ -1,5 +1,5 @@
 import { Lock, Snowflake } from 'lucide-react';
-import { Alert, Badge } from '@/shared/ui';
+import { Alert } from '@/shared/ui';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptDraft } from './useScriptDraft';
 
@@ -34,9 +34,9 @@ export function ScriptStatusBanners({ chapter, draft }: ScriptStatusBannersProps
           icon={<Snowflake className='size-4' aria-hidden='true' />}
           className='shrink-0 rounded-none border-x-0 border-t-0'
         >
-          <Badge tone='neutral'>{t('common.status.scriptFrozen')}</Badge>
-          <span className='ml-2'>{t('writer.statusDrawer.frozenHandoffDesc')}</span>{' '}
+          <strong className='mr-2 font-semibold'>{t('common.status.scriptFrozen')}</strong>
           <span className='text-studio-ink-muted'>
+            {t('writer.statusDrawer.frozenHandoffDesc')}{' '}
             {t('writer.statusDrawer.frozenReadOnlyDesc')}
           </span>
         </Alert>

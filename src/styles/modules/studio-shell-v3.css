@@ -4,18 +4,25 @@
   width: var(--pf-sidebar-width) !important;
 }
 
+[data-kit='v3'] .pf-sidebar[data-panel='true'][data-testid='mobile-sidebar-nav'] {
+  width: 100% !important;
+}
+
 [data-kit='v3'] .pf-sidebar .pf-sb-item {
   min-height: 2.25rem;
   gap: 0.75rem;
-  border: 0;
-  border-radius: 0.5rem;
-  box-shadow: none;
   font-size: 0.875rem;
   line-height: 1.25rem;
   font-weight: 600;
 }
 
-[data-kit='v3'] .pf-sidebar .pf-sb-item[aria-current='page'] {
+[data-kit='v3'] .pf-sidebar:not([data-panel='true']) .pf-sb-item {
+  border: 0;
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+
+[data-kit='v3'] .pf-sidebar:not([data-panel='true']) .pf-sb-item[aria-current='page'] {
   color: var(--sb-accent);
   font-weight: 600;
 }
@@ -63,10 +70,10 @@
   background: var(--studio-sb-paper-bg);
 }
 
-/* Bàn làm việc: nút ở thanh trên là viên tròn, nút chính cùng màu với Button primary. */
+/* Bàn làm việc: nút ở thanh trên vuông góc như nút trong trang, nút chính cùng màu với Button primary. */
 [data-kit='v3'] .pf-topbar-actions > :is(a, button),
 [data-kit='v3'] .pf-topbar-actions > div > button {
-  border-radius: 9999px;
+  border-radius: 0;
 }
 
 [data-kit='v3'] .pf-topbar-actions [data-testid='focus-submit-stage-btn']:not([data-demoted]) {

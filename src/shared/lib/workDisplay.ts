@@ -117,6 +117,17 @@ const localizeUtcStamps = (text: string, lang?: string) =>
 
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 
+const LOT_REF = new RegExp(` · lô ${UUID.source}`, 'gi');
+const LOT_DUE = /^Hạn (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC · lô [0-9a-f-]{36}\.?\s*/iu;
+
+/** Tách hạn khỏi câu nhắc lô việc "Hạn … UTC · lô <mã>. <lời nhắc>"; null nếu không phải câu đó. */
+export const parseLotReminder = (message: string) => {
+  const match = LOT_DUE.exec(message);
+  return match
+    ? { dueDate: `${match[1]}T${match[2]}:00Z`, rest: message.slice(match[0].length) }
+    : null;
+};
+
 /** UUID đầu tiên nằm trong nội dung thông báo (mã lô việc). */
 export const notificationRefId = (message: string) => message.match(UUID)?.[0];
 
@@ -131,7 +142,10 @@ export const workNotificationCopy = (
   lang?: 'vi' | 'en',
 ) => {
   const title = trimNotificationChapterNumber(notification.title);
-  const message = trimNotificationChapterNumber(notification.message).replace(UUID, shortRefId);
+  // Mã lô không giúp người đọc nhận ra việc nào nên bỏ hẳn; công đoạn và trang tra ở khung chi tiết.
+  const message = trimNotificationChapterNumber(notification.message)
+    .replace(LOT_REF, '')
+    .replace(UUID, shortRefId);
   const stale = STALE_CELLS_TITLE.exec(title);
   if (stale) {
     const hours = /quá (\d+) giờ/u.exec(message)?.[1];

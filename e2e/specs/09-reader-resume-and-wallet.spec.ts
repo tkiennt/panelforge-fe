@@ -30,7 +30,7 @@ test.use({
 test.beforeEach(async ({ page }, testInfo) => {
   const paid = testInfo.title.includes('nạp ví');
   const vertical = testInfo.title.includes('webtoon');
-  const browse = testInfo.title.includes('bộ lọc');
+  const browse = testInfo.title.includes('thể loại');
   const seriesList = browse
     ? [
         'Drama / Strategy',

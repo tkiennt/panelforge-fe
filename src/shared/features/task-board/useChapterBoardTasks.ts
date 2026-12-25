@@ -31,6 +31,7 @@ export function mapGridToBoardTasks(
   series: BoardSeries,
   members: WorkspaceMemberDto[],
   now: number,
+  chapterWork = false,
 ): BoardTask[] {
   const stages = new Map(grid.stages.map((s) => [s.id, s]));
   const gateStageName = layoutGateStageName(grid);
@@ -40,7 +41,8 @@ export function mapGridToBoardTasks(
 
   return grid.tasks.flatMap((task): BoardTask[] => {
     const stage = stages.get(task.pipelineStageId);
-    if (!stage || task.status === 'Cancelled' || task.status === 'Approved') return [];
+    if (!stage || task.status === 'Cancelled' || (!chapterWork && task.status === 'Approved'))
+      return [];
     const lot = task.lotId ? lots.get(task.lotId) : undefined;
     const dueDate = lot?.dueDate ?? null;
     const waiting =
@@ -62,7 +64,8 @@ export function mapGridToBoardTasks(
       dueDate,
       isOverdue: lot?.isOverdue ?? (dueDate !== null && new Date(dueDate).getTime() < now),
       startedAt: task.startedAt,
-      openChangeRequests: 0,
+      openChangeRequests: chapterWork ? (task.openChangeRequestCount ?? 0) : 0,
+      ...(chapterWork ? { reworkRound: task.reworkRound, reworkDueDate: task.reworkDueDate } : {}),
       isInputOutdated: task.isInputOutdated,
       awaitingStageName: waiting ?? null,
       seriesId: series.id,
@@ -82,16 +85,38 @@ export function mergeChapterTasks(
   activeTasks: BoardTask[],
   gridTasks: BoardTask[],
   chapterId: string,
+  chapterWork = false,
 ): BoardTask[] {
   const active = new Map(
     activeTasks.filter((t) => t.chapterId === chapterId).map((t) => [t.taskId, t]),
   );
   const merged = gridTasks.map((task) => {
     const rich = active.get(task.taskId);
+    if (chapterWork && rich) {
+      return {
+        ...rich,
+        ...task,
+        assigneeName:
+          task.assigneeName ??
+          (task.assigneeUserId === rich.assigneeUserId ? rich.assigneeName : null),
+        openChangeRequests: rich.openChangeRequests,
+        reworkRound: task.reworkRound ?? rich.reworkRound,
+        reworkDueDate: task.reworkDueDate ?? rich.reworkDueDate,
+        dueDate: task.dueDate ?? rich.dueDate,
+        isOverdue: task.isOverdue || rich.isOverdue,
+      };
+    }
     return rich
       ? { ...rich, gridTask: task.gridTask, awaitingStageName: task.awaitingStageName }
       : task;
   });
+  if (chapterWork) {
+    for (const task of merged) active.delete(task.taskId);
+    return [
+      ...merged,
+      ...Array.from(active.values()).filter((task) => task.status !== 'Cancelled'),
+    ];
+  }
   const translations = activeTasks.filter((t) => t.chapterId === chapterId && t.languageCode);
   return [...merged, ...translations];
 }
@@ -101,6 +126,7 @@ export function useChapterBoardTasks(
   chapter: LockedChapter | undefined,
   series: BoardSeries | undefined,
   now: number,
+  chapterWork = false,
 ) {
   const gridQuery = useQuery({
     queryKey: taskGridQueryKey(chapter?.id ?? ''),
@@ -116,9 +142,16 @@ export function useChapterBoardTasks(
   const tasks = useMemo(
     () =>
       chapter && series && gridQuery.data
-        ? mapGridToBoardTasks(gridQuery.data, chapter, series, membersQuery.data ?? [], now)
+        ? mapGridToBoardTasks(
+            gridQuery.data,
+            chapter,
+            series,
+            membersQuery.data ?? [],
+            now,
+            chapterWork,
+          )
         : null,
-    [chapter, series, gridQuery.data, membersQuery.data, now],
+    [chapter, series, gridQuery.data, membersQuery.data, now, chapterWork],
   );
 
   return {

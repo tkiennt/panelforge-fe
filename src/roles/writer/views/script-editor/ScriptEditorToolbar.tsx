@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, GitBranch, History, Network, Play, Sparkles, Trash2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { buildBibleUrl } from '@/app/routePaths';
 import type { ScriptStatus } from '@/services/chapter.service';
 import {
   DEFAULT_TARGET_PAGE_COUNT,
   MAX_CHAPTER_PAGES,
 } from '@/shared/features/script-list/scriptListModel';
-import { Badge, Button, IconButton, LockedButton, type SurfaceTone } from '@/shared/ui';
+import { Badge, Button, IconButton, LockedButton } from '@/shared/ui';
 import { ChapterStoryboardBoard } from '@/shared/features/story/ChapterStoryboardBoard';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { canViewProvenanceReport } from '@/shared/features/provenance/provenanceRules';
@@ -17,10 +18,11 @@ import type { ScriptComments } from './useScriptComments';
 import type { ScriptHeaderActions } from './useScriptHeader';
 import type { ScriptVersions } from './useScriptVersions';
 
-const statusTone: Record<ScriptStatus, SurfaceTone> = {
-  Draft: 'neutral',
-  InReview: 'info',
-  Frozen: 'success',
+/** Chấm vuông trước trạng thái: cam là đang chờ, còn lại trung tính. */
+const statusDot: Record<ScriptStatus, string> = {
+  Draft: 'bg-studio-line-control',
+  InReview: 'bg-studio-accent',
+  Frozen: 'bg-studio-ink',
 };
 
 interface ScriptEditorToolbarProps {
@@ -58,6 +60,7 @@ export function ScriptEditorToolbar({
     scriptStatus,
     chapterCast,
     isStartBlocked,
+    isArtistReference,
     workspaceId,
     isChapterLocked,
     setChapterToDelete,
@@ -91,7 +94,8 @@ export function ScriptEditorToolbar({
   const pushedNumber = pushedVersion?.version.versionNumber;
   const statusLabel = [
     pushedNumber != null && `v${pushedNumber}`,
-    t(`writer.scriptEditor.status.${scriptStatus}`),
+    // Dải thông báo bên dưới đã ghi "Kịch bản đã khoá".
+    (!isScriptFrozen || isArtistReference) && t(`writer.scriptEditor.status.${scriptStatus}`),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -99,17 +103,45 @@ export function ScriptEditorToolbar({
   const blockerCount = isStartBlocked ? (chapterCast?.gate?.blockers?.length ?? 0) : 0;
 
   return (
-    <div className='z-30 flex w-full min-w-0 shrink-0 select-none flex-wrap items-center gap-x-3 gap-y-2 border-b border-studio-line bg-studio-raised px-6 py-3'>
-      <h2 className='min-w-0 max-w-80 truncate text-lg font-bold text-studio-ink' title={title}>
-        {title}
-      </h2>
-      <Badge tone={statusTone[scriptStatus]} data-testid='script-status-badge'>
-        {statusLabel}
-      </Badge>
+    <div className='z-30 flex w-full min-w-0 shrink-0 select-none flex-wrap items-center gap-x-4 gap-y-2 border-b border-studio-line-soft bg-studio-raised px-6 py-2.5'>
+      {/* Tên chương đã có ở ô chọn chương trên thanh đầu trang. */}
+      <h2 className='sr-only'>{title}</h2>
+      <div
+        role='group'
+        aria-label={t('writer.panelMode.modeLabel')}
+        className='flex items-stretch border border-studio-ink'
+      >
+        {(['text', 'panels'] as const).map((mode) => (
+          <button
+            key={mode}
+            type='button'
+            data-testid={`script-mode-${mode}`}
+            aria-pressed={panels.isOn === (mode === 'panels')}
+            onClick={() => panels.switchTo(mode)}
+            className='focus-ring min-h-9 cursor-pointer whitespace-nowrap px-4 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover aria-pressed:bg-studio-ink aria-pressed:text-studio-paper-pure'
+          >
+            {t(mode === 'text' ? 'writer.panelMode.modeText' : 'writer.panelMode.modePanels')}
+          </button>
+        ))}
+      </div>
+      {statusLabel && (
+        <span
+          data-testid='script-status-badge'
+          className='inline-flex items-center gap-2 text-xs font-semibold text-studio-ink'
+        >
+          {!isScriptFrozen && (
+            <span className={cn('size-2', statusDot[scriptStatus])} aria-hidden='true' />
+          )}
+          {statusLabel}
+        </span>
+      )}
       {!isScriptFrozen && differsFromPushed && (
-        <Badge tone='warning' data-testid='script-draft-differs-badge'>
+        <span
+          data-testid='script-draft-differs-badge'
+          className='text-xs font-semibold text-studio-accent-text'
+        >
           {t('scriptStudio.toolbar.draftDiffers', { number: pushedNumber })}
-        </Badge>
+        </span>
       )}
       {pageCount !== null && (
         <span
@@ -120,7 +152,7 @@ export function ScriptEditorToolbar({
               ? t('scriptStudio.gn.pageLimitReached')
               : t('scriptStudio.gn.pageCountTitle')
           }
-          className='rounded-full bg-studio-zone px-3 py-1 text-xs font-medium tabular-nums text-studio-ink-muted data-at-limit:font-semibold data-at-limit:text-studio-accent-text'
+          className='text-xs tabular-nums text-studio-ink-muted data-at-limit:font-semibold data-at-limit:text-studio-accent-text'
         >
           {t('scriptStudio.gn.pageCount', {
             count: pageCount,
@@ -128,24 +160,6 @@ export function ScriptEditorToolbar({
           })}
         </span>
       )}
-      <div
-        role='group'
-        aria-label={t('writer.panelMode.modeLabel')}
-        className='flex items-center gap-0.5 rounded-full border border-studio-line bg-studio-zone p-1'
-      >
-        {(['text', 'panels'] as const).map((mode) => (
-          <button
-            key={mode}
-            type='button'
-            data-testid={`script-mode-${mode}`}
-            aria-pressed={panels.isOn === (mode === 'panels')}
-            onClick={() => panels.switchTo(mode)}
-            className='focus-ring cursor-pointer whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink aria-pressed:bg-studio-raised aria-pressed:text-studio-accent-text'
-          >
-            {t(mode === 'text' ? 'writer.panelMode.modeText' : 'writer.panelMode.modePanels')}
-          </button>
-        ))}
-      </div>
 
       <div className='ml-auto flex min-w-0 flex-col items-end gap-1.5'>
         {blockerCount > 0 && (
@@ -171,7 +185,7 @@ export function ScriptEditorToolbar({
             <IconButton
               variant='ghost'
               data-testid='delete-current-chapter-btn'
-              className='text-rose-700 hover:bg-rose-50'
+              className='text-studio-danger hover:bg-studio-danger-soft'
               icon={<Trash2 aria-hidden='true' />}
               aria-label={t('scriptStudio.deleteChapter')}
               title={t('scriptStudio.deleteChapter')}

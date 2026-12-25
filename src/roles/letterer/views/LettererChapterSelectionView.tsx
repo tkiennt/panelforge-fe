@@ -9,7 +9,8 @@ import {
   chapterStatusRank,
   type ChapterListFilter,
 } from '@/shared/features/chapter-list';
-import { chapterService, ChapterDto } from '@/services/chapter.service';
+import { ChapterDto } from '@/services/chapter.service';
+import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { assignmentService } from '@/services/assignment.service';
 import { isOpenTaskLot } from '@/shared/lib/personalWork';
@@ -62,10 +63,10 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
     try {
       const [seriesRes, chaptersRes] = await Promise.all([
         seriesService.getSeriesById(seriesId).catch(() => null),
-        chapterService.getChaptersBySeries(seriesId, 1, 100),
+        fetchAllChapters(seriesId),
       ]);
       if (seriesRes) setSeriesDetail(seriesRes);
-      setChapters(chaptersRes.items || []);
+      setChapters(chaptersRes);
     } catch (err: any) {
       const msg = err?.message || t(`${K}.loadError`);
       setError(msg);

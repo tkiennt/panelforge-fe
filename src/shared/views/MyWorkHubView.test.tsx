@@ -197,10 +197,12 @@ describe('MyWorkHubView', () => {
     expect(screen.queryByTestId('my-todo-kpis')).toBeNull();
     // Rework comes first when nothing is overdue.
     expect(screen.getByTestId('my-work-focus-flag')).toBeInTheDocument();
-    const counts = ['rework', 'inProgress', 'ready', 'waiting'].map((state) =>
+    // 0-count state ("waiting") is hidden when not selected.
+    expect(screen.queryByTestId('my-todo-state-waiting')).toBeNull();
+    const counts = ['rework', 'inProgress', 'ready'].map((state) =>
       Number(screen.getByTestId(`my-todo-state-${state}`).textContent?.match(/\d+/)?.[0]),
     );
-    expect(counts).toEqual([1, 1, 2, 0]);
+    expect(counts).toEqual([1, 1, 2]);
     expect(counts.reduce((a, b) => a + b, 0)).toBe(4);
     const rework = screen.getByTestId('my-todo-state-rework');
     fireEvent.click(rework);
@@ -209,6 +211,14 @@ describe('MyWorkHubView', () => {
     expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
     expect(screen.queryByTestId('my-todo-review-rv1')).toBeNull();
     expect(screen.queryByTestId('my-work-focus-flag')).toBeNull();
+  });
+
+  it('keeps a 0-count state tab visible when it is selected via URL', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    renderHub('/my-work?state=waiting');
+    const waiting = await screen.findByTestId('my-todo-state-waiting');
+    expect(waiting).toHaveAttribute('aria-pressed', 'true');
+    expect(waiting).toHaveTextContent('0');
   });
 
   it('CUX-08: one chapter card lists each stage with its own status and action', async () => {
@@ -318,7 +328,7 @@ describe('MyWorkHubView', () => {
     expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
     fireEvent.click(screen.getByTestId('my-todo-state-all'));
     expect(screen.getByTestId('my-todo-lot-a')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Bảng' }));
+    fireEvent.change(screen.getByTestId('my-work-view'), { target: { value: 'board' } });
     expect(screen.getByTestId('my-work-board')).toBeInTheDocument();
   });
 
@@ -332,11 +342,34 @@ describe('MyWorkHubView', () => {
     expect(notificationService.getNotifications).not.toHaveBeenCalledWith(true, 1, 5);
   });
 
-  it('does not show studio filter tabs when there is only 1 studio', async () => {
+  it('shows one-line empty message and full-width studio list when there is no work at all', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
+    vi.mocked(seriesService.getMySeries).mockResolvedValueOnce([
+      {
+        workspaceId: 'w1',
+        workspaceName: 'GG',
+        seriesId: 's1',
+        title: 'Brainrot',
+        coverUrl: null,
+        myRole: 'Producer',
+        isCompleted: false,
+        chaptersInProduction: 1,
+        myCells: { done: 0, pendingReview: 0, inProgress: 0, rework: 0, notStarted: 0, total: 0 },
+        nextDueDate: null,
+      },
+    ]);
+    renderHub();
+    expect(await screen.findByText('Bạn không có việc nào đang mở.')).toBeInTheDocument();
+    const studioPanel = await screen.findByTestId('my-studios');
+    expect(within(studioPanel).getByRole('button', { name: /Vào studio/ })).toBeInTheDocument();
+    expect(screen.queryByTestId('my-due-summary')).toBeNull();
+  });
+
+  it('does not show studio filter list when there is only 1 studio with open work', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([studios[0]]);
     renderHub();
     expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
-    expect(screen.queryByTestId('my-studio-all')).toBeNull();
+    expect(screen.queryByTestId('my-studios')).toBeNull();
   });
 
   it('filters edition tasks by studio and shows studio name when >= 2 studios', async () => {
@@ -491,7 +524,7 @@ describe('MyWorkHubView', () => {
     ]);
     try {
       renderHub();
-      fireEvent.click(await screen.findByRole('tab', { name: 'Series Bible' }));
+      fireEvent.change(await screen.findByTestId('my-work-kind'), { target: { value: 'bible' } });
       expect(
         await screen.findByRole('heading', { name: 'Goku · Trưởng thành' }),
       ).toBeInTheDocument();

@@ -1,10 +1,12 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Popover } from '@/shared/ui/Popover';
 import { SearchInput } from '@/shared/ui/Field';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
+import { phaseTokens, type ProductionPhaseKey } from '@/shared/ui/dashboard/statusTokens';
+import { normalizeText } from '@/shared/features/pipeline-board/productionBoard.utils';
 import type { ChapterDto } from '@/services/chapter.service';
 import { resolveChapterPhase } from './chapterPhaseUtils';
 
@@ -18,6 +20,10 @@ export interface ChapterSwitcherProps<T extends SwitcherChapter> {
   /** Số việc của người xem theo id chương. */
   countsByChapter?: Record<string, number>;
   onSelect: (chapter: T) => void;
+  /** `flat`: nút vuông trung tính, luôn có ô tìm bỏ dấu, dùng cho đầu trang Producer. */
+  variant?: 'default' | 'flat';
+  /** Ghi đè giai đoạn hiển thị ở chế độ `flat` (vd suy từ thống kê duyệt của Producer). */
+  getPhase?: (chapter: T) => ProductionPhaseKey;
 }
 
 const SEARCH_MIN = 8;
@@ -54,11 +60,17 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
   selectedId,
   countsByChapter = {},
   onSelect,
+  variant = 'default',
+  getPhase,
 }: ChapterSwitcherProps<T>) {
   const { t } = useTranslation('production');
+  const { t: tShared } = useTranslation('shared');
   const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
 
+  const isFlat = variant === 'flat';
   const index = chapters.findIndex((c) => c.id === selectedId);
   const current = chapters[index];
 
@@ -67,6 +79,28 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
     const title = c.title?.trim();
     return { base, title: title && title.toLowerCase() !== base.toLowerCase() ? title : '' };
   };
+
+  useEffect(() => {
+    if (!isFlat || !open) return;
+    const frame = requestAnimationFrame(() => {
+      listRef.current
+        ?.querySelector<HTMLElement>("[aria-selected='true']")
+        ?.scrollIntoView?.({ block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isFlat, open, selectedId]);
+
+  const flatMatches = useMemo(() => {
+    if (!isFlat) return [];
+    const q = normalizeText(query);
+    if (!q) return chapters;
+    return chapters.filter((c) => {
+      const base = t('production.chapterCards.defaultChapterTitle', { number: c.chapterNumber });
+      const title = c.title?.trim();
+      const label = title && title.toLowerCase() !== base.toLowerCase() ? title : '';
+      return normalizeText(`${c.chapterNumber} ${base} ${label}`).includes(q);
+    });
+  }, [isFlat, chapters, query, t]);
 
   const toneOf = (c: SwitcherChapter): Tone =>
     (countsByChapter[c.id] ?? 0) > 0
@@ -122,6 +156,138 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
   const currentCount = countsByChapter[current.id] ?? 0;
   const prev = index > 0 ? chapters[index - 1] : undefined;
   const next = index < chapters.length - 1 ? chapters[index + 1] : undefined;
+
+  if (isFlat) {
+    const flatStepClass =
+      'grid size-10 shrink-0 cursor-pointer place-items-center rounded-none border border-studio-ink bg-studio-paper-pure text-studio-ink transition-colors hover:bg-studio-hover focus-ring disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-studio-paper-pure';
+    const currentFullLabel = currentName.title
+      ? `${currentName.base} · ${currentName.title}`
+      : currentName.base;
+
+    return (
+      <div className='flex min-w-0 items-center gap-2 max-md:flex-1' data-testid='chapter-switcher'>
+        <button
+          type='button'
+          className={flatStepClass}
+          disabled={!prev}
+          onClick={() => prev && onSelect(prev)}
+          aria-label={t('production.chapterCards.switcher.prev')}
+          title={t('production.chapterCards.switcher.prev')}
+          data-testid='chapter-switcher-prev'
+        >
+          <ChevronLeft className='size-4' aria-hidden='true' />
+        </button>
+        <Popover
+          placement='bottom-start'
+          className='w-[min(22.5rem,calc(100vw-2rem))] rounded-none border border-studio-ink bg-studio-paper-pure p-0 shadow-none'
+          data-testid='chapter-switcher-menu'
+          initialFocusRef={searchRef}
+          onOpenChange={(nextOpen) => {
+            setOpen(nextOpen);
+            if (!nextOpen) setQuery('');
+          }}
+          onKeyDown={onMenuKeyDown}
+          trigger={(props, { open: triggerOpen }) => (
+            <button
+              type='button'
+              {...props}
+              aria-label={`${t('production.chapterCards.selectChapterAria')}: ${currentFullLabel}`}
+              aria-haspopup='listbox'
+              aria-expanded={triggerOpen}
+              data-testid='chapter-switcher-trigger'
+              className='flex h-10 min-w-0 max-w-full cursor-pointer items-center gap-2.5 rounded-none border border-studio-ink bg-studio-paper-pure px-3.5 text-left text-base font-bold text-studio-ink transition-colors hover:bg-studio-hover focus-ring max-md:flex-1 max-md:px-2.5 max-md:text-sm'
+            >
+              <span className='min-w-0 truncate' title={currentFullLabel}>
+                <span className='text-studio-accent-text'>{currentName.base}</span>
+                {currentName.title && ` · ${currentName.title}`}
+              </span>
+              <ChevronDown
+                aria-hidden='true'
+                className={cn(
+                  'ml-auto size-4 shrink-0 text-studio-ink-muted transition-transform motion-reduce:transition-none',
+                  triggerOpen && 'rotate-180',
+                )}
+              />
+            </button>
+          )}
+        >
+          {({ close }) => (
+            <>
+              <input
+                ref={searchRef}
+                type='search'
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('production.chapterCards.switcher.search')}
+                aria-label={t('production.chapterHead.searchChapter', 'Tìm chương')}
+                autoComplete='off'
+                spellCheck={false}
+                data-testid='chapter-switcher-search'
+                className='h-11 w-full rounded-none border-0 border-b border-studio-line bg-studio-paper-pure px-3.5 text-sm text-studio-ink placeholder:text-studio-ink-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--studio-focus-ring)]'
+              />
+              {flatMatches.length === 0 ? (
+                <p className='px-3.5 py-3.5 text-sm text-studio-ink-muted'>
+                  {t('production.chapterCards.switcher.noMatch')}
+                </p>
+              ) : (
+                <ul ref={listRef} role='listbox' className='max-h-[18.75rem] overflow-y-auto'>
+                  {flatMatches.map((c) => {
+                    const name = nameOf(c);
+                    const selected = c.id === selectedId;
+                    const phase = getPhase ? getPhase(c) : resolveChapterPhase(c);
+                    const phaseToken = phaseTokens[phase] ?? phaseTokens.preProduction;
+                    const phaseText = tShared(phaseToken.fullLabelKey, phaseToken.defaultFullLabel);
+                    const labelText = name.title || name.base;
+                    return (
+                      <li key={c.id}>
+                        <button
+                          type='button'
+                          role='option'
+                          aria-selected={selected}
+                          aria-current={selected ? 'true' : undefined}
+                          data-chapter-option
+                          data-testid={`chapter-switcher-option-${c.id}`}
+                          onClick={() => {
+                            close();
+                            if (!selected) onSelect(c);
+                          }}
+                          className={cn(
+                            'flex w-full cursor-pointer items-center gap-3 border-b border-studio-line-soft px-3.5 py-2.5 text-left text-sm text-studio-ink transition-colors last:border-b-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--studio-focus-ring)]',
+                            selected ? 'bg-studio-hover font-semibold' : 'hover:bg-studio-hover',
+                          )}
+                        >
+                          <span className='w-8 shrink-0 font-bold tabular-nums text-studio-ink'>
+                            {c.chapterNumber}
+                          </span>
+                          <span className='min-w-0 flex-1 truncate' title={labelText}>
+                            {labelText}
+                          </span>
+                          <span className='ml-auto shrink-0 whitespace-nowrap text-xs text-studio-ink-muted'>
+                            {phaseText}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </>
+          )}
+        </Popover>
+        <button
+          type='button'
+          className={flatStepClass}
+          disabled={!next}
+          onClick={() => next && onSelect(next)}
+          aria-label={t('production.chapterCards.switcher.next')}
+          title={t('production.chapterCards.switcher.next')}
+          data-testid='chapter-switcher-next'
+        >
+          <ChevronRight className='size-4' aria-hidden='true' />
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className='flex w-full max-w-xl items-center gap-1.5' data-testid='chapter-switcher'>

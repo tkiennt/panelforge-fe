@@ -24,7 +24,9 @@ export const TodoDeadlineText: React.FC<{
   className?: string;
   /** Dòng đã nằm dưới tiêu đề "Quá hạn": chỉ ghi số ngày trễ. */
   underOverdue?: boolean;
-}> = ({ todo, className, underOverdue = false }) => {
+  /** `flat`: không tô cam/vàng cho hạn sắp tới, chỉ đỏ khi quá hạn. */
+  flat?: boolean;
+}> = ({ todo, className, underOverdue = false, flat = false }) => {
   const { t, lang } = useTranslation();
   const d = describeTodoDeadline(todo.dueDate);
   // Trễ dưới 24 giờ ghi theo giờ, từ 24 giờ ghi theo ngày: mọi nơi dùng cùng một cách ghi.
@@ -44,9 +46,11 @@ export const TodoDeadlineText: React.FC<{
   const tone =
     d.kind === 'overdue'
       ? 'text-studio-danger font-semibold'
-      : d.kind === 'today' || (d.kind === 'left' && d.days <= 2)
+      : !flat && (d.kind === 'today' || (d.kind === 'left' && d.days <= 2))
         ? 'text-studio-warning font-semibold'
-        : 'text-studio-ink-subtle';
+        : flat
+          ? 'text-studio-ink-muted'
+          : 'text-studio-ink-subtle';
   return (
     <span
       className={cn('whitespace-nowrap text-xs', tone, className)}
@@ -132,13 +136,81 @@ const COLUMN_TONE: Record<MyWorkColumn, string> = {
   fix: 'bg-studio-danger',
 };
 
+const FLAT_COLUMN_TONE: Record<MyWorkColumn, string> = {
+  todo: 'bg-studio-accent',
+  doing: 'bg-studio-accent',
+  review: 'bg-studio-line-strong',
+  fix: 'bg-studio-danger',
+};
+
 /** Kanban: Cần làm → Đang làm → Chờ duyệt → Sửa chữa (chỉ việc còn mở). */
-export const MyWorkBoard: React.FC<{ todos: readonly MyTodo[]; showStudio?: boolean }> = ({
-  todos,
-  showStudio,
-}) => {
-  const { t } = useTranslation();
+export const MyWorkBoard: React.FC<{
+  todos: readonly MyTodo[];
+  showStudio?: boolean;
+  flat?: boolean;
+}> = ({ todos, showStudio, flat = false }) => {
+  const { t, lang } = useTranslation();
   const navigate = useNavigate();
+  if (flat) {
+    return (
+      <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4' data-testid='my-work-board'>
+        {MY_WORK_COLUMNS.map((column) => {
+          const items = todos.filter((todo) => todoColumn(todo) === column);
+          return (
+            <section
+              key={column}
+              aria-labelledby={`my-work-col-${column}`}
+              className='flex min-w-0 flex-col gap-2'
+              data-testid={`my-work-column-${column}`}
+            >
+              <div className='flex min-h-12 items-center gap-2 border-b border-studio-line'>
+                <span
+                  className={cn('size-2 shrink-0', FLAT_COLUMN_TONE[column])}
+                  aria-hidden='true'
+                />
+                <h3 id={`my-work-col-${column}`} className='text-sm font-bold text-studio-ink'>
+                  {t(`workspace.myTodos.column.${column}`)}
+                </h3>
+                <span className='text-[13px] font-semibold tabular-nums text-studio-ink-muted'>
+                  {items.length}
+                </span>
+              </div>
+              {items.length === 0 ? (
+                <p className='py-3 text-xs text-studio-ink-muted'>
+                  {t('workspace.myTodos.boardEmpty')}
+                </p>
+              ) : (
+                items.map((todo) => (
+                  <button
+                    key={todo.key}
+                    type='button'
+                    onClick={() => navigate(todo.href)}
+                    className='focus-ring w-full cursor-pointer space-y-1 rounded-none border border-studio-line bg-studio-paper-pure p-3 text-left transition-colors hover:border-studio-ink hover:bg-studio-hover'
+                    data-testid={`my-work-card-${todo.key}`}
+                  >
+                    <p className='text-xs font-medium text-studio-ink-muted'>
+                      {todo.bibleCell
+                        ? t(`workspace.myTodos.bible.kind.${todo.bibleCell.kind}`)
+                        : todo.edition
+                          ? `${todo.edition.originalLanguage.toUpperCase()} → ${todo.edition.languageCode.toUpperCase()}`
+                          : workStageLabel(todo.stageName, lang)}
+                    </p>
+                    <p className='line-clamp-2 text-sm font-bold text-studio-ink'>
+                      {todoTitle(todo, (n) => t('workspace.myWorkHub.chapter', { n }))}
+                    </p>
+                    <div className='flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-studio-ink-muted'>
+                      {showStudio && todo.workspaceName && <span>{todo.workspaceName}</span>}
+                      <TodoDeadlineText todo={todo} flat />
+                    </div>
+                  </button>
+                ))
+              )}
+            </section>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-4' data-testid='my-work-board'>
       {MY_WORK_COLUMNS.map((column) => {

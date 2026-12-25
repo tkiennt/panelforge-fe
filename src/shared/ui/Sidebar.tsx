@@ -157,7 +157,10 @@ export const SidebarItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, Sid
           </span>
         )}
         {badge != null && !collapsed && (
-          <span className='ml-auto shrink-0 flex items-center tabular-nums' aria-label={badgeLabel}>
+          <span
+            className='pf-sb-badge ml-auto shrink-0 flex items-center tabular-nums'
+            aria-label={badgeLabel}
+          >
             {badge}
           </span>
         )}
