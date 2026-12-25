@@ -6,6 +6,7 @@
  *   node scripts/check-ui-debt.mjs --init      Lập baseline lần đầu (scripts/ui-debt-baseline.json)
  *   node scripts/check-ui-debt.mjs --update    Chỉ hạ baseline khi số nợ giảm, không bao giờ nâng
  *   node scripts/check-ui-debt.mjs --add-css   Thêm các file .css feature vào baseline với số nợ hiện tại (chỉ thêm mới)
+ *   node scripts/check-ui-debt.mjs --add-primitive-color  Ghi số nợ primitiveColor lần đầu; bỏ qua nếu baseline đã có loại này
  *   node scripts/check-ui-debt.mjs --report    Thống kê tần suất class thô phục vụ bảng ánh xạ (RDS-S4)
  *   node scripts/check-ui-debt.mjs --readiness Thống kê tỷ lệ màu dùng token theo role và thư mục (RDS-S11)
  */
@@ -58,11 +59,47 @@ const ARBITRARY_RE = /\b(?:bg|text|border|ring|shadow)-\[[^\]]+\]/g;
 const HEX_RE = /#[0-9a-fA-F]{3,8}\b/g;
 const CSS_COLOR_RE = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\([^)]+\)/gi;
 const RAW_EL_RE = /<(button|input|select|textarea|table)(?=[\s/>])/g;
+// Primitive tự quyết màu; `className` ở nơi dùng chỉ để bố cục (DESIGN_RULES §4.9 quy tắc 2).
+// Pressable và ChoiceInput không có màu sẵn nên không tính.
+const PRIMITIVE_RE =
+  /<(Alert|Badge|Button|ButtonLink|Card|CardBody|CardHeader|CountChip|DataTable|Drawer|EmptyState|IconButton|Input|Modal|PageHeader|Panel|ProgressBar|SearchInput|SectionHeader|Select|Skeleton|StatusBadge|Tabs|Textarea)(?=[\s/>])/g;
+const COLOR_CLASS_RE = new RegExp(
+  `\\b${COLOR_PREFIX}-(?:${PALETTE_FAMILY}|white\\b|black\\b|studio-[\\w-]+|\\[(?:#|var\\(|rgb|hsl|color:)[^\\]]*\\])`,
+  'g',
+);
 const TOKEN_RE =
   /\b(?:(?:bg|text|border|ring|divide|from|via|to|fill|stroke|outline|decoration|accent|caret|shadow)-)?studio-[\w-]+\b|var\(--studio-[\w-]+/g;
 
+/** Vị trí ngay sau giá trị của một thuộc tính JSX (`'…'`, `"…"` hoặc `{…}`) bắt đầu tại `i`. */
+const attrValueEnd = (src, i) => {
+  if (src[i] !== '{') return src.indexOf(src[i], i + 1) + 1;
+  let depth = 0;
+  for (; i < src.length; i++) {
+    if (src[i] === '{') depth++;
+    else if (src[i] === '}' && --depth === 0) return i + 1;
+  }
+  return src.length;
+};
+
+/** Giá trị `className` của chính thẻ mở tại `start`, bỏ qua `className` của JSX lồng trong prop khác. */
+const ownClassName = (src, start) => {
+  let i = start;
+  while (i < src.length && src[i] !== '>') {
+    const attr = /^\s+([\w-]+)=/.exec(src.slice(i, i + 200));
+    if (attr) {
+      const from = i + attr[0].length;
+      const to = attrValueEnd(src, from);
+      if (attr[1] === 'className') return { from, text: src.slice(from, to) };
+      i = to;
+    } else if (src[i] === '{') i = attrValueEnd(src, i);
+    else i++;
+  }
+  return null;
+};
+
 const sourceFiles = walkSource(path.join(root, 'src'));
 
+const KINDS = ['palette', 'arbitrary', 'hex', 'rawElement', 'primitiveColor'];
 const current = {};
 const offendersByFile = {};
 const tokenCountByFile = {};
@@ -87,8 +124,8 @@ for (const abs of sourceFiles) {
   const clean = stripComments(raw);
   const isSharedUi = rel.startsWith('src/shared/ui/');
 
-  const counts = { palette: 0, arbitrary: 0, hex: 0, rawElement: 0 };
-  const lines = { palette: [], arbitrary: [], hex: [], rawElement: [] };
+  const counts = { palette: 0, arbitrary: 0, hex: 0, rawElement: 0, primitiveColor: 0 };
+  const lines = { palette: [], arbitrary: [], hex: [], rawElement: [], primitiveColor: [] };
 
   const scan = (kind, re, collectFreq = false) => {
     re.lastIndex = 0;
@@ -116,6 +153,16 @@ for (const abs of sourceFiles) {
     scan('hex', HEX_RE, false);
     if (!isSharedUi && rel.endsWith('.tsx')) {
       scan('rawElement', RAW_EL_RE, false);
+      for (const tag of clean.matchAll(PRIMITIVE_RE)) {
+        const cls = ownClassName(clean, tag.index + tag[0].length);
+        for (const m of cls?.text.matchAll(COLOR_CLASS_RE) ?? []) {
+          counts.primitiveColor++;
+          lines.primitiveColor.push({
+            line: lineOf(clean, cls.from + m.index),
+            text: `${tag[1]} ${m[0]}`,
+          });
+        }
+      }
     }
   }
 
@@ -124,7 +171,7 @@ for (const abs of sourceFiles) {
   while (TOKEN_RE.exec(clean) !== null) tokenHits++;
   if (tokenHits > 0) tokenCountByFile[rel] = tokenHits;
 
-  const total = counts.palette + counts.arbitrary + counts.hex + counts.rawElement;
+  const total = KINDS.reduce((sum, k) => sum + counts[k], 0);
   if (total > 0) {
     current[rel] = counts;
     offendersByFile[rel] = lines;
@@ -232,6 +279,21 @@ if (!fs.existsSync(baselinePath)) {
 
 const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8')).files ?? {};
 
+if (hasFlag('--add-primitive-color')) {
+  if (Object.values(baseline).some((c) => 'primitiveColor' in c)) {
+    console.error('Baseline đã có primitiveColor; chỉ được giảm bằng --update.');
+    process.exit(1);
+  }
+  for (const [file, cur] of Object.entries(current)) {
+    if (!cur.primitiveColor) continue;
+    baseline[file] ??= { palette: 0, arbitrary: 0, hex: 0, rawElement: 0 };
+    baseline[file].primitiveColor = cur.primitiveColor;
+  }
+  fs.writeFileSync(baselinePath, JSON.stringify({ files: sortedObj(baseline) }, null, 2) + '\n');
+  console.log('Đã ghi primitiveColor vào baseline.');
+  process.exit(0);
+}
+
 if (hasFlag('--add-css') || hasFlag('--update')) {
   const next = {};
   let lowered = 0;
@@ -245,11 +307,13 @@ if (hasFlag('--add-css') || hasFlag('--update')) {
         continue;
       }
       const updated = {};
-      for (const k of ['palette', 'arbitrary', 'hex', 'rawElement']) {
-        if (cur[k] < baseCounts[k]) lowered++;
-        updated[k] = Math.min(cur[k], baseCounts[k]);
+      for (const k of KINDS) {
+        const base = baseCounts[k] ?? 0;
+        if (cur[k] < base) lowered++;
+        const min = Math.min(cur[k], base);
+        if (min > 0 || k !== 'primitiveColor') updated[k] = min;
       }
-      if (updated.palette + updated.arbitrary + updated.hex + updated.rawElement > 0) {
+      if (KINDS.some((k) => updated[k] > 0)) {
         next[file] = updated;
       } else {
         removed++;
@@ -280,9 +344,7 @@ for (const [file, cur] of Object.entries(current)) {
     violations.push({ file, reason: 'file mới có nợ UI', cur, base: null });
     continue;
   }
-  const exceeded = ['palette', 'arbitrary', 'hex', 'rawElement'].filter(
-    (k) => cur[k] > (base[k] ?? 0),
-  );
+  const exceeded = KINDS.filter((k) => cur[k] > (base[k] ?? 0));
   if (exceeded.length) {
     violations.push({
       file,
@@ -294,25 +356,17 @@ for (const [file, cur] of Object.entries(current)) {
   }
 }
 
-const totals = Object.values(current).reduce(
-  (acc, c) => ({
-    palette: acc.palette + c.palette,
-    arbitrary: acc.arbitrary + c.arbitrary,
-    hex: acc.hex + c.hex,
-    rawElement: acc.rawElement + c.rawElement,
-  }),
-  { palette: 0, arbitrary: 0, hex: 0, rawElement: 0 },
-);
+const totalOf = (k) => Object.values(current).reduce((sum, c) => sum + c[k], 0);
 
 console.log(
-  `ui:debt — ${Object.keys(current).length} file có nợ (palette: ${totals.palette}, arbitrary: ${totals.arbitrary}, hex: ${totals.hex}, rawElement: ${totals.rawElement})`,
+  `ui:debt — ${Object.keys(current).length} file có nợ (${KINDS.map((k) => `${k}: ${totalOf(k)}`).join(', ')})`,
 );
 
 if (violations.length) {
   console.error(`\n❌ ${violations.length} file vượt baseline nợ UI:`);
   for (const v of violations) {
     console.error(`  ${v.file}: ${v.reason}`);
-    const kinds = v.exceeded ?? ['palette', 'arbitrary', 'hex', 'rawElement'];
+    const kinds = v.exceeded ?? KINDS;
     for (const k of kinds) {
       const hits = offendersByFile[v.file]?.[k] ?? [];
       if (hits.length) {

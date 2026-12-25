@@ -872,7 +872,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
                 className='space-y-2'
                 data-testid='ai-page-blocking-reasons'
               >
-                <h3 className='text-xs font-bold text-rose-700'>
+                <h3 className='text-xs font-bold text-studio-danger'>
                   {t('aiPage.blockedSummaryLabel')}
                 </h3>
                 {mappedEstimateReasons.map((item, idx) =>
@@ -937,7 +937,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
 
                 {!estimate.canGenerate && (
                   <p
-                    className='text-xs font-medium text-rose-700'
+                    className='text-xs font-medium text-studio-danger'
                     data-testid='ai-page-blocked-hint'
                   >
                     {t('aiPage.blockedGenerateHint')}

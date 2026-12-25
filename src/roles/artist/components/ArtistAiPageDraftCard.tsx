@@ -17,7 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Badge, Button, Spinner, Textarea } from '@/shared/ui';
+import { Alert, Badge, Button, Pressable, Spinner, Textarea } from '@/shared/ui';
 import { AuthenticatedImage, resolveImageUrl } from '@/shared/components/AuthenticatedImage';
 import {
   aiImageDraftsService,
@@ -59,17 +59,17 @@ export const AiPageMessageAlert: React.FC<AiPageMessageAlertProps> = ({
         {mapped.panelRefs.length > 0 && (
           <div className='flex flex-wrap items-center gap-1.5'>
             {mapped.panelRefs.map((ref) => (
-              <button
+              <Pressable
                 key={ref.panelId}
                 type='button'
                 data-testid={`${panelTestIdPrefix}-${ref.panelId}`}
                 onClick={() => onSelectPanel(ref.panelId)}
-                className='inline-flex items-center rounded border border-studio-line-control bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-600'
+                className='inline-flex items-center rounded border border-studio-line-control bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink hover:bg-studio-hover'
               >
                 {ref.panelNumber != null
                   ? t('aiPage.panelChip', { number: ref.panelNumber })
                   : t('aiPage.panelGeneric')}
-              </button>
+              </Pressable>
             ))}
           </div>
         )}
@@ -394,7 +394,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
 
       {hasImage && (
         <div className='space-y-2'>
-          <div className='overflow-hidden rounded-md border border-studio-line-soft bg-stone-900/5'>
+          <div className='overflow-hidden rounded-md border border-studio-line-soft bg-studio-track'>
             <AuthenticatedImage
               src={imagePath}
               alt={t('aiPage.imageAlt', { page: pageNumber ?? '?', index: draftNumber })}
@@ -432,7 +432,9 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
 
       {blockingErrors.length > 0 && (
         <div className='space-y-1.5' data-testid={`ai-page-draft-blocking-${draft.id}`}>
-          <p className='text-xs font-semibold text-rose-700'>{t('aiPage.checkBlockingLabel')}</p>
+          <p className='text-xs font-semibold text-studio-danger'>
+            {t('aiPage.checkBlockingLabel')}
+          </p>
           {blockingErrors.map((issue, idx) =>
             renderMessageBlock(
               mapDraftCheckIssue(issue, 'blocking', draft, messageContext),
@@ -444,7 +446,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
 
       {warnings.length > 0 && (
         <div className='space-y-1.5' data-testid={`ai-page-draft-warnings-${draft.id}`}>
-          <p className='text-xs font-semibold text-amber-800'>{t('aiPage.checkWarningLabel')}</p>
+          <p className='text-xs font-semibold text-studio-amber'>{t('aiPage.checkWarningLabel')}</p>
           {warnings.map((issue, idx) =>
             renderMessageBlock(
               mapDraftCheckIssue(issue, 'warning', draft, messageContext),
@@ -508,13 +510,13 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
             {canDiscard && (
               <Button
                 size='sm'
-                variant='ghost'
+                variant='danger'
                 onClick={() => onDiscard(draft.id)}
                 loading={isDiscarding}
                 disabled={isCardBusy}
                 leadingIcon={<Trash2 className='size-3.5' aria-hidden='true' />}
                 data-testid={`ai-page-draft-discard-${draft.id}`}
-                className='rounded-md text-rose-700 hover:bg-rose-50'
+                className='rounded-md'
               >
                 {isDiscarding ? t('aiPage.discardingBtn') : t('aiPage.discardBtn')}
               </Button>
@@ -524,7 +526,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
             <p
               id={useBlockingReasonId}
               data-testid={`ai-page-draft-use-blocked-reason-${draft.id}`}
-              className='flex items-start gap-1.5 text-xs text-rose-700'
+              className='flex items-start gap-1.5 text-xs text-studio-danger'
             >
               <AlertCircle className='mt-0.5 size-3.5 shrink-0' aria-hidden='true' />
               <span>{t('aiPage.useLockedBlockingHint')}</span>
@@ -534,7 +536,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
             <p
               id={useOutdatedReasonId}
               data-testid={`ai-page-draft-use-outdated-reason-${draft.id}`}
-              className='flex items-start gap-1.5 text-xs text-amber-800'
+              className='flex items-start gap-1.5 text-xs text-studio-amber'
             >
               <AlertTriangle className='mt-0.5 size-3.5 shrink-0' aria-hidden='true' />
               <span>{t('aiPage.useLockedInputOutdatedHint')}</span>
@@ -549,7 +551,10 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
           className='space-y-2 rounded-md border border-studio-line-soft bg-studio-paper-warm p-2.5'
           data-testid={`ai-page-draft-regen-form-${draft.id}`}
         >
-          <p className='text-xs font-medium text-amber-800' data-testid='ai-page-regen-cost-note'>
+          <p
+            className='text-xs font-medium text-studio-amber'
+            data-testid='ai-page-regen-cost-note'
+          >
             {isPatchDraft
               ? t('aiPage.patch.regenerateCostNotice')
               : t('aiPage.regenerateCostNotice')}
@@ -582,7 +587,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
             <p
               id={regenBlockedReasonId}
               data-testid={`ai-page-draft-regen-blocked-reason-${draft.id}`}
-              className='text-xs font-medium text-rose-700'
+              className='text-xs font-medium text-studio-danger'
             >
               {regenerateBlockedReason}
             </p>

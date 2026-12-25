@@ -26,6 +26,7 @@ import {
   DataTable,
   EmptyState,
   Pagination,
+  Pressable,
   SearchInput,
   Spinner,
   useClientPagination,
@@ -243,7 +244,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
     // Ấn bản chưa chuẩn bị là trạng thái mặc định của đa số ô: chỉ ghi "—" để không lặp chữ khắp bảng.
     if (statusInfo.key === 'missing') {
       return (
-        <button
+        <Pressable
           type='button'
           onClick={() => onOpenEditionDetail(chap.chapterId, langCode)}
           data-testid={`${mode === 'pricing' ? 'pricing' : 'matrix'}-cell-${chap.chapterId}-${langCode}`}
@@ -252,13 +253,13 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
           className='focus-ring flex min-h-9 w-full cursor-pointer items-center rounded-lg px-1 text-left text-studio-ink-subtle hover:bg-studio-hover'
         >
           —
-        </button>
+        </Pressable>
       );
     }
 
     if (mode === 'pricing') {
       return (
-        <button
+        <Pressable
           type='button'
           onClick={() => onOpenEditionDetail(chap.chapterId, langCode)}
           data-testid={`pricing-cell-${chap.chapterId}-${langCode}`}
@@ -285,7 +286,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                 : statusInfo.label}
             </span>
           </div>
-        </button>
+        </Pressable>
       );
     }
 
@@ -350,7 +351,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                 {t('matrix.publish')}
               </Button>
             )}
-            <button
+            <Pressable
               type='button'
               onClick={() => onOpenEditionDetail(chap.chapterId, langCode)}
               aria-label={t('matrix.openEdition')}
@@ -358,7 +359,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
               className='focus-ring cursor-pointer rounded-md p-1 text-studio-ink-subtle hover:text-studio-accent-text hover:bg-studio-hover'
             >
               <ChevronRight className='w-4 h-4' aria-hidden='true' />
-            </button>
+            </Pressable>
           </div>
         </div>
       </div>

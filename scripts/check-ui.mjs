@@ -106,7 +106,7 @@ const baseline = fs.existsSync(baselinePath) ? readJson('ui-baseline.json') : { 
 const RULES = {
   // Luật cứng (chặn)
   smallText: { hard: true, hint: 'chữ < 12px (DESIGN_RULES §2)' },
-  offPaletteNeutral: { hard: true, hint: 'dùng stone-* thay slate/gray/zinc/neutral-* (DESIGN_RULES §1.4)' },
+  offPaletteNeutral: { hard: true, hint: 'dùng token studio-* thay slate/gray/zinc/neutral-* (DESIGN_RULES §1.4)' },
   nonLucideIcon: { hard: true, hint: 'chỉ dùng Lucide icon (DESIGN_RULES §2.3)' },
   gradientText: { hard: true, hint: 'cấm bg-clip-text / chữ gradient (DESIGN_RULES §8)' },
   glowShadow: { hard: true, hint: 'cấm glow shadow-[0_0_…] (DESIGN_RULES §8)' },
