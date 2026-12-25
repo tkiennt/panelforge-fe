@@ -7,10 +7,10 @@ import type { ReviewLayer, BlockReason } from './pageReviewRules';
 import { Button, ButtonLink } from '@/shared/ui/Button';
 import { Field, Textarea } from '@/shared/ui/Field';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
-import { Badge } from '@/shared/ui/Badge';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
-import { StatusPill } from '@/shared/ui/dashboard/StatusPill';
+import { StatusText } from '@/roles/editor/views/review-shared/StatusText';
+import { findingTone } from '@/roles/editor/views/review-shared/statusTone';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { assignmentService, extractError } from '@/services/assignment.service';
 import { getDisputeInfo } from '@/services/pending/changeRequestDispute.adapter';
@@ -377,24 +377,24 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   const resolveCrStatus = (cr: ChangeRequestDto, isDisputed: boolean) => {
     const s = String(cr.status);
     if (isDisputed) {
-      return { status: 'fix' as const, label: t('production.crStatus.disputed', 'Bị phản đối') };
+      return { tone: 'todo' as const, label: t('production.crStatus.disputed', 'Bị phản đối') };
     }
     if (s === 'Open') {
-      return { status: 'doing' as const, label: t('production.crStatus.inProgress', 'Đang sửa') };
+      return { tone: 'rework' as const, label: t('production.crStatus.inProgress', 'Đang sửa') };
     }
     if (s === 'Resolved') {
       return {
-        status: 'review' as const,
+        tone: 'todo' as const,
         label: t('production.crStatus.resubmitted', 'Đã nộp lại'),
       };
     }
     if (s === 'Verified') {
-      return { status: 'done' as const, label: t('production.crStatus.verified', 'Đã xác nhận') };
+      return { tone: 'done' as const, label: t('production.crStatus.verified', 'Đã xác nhận') };
     }
     if (s === 'Rejected') {
-      return { status: 'todo' as const, label: t('production.crStatus.rejected', 'Đã từ chối') };
+      return { tone: 'waiting' as const, label: t('production.crStatus.rejected', 'Đã từ chối') };
     }
-    return { status: 'todo' as const, label: s };
+    return { tone: 'waiting' as const, label: s };
   };
 
   const resolveFrameLabel = (cr: ChangeRequestDto) => {
@@ -483,15 +483,6 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
     return frameStr;
   };
 
-  const getSeverityBadgeClass = (severity: string) => {
-    const s = String(severity).toLowerCase();
-    if (s === 'error' || s === '3')
-      return 'bg-studio-danger-soft text-studio-danger border border-studio-danger/30';
-    if (s === 'warning' || s === '2')
-      return 'bg-studio-warning-soft text-studio-warning border border-studio-warning-line';
-    return 'bg-studio-hover text-studio-ink-muted border border-studio-line-soft';
-  };
-
   const layerLabel =
     selectedLayer === 'Layout'
       ? t('production.review.layerLayout', 'Bố cục')
@@ -537,18 +528,17 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
 
   const baseLayer: ReviewLayer = isGate1Review ? 'Layout' : 'Artwork';
   // Mock 22: dòng "Trang 5 · Khung 2" cho biết yêu cầu sửa đang trỏ vào đâu.
-  const requestTarget = [
-    t('production.lettererDesk.pageHeading', { page: pageNumber }, `Trang ${pageNumber}`),
-    ...selectedPanelIds.map((pid) => {
-      const num = panels.find((item) => item.id === pid)?.panelNumber ?? panelNumberMap.get(pid);
-      return num != null
-        ? t('production.review.frameWithNumber', { num }, `Khung ${num}`)
-        : t('production.review.frame', 'Khung');
-    }),
-  ].join(' · ');
+  const showsRequestForm = canReview && !isV2Chapter && hasSubmission;
+  // Form ở trên đã đủ thì không kẻ thêm một mục rỗng bên dưới.
+  const hasListContent =
+    !showsRequestForm ||
+    isReviewDataLoading ||
+    isCrError ||
+    isTaskGridError ||
+    openCrs.length + closedCrs.length + v3ReworkTasks.length > 0;
 
   return (
-    <div className='sticky top-4 space-y-4'>
+    <div className='space-y-4 lg:sticky lg:top-4'>
       {/* Thông báo lỗi backend (403, 409...) hiển thị trong panel cho tới khi thao tác lại */}
       {displayedBackendError && (
         <Alert
@@ -597,7 +587,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
           data-testid='v2-chapter-notice'
           action={
             v2LegacyTaskUrl ? (
-              <ButtonLink to={v2LegacyTaskUrl} size='sm' variant='warning'>
+              <ButtonLink to={v2LegacyTaskUrl} size='sm' variant='secondary'>
                 {t('production.review.openV2Review', 'Mở màn duyệt việc')}
               </ButtonLink>
             ) : undefined
@@ -656,7 +646,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
               </Button>
               {letteringApprovalBlockText && (
                 <p
-                  className='text-xs text-studio-ink-subtle italic'
+                  className='text-xs text-studio-ink-muted'
                   data-testid='lettering-approval-block-reason'
                 >
                   {letteringApprovalBlockText}
@@ -665,7 +655,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
             </div>
           )}
           <Button
-            variant='success'
+            variant='primary'
             disabled={Boolean(approvalBlockReason) || isSubmitting}
             onClick={onApprove}
             className='w-full'
@@ -675,10 +665,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
               : t('production.review.approvePage', 'Duyệt trang')}
           </Button>
           {approvalBlockText && (
-            <p
-              className='text-xs text-studio-ink-subtle mt-1 italic'
-              data-testid='approval-block-reason'
-            >
+            <p className='text-xs text-studio-ink-muted mt-1' data-testid='approval-block-reason'>
               {approvalBlockText}
             </p>
           )}
@@ -697,7 +684,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
             <small className='text-xs font-normal text-studio-danger'>
               · {t('production.error', 'Lỗi')}
             </small>
-          ) : isV2Chapter ? null : (
+          ) : isV2Chapter || totalPageOpenCount === 0 ? null : (
             <small className='text-xs font-normal text-studio-ink-subtle'>
               ·{' '}
               {t(
@@ -708,14 +695,6 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
             </small>
           )}
         </h3>
-        {canReview && !isV2Chapter && hasSubmission && (
-          <p
-            className='font-mono text-xs font-medium text-studio-accent-text'
-            data-testid='request-target'
-          >
-            {requestTarget}
-          </p>
-        )}
       </div>
 
       {canReview && !isV2Chapter && hasSubmission && (
@@ -723,7 +702,9 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
           {/* 2. Khung đã chọn */}
           <div className='space-y-1.5' data-testid='selected-panels-container'>
             <div className='flex items-center justify-between text-xs font-semibold text-studio-ink-muted'>
-              <span>{t('production.review.selectedPanels', 'Khung đã chọn')}:</span>
+              <span className='text-studio-ink'>
+                {t('production.review.selectedPanels', 'Khung cần sửa')}
+              </span>
               {selectedPanelIds.length > 0 && (
                 <button
                   type='button'
@@ -745,52 +726,9 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
               )}
             </div>
 
-            {selectedPanelIds.length === 0 ? (
-              <p className='text-xs text-studio-ink-subtle italic' data-testid='no-panels-selected'>
-                {t('production.review.noPanelsSelected', 'Chưa chọn khung nào')}
-              </p>
-            ) : (
-              <div className='flex flex-wrap gap-1.5' data-testid='selected-panels-chips'>
-                {selectedPanelIds.map((pid) => {
-                  const p = panels.find((item) => item.id === pid);
-                  const num = p?.panelNumber ?? panelNumberMap.get(pid);
-                  return (
-                    <Badge key={pid} tone='brand' size='sm'>
-                      <span>
-                        {num != null
-                          ? t('production.review.frameWithNumber', { num }, `Khung ${num}`)
-                          : t('production.review.frame', 'Khung')}
-                      </span>
-                      <button
-                        type='button'
-                        disabled={isSubmitting}
-                        onClick={() => onSelectPanel(pid)}
-                        className={cn(
-                          'font-bold ml-0.5',
-                          isSubmitting
-                            ? 'text-studio-accent-text cursor-not-allowed'
-                            : 'text-studio-accent-text hover:text-studio-accent-text cursor-pointer',
-                        )}
-                        aria-label={t(
-                          'production.review.deselectPanelAria',
-                          { num: num != null ? num : '' },
-                          `Bỏ chọn khung ${num != null ? num : ''}`,
-                        )}
-                      >
-                        ×
-                      </button>
-                    </Badge>
-                  );
-                })}
-              </div>
-            )}
-
             {/* Danh sách các khung để bấm chọn trực tiếp */}
             {panels.length > 0 && (
-              <div className='pt-1 flex flex-wrap gap-1 items-center'>
-                <span className='text-xs text-studio-ink-subtle mr-1'>
-                  {t('production.review.clickPanelToSelect', 'Bấm khung để chọn')}:
-                </span>
+              <div className='flex flex-wrap items-center gap-1.5'>
                 {panels.map((p) => {
                   const isSelected = selectedPanelIds.includes(p.id);
                   return (
@@ -801,12 +739,12 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                       onClick={() => onSelectPanel(p.id)}
                       aria-pressed={isSelected}
                       className={cn(
-                        'px-2 py-0.5 rounded-md text-xs font-semibold border transition-colors',
+                        'focus-ring h-8 min-w-9 border px-2 text-xs font-semibold tabular-nums transition-colors max-md:h-10 max-md:min-w-10',
                         isSubmitting && 'opacity-60 cursor-not-allowed',
                         !isSubmitting && 'cursor-pointer',
                         isSelected
-                          ? 'bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover border-studio-accent shadow-xs'
-                          : 'bg-studio-hover text-studio-ink-muted border-studio-line-soft hover:bg-studio-hover',
+                          ? 'border-studio-ink bg-studio-ink text-studio-paper-pure'
+                          : 'border-studio-line bg-studio-paper-pure text-studio-ink hover:border-studio-ink',
                       )}
                     >
                       K{p.panelNumber}
@@ -871,7 +809,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   disabled={isSubmitting}
                   onChange={(e) => onAiDeviatesChange(e.target.checked)}
                   data-testid='review-ai-deviates-checkbox'
-                  className='h-3.5 w-3.5 rounded border-studio-line text-studio-danger'
+                  className='size-4 accent-studio-ink'
                 />
                 <span>{t('production.review.aiDeviatesLabel')}</span>
               </label>
@@ -886,29 +824,31 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   min={new Date().toLocaleDateString('en-CA')}
                   onChange={(e) => onReworkDueChange(e.target.value)}
                   data-testid='review-rework-due'
-                  className='min-w-0 flex-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-normal text-studio-ink focus:outline-none focus:border-studio-accent disabled:opacity-60'
+                  className='focus-ring h-9 min-w-0 flex-1 border border-studio-ink bg-studio-paper-pure px-2 text-xs font-normal text-studio-ink disabled:opacity-60'
                 />
               </label>
             )}
             <div>
               <Button
-                variant='primary'
+                variant='secondary'
                 disabled={Boolean(requestChangesBlockReason) || isSubmitting}
                 onClick={onRequestChanges}
                 className='w-full'
               >
-                {t(
-                  'production.review.requestChangesBtn',
-                  {
-                    count: selectedPanelIds.length,
-                    layer: layerLabel,
-                  },
-                  `Yêu cầu sửa ${selectedPanelIds.length} khung · ${layerLabel}`,
-                )}
+                {selectedPanelIds.length === 0
+                  ? t('production.review.changeRequestsTitle', 'Yêu cầu sửa')
+                  : t(
+                      'production.review.requestChangesBtn',
+                      {
+                        count: selectedPanelIds.length,
+                        layer: layerLabel,
+                      },
+                      `Yêu cầu sửa ${selectedPanelIds.length} khung · ${layerLabel}`,
+                    )}
               </Button>
               {requestChangesBlockText && (
                 <p
-                  className='text-xs text-studio-ink-subtle mt-1 italic'
+                  className='text-xs text-studio-ink-muted mt-1'
                   data-testid='request-changes-block-reason'
                 >
                   {requestChangesBlockText}
@@ -920,271 +860,485 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
       )}
 
       {/* 6. Danh sách yêu cầu sửa của trang */}
-      <div className='space-y-2 pt-2 border-t border-studio-line-soft'>
-        {canReview && !isV2Chapter && hasSubmission && (
-          <h4 className='text-xs font-bold text-studio-ink-muted'>
-            {t('production.review.changeRequestsListHeading', 'Danh sách yêu cầu sửa')}
-          </h4>
-        )}
+      {(hasListContent || consistencyFindings.length > 0) && (
+        <div className='space-y-2 pt-3 border-t border-studio-line-soft'>
+          {isReviewDataLoading && (
+            <div className='py-2 space-y-2' data-testid='cr-loading'>
+              <Skeleton className='h-12 w-full' />
+              <Skeleton className='h-12 w-full' />
+            </div>
+          )}
 
-        {isReviewDataLoading && (
-          <div className='py-2 space-y-2' data-testid='cr-loading'>
-            <Skeleton className='h-12 w-full rounded-lg' />
-            <Skeleton className='h-12 w-full rounded-lg' />
-          </div>
-        )}
+          {isCrError && (
+            <Alert
+              tone='danger'
+              data-testid='cr-error'
+              action={
+                <Button size='sm' variant='secondary' onClick={onRetryCr}>
+                  {t('common.actions.retry', 'Thử lại')}
+                </Button>
+              }
+            >
+              {t('production.review.crError', 'Lỗi nạp yêu cầu sửa.')}
+            </Alert>
+          )}
 
-        {isCrError && (
-          <Alert
-            tone='danger'
-            data-testid='cr-error'
-            action={
-              <Button size='sm' variant='secondary' onClick={onRetryCr}>
-                {t('common.actions.retry', 'Thử lại')}
-              </Button>
-            }
-          >
-            {t('production.review.crError', 'Lỗi nạp yêu cầu sửa.')}
-          </Alert>
-        )}
+          {!isReviewDataLoading && !isCrError && (
+            <div
+              className='max-h-[36vh] divide-y divide-studio-line-soft overflow-y-auto'
+              data-testid='cr-list'
+            >
+              {isTaskGridError && (
+                <Alert tone='warning' data-testid='grid-error-cr-notice'>
+                  {t(
+                    'production.review.crIncompleteDueToGrid',
+                    'Danh sách yêu cầu sửa chưa đầy đủ do thiếu dữ liệu lưới công việc.',
+                  )}
+                </Alert>
+              )}
 
-        {!isReviewDataLoading && !isCrError && (
-          <div className='space-y-2 max-h-[36vh] overflow-y-auto' data-testid='cr-list'>
-            {isTaskGridError && (
-              <Alert tone='warning' data-testid='grid-error-cr-notice'>
-                {t(
-                  'production.review.crIncompleteDueToGrid',
-                  'Danh sách yêu cầu sửa chưa đầy đủ do thiếu dữ liệu lưới công việc.',
-                )}
-              </Alert>
-            )}
+              {isTaskGridError && changeRequests.length === 0 ? (
+                <div
+                  className='text-xs text-studio-ink-muted py-1'
+                  data-testid='cr-grid-error-placeholder'
+                >
+                  {t(
+                    'production.review.crGridErrorPlaceholder',
+                    'Chưa thể xác định đầy đủ yêu cầu sửa.',
+                  )}
+                </div>
+              ) : !isTaskGridError &&
+                openCrs.length === 0 &&
+                closedCrs.length === 0 &&
+                v3ReworkTasks.length === 0 ? (
+                // Form ở trên đã nói đủ; chỉ ghi khi đang xem.
+                showsRequestForm ? null : (
+                  <div className='text-xs text-studio-ink-muted py-1' data-testid='no-crs'>
+                    {t('production.review.noCrForPage', 'Không có yêu cầu sửa cho trang này.')}
+                  </div>
+                )
+              ) : (
+                <>
+                  {openCrs.map((cr) => {
+                    const dispute = getDisputeInfo(cr);
+                    const isDisputed = dispute.isDisputed;
+                    const st = resolveCrStatus(cr, isDisputed);
+                    const isBusy = actionBusyId === cr.id;
+                    const isPromptOpen = activeReasonPrompt?.crId === cr.id;
+                    const metaText = formatMeta(cr.responsibleUserId, cr.stageTaskId, cr.createdAt);
 
-            {isTaskGridError && changeRequests.length === 0 ? (
-              <div
-                className='text-xs text-studio-ink-subtle py-1 italic'
-                data-testid='cr-grid-error-placeholder'
-              >
-                {t(
-                  'production.review.crGridErrorPlaceholder',
-                  'Chưa thể xác định đầy đủ yêu cầu sửa.',
-                )}
-              </div>
-            ) : !isTaskGridError &&
-              openCrs.length === 0 &&
-              closedCrs.length === 0 &&
-              v3ReworkTasks.length === 0 ? (
-              <div className='text-xs text-studio-ink-subtle py-1' data-testid='no-crs'>
-                {t('production.review.noCrForPage', 'Không có yêu cầu sửa cho trang này.')}
-              </div>
-            ) : (
-              <>
-                {openCrs.map((cr) => {
-                  const dispute = getDisputeInfo(cr);
-                  const isDisputed = dispute.isDisputed;
-                  const st = resolveCrStatus(cr, isDisputed);
-                  const isBusy = actionBusyId === cr.id;
-                  const isPromptOpen = activeReasonPrompt?.crId === cr.id;
-                  const metaText = formatMeta(cr.responsibleUserId, cr.stageTaskId, cr.createdAt);
+                    return (
+                      <div
+                        key={cr.id}
+                        className='space-y-1.5 py-2.5 text-xs'
+                        data-testid={`cr-item-${cr.id}`}
+                      >
+                        <div className='flex items-center justify-between gap-1'>
+                          <span className='font-semibold text-studio-ink truncate'>
+                            {resolveFrameLabel(cr)}
+                          </span>
+                          <StatusText tone={st.tone} className='shrink-0'>
+                            {st.label}
+                          </StatusText>
+                        </div>
 
-                  return (
-                    <div
-                      key={cr.id}
-                      className={cn(
-                        'border-l border-studio-line py-1 pl-3 text-xs space-y-1.5 transition-colors',
-                        isDisputed
-                          ? 'border-studio-danger/30 bg-studio-danger-soft'
-                          : 'border-studio-line-soft bg-studio-hover',
-                      )}
-                      data-testid={`cr-item-${cr.id}`}
-                    >
-                      <div className='flex items-center justify-between gap-1'>
-                        <span className='font-semibold text-studio-ink truncate'>
-                          {resolveFrameLabel(cr)}
-                        </span>
-                        <StatusPill status={st.status} label={st.label} />
-                      </div>
+                        <p className='text-studio-ink-muted line-clamp-3'>{cr.description}</p>
 
-                      <p className='text-studio-ink-muted line-clamp-3'>{cr.description}</p>
+                        {isDisputed && dispute.disputeReason && (
+                          <Alert
+                            tone='danger'
+                            data-testid='dispute-note'
+                            title={`${t('production.crStatus.disputed', 'Bị phản đối')}${
+                              dispute.disputeRound
+                                ? ` · ${t(
+                                    'production.review.disputeRoundLabel',
+                                    { round: dispute.disputeRound },
+                                    `Vòng tranh luận ${dispute.disputeRound}`,
+                                  )}`
+                                : ''
+                            }`}
+                          >
+                            {dispute.disputeReason}
+                          </Alert>
+                        )}
 
-                      {isDisputed && dispute.disputeReason && (
-                        <Alert
-                          tone='danger'
-                          data-testid='dispute-note'
-                          title={`${t('production.crStatus.disputed', 'Bị phản đối')}${
-                            dispute.disputeRound
-                              ? ` · ${t(
-                                  'production.review.disputeRoundLabel',
-                                  { round: dispute.disputeRound },
-                                  `Vòng tranh luận ${dispute.disputeRound}`,
-                                )}`
-                              : ''
-                          }`}
-                        >
-                          {dispute.disputeReason}
-                        </Alert>
-                      )}
+                        {cr.resolutionNote && (
+                          <p className='text-xs text-studio-ink'>
+                            {t(
+                              'production.review.resolvedNote',
+                              { note: cr.resolutionNote },
+                              `Đã xử lý: ${cr.resolutionNote}`,
+                            )}
+                          </p>
+                        )}
 
-                      {cr.resolutionNote && (
-                        <p className='text-studio-success text-xs italic bg-studio-mint-soft p-1.5 rounded-lg border border-studio-success/40'>
-                          {t(
-                            'production.review.resolvedNote',
-                            { note: cr.resolutionNote },
-                            `Đã xử lý: ${cr.resolutionNote}`,
-                          )}
-                        </p>
-                      )}
+                        {metaText && (
+                          <div className='text-xs text-studio-ink-subtle font-normal'>
+                            {metaText}
+                          </div>
+                        )}
 
-                      {metaText && (
-                        <div className='text-xs text-studio-ink-subtle font-normal'>{metaText}</div>
-                      )}
+                        {/* Nút hành động theo trạng thái §4.1 */}
+                        {canReview && !isPromptOpen && (
+                          <div
+                            className='flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5'
+                            data-testid={`cr-actions-${cr.id}`}
+                          >
+                            {/* Open không tranh luận -> Bỏ yêu cầu */}
+                            {String(cr.status) === 'Open' && !isDisputed && canRejectCr(cr) && (
+                              <button
+                                type='button'
+                                disabled={isBusy}
+                                onClick={() =>
+                                  setActiveReasonPrompt({ type: 'rejectCr', crId: cr.id })
+                                }
+                                className='focus-ring cursor-pointer text-xs font-semibold text-studio-ink underline underline-offset-2 hover:text-studio-accent-text disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-10'
+                              >
+                                {t('production.review.rejectCrBtn', 'Bỏ yêu cầu')}
+                              </button>
+                            )}
 
-                      {/* Nút hành động theo trạng thái §4.1 */}
-                      {canReview && !isPromptOpen && (
-                        <div
-                          className='flex items-center gap-2 pt-1 border-t border-studio-line-soft/80 flex-wrap'
-                          data-testid={`cr-actions-${cr.id}`}
-                        >
-                          {/* Open không tranh luận -> Bỏ yêu cầu */}
-                          {String(cr.status) === 'Open' && !isDisputed && canRejectCr(cr) && (
-                            <button
-                              type='button'
-                              disabled={isBusy}
-                              onClick={() =>
-                                setActiveReasonPrompt({ type: 'rejectCr', crId: cr.id })
+                            {/* Open có tranh luận -> Đồng ý đóng / Giữ yêu cầu */}
+                            {String(cr.status) === 'Open' && isDisputed && (
+                              <>
+                                {canRejectCr(cr) && (
+                                  <button
+                                    type='button'
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      setActiveReasonPrompt({
+                                        type: 'agreeCloseDispute',
+                                        crId: cr.id,
+                                      })
+                                    }
+                                    className='focus-ring cursor-pointer text-xs font-semibold text-studio-ink underline underline-offset-2 hover:text-studio-accent-text disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-10'
+                                  >
+                                    {t('production.review.agreeCloseDisputeBtn', 'Đồng ý, đóng')}
+                                  </button>
+                                )}
+                                {canRejectCr(cr) && features.crKeep && (
+                                  <button
+                                    type='button'
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      setActiveReasonPrompt({ type: 'keepCr', crId: cr.id })
+                                    }
+                                    className='focus-ring cursor-pointer text-xs font-semibold text-studio-ink underline underline-offset-2 hover:text-studio-accent-text disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-10'
+                                  >
+                                    {t('production.review.keepCrBtn', 'Giữ yêu cầu')}
+                                  </button>
+                                )}
+                                {canRejectCr(cr) && !features.crKeep && !isProducer && (
+                                  <p
+                                    className='w-full text-xs text-studio-ink-subtle'
+                                    data-testid='keep-cr-disabled-hint'
+                                  >
+                                    {t(
+                                      'production.review.keepCrDisabledHint',
+                                      'Muốn giữ yêu cầu: trả lời trong ghi chú, chờ Producer quyết định.',
+                                    )}
+                                  </p>
+                                )}
+                              </>
+                            )}
+
+                            {/* Resolved -> Đạt, đóng / Chưa đạt */}
+                            {String(cr.status) === 'Resolved' && (
+                              <>
+                                {canVerifyCr(cr) && (
+                                  <button
+                                    type='button'
+                                    disabled={isBusy}
+                                    onClick={() => handleVerify(cr.id)}
+                                    className='focus-ring cursor-pointer text-xs font-semibold text-studio-ink underline underline-offset-2 hover:text-studio-accent-text disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-10'
+                                  >
+                                    {t('production.review.verifyCrBtn', 'Đạt, đóng')}
+                                  </button>
+                                )}
+                                {canReopenCr(cr) && (
+                                  <button
+                                    type='button'
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      setActiveReasonPrompt({ type: 'reopenCr', crId: cr.id })
+                                    }
+                                    className='focus-ring cursor-pointer text-xs font-semibold text-studio-ink underline underline-offset-2 hover:text-studio-accent-text disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-10'
+                                  >
+                                    {t('production.review.reopenCrBtn', 'Chưa đạt')}
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        )}
+
+                        {/* ReasonForm nhập lý do */}
+                        {canReview && isPromptOpen && (
+                          <ReasonForm
+                            label={
+                              activeReasonPrompt.type === 'rejectCr'
+                                ? t('production.review.rejectCrPrompt', 'Lý do bỏ yêu cầu sửa')
+                                : activeReasonPrompt.type === 'agreeCloseDispute'
+                                  ? t(
+                                      'production.review.agreeClosePrompt',
+                                      'Lý do đồng ý đóng yêu cầu',
+                                    )
+                                  : activeReasonPrompt.type === 'keepCr'
+                                    ? t('production.review.keepCrPrompt', 'Phản hồi giữ yêu cầu')
+                                    : t(
+                                        'production.review.reopenCrPrompt',
+                                        'Lý do chưa đạt (mở lại yêu cầu sửa)',
+                                      )
+                            }
+                            confirmLabel={
+                              activeReasonPrompt.type === 'rejectCr'
+                                ? t('production.review.rejectCrBtn', 'Bỏ yêu cầu')
+                                : activeReasonPrompt.type === 'agreeCloseDispute'
+                                  ? t('production.review.agreeCloseDisputeBtn', 'Đồng ý, đóng')
+                                  : activeReasonPrompt.type === 'keepCr'
+                                    ? t('production.review.keepCrBtn', 'Giữ yêu cầu')
+                                    : t('production.review.reopenCrBtn', 'Chưa đạt')
+                            }
+                            initialValue={
+                              activeReasonPrompt.type === 'agreeCloseDispute'
+                                ? t(
+                                    'production.review.agreeCloseDefaultReason',
+                                    'Đồng ý với phản đối',
+                                  )
+                                : ''
+                            }
+                            busy={isBusy}
+                            tone={
+                              activeReasonPrompt.type === 'rejectCr' ||
+                              activeReasonPrompt.type === 'keepCr'
+                                ? 'danger'
+                                : 'neutral'
+                            }
+                            onConfirm={(text) => {
+                              if (
+                                activeReasonPrompt.type === 'rejectCr' ||
+                                activeReasonPrompt.type === 'agreeCloseDispute'
+                              ) {
+                                handleReject(cr.id, text);
+                              } else if (activeReasonPrompt.type === 'keepCr') {
+                                handleKeep(cr.id, text);
+                              } else if (activeReasonPrompt.type === 'reopenCr') {
+                                handleReopen(cr.id, text);
                               }
-                              className='text-xs font-semibold text-studio-danger hover:text-studio-danger cursor-pointer disabled:opacity-50'
-                            >
-                              {t('production.review.rejectCrBtn', 'Bỏ yêu cầu')}
-                            </button>
-                          )}
+                            }}
+                            onCancel={() => setActiveReasonPrompt(null)}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
 
-                          {/* Open có tranh luận -> Đồng ý đóng / Giữ yêu cầu */}
-                          {String(cr.status) === 'Open' && isDisputed && (
-                            <>
-                              {canRejectCr(cr) && (
-                                <button
-                                  type='button'
-                                  disabled={isBusy}
-                                  onClick={() =>
-                                    setActiveReasonPrompt({
-                                      type: 'agreeCloseDispute',
-                                      crId: cr.id,
-                                    })
-                                  }
-                                  className='text-xs font-semibold text-studio-ink-muted hover:text-studio-ink cursor-pointer disabled:opacity-50'
-                                >
-                                  {t('production.review.agreeCloseDisputeBtn', 'Đồng ý, đóng')}
-                                </button>
-                              )}
-                              {canRejectCr(cr) && features.crKeep && (
-                                <button
-                                  type='button'
-                                  disabled={isBusy}
-                                  onClick={() =>
-                                    setActiveReasonPrompt({ type: 'keepCr', crId: cr.id })
-                                  }
-                                  className='text-xs font-semibold text-studio-danger hover:text-studio-danger cursor-pointer disabled:opacity-50'
-                                >
-                                  {t('production.review.keepCrBtn', 'Giữ yêu cầu')}
-                                </button>
-                              )}
-                              {canRejectCr(cr) && !features.crKeep && !isProducer && (
-                                <p
-                                  className='w-full text-xs text-studio-ink-subtle'
-                                  data-testid='keep-cr-disabled-hint'
-                                >
+                  {/* Ô Rework V3 */}
+                  {v3ReworkTasks.map((task) => {
+                    const taskMetaText = formatTaskMeta(task);
+                    return (
+                      <div
+                        key={task.id}
+                        className='space-y-1 py-2.5 text-xs'
+                        data-testid={`v3-rework-task-${task.id}`}
+                      >
+                        <div className='flex items-center justify-between gap-1'>
+                          <span className='font-semibold text-studio-ink'>
+                            {resolveTaskFrameLabel(task)}
+                          </span>
+                          <StatusText tone='rework' className='shrink-0'>
+                            {t('production.crStatus.rework', 'Cần sửa')}
+                          </StatusText>
+                        </div>
+                        {task.lastDecisionComment && (
+                          <p className='text-studio-ink-muted'>{task.lastDecisionComment}</p>
+                        )}
+                        {taskMetaText && (
+                          <div className='text-xs text-studio-ink-subtle font-normal'>
+                            {taskMetaText}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {/* Phiếu đã đóng gập trong <details> */}
+                  {closedCrs.length > 0 && (
+                    <details className='pt-2.5 text-xs' data-testid='closed-crs-details'>
+                      <summary className='font-semibold text-studio-ink-muted cursor-pointer hover:text-studio-ink'>
+                        {t(
+                          'production.review.closedCrsHeading',
+                          { count: closedCrs.length },
+                          `Đã đóng (${closedCrs.length})`,
+                        )}
+                      </summary>
+                      <div
+                        className='mt-1 divide-y divide-studio-line-soft'
+                        data-testid='closed-crs-list'
+                      >
+                        {closedCrs.map((cr) => {
+                          const st = resolveCrStatus(cr, false);
+                          const metaText = formatMeta(
+                            cr.responsibleUserId,
+                            cr.stageTaskId,
+                            cr.createdAt,
+                          );
+                          return (
+                            <div
+                              key={cr.id}
+                              className='space-y-1 py-2.5 text-xs'
+                              data-testid={`closed-cr-item-${cr.id}`}
+                            >
+                              <div className='flex items-center justify-between gap-1'>
+                                <span className='font-semibold text-studio-ink truncate'>
+                                  {resolveFrameLabel(cr)}
+                                </span>
+                                <StatusText tone={st.tone} className='shrink-0'>
+                                  {st.label}
+                                </StatusText>
+                              </div>
+                              <p className='text-studio-ink-muted line-clamp-2'>{cr.description}</p>
+                              {cr.resolutionNote && (
+                                <p className='text-xs text-studio-ink'>
                                   {t(
-                                    'production.review.keepCrDisabledHint',
-                                    'Muốn giữ yêu cầu: trả lời trong ghi chú, chờ Producer quyết định.',
+                                    'production.review.resolvedNote',
+                                    { note: cr.resolutionNote },
+                                    `Đã xử lý: ${cr.resolutionNote}`,
                                   )}
                                 </p>
                               )}
-                            </>
-                          )}
+                              {metaText && (
+                                <div className='text-xs text-studio-ink-subtle font-normal'>
+                                  {metaText}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </details>
+                  )}
+                </>
+              )}
+            </div>
+          )}
 
-                          {/* Resolved -> Đạt, đóng / Chưa đạt */}
-                          {String(cr.status) === 'Resolved' && (
-                            <>
-                              {canVerifyCr(cr) && (
-                                <button
-                                  type='button'
-                                  disabled={isBusy}
-                                  onClick={() => handleVerify(cr.id)}
-                                  className='text-xs font-semibold text-studio-success hover:text-studio-success cursor-pointer disabled:opacity-50'
-                                >
-                                  {t('production.review.verifyCrBtn', 'Đạt, đóng')}
-                                </button>
-                              )}
-                              {canReopenCr(cr) && (
-                                <button
-                                  type='button'
-                                  disabled={isBusy}
-                                  onClick={() =>
-                                    setActiveReasonPrompt({ type: 'reopenCr', crId: cr.id })
-                                  }
-                                  className='text-xs font-semibold text-studio-warning hover:text-studio-warning cursor-pointer disabled:opacity-50'
-                                >
-                                  {t('production.review.reopenCrBtn', 'Chưa đạt')}
-                                </button>
-                              )}
-                            </>
-                          )}
+          {/* 4. Kiểm tra nhất quán (BR-21): dưới danh sách phiếu */}
+          {consistencyFindings.length > 0 && (
+            <details
+              className={cn('text-xs', hasListContent && 'pt-2.5 border-t border-studio-line-soft')}
+              data-testid='consistency-details'
+            >
+              <summary className='font-semibold text-studio-ink-muted cursor-pointer hover:text-studio-ink flex items-center justify-between'>
+                <span>
+                  {t(
+                    'production.review.consistencyTitle',
+                    { count: consistencyFindings.length },
+                    `Kiểm tra nhất quán (${consistencyFindings.length})`,
+                  )}
+                </span>
+              </summary>
+              <div className='mt-1 divide-y divide-studio-line-soft' data-testid='consistency-list'>
+                {consistencyFindings.map((f) => {
+                  const isBusy = actionBusyId === f.id;
+                  const isPromptOpen = activeReasonPrompt?.findingId === f.id;
+                  const frameNum = findingFrameMap.get(f.id);
+                  const frameStr = frameNum != null ? `K${frameNum}` : null;
+
+                  return (
+                    <div
+                      key={f.id}
+                      className='space-y-1.5 py-2.5 text-xs'
+                      data-testid={`finding-item-${f.id}`}
+                    >
+                      <div className='flex items-center justify-between gap-1'>
+                        <StatusText
+                          tone={findingTone(f.severity)}
+                          className='font-semibold text-studio-ink'
+                          title={f.ruleCode}
+                        >
+                          {frameStr ?? t('production.review.wholePage', 'Cả trang')}
+                        </StatusText>
+                        <span className='text-studio-ink-subtle font-medium'>
+                          {t(`chapterReview.findingStatus.${String(f.status)}`, String(f.status))}
+                        </span>
+                      </div>
+
+                      <p className='text-studio-ink-muted'>{f.message}</p>
+
+                      {f.evidence && !f.evidence.trim().startsWith('{') && (
+                        <blockquote className='text-studio-ink-muted'>{f.evidence}</blockquote>
+                      )}
+
+                      {/* Hành động phân loại: chỉ hiện khi canReview */}
+                      {canReview && !isPromptOpen && (
+                        <div
+                          className='flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5'
+                          data-testid={`finding-actions-${f.id}`}
+                        >
+                          <button
+                            type='button'
+                            disabled={isBusy}
+                            onClick={() => handleTriage(f.id, 'Confirmed')}
+                            className='focus-ring cursor-pointer text-xs font-semibold text-studio-ink underline underline-offset-2 hover:text-studio-accent-text disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-10'
+                          >
+                            {t('production.review.triageConfirmTitle', 'Xác nhận')}
+                          </button>
+                          <button
+                            type='button'
+                            disabled={isBusy}
+                            onClick={() => handleTriage(f.id, 'Rejected')}
+                            className='focus-ring cursor-pointer text-xs font-semibold text-studio-ink underline underline-offset-2 hover:text-studio-accent-text disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-10'
+                          >
+                            {t('production.review.triageRejectTitle', 'Bác bỏ')}
+                          </button>
+                          <button
+                            type='button'
+                            disabled={isBusy}
+                            onClick={() =>
+                              setActiveReasonPrompt({ type: 'triageIgnore', findingId: f.id })
+                            }
+                            className='focus-ring cursor-pointer text-xs font-semibold text-studio-ink underline underline-offset-2 hover:text-studio-accent-text disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-10'
+                          >
+                            {t('production.review.triageIgnoreTitle', 'Bỏ qua')}
+                          </button>
+                          <button
+                            type='button'
+                            disabled={isBusy}
+                            onClick={() =>
+                              setActiveReasonPrompt({ type: 'triageClarify', findingId: f.id })
+                            }
+                            className='focus-ring cursor-pointer text-xs font-semibold text-studio-ink underline underline-offset-2 hover:text-studio-accent-text disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-10'
+                          >
+                            {t('production.review.triageClarifyTitle', 'Cần làm rõ')}
+                          </button>
                         </div>
                       )}
 
-                      {/* ReasonForm nhập lý do */}
+                      {/* ReasonForm khi triage Ignored hoặc NeedsClarification */}
                       {canReview && isPromptOpen && (
                         <ReasonForm
                           label={
-                            activeReasonPrompt.type === 'rejectCr'
-                              ? t('production.review.rejectCrPrompt', 'Lý do bỏ yêu cầu sửa')
-                              : activeReasonPrompt.type === 'agreeCloseDispute'
-                                ? t(
-                                    'production.review.agreeClosePrompt',
-                                    'Lý do đồng ý đóng yêu cầu',
-                                  )
-                                : activeReasonPrompt.type === 'keepCr'
-                                  ? t('production.review.keepCrPrompt', 'Phản hồi giữ yêu cầu')
-                                  : t(
-                                      'production.review.reopenCrPrompt',
-                                      'Lý do chưa đạt (mở lại yêu cầu sửa)',
-                                    )
+                            activeReasonPrompt.type === 'triageIgnore'
+                              ? t('production.review.triageIgnorePrompt', 'Lý do bỏ qua phát hiện')
+                              : t(
+                                  'production.review.triageClarifyPrompt',
+                                  'Nội dung cần làm rõ / câu hỏi',
+                                )
                           }
                           confirmLabel={
-                            activeReasonPrompt.type === 'rejectCr'
-                              ? t('production.review.rejectCrBtn', 'Bỏ yêu cầu')
-                              : activeReasonPrompt.type === 'agreeCloseDispute'
-                                ? t('production.review.agreeCloseDisputeBtn', 'Đồng ý, đóng')
-                                : activeReasonPrompt.type === 'keepCr'
-                                  ? t('production.review.keepCrBtn', 'Giữ yêu cầu')
-                                  : t('production.review.reopenCrBtn', 'Chưa đạt')
-                          }
-                          initialValue={
-                            activeReasonPrompt.type === 'agreeCloseDispute'
-                              ? t(
-                                  'production.review.agreeCloseDefaultReason',
-                                  'Đồng ý với phản đối',
-                                )
-                              : ''
+                            activeReasonPrompt.type === 'triageIgnore'
+                              ? t('production.review.triageIgnoreTitle', 'Bỏ qua')
+                              : t('production.review.triageClarifyTitle', 'Cần làm rõ')
                           }
                           busy={isBusy}
-                          tone={
-                            activeReasonPrompt.type === 'rejectCr' ||
-                            activeReasonPrompt.type === 'keepCr'
-                              ? 'danger'
-                              : 'neutral'
-                          }
-                          onConfirm={(text) => {
-                            if (
-                              activeReasonPrompt.type === 'rejectCr' ||
-                              activeReasonPrompt.type === 'agreeCloseDispute'
-                            ) {
-                              handleReject(cr.id, text);
-                            } else if (activeReasonPrompt.type === 'keepCr') {
-                              handleKeep(cr.id, text);
-                            } else if (activeReasonPrompt.type === 'reopenCr') {
-                              handleReopen(cr.id, text);
-                            }
+                          tone='neutral'
+                          onConfirm={(note) => {
+                            const decision =
+                              activeReasonPrompt.type === 'triageIgnore'
+                                ? 'Ignored'
+                                : 'NeedsClarification';
+                            handleTriage(f.id, decision, note);
                           }}
                           onCancel={() => setActiveReasonPrompt(null)}
                         />
@@ -1192,236 +1346,11 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                     </div>
                   );
                 })}
-
-                {/* Ô Rework V3 */}
-                {v3ReworkTasks.map((task) => {
-                  const taskMetaText = formatTaskMeta(task);
-                  return (
-                    <div
-                      key={task.id}
-                      className='p-2.5 rounded-lg border border-studio-danger/30 bg-studio-danger-soft text-xs space-y-1'
-                      data-testid={`v3-rework-task-${task.id}`}
-                    >
-                      <div className='flex items-center justify-between'>
-                        <span className='font-semibold text-studio-danger'>
-                          {resolveTaskFrameLabel(task)}
-                        </span>
-                        <StatusPill
-                          status='fix'
-                          label={t('production.crStatus.rework', 'Cần sửa')}
-                        />
-                      </div>
-                      {task.lastDecisionComment && (
-                        <p className='text-studio-ink-muted'>{task.lastDecisionComment}</p>
-                      )}
-                      {taskMetaText && (
-                        <div className='text-xs text-studio-ink-subtle font-normal'>
-                          {taskMetaText}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-
-                {/* Phiếu đã đóng gập trong <details> */}
-                {closedCrs.length > 0 && (
-                  <details
-                    className='mt-2 pt-2 border-t border-studio-line-soft text-xs'
-                    data-testid='closed-crs-details'
-                  >
-                    <summary className='font-semibold text-studio-ink-muted cursor-pointer hover:text-studio-ink'>
-                      {t(
-                        'production.review.closedCrsHeading',
-                        { count: closedCrs.length },
-                        `Đã đóng (${closedCrs.length})`,
-                      )}
-                    </summary>
-                    <div className='mt-2 space-y-2' data-testid='closed-crs-list'>
-                      {closedCrs.map((cr) => {
-                        const st = resolveCrStatus(cr, false);
-                        const metaText = formatMeta(
-                          cr.responsibleUserId,
-                          cr.stageTaskId,
-                          cr.createdAt,
-                        );
-                        return (
-                          <div
-                            key={cr.id}
-                            className='border-l border-studio-line py-1 pl-3 text-xs space-y-1 opacity-80'
-                            data-testid={`closed-cr-item-${cr.id}`}
-                          >
-                            <div className='flex items-center justify-between gap-1'>
-                              <span className='font-semibold text-studio-ink truncate'>
-                                {resolveFrameLabel(cr)}
-                              </span>
-                              <StatusPill status={st.status} label={st.label} />
-                            </div>
-                            <p className='text-studio-ink-muted line-clamp-2'>{cr.description}</p>
-                            {cr.resolutionNote && (
-                              <p className='text-studio-success text-xs italic bg-studio-mint-soft p-1.5 rounded-lg border border-studio-success/40'>
-                                {t(
-                                  'production.review.resolvedNote',
-                                  { note: cr.resolutionNote },
-                                  `Đã xử lý: ${cr.resolutionNote}`,
-                                )}
-                              </p>
-                            )}
-                            {metaText && (
-                              <div className='text-xs text-studio-ink-subtle font-normal'>
-                                {metaText}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </details>
-                )}
-              </>
-            )}
-          </div>
-        )}
-
-        {/* 4. Kiểm tra nhất quán (BR-21): dưới danh sách phiếu */}
-        <details
-          className='pt-2 border-t border-studio-line-soft text-xs'
-          data-testid='consistency-details'
-        >
-          <summary className='font-semibold text-studio-ink-muted cursor-pointer hover:text-studio-ink flex items-center justify-between'>
-            <span>
-              {t(
-                'production.review.consistencyTitle',
-                { count: consistencyFindings.length },
-                `Kiểm tra nhất quán (${consistencyFindings.length})`,
-              )}
-            </span>
-          </summary>
-          <div className='mt-2 space-y-2' data-testid='consistency-list'>
-            {consistencyFindings.length === 0 ? (
-              <p className='text-xs text-studio-ink-subtle italic py-1' data-testid='no-findings'>
-                {t('production.review.noConsistencyFindings', 'Không có phát hiện nhất quán nào.')}
-              </p>
-            ) : (
-              consistencyFindings.map((f) => {
-                const isBusy = actionBusyId === f.id;
-                const isPromptOpen = activeReasonPrompt?.findingId === f.id;
-                const frameNum = findingFrameMap.get(f.id);
-                const frameStr = frameNum != null ? `K${frameNum}` : null;
-
-                return (
-                  <div
-                    key={f.id}
-                    className='border-l border-studio-line py-1 pl-3 text-xs space-y-1.5'
-                    data-testid={`finding-item-${f.id}`}
-                  >
-                    <div className='flex items-center justify-between gap-1'>
-                      <div className='flex items-center gap-1.5 flex-wrap'>
-                        <span
-                          className={cn(
-                            'px-1.5 py-0.5 rounded text-xs font-bold',
-                            getSeverityBadgeClass(String(f.severity)),
-                          )}
-                        >
-                          {String(f.severity)}
-                        </span>
-                        {frameStr && <span className='font-bold text-studio-ink'>{frameStr}</span>}
-                        <span className='font-mono text-studio-ink-subtle font-semibold'>
-                          {f.ruleCode}
-                        </span>
-                      </div>
-                      <span className='text-studio-ink-subtle font-medium'>
-                        {t(`chapterReview.findingStatus.${String(f.status)}`, String(f.status))}
-                      </span>
-                    </div>
-
-                    <p className='text-studio-ink-muted'>{f.message}</p>
-
-                    {f.evidence && (
-                      <blockquote className='border-l-2 border-studio-line pl-2 text-studio-ink-subtle italic'>
-                        {f.evidence}
-                      </blockquote>
-                    )}
-
-                    {/* Hành động phân loại: chỉ hiện khi canReview */}
-                    {canReview && !isPromptOpen && (
-                      <div
-                        className='flex items-center gap-2 pt-1 border-t border-studio-line-soft/80 flex-wrap'
-                        data-testid={`finding-actions-${f.id}`}
-                      >
-                        <button
-                          type='button'
-                          disabled={isBusy}
-                          onClick={() => handleTriage(f.id, 'Confirmed')}
-                          className='text-xs font-semibold text-studio-success hover:text-studio-success cursor-pointer disabled:opacity-50'
-                        >
-                          {t('production.review.triageConfirmTitle', 'Xác nhận')}
-                        </button>
-                        <button
-                          type='button'
-                          disabled={isBusy}
-                          onClick={() => handleTriage(f.id, 'Rejected')}
-                          className='text-xs font-semibold text-studio-ink-muted hover:text-studio-ink cursor-pointer disabled:opacity-50'
-                        >
-                          {t('production.review.triageRejectTitle', 'Bác bỏ')}
-                        </button>
-                        <button
-                          type='button'
-                          disabled={isBusy}
-                          onClick={() =>
-                            setActiveReasonPrompt({ type: 'triageIgnore', findingId: f.id })
-                          }
-                          className='text-xs font-semibold text-studio-ink-muted hover:text-studio-ink cursor-pointer disabled:opacity-50'
-                        >
-                          {t('production.review.triageIgnoreTitle', 'Bỏ qua')}
-                        </button>
-                        <button
-                          type='button'
-                          disabled={isBusy}
-                          onClick={() =>
-                            setActiveReasonPrompt({ type: 'triageClarify', findingId: f.id })
-                          }
-                          className='text-xs font-semibold text-studio-warning hover:text-studio-warning cursor-pointer disabled:opacity-50'
-                        >
-                          {t('production.review.triageClarifyTitle', 'Cần làm rõ')}
-                        </button>
-                      </div>
-                    )}
-
-                    {/* ReasonForm khi triage Ignored hoặc NeedsClarification */}
-                    {canReview && isPromptOpen && (
-                      <ReasonForm
-                        label={
-                          activeReasonPrompt.type === 'triageIgnore'
-                            ? t('production.review.triageIgnorePrompt', 'Lý do bỏ qua phát hiện')
-                            : t(
-                                'production.review.triageClarifyPrompt',
-                                'Nội dung cần làm rõ / câu hỏi',
-                              )
-                        }
-                        confirmLabel={
-                          activeReasonPrompt.type === 'triageIgnore'
-                            ? t('production.review.triageIgnoreTitle', 'Bỏ qua')
-                            : t('production.review.triageClarifyTitle', 'Cần làm rõ')
-                        }
-                        busy={isBusy}
-                        tone='neutral'
-                        onConfirm={(note) => {
-                          const decision =
-                            activeReasonPrompt.type === 'triageIgnore'
-                              ? 'Ignored'
-                              : 'NeedsClarification';
-                          handleTriage(f.id, decision, note);
-                        }}
-                        onCancel={() => setActiveReasonPrompt(null)}
-                      />
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </details>
-      </div>
+              </div>
+            </details>
+          )}
+        </div>
+      )}
 
       {/* Dòng trạng thái E10: chỉ hiện khi ở chế độ xem lại (không được duyệt) */}
       {!canReview && !isV2Chapter && (

@@ -20,7 +20,7 @@ export interface ChapterSwitcherProps<T extends SwitcherChapter> {
   /** Số việc của người xem theo id chương. */
   countsByChapter?: Record<string, number>;
   onSelect: (chapter: T) => void;
-  /** `flat`: nút vuông trung tính, luôn có ô tìm bỏ dấu, dùng cho đầu trang Producer. */
+  /** `flat`: nút vuông trung tính, luôn có ô tìm bỏ dấu, dùng cho đầu trang Producer và Editor. */
   variant?: 'default' | 'flat';
   /** Ghi đè giai đoạn hiển thị ở chế độ `flat` (vd suy từ thống kê duyệt của Producer). */
   getPhase?: (chapter: T) => ProductionPhaseKey;
@@ -262,6 +262,13 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                           <span className='min-w-0 flex-1 truncate' title={labelText}>
                             {labelText}
                           </span>
+                          {(countsByChapter[c.id] ?? 0) > 0 && (
+                            <span className='shrink-0 whitespace-nowrap text-xs font-semibold text-studio-accent-text'>
+                              {t('production.chapterCards.switcher.myWork', {
+                                count: countsByChapter[c.id],
+                              })}
+                            </span>
+                          )}
                           <span className='ml-auto shrink-0 whitespace-nowrap text-xs text-studio-ink-muted'>
                             {phaseText}
                           </span>

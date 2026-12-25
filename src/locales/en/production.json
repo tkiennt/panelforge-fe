@@ -152,8 +152,8 @@
     "taskGridErrorDesc": "Failed to load task grid data. Try again.",
     "crIncompleteDueToGrid": "Rework request list is incomplete due to missing task grid data.",
     "crGridErrorPlaceholder": "Cannot determine all rework requests due to grid error.",
-    "clickPanelToSelect": "Click panel to select",
-    "selectedPanels": "Selected panels",
+    "wholePage": "Whole page",
+    "selectedPanels": "Panels to revise",
     "noPanelsSelected": "No panels selected",
     "layer": "Layer to fix",
     "layerArtwork": "Artwork",
@@ -206,7 +206,7 @@
       "notSubmitted": "Page not submitted for review",
       "selfReview": "You are the submitter of this page",
       "inputOutdated": "Input is outdated, pending Impact Review",
-      "awaitingSiblingStage": "Gate 2 waiting for '{stageName}' to be submitted",
+      "awaitingSiblingStage": "Waiting for the {stageName} stage to be submitted",
       "noPanelsOnPage": "Page has no panels",
       "noPanelsSelected": "Select panels first",
       "emptyComment": "Comment is required",
@@ -215,8 +215,8 @@
     "unknownStatus": "Unknown",
     "gate": {
       "aria": "Page review gate",
-      "pencil": "Pencil · Layout",
-      "final": "Final · Ink / Color / Letter",
+      "pencil": "Layout",
+      "final": "Art and lettering",
       "desc": {
         "pencilAwaiting": "Review the panel layout only. Ink, Color and Letter start after you approve.",
         "pencilRework": "The sketch is being reworked.",
@@ -274,7 +274,6 @@
     "verifyCrError": "Could not verify the change request",
     "reopenCrError": "Could not reopen the change request",
     "triageError": "Could not update the finding triage",
-    "changeRequestsListHeading": "Change requests",
     "disputeRoundLabel": "Dispute round {round}",
     "verifyCrBtn": "Pass, close",
     "verifyDefaultNote": "Pass",
@@ -284,7 +283,6 @@
     "crVerifySuccess": "Change request verified and closed",
     "crReopenSuccess": "Change request reopened",
     "consistencyTitle": "Consistency checks ({count})",
-    "noConsistencyFindings": "No consistency findings.",
     "triageConfirmTitle": "Confirm",
     "triageRejectTitle": "Reject",
     "triageIgnoreTitle": "Ignore",
@@ -308,6 +306,7 @@
     "removeRegion": "Remove area in panel {panel}",
     "regionChip": "Area K{panel} ×",
     "pageNotes": {
+      "titleEmpty": "Page notes",
       "title": "Page notes ({count})",
       "empty": "No notes yet",
       "loadError": "Could not load page notes",
@@ -335,7 +334,7 @@
     "aiDeviatesLabel": "Deviates from the previous step (AI)",
     "aiMarksConflictTitle": "Cannot approve yet: unconfirmed AI marks remain",
     "openAiMarks": "View AI marks",
-    "aiGraphPanelLabel": "Page {page} · #{panel}",
+    "aiGraphPanelLabel": "Page {page} · Panel {panel}",
     "missingSubmissionId": "No submission found to approve. Reload the page or reopen the cell.",
     "canvasChanged": {
       "title": "Canvas changed since submission",
@@ -1542,8 +1541,6 @@
     "loadError": "Could not load the schedule"
   },
   "chapterProduction": {
-    "hideChapters": "Hide chapter list",
-    "showChapters": "Show chapter list",
     "assigneeOption": "{name} · {open} open",
     "assigneeOverdue": "{count} overdue",
     "title": "Chapter production",
@@ -2551,7 +2548,6 @@
     "aiProvidersDown": "The AI API is failing. Try again in a few minutes; you can still translate by hand.",
     "aiDisabled": "AI is off: the Producer turned AI off for this series, or Admin turned AI off. Translate by hand meanwhile."
   },
-  "progressErrorTitle": "Could not load chapter progress",
   "previewFeedbackButton": "Preview feedback",
   "previewFeedbackButtonCount": "Preview feedback ({count})",
   "previewFeedbackError": "Could not load preview feedback",

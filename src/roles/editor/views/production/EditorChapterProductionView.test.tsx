@@ -1193,7 +1193,7 @@ describe('EditorChapterProductionView', () => {
     fireEvent.change(textarea, { target: { value: 'Nội dung nhận xét không có khung' } });
 
     // Nút bị disabled
-    const submitBtn = screen.getByRole('button', { name: /Sửa 0 khung/i });
+    const submitBtn = screen.getByRole('button', { name: 'Yêu cầu sửa' });
     expect(submitBtn).toBeDisabled();
 
     fireEvent.click(submitBtn);
@@ -1385,7 +1385,9 @@ describe('EditorChapterProductionView', () => {
     renderView('/workspaces/ws-1/series/ser-1/production?chapter=ch-3&tab=review&page=1');
 
     const frame = await screen.findByTestId('chapter-frame');
-    expect(within(frame).getByTestId('chapter-frame-title')).toHaveTextContent(/3.*Đã xuất bản/);
+    expect(within(frame).getByTestId('chapter-switcher-trigger')).toHaveTextContent(
+      /3.*Đã xuất bản/,
+    );
     expect(within(frame).getByTestId('preview-feedback-button')).toBeInTheDocument();
   });
 

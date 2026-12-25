@@ -15,23 +15,14 @@ export interface ChapterFrameHistoryProps {
   onClose: () => void;
 }
 
-/** Cột chương bên trái (ChapterRail của Producer/Editor), co giãn khi mở/đóng. */
-export interface ChapterFrameRail {
-  id: string;
-  open: boolean;
-  content: React.ReactNode;
-}
-
 export interface ChapterFrameProps {
   seriesId: string;
   chapter: Pick<
     ChapterDto,
     'id' | 'chapterNumber' | 'title' | 'status' | 'pagesCount' | 'targetReleaseDate'
   >;
-  /** Thanh chọn chương (ChapterCardList, ChapterRail…) đặt trên khung. */
+  /** Thanh chọn chương (ChapterCardList, ChapterSwitcher…) đặt trên khung. */
   selector?: React.ReactNode;
-  /** Đặt danh sách chương thành cột bên trái thay vì phía trên (CTR-11). */
-  rail?: ChapterFrameRail;
   /** Giai đoạn đã tính sẵn của màn (vd Producer); bỏ trống thì suy từ `chapter.status`. */
   phase?: ProductionPhaseKey;
   tabs: SegTabItem[];
@@ -39,7 +30,7 @@ export interface ChapterFrameProps {
   onTabChange: (id: string) => void;
   /** `header` (mặc định): tab nằm cạnh nút Lịch sử. `below`: hàng riêng, cho vai có nhiều tab. */
   tabsPlacement?: 'header' | 'below';
-  /** Làm nổi bật chương hiện tại khi khung là nội dung chính của trang; `head` là đầu trang gọn của Producer. */
+  /** Làm nổi bật chương hiện tại khi khung là nội dung chính của trang; `head` là đầu trang gọn của Producer và Editor. */
   appearance?: 'default' | 'chapter' | 'head';
   /** Nội dung đầu khung bên trái tiêu đề (vd nút ẩn/hiện danh sách chương của Producer). */
   headerLeading?: React.ReactNode;
@@ -72,7 +63,6 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
   seriesId,
   chapter,
   selector,
-  rail,
   phase,
   tabs,
   activeTab,
@@ -293,35 +283,7 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
   return (
     <>
       {selector}
-      {rail ? (
-        // Cột chương co giãn (không bật tắt) để màn làm việc trượt theo; dưới lg thì ẩn hẳn khi đóng.
-        <div
-          data-open={rail.open}
-          className={cn(
-            'grid gap-4 lg:items-start lg:transition-[grid-template-columns,column-gap] lg:duration-300 lg:ease-studio motion-reduce:transition-none',
-            rail.open
-              ? 'lg:grid-cols-[15rem_minmax(0,1fr)]'
-              : 'lg:grid-cols-[0rem_minmax(0,1fr)] lg:gap-x-0',
-          )}
-        >
-          <aside
-            id={rail.id}
-            inert={!rail.open}
-            aria-hidden={!rail.open || undefined}
-            className={cn(
-              // Cột giữ nguyên bề rộng 15rem và bị cột lưới cắt khi thu, không dàn lại chữ.
-              'min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:overflow-x-hidden lg:*:w-60',
-              'lg:transition-opacity lg:duration-200 motion-reduce:transition-none',
-              !rail.open && 'max-lg:hidden lg:opacity-0',
-            )}
-          >
-            {rail.content}
-          </aside>
-          {frame}
-        </div>
-      ) : (
-        frame
-      )}
+      {frame}
       {historyDrawer}
     </>
   );

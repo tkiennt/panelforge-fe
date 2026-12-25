@@ -1,13 +1,5 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
-import {
-  AlertTriangle,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  GitBranch,
-  Keyboard,
-  Sparkles,
-} from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Keyboard } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { elementService } from '@/services/element.service';
 import { pageService } from '@/services/page.service';
@@ -30,7 +22,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import { Badge } from '@/shared/ui/Badge';
+import { StatusText } from '@/roles/editor/views/review-shared/StatusText';
 import { PagePanelOverlay } from './PagePanelOverlay';
 import { ArtworkCanvas } from '@/roles/editor/views/artwork-review/ArtworkCanvas';
 import {
@@ -107,6 +99,14 @@ export interface ChapterReviewTabProps {
   hasV2Evidence?: boolean;
   v2LegacyTaskUrl?: string | null;
 }
+
+/** Vạch dưới số trang: cam chờ duyệt, đỏ phải sửa, đen đã xong, xám chưa tới lượt. */
+const PAGE_STATUS_BAR: Record<string, string> = {
+  review: 'bg-studio-accent',
+  rework: 'bg-studio-danger',
+  done: 'bg-studio-ink',
+  todo: 'bg-studio-line-control',
+};
 
 export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
   chapter,
@@ -1052,18 +1052,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     t,
   ]);
 
-  const getStatusToken = (status: PageReviewStatusResult['status'], isGate1: boolean) => {
+  const getStatusToken = (status: PageReviewStatusResult['status']) => {
     if (status === 'done') return taskStatusTokens.done;
     if (status === 'rework') return taskStatusTokens.fix;
     if (status === 'review') {
-      if (isGate1) {
-        return {
-          ...taskStatusTokens.review,
-          defaultLabel: t('production.review.gate1ReviewLabel', 'Chờ duyệt bố cục'),
-          dot: 'bg-studio-accent',
-          chip: 'bg-studio-accent-soft text-studio-accent-text border-studio-accent-border',
-        };
-      }
       return taskStatusTokens.review;
     }
     if (status === 'inProgress') return taskStatusTokens.doing;
@@ -1121,13 +1113,23 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     );
   }
 
-  const currentToken = getStatusToken(currentPageStatus.status, currentPageStatus.isGate1Review);
+  const startsPanel = (i: number) => {
+    const panel = currentPageScriptRows[i].panel;
+    return Boolean(panel) && currentPageScriptRows[i - 1]?.panel !== panel;
+  };
+  const shortcutsHint = t(
+    'production.review.shortcutsHint',
+    'Phím tắt: ←/→ hoặc K/J đổi trang · N trang chờ duyệt tiếp · 1/2/3 chế độ xem',
+  );
+  const pageStatusLabel = currentPageStatus.isGate1Review
+    ? t('production.review.gate1ReviewLabel', 'Chờ duyệt bố cục')
+    : t('dashboard.status.review', 'Chờ duyệt');
 
   return (
     <div className='space-y-4'>
       {/* Một hàng điều hướng trang: ‹ dải số trang › · trạng thái trang · trang chờ duyệt tiếp */}
-      <div className='flex flex-wrap items-center justify-between gap-2.5'>
-        <div className='flex min-w-0 items-center gap-1.5'>
+      <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5'>
+        <div className='flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-2'>
           <button
             type='button'
             disabled={!prevPage}
@@ -1135,19 +1137,19 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             aria-keyshortcuts='ArrowLeft K'
             aria-label={t('production.review.prevPage', 'Trang trước')}
             title={t('production.review.prevPage', 'Trang trước')}
-            className='focus-ring inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-40'
+            className='focus-ring inline-flex size-9 shrink-0 cursor-pointer items-center justify-center border border-studio-ink bg-studio-paper-pure text-studio-ink hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-35 max-md:size-10'
           >
             <ChevronLeft className='size-4' aria-hidden='true' />
           </button>
           <div
-            className='flex min-w-0 items-center gap-1.5 overflow-x-auto py-1.5 pstrip'
+            className='flex min-w-0 items-center gap-1.5 overflow-x-auto py-1 pr-1 pstrip'
             role='region'
             aria-label={t('production.review.pageStripAria', 'Dải số trang')}
           >
             {pagesStatusList.map((stInfo) => {
               const pNum = stInfo.pageNumber;
               const isSelected = pNum === currentPageObj?.pageNumber;
-              const token = getStatusToken(stInfo.status, stInfo.isGate1Review);
+              const token = getStatusToken(stInfo.status);
 
               const isDataPending = isReviewDataPending;
               const stripPageId = realPages.find((p) => p.pageNumber === pNum)?.id;
@@ -1196,16 +1198,16 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                   )}${notesText}`}
                   title={tooltipText}
                   className={cn(
-                    'relative flex flex-col items-center justify-between size-9 rounded-lg border text-xs font-bold shrink-0 transition-all cursor-pointer p-1',
+                    'focus-ring relative flex size-9 shrink-0 cursor-pointer items-center justify-center border text-sm font-semibold tabular-nums transition-colors max-md:size-10',
                     isSelected
-                      ? 'border-studio-accent bg-studio-paper-pure ring-2 ring-studio-accent-border text-studio-ink shadow-xs'
-                      : 'border-studio-line-soft bg-studio-hover hover:bg-studio-paper-pure text-studio-ink-muted',
+                      ? 'border-studio-ink bg-studio-ink text-studio-paper-pure'
+                      : 'border-studio-line bg-studio-paper-pure text-studio-ink hover:border-studio-ink',
                   )}
                 >
                   <span>{pNum}</span>
                   {openNotes > 0 && (
                     <span
-                      className='absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-studio-warning text-studio-paper-pure text-xs leading-4 font-bold'
+                      className='absolute -top-1 -right-1 h-4 min-w-4 bg-studio-action px-0.5 text-center text-xs leading-4 font-bold text-studio-accent-ink'
                       data-testid={`page-strip-notes-${pNum}`}
                       aria-hidden='true'
                     >
@@ -1214,8 +1216,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                   )}
                   <span
                     className={cn(
-                      'h-1 w-full rounded-full',
-                      isDataPending ? 'bg-studio-line-control' : token.dot,
+                      'absolute inset-x-1.5 bottom-1 h-0.5',
+                      PAGE_STATUS_BAR[isDataPending ? 'todo' : stInfo.status] ??
+                        PAGE_STATUS_BAR.todo,
+                      isSelected && stInfo.status === 'done' && 'bg-studio-paper-pure',
                     )}
                     aria-hidden='true'
                   />
@@ -1230,7 +1234,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             aria-keyshortcuts='ArrowRight J'
             aria-label={t('production.review.nextPage', 'Trang sau')}
             title={t('production.review.nextPage', 'Trang sau')}
-            className='focus-ring inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-40'
+            className='focus-ring inline-flex size-9 shrink-0 cursor-pointer items-center justify-center border border-studio-ink bg-studio-paper-pure text-studio-ink hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-35 max-md:size-10'
           >
             <ChevronRight className='size-4' aria-hidden='true' />
           </button>
@@ -1242,102 +1246,70 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             )}
           </span>
           {isReviewDataLoading ? (
-            <Skeleton className='h-5 w-16 rounded-full' />
+            <Skeleton className='ml-2 h-4 w-16' />
           ) : isReviewDataError ? (
-            <Badge tone='neutral' size='sm'>
+            <StatusText tone='waiting' className='ml-2'>
               {t('production.review.unknownStatus', 'Chưa rõ')}
-            </Badge>
+            </StatusText>
           ) : isV2Chapter ? (
-            <Badge tone='neutral' size='sm'>
+            <StatusText tone='waiting' className='ml-2'>
               {t('production.review.legacyVersion', 'Phân công cũ')}
-            </Badge>
+            </StatusText>
           ) : currentPageStatus.status === 'review' ? (
-            <span
-              className={cn(
-                'whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium border',
-                currentToken.chip,
-              )}
-            >
-              {currentPageStatus.isGate1Review
-                ? t('production.review.gate1ReviewLabel', 'Chờ duyệt bố cục')
-                : t(currentToken.labelKey, currentToken.defaultLabel)}
-            </span>
+            <StatusText tone='todo' className='ml-2 whitespace-nowrap'>
+              {pageStatusLabel}
+            </StatusText>
           ) : null}
 
           {currentPageAiFlags.hasAiInFinal && (
-            <Badge
-              tone='ai'
-              size='sm'
-              icon={<Sparkles aria-hidden='true' />}
+            <span
+              className='ml-2 whitespace-nowrap text-xs text-studio-ink-muted'
               data-testid='review-page-ai-final-badge'
             >
               {t('review.scrollReview.page.pageAiFinalBadge')}
-            </Badge>
+            </span>
           )}
           {currentPageAiFlags.hasUneditedAi && (
-            <Badge
-              tone='warning'
-              size='sm'
-              icon={<AlertTriangle aria-hidden='true' />}
+            <span
+              className='ml-2 whitespace-nowrap text-xs text-studio-ink-muted'
               data-testid='review-page-ai-unedited-badge'
               title={t('review.scrollReview.page.pageUneditedAiTitle')}
             >
               {t('review.scrollReview.page.pageUneditedAiBadge')}
-            </Badge>
+            </span>
           )}
+        </div>
+
+        <div className='flex flex-wrap items-center gap-2'>
           {(currentPageAiFlags.hasAiInFinal || currentPageAiFlags.hasUneditedAi) &&
             commentsSeriesId &&
             pagePanels.length > 0 && (
-              <button
-                type='button'
+              <Button
+                variant='secondary'
+                size='sm'
                 data-testid='review-ai-version-graph-btn'
                 onClick={() =>
                   setAiGraphPanelId(stageReview.selectedPanelIds[0] ?? pagePanels[0].id)
                 }
-                className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-800 hover:bg-violet-100'
               >
-                <GitBranch className='h-3.5 w-3.5' aria-hidden='true' />
                 {t('review.scrollReview.page.openAiVersionGraphBtn')}
-              </button>
+              </Button>
             )}
-
-          <span
-            className='inline-flex text-studio-ink-subtle'
-            title={t(
-              'production.review.shortcutsHint',
-              'Phím tắt: ←/→ hoặc K/J đổi trang · N trang chờ duyệt tiếp · 1/2/3 chế độ xem',
-            )}
-            aria-label={t(
-              'production.review.shortcutsHint',
-              'Phím tắt: ←/→ hoặc K/J đổi trang · N trang chờ duyệt tiếp · 1/2/3 chế độ xem',
-            )}
-            role='img'
-          >
-            <Keyboard className='w-4 h-4' aria-hidden='true' />
-          </span>
-        </div>
-
-        {nextReviewPage && (
-          <Button
-            variant='secondary'
-            size='sm'
-            onClick={() => onPageChange(nextReviewPage)}
-            aria-keyshortcuts='N'
-            className='bg-studio-accent-soft text-studio-accent-text border-studio-accent-border hover:bg-studio-accent-soft transition-colors'
-          >
-            {t(
-              'production.review.nextReviewPage',
-              { page: nextReviewPage },
-              `Trang chờ duyệt tiếp: Tr.${nextReviewPage} ›`,
-            )}
-            <kbd
-              aria-hidden='true'
-              className='ml-1.5 rounded border border-studio-line bg-studio-hover px-1 font-mono text-xs font-normal text-studio-ink-subtle'
+          {nextReviewPage && (
+            <Button
+              variant='secondary'
+              size='sm'
+              onClick={() => onPageChange(nextReviewPage)}
+              aria-keyshortcuts='N'
             >
-              N
-            </kbd>
-          </Button>
-        )}
+              {t(
+                'production.review.nextReviewPage',
+                { page: nextReviewPage },
+                `Trang chờ duyệt tiếp: Tr.${nextReviewPage} ›`,
+              )}
+            </Button>
+          )}
+        </div>
       </div>
 
       {stageReview.aiMarksConflict && (
@@ -1352,7 +1324,6 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                 data-testid='review-ai-marks-409-link'
                 onClick={() => setAiMarksModalOpen(true)}
               >
-                <Sparkles className='h-3.5 w-3.5 text-violet-600' aria-hidden='true' />
                 {t('production.review.openAiMarks')}
               </Button>
             }
@@ -1368,7 +1339,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
         !isNoProductionTasks &&
         !isReviewDataPending && (
           <div
-            className='border-l border-studio-line py-1 pl-3 flex flex-wrap items-center gap-x-3 gap-y-1.5'
+            className='flex flex-wrap items-center gap-x-4 gap-y-1'
             data-testid='review-gate-header'
             data-gate={reviewGate}
             data-gate-state={gateState}
@@ -1394,11 +1365,9 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                       aria-current={isActive ? 'step' : undefined}
                       className={cn(
                         'inline-flex items-center gap-1',
-                        isDone
-                          ? 'text-studio-success'
-                          : isActive
-                            ? 'text-studio-accent-text'
-                            : 'font-medium text-studio-ink-subtle',
+                        isActive && !isDone
+                          ? 'text-studio-ink'
+                          : 'font-medium text-studio-ink-muted',
                       )}
                     >
                       {isDone && <Check className='size-3.5' aria-hidden='true' />}
@@ -1446,7 +1415,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
         <div className='border-t border-studio-line pt-4 min-w-0 space-y-4'>
           {/* Vùng hiển thị ảnh trang thật */}
           {canUseProductionModes && (showViewModes || canMarkRegion) && (
-            <div className='flex flex-wrap items-center justify-between gap-2'>
+            <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
               {showViewModes && (
                 <>
                   <FilterChips
@@ -1459,21 +1428,33 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                     type='button'
                     aria-pressed={sfxOnly}
                     onClick={() => setSfxOnly((v) => !v)}
-                    className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    className={cn(
+                      'focus-ring cursor-pointer border px-2.5 py-1 text-xs whitespace-nowrap transition-colors',
                       sfxOnly
-                        ? 'border-studio-warning-line bg-studio-warning-soft text-studio-warning'
-                        : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover'
-                    }`}
+                        ? 'border-studio-ink bg-studio-ink font-semibold text-studio-paper-pure'
+                        : 'border-studio-line-soft font-medium text-studio-ink-muted hover:border-studio-ink',
+                    )}
                   >
                     {t('production.review.sfxOnly')}
                   </button>
                 </>
               )}
               {canMarkRegion && (
-                <span className='text-xs text-studio-ink-subtle'>
+                <span className='text-xs text-studio-ink-muted md:ml-auto'>
                   {t('production.review.markHint', 'Bấm khung hoặc kéo để khoanh vùng')}
                 </span>
               )}
+              <span
+                className={cn(
+                  'hidden text-studio-ink-muted lg:inline-flex',
+                  !canMarkRegion && 'ml-auto',
+                )}
+                title={shortcutsHint}
+                aria-label={shortcutsHint}
+                role='img'
+              >
+                <Keyboard className='size-4' aria-hidden='true' />
+              </span>
             </div>
           )}
           <div
@@ -1485,7 +1466,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                 className='flex flex-col items-center justify-center p-12 min-h-[300px] w-full'
                 data-testid='page-artwork-loading'
               >
-                <Skeleton className='h-72 w-full max-w-[360px] rounded-xl' />
+                <Skeleton className='h-72 w-full max-w-[360px]' />
                 <p className='text-xs text-studio-ink-subtle mt-3'>
                   {t('production.review.loadingArtwork', 'Đang tải ảnh trang...')}
                 </p>
@@ -1518,7 +1499,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
             {!isDisplayedArtLoading && !displayedArtError && !displayedArtUrl && (
               <div
-                className='w-full max-w-[440px] py-12 px-4 border border-dashed border-studio-line rounded-lg bg-studio-paper-pure text-center flex flex-col items-center justify-center'
+                className='w-full max-w-[440px] py-12 px-4 border border-dashed border-studio-line bg-studio-paper-pure text-center flex flex-col items-center justify-center'
                 data-testid='page-artwork-empty'
               >
                 <EmptyState
@@ -1599,7 +1580,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                           key={r.id}
                           type='button'
                           onClick={() => stageReview.onRemoveRegion(r.id)}
-                          className='rounded-full border border-studio-accent-border bg-studio-accent-soft px-2 py-0.5 text-xs text-studio-accent-text hover:bg-studio-accent-soft'
+                          className='focus-ring cursor-pointer border border-studio-ink bg-studio-paper-pure px-2 py-1 text-xs text-studio-ink hover:bg-studio-hover'
                           aria-label={t(
                             'production.review.removeRegion',
                             { panel: num },
@@ -1629,7 +1610,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               )}
             </summary>
 
-            <div className='mt-2 space-y-2 pl-2'>
+            <div className='mt-2 space-y-2'>
               {isScriptLoading && (
                 <div className='py-2 space-y-1.5' data-testid='script-loading'>
                   <Skeleton className='h-4 w-3/4' />
@@ -1668,15 +1649,16 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                       data-testid='script-rows-list'
                     >
                       {currentPageScriptRows.map((r, i) => (
-                        <div key={r.key || i} className='flex gap-2 items-baseline'>
-                          {r.panel != null && r.panel > 0 && (
-                            <span className='inline-flex items-center rounded bg-studio-ink text-studio-paper-pure px-1.5 py-0.5 text-xs font-bold shrink-0'>
+                        <div key={r.key || i} className={cn(i > 0 && startsPanel(i) && 'pt-2')}>
+                          {/* Tên khung chỉ ghi một lần cho cả nhóm dòng của khung đó */}
+                          {startsPanel(i) && (
+                            <h4 className='mb-1 font-semibold text-studio-ink'>
                               {t(
                                 'production.review.panelBadge',
-                                { n: r.panel },
+                                { n: r.panel ?? 0 },
                                 `Khung ${r.panel}`,
                               )}
-                            </span>
+                            </h4>
                           )}
                           <div className='min-w-0'>
                             {r.label && (
@@ -1793,10 +1775,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             .sort((a, b) => a.panelNumber - b.panelNumber)
             .map((p) => ({
               id: p.id,
-              label: t('production.review.aiGraphPanelLabel', {
-                page: currentPageObj?.pageNumber ?? activePage,
-                panel: p.panelNumber,
-              }),
+              label: t('production.review.frameWithNumber', { num: p.panelNumber }),
             }))}
           onSelectPanel={setAiGraphPanelId}
           nameById={Object.fromEntries(memberNamesMap ?? [])}

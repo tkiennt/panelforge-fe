@@ -565,7 +565,7 @@ export function formatBlockReason(
       return t(
         'production.review.blockReasons.awaitingSiblingStage',
         { stageName: reason.params?.stageName },
-        `Gate 2 chờ công đoạn '${reason.params?.stageName}' nộp xong`,
+        `Chờ công đoạn ${reason.params?.stageName} nộp xong`,
       );
     case 'BALLOON_CHECK_PENDING':
       return t(
