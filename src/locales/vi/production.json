@@ -615,14 +615,11 @@
       "loading": "Đang tải…",
       "rowPage": "TRANG {n}",
       "rowThought": "(nghĩ)",
-      "compareWithPushed": "So với bản đã gửi duyệt",
       "pushedBadge": "Đã gửi duyệt",
       "head": "Bản hiện tại",
       "unpushed": "Có thay đổi chưa gửi duyệt",
       "back": "Danh sách phiên bản",
       "viewChanges": "Xem thay đổi của bản này",
-      "restoreBtn": "Khôi phục",
-      "restoring": "Đang khôi phục…",
       "restoredToastTitle": "Đã khôi phục kịch bản",
       "restoredToastBody": "Đã khôi phục về v{from}; tạo phiên bản mới v{to}.",
       "restoreConflict": "Kịch bản đã thay đổi. Đã tải lại dữ liệu mới nhất, kiểm tra trước khi khôi phục.",
@@ -637,13 +634,34 @@
       "sourceImport": "Nhập từ nguyên tác",
       "sourceRestore": "Khôi phục từ v{n}",
       "openComments": "{n} góp ý mở",
-      "resolvedComments": "{n} đã sửa",
+      "resolvedComments": "{n} góp ý đã sửa",
       "commentFilterOpen": "Góp ý mở trên v{n}",
       "commentFilterResolved": "Góp ý đã sửa trong v{n}",
-      "saved": "Đã lưu",
-      "pick": "Chọn v{n} để so sánh",
-      "pickTwo": "Chọn 2 bản để so sánh",
-      "comparePair": "So sánh v{from} và v{to}"
+      "headUnpushed": "Bản hiện tại, chưa gửi duyệt",
+      "listTab": "Phiên bản",
+      "originTab": "Nguồn gốc",
+      "backToOrigin": "Về Nguồn gốc",
+      "draft": "Bản đang viết",
+      "restoreTo": "Khôi phục về v{n}",
+      "pickCompare": "Chọn bản để so",
+      "origin": {
+        "provenance": {
+          "title": "Ai làm, ai duyệt",
+          "hint": "Người hay AI tạo nội dung, ai đã duyệt"
+        },
+        "snapshots": {
+          "title": "Bản Producer đã duyệt",
+          "hint": "Bản chốt của cả chương sau mỗi lần duyệt"
+        },
+        "runs": {
+          "title": "Lượt chạy AI",
+          "hint": "AI đã được dùng khi nào, để làm gì"
+        },
+        "pages": {
+          "title": "Lịch sử trang vẽ",
+          "hint": "Từng lần sửa trên mỗi trang"
+        }
+      }
     },
     "consistency": {
       "drawerTitle": "Nhất quán",

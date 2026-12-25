@@ -18,6 +18,14 @@ export const canViewProvenanceReport = (role?: string | null): boolean => {
   return r === 'PRODUCER' || r === 'EDITOR' || r === 'WRITER' || r === 'PUBLISHER';
 };
 
+export type ProvenanceTab = 'snapshots' | 'provenance' | 'runs' | 'pages';
+
+/** Các tab người xem được mở; Provenance Report chỉ dành cho vai trò được phép (UC-19). */
+export const provenanceTabsFor = (viewerRole?: string | null): ProvenanceTab[] =>
+  canViewProvenanceReport(viewerRole)
+    ? ['provenance', 'snapshots', 'runs', 'pages']
+    : ['snapshots', 'runs', 'pages'];
+
 /** CF4 4.3 / US-12: chỉ Producer/Artist khôi phục canvas trang về bản cũ; mọi thành viên xem lịch sử. */
 export const canRestorePage = (role?: string | null): boolean => {
   const r = normalizeRole(role);

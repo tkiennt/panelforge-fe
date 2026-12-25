@@ -615,14 +615,11 @@
       "loading": "Loading…",
       "rowPage": "PAGE {n}",
       "rowThought": "(thinks)",
-      "compareWithPushed": "Compare with submitted version",
       "pushedBadge": "Submitted",
       "head": "Current version",
       "unpushed": "Changes not yet submitted",
       "back": "All versions",
       "viewChanges": "View changes in this version",
-      "restoreBtn": "Restore",
-      "restoring": "Restoring…",
       "restoredToastTitle": "Script restored",
       "restoredToastBody": "Restored to v{from}; created new revision v{to}.",
       "restoreConflict": "Script modified. Reloaded latest data; review before restoring.",
@@ -637,13 +634,34 @@
       "sourceImport": "Imported from original",
       "sourceRestore": "Restored from v{n}",
       "openComments": "{n} open comments",
-      "resolvedComments": "{n} fixed",
+      "resolvedComments": "{n} comments resolved",
       "commentFilterOpen": "Open comments on v{n}",
       "commentFilterResolved": "Comments fixed in v{n}",
-      "saved": "Saved",
-      "pick": "Select v{n} to compare",
-      "pickTwo": "Select 2 versions to compare",
-      "comparePair": "Compare v{from} and v{to}"
+      "headUnpushed": "Current version, not submitted",
+      "listTab": "Versions",
+      "originTab": "Origin",
+      "backToOrigin": "Back to Origin",
+      "draft": "Current draft",
+      "restoreTo": "Restore v{n}",
+      "pickCompare": "Choose a version to compare",
+      "origin": {
+        "provenance": {
+          "title": "Who made and approved it",
+          "hint": "Written by people or AI, and who approved"
+        },
+        "snapshots": {
+          "title": "Producer-approved versions",
+          "hint": "The whole chapter as locked at each approval"
+        },
+        "runs": {
+          "title": "AI runs",
+          "hint": "When AI was used, and what for"
+        },
+        "pages": {
+          "title": "Page history",
+          "hint": "Every edit made to each page"
+        }
+      }
     },
     "consistency": {
       "drawerTitle": "Consistency",

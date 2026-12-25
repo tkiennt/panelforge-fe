@@ -679,8 +679,8 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     // Mở drawer lịch sử phiên bản
     await user.click(await screen.findByTestId('open-script-history-btn'));
+    await user.click(await screen.findByRole('button', { name: 'v9' }));
     const restoreBtn = await screen.findByTestId('restore-script-version-rev-9');
-    expect(screen.queryByTestId('restore-script-version-rev-10')).not.toBeInTheDocument();
 
     // Khi restore thành công: BE tạo ScriptVersion mới rev-11 và working copy đổi sang nội dung của rev-9
     vi.mocked(chapterService.restoreScriptVersion).mockResolvedValueOnce({

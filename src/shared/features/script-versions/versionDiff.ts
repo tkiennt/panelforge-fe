@@ -80,8 +80,12 @@ export function diffRows(
   newRows: ScriptVersionRow[],
   labels: RowLabels = DEFAULT_ROW_LABELS,
 ): DiffLine[] {
-  const a = oldRows.map((r) => renderRow(r, labels));
-  const b = newRows.map((r) => renderRow(r, labels));
+  // Bàn viết đã gộp Hành động và Dẫn truyện thành "Lời dẫn" (lưu là Narration): bản cũ còn ghi Action thì
+  // coi như cùng loại, kẻo lần lưu đầu tiên báo sửa mọi dòng mô tả.
+  const render = (r: ScriptVersionRow) =>
+    renderRow(r.type === 'Action' ? { ...r, type: 'Narration' } : r, labels);
+  const a = oldRows.map(render);
+  const b = newRows.map(render);
   const n = a.length;
   const m = b.length;
 

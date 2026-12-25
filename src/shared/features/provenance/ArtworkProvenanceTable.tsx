@@ -1,9 +1,7 @@
 import React, { useMemo } from 'react';
-import { Bot, Info, Layers, ShieldCheck, User } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { formatDateTime, LOCALE_MAP } from '@/lib/format';
 import type { ProvenanceReportResponse } from '@/services/aiAgents.service';
-import { Badge, type BadgeProps } from '@/shared/ui';
 import { InputFreshnessBadge } from '@/shared/components/InputFreshnessBadge';
 import {
   buildArtworkProvenanceRows,
@@ -34,22 +32,6 @@ function formatActor(val: string | null, userFallback: (id: string) => string): 
   return val;
 }
 
-function originTone(origin: ArtworkProvenanceRow['origin']): {
-  tone: NonNullable<BadgeProps['tone']>;
-  icon: React.ReactNode;
-} {
-  switch (origin) {
-    case 'AI':
-      return { tone: 'ai', icon: <Bot className='h-3.5 w-3.5' aria-hidden='true' /> };
-    case 'Human':
-      return { tone: 'success', icon: <User className='h-3.5 w-3.5' aria-hidden='true' /> };
-    case 'NoAiDetected':
-      return { tone: 'neutral', icon: <ShieldCheck className='h-3.5 w-3.5' aria-hidden='true' /> };
-    case 'Unassessed':
-      return { tone: 'warning', icon: <Info className='h-3.5 w-3.5' aria-hidden='true' /> };
-  }
-}
-
 /**
  * Bảng trang × công đoạn cho các ảnh Artwork đang được chọn trong báo cáo nguồn gốc.
  * Bấm một dòng sẽ chọn revision tương ứng ở phần truy vết phía dưới.
@@ -62,6 +44,9 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
   const { t, lang } = useTranslation('features');
   const rows = useMemo(() => buildArtworkProvenanceRows(report), [report]);
   const locale = LOCALE_MAP[lang];
+  // Cột không có dữ liệu ở dòng nào thì bỏ, để bảng vừa ngăn hẹp.
+  const showModel = rows.some((row) => row.origin === 'AI' && row.model);
+  const showInputs = rows.some((row) => row.inputs.length > 0 || row.inputFreshness === 'Outdated');
 
   const sourceLabel = (row: ArtworkProvenanceRow) => {
     if (row.aiSource && KNOWN_AI_SOURCES.has(row.aiSource)) {
@@ -120,18 +105,10 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
   };
 
   return (
-    <section
-      className='border-t border-studio-line pt-4 space-y-2.5'
-      data-testid='artwork-provenance-table-section'
-    >
-      <div className='flex items-center justify-between gap-2 border-b border-studio-line-soft pb-2.5'>
-        <div className='flex items-center gap-2'>
-          <Layers className='h-4 w-4 text-orange-600' aria-hidden='true' />
-          <h4 id='artwork-provenance-table-title' className='text-xs font-bold text-studio-ink'>
-            {t('provenance.report.artworkTable.title')}
-          </h4>
-        </div>
-      </div>
+    <section className='space-y-2.5' data-testid='artwork-provenance-table-section'>
+      <h4 id='artwork-provenance-table-title' className='text-sm font-bold text-studio-ink'>
+        {t('provenance.report.artworkTable.title')}
+      </h4>
 
       {rows.length === 0 ? (
         <p className='py-4 text-center text-xs text-studio-ink-subtle'>
@@ -145,28 +122,34 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
           aria-label={t('provenance.report.artworkTable.regionAria')}
           className='max-w-full overflow-x-auto'
         >
-          <table className='w-full min-w-[54rem] border-collapse text-left text-xs'>
-            <thead className='border-b border-studio-line-soft bg-studio-paper-warm text-studio-ink-muted'>
+          <table
+            className={`w-full border-collapse text-left text-xs ${showModel || showInputs ? 'min-w-[54rem]' : ''}`}
+          >
+            <thead className='border-b border-studio-ink text-studio-ink-muted'>
               <tr>
-                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
+                <th scope='col' className='whitespace-nowrap px-2 py-2 font-semibold'>
                   {t('provenance.report.artworkTable.columns.page')}
                 </th>
-                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
+                <th scope='col' className='whitespace-nowrap px-2 py-2 font-semibold'>
                   {t('provenance.report.artworkTable.columns.stage')}
                 </th>
-                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
+                <th scope='col' className='whitespace-nowrap px-2 py-2 font-semibold'>
                   {t('provenance.report.artworkTable.columns.source')}
                 </th>
-                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
-                  {t('provenance.report.artworkTable.columns.model')}
-                </th>
-                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
-                  {t('provenance.report.artworkTable.columns.inputs')}
-                </th>
-                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
+                {showModel && (
+                  <th scope='col' className='whitespace-nowrap px-2 py-2 font-semibold'>
+                    {t('provenance.report.artworkTable.columns.model')}
+                  </th>
+                )}
+                {showInputs && (
+                  <th scope='col' className='whitespace-nowrap px-2 py-2 font-semibold'>
+                    {t('provenance.report.artworkTable.columns.inputs')}
+                  </th>
+                )}
+                <th scope='col' className='whitespace-nowrap px-2 py-2 font-semibold'>
                   {t('provenance.report.artworkTable.columns.decision')}
                 </th>
-                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
+                <th scope='col' className='whitespace-nowrap px-2 py-2 font-semibold'>
                   {t('provenance.report.artworkTable.columns.timestamp')}
                 </th>
               </tr>
@@ -174,7 +157,6 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
             <tbody className='divide-y divide-studio-line-soft'>
               {rows.map((row) => {
                 const isSelected = selectedRevisionId === row.revisionId;
-                const badgeMeta = originTone(row.origin);
                 const label = pageLabel(row);
                 const formattedTime = row.timestamp
                   ? formatDateTime(row.timestamp, undefined, locale) || row.timestamp
@@ -191,7 +173,7 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
                         : 'bg-studio-paper-pure hover:bg-studio-paper-warm/70'
                     }`}
                   >
-                    <td className='whitespace-nowrap px-2.5 py-2 font-semibold text-studio-ink'>
+                    <td className='whitespace-nowrap px-2 py-2 font-semibold text-studio-ink'>
                       <button
                         type='button'
                         aria-pressed={isSelected}
@@ -205,42 +187,44 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
                         {label}
                       </button>
                     </td>
-                    <td className='whitespace-nowrap px-2.5 py-2 text-studio-ink'>
+                    <td className='whitespace-nowrap px-2 py-2 text-studio-ink'>
                       {row.stage ?? '—'}
                     </td>
-                    <td className='whitespace-nowrap px-2.5 py-2'>
-                      <Badge tone={badgeMeta.tone} size='sm' icon={badgeMeta.icon}>
-                        {sourceLabel(row)}
-                      </Badge>
+                    <td className='whitespace-nowrap px-2 py-2'>
+                      <span className='text-studio-ink-muted'>{sourceLabel(row)}</span>
                     </td>
-                    <td className='min-w-[10rem] max-w-[16rem] break-words px-2.5 py-2 font-mono text-studio-ink-muted'>
-                      {row.origin === 'AI' && row.model ? row.model : '—'}
-                    </td>
-                    <td className='max-w-[14rem] px-2.5 py-2 text-studio-ink-muted'>
-                      <div className='flex flex-wrap items-center gap-1.5'>
-                        {row.inputs.length > 0 ? (
-                          <span className='inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5'>
-                            {row.inputs.map((inp, idx) => (
-                              <span
-                                key={inp.id}
-                                title={inp.title}
-                                className='inline-block max-w-full truncate align-middle'
-                              >
-                                {inputLabel(inp)}
-                                {idx < row.inputs.length - 1 ? ',' : ''}
-                              </span>
-                            ))}
-                          </span>
-                        ) : (
-                          <span>—</span>
-                        )}
-                        <InputFreshnessBadge freshness={row.inputFreshness} />
-                      </div>
-                    </td>
-                    <td className='whitespace-nowrap px-2.5 py-2 text-studio-ink'>
+                    {showModel && (
+                      <td className='min-w-[10rem] max-w-[16rem] break-words px-2 py-2 font-mono text-studio-ink-muted'>
+                        {row.origin === 'AI' && row.model ? row.model : '—'}
+                      </td>
+                    )}
+                    {showInputs && (
+                      <td className='max-w-[14rem] px-2 py-2 text-studio-ink-muted'>
+                        <div className='flex flex-wrap items-center gap-1.5'>
+                          {row.inputs.length > 0 ? (
+                            <span className='inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5'>
+                              {row.inputs.map((inp, idx) => (
+                                <span
+                                  key={inp.id}
+                                  title={inp.title}
+                                  className='inline-block max-w-full truncate align-middle'
+                                >
+                                  {inputLabel(inp)}
+                                  {idx < row.inputs.length - 1 ? ',' : ''}
+                                </span>
+                              ))}
+                            </span>
+                          ) : (
+                            <span>—</span>
+                          )}
+                          <InputFreshnessBadge freshness={row.inputFreshness} />
+                        </div>
+                      </td>
+                    )}
+                    <td className='whitespace-nowrap px-2 py-2 text-studio-ink'>
                       {decisionLabel(row)}
                     </td>
-                    <td className='whitespace-nowrap px-2.5 py-2 font-mono tabular-nums text-studio-ink-subtle'>
+                    <td className='whitespace-nowrap px-2 py-2 font-mono tabular-nums text-studio-ink-subtle'>
                       {formattedTime}
                     </td>
                   </tr>

@@ -692,43 +692,35 @@
     "untitledChapter": "Untitled",
     "tabs": {
       "snapshots": "Snapshots",
-      "provenance": "Provenance",
-      "runs": "AI History",
-      "pages": "Page History"
+      "provenance": "Origin",
+      "runs": "AI",
+      "pages": "Pages"
     },
     "snapshots": {
       "loading": "Loading snapshots...",
-      "empty": "Not approved yet. Snapshots are created on chapter approval.",
+      "empty": "No approved versions yet",
       "itemTitle": "Snapshot #{number}",
       "latestBadge": "Current",
       "loadingManifest": "Loading snapshot manifest...",
-      "hashVerified": "Manifest intact: hash matches the exact approval record.",
+      "hashVerified": "Data is unchanged since approval.",
       "hashMismatch": "Warning: manifest hash mismatch — snapshot may have been altered outside the platform.",
       "versionLabel": "Version",
-      "hashManifestLabel": "Manifest Hash",
-      "scriptRevisionsLabel": "Script Revisions",
+      "hashManifestLabel": "Checksum",
+      "scriptRevisionsLabel": "Script",
       "effectiveBibleLabel": "Effective Bible",
       "lockedItemsCount": "{count} locked entries",
       "colPage": "Page",
       "colArtwork": "Artwork (SHA-256)",
-      "colCanvasVersion": "Canvas Version",
+      "colCanvasVersion": "Canvas",
       "pageNumber": "Page {number}",
       "noFullPageArt": "No full-page artwork",
-      "scriptVersionsCount": "{count} script versions"
+      "scriptVersionsCount": "{count} script versions",
+      "emptyHint": "Created automatically when the Producer approves the chapter."
     },
     "report": {
-      "scopeLabel": "Scope:",
-      "wholeChapter": "Whole chapter",
-      "filterByRole": "Filter by role:",
-      "stageBannerTitle": "Current stage:",
-      "stageBannerPart1": "This chapter currently only has script revisions (role",
-      "stageBannerPart2": "). When an",
-      "stageBannerPart3": "uploads artwork,",
-      "stageBannerPart4": "adds lettering, or",
-      "stageBannerPart5": "approves / returns work, those revisions will appear here automatically.",
-      "loading": "Building Provenance Report...",
+      "loading": "Loading origin…",
       "kpi": {
-        "aiWorkflowRun": "AI Workflow Runs",
+        "aiWorkflowRun": "AI runs",
         "acceptedSuggestions": "Accepted AI Suggestions",
         "modifiedByHuman": "Human-Modified Suggestions",
         "contentRevisions": "Content Revisions",
@@ -741,10 +733,9 @@
         "usedAiImageDrafts": "Used AI Drafts",
         "aiArtworkVersions": "AI Artwork Versions"
       },
-      "traceTitle": "Content lineage trace",
+      "traceTitle": "Origin of each version",
       "selectRevisionAria": "Select revision to trace",
-      "noMatchingRevisions": "No matching revisions",
-      "noRevisionsInScope": "No content revisions in this scope and filter.",
+      "noRevisionsInScope": "No origin recorded yet",
       "originAi": "From AI suggestion",
       "originHuman": "Written/edited by human",
       "originNoAiDetected": "No AI detected",
@@ -752,7 +743,7 @@
       "noAiDetectedNote": "Checked with no AI trace detected on this artwork; not proof of authorship.",
       "unassessedRevisionNote": "This artwork has not been assessed for AI trace.",
       "aiOriginNoDraftNote": "This revision has an AI origin without linked draft details.",
-      "aiGenesisTitle": "AI genesis",
+      "aiGenesisTitle": "What AI did",
       "workflowLabel": "Workflow:",
       "aiModelLabel": "AI Model:",
       "requestedByLabel": "Requested by:",
@@ -822,7 +813,7 @@
       "aiDownloadDeclinedLabel": "Downloaded AI PNG:",
       "aiDownloadDeclinedValue": "Confirmed unused",
       "manualRevisionNote": "This revision was created manually by a project member without an automated suggestion pipeline.",
-      "reviewRightsTitle": "Review & ownership",
+      "reviewRightsTitle": "Who decided",
       "decidedByLabel": "Reviewed by:",
       "decisionLabel": "Decision:",
       "modificationLevelLabel": "Modification level:",
@@ -841,8 +832,8 @@
       "timesCount": " ({count} times)",
       "reviewStatusLabel": "Review status:",
       "commentLabel": "Comment:",
-      "timelineTitle": "Event timeline",
-      "eventsRecorded": "{count} events recorded",
+      "timelineTitle": "Timeline",
+      "eventsRecorded": "{count} events",
       "noEvents": "No events recorded yet.",
       "collapse": "Collapse",
       "viewDetails": "View details"
@@ -850,7 +841,7 @@
     "runs": {
       "loading": "Loading AI run history...",
       "empty": "No AI runs for this chapter yet.",
-      "listHeader": "List of {total} AI workflow runs in this chapter (newest first):",
+      "listHeader": "{total} AI runs, newest first",
       "noBrief": "No brief provided.",
       "collapse": "Collapse",
       "viewFullContent": "View full content ({count} chars)",
@@ -899,9 +890,7 @@
       "ChapterApproved": "Approved",
       "HandedOffAndPublished": "Handed off & published"
     },
-    "taskEditor": {
-      "historyProvenance": "History & Provenance"
-    }
+    "taskEditor": {}
   },
   "scriptReview": {
     "generalComment": "General comment",

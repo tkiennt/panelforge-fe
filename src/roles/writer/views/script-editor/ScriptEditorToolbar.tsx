@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, GitBranch, History, Network, Play, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, History, Network, Play, Sparkles, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buildBibleUrl } from '@/app/routePaths';
 import type { ScriptStatus } from '@/services/chapter.service';
@@ -10,8 +10,6 @@ import {
 } from '@/shared/features/script-list/scriptListModel';
 import { Badge, Button, IconButton, LockedButton } from '@/shared/ui';
 import { ChapterStoryboardBoard } from '@/shared/features/story/ChapterStoryboardBoard';
-import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
-import { canViewProvenanceReport } from '@/shared/features/provenance/provenanceRules';
 import { formatChapterOption } from '../../utils/chapterFormat';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptComments } from './useScriptComments';
@@ -70,10 +68,8 @@ export function ScriptEditorToolbar({
     seriesId,
   } = chapter;
   const [storyboardOpen, setStoryboardOpen] = useState(false);
-  // F-19: Writer mở báo cáo nguồn gốc của chương, chỉ đọc
-  const [provenanceOpen, setProvenanceOpen] = useState(false);
   const { openScriptComments, setAiReviewOpen, pushedVersion } = comments;
-  const { hasUnpushedChanges, hasFlowDirty } = versions;
+  const { hasUnpushedChanges, hasFlowDirty, latestVersionNumber } = versions;
   const title = formatChapterOption(currentChapter.chapterNumber, currentChapter.title);
 
   // D3 (spec V3 §5.1): chỉ xoá chương trống còn PreProduction (chưa dòng, chưa trang, chưa gửi duyệt),
@@ -92,8 +88,11 @@ export function ScriptEditorToolbar({
         (!currentChapter.createdBy || currentChapter.createdBy === selfUserId)));
 
   const pushedNumber = pushedVersion?.version.versionNumber;
+  // Đang viết thì ghi bản mới nhất vừa lưu; chờ duyệt hoặc đã khoá thì ghi bản đã gửi.
+  const shownNumber =
+    scriptStatus === 'Draft' ? (latestVersionNumber ?? pushedNumber) : pushedNumber;
   const statusLabel = [
-    pushedNumber != null && `v${pushedNumber}`,
+    shownNumber != null && `v${shownNumber}`,
     // Dải thông báo bên dưới đã ghi "Kịch bản đã khoá".
     (!isScriptFrozen || isArtistReference) && t(`writer.scriptEditor.status.${scriptStatus}`),
   ]
@@ -208,28 +207,6 @@ export function ScriptEditorToolbar({
                   chapterId={currentChapter.id}
                   isOpen
                   onClose={() => setStoryboardOpen(false)}
-                />
-              )}
-            </>
-          )}
-          {canViewProvenanceReport(effectiveRole) && seriesId && (
-            <>
-              <IconButton
-                variant='secondary'
-                data-testid='open-script-provenance-btn'
-                icon={<GitBranch aria-hidden='true' />}
-                aria-label={tf('productionWorkspace.taskEditor.historyProvenance')}
-                title={tf('productionWorkspace.taskEditor.historyProvenance')}
-                onClick={() => setProvenanceOpen(true)}
-              />
-              {provenanceOpen && (
-                <ChapterProvenanceModal
-                  seriesId={seriesId}
-                  chapterId={currentChapter.id}
-                  chapterNumber={currentChapter.chapterNumber}
-                  chapterTitle={currentChapter.title}
-                  viewerRole='Writer'
-                  onClose={() => setProvenanceOpen(false)}
                 />
               )}
             </>

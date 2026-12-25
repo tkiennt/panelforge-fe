@@ -6,6 +6,7 @@ import {
   filterCommentsByVersion,
   type VersionCommentKind,
 } from '@/shared/features/script-review/versionCommentFilter';
+import { canViewProvenanceReport } from '@/shared/features/provenance/provenanceRules';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import { ScriptRightBiblePanel } from '../../components/script/ScriptRightBiblePanel';
 import { PanelStageModal } from '../../components/script/PanelStageModal';
@@ -51,6 +52,7 @@ export function ScriptSidePanels({
     workspaceId,
     seriesId,
     effectiveUserId,
+    effectiveRole,
     currentChapter,
     isChapterLocked,
     setActiveRightDrawer,
@@ -323,6 +325,8 @@ export function ScriptSidePanels({
             setShowLinks(false);
             setActiveRightDrawer('comments');
           }}
+          // F-19: vai được đọc báo cáo nguồn gốc xem luôn trong ngăn này
+          provenanceSeriesId={canViewProvenanceReport(effectiveRole) ? seriesId : undefined}
           onClose={() => setActiveRightDrawer(null)}
         />
       )}

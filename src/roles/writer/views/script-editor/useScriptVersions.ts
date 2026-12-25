@@ -14,6 +14,8 @@ export function useScriptVersions(chapter: ChapterScriptInfo) {
   const [hasFlowDirty, setHasFlowDirty] = useState(false);
   const reloadInFlightRef = useRef<{ chapterId: string; promise: Promise<void> } | null>(null);
   const [hasUnpushedChanges, setHasUnpushedChanges] = useState(false);
+  /** Số của phiên bản mới nhất đã lưu, có thể chưa gửi duyệt. */
+  const [latestVersionNumber, setLatestVersionNumber] = useState<number | null>(null);
   const [expectedRevisionId, setExpectedRevisionId] = useState<string | null>(null);
   const expectedRevisionIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -29,13 +31,17 @@ export function useScriptVersions(chapter: ChapterScriptInfo) {
     const id = currentChapter?.id;
     if (!id) {
       setExpectedRevisionId(null);
+      setLatestVersionNumber(null);
       expectedRevisionIdRef.current = null;
       revisionKnownForRef.current = null;
       setVersionsLoadError(null);
       setHasUnpushedChanges(false);
       return;
     }
-    if (revisionKnownForRef.current !== id) revisionKnownForRef.current = null;
+    if (revisionKnownForRef.current !== id) {
+      revisionKnownForRef.current = null;
+      setLatestVersionNumber(null);
+    }
     let cancelled = false;
     chapterService
       .getScriptVersions(id)
@@ -43,6 +49,7 @@ export function useScriptVersions(chapter: ChapterScriptInfo) {
         if (cancelled) return;
         const latestId = list[0]?.id ?? null;
         setExpectedRevisionId(latestId);
+        setLatestVersionNumber(list[0]?.versionNumber ?? null);
         expectedRevisionIdRef.current = latestId;
         revisionKnownForRef.current = id;
         setVersionsLoadError(null);
@@ -88,6 +95,8 @@ export function useScriptVersions(chapter: ChapterScriptInfo) {
     reloadInFlightRef,
     hasUnpushedChanges,
     setHasUnpushedChanges,
+    latestVersionNumber,
+    setLatestVersionNumber,
     expectedRevisionId,
     setExpectedRevisionId,
     expectedRevisionIdRef,

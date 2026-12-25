@@ -692,43 +692,35 @@
     "untitledChapter": "Không tiêu đề",
     "tabs": {
       "snapshots": "Bản duyệt",
-      "provenance": "Provenance",
-      "runs": "Lịch sử AI",
-      "pages": "Lịch sử trang"
+      "provenance": "Nguồn gốc",
+      "runs": "AI",
+      "pages": "Trang"
     },
     "snapshots": {
       "loading": "Đang tải các bản duyệt...",
-      "empty": "Chương chưa được duyệt lần nào. Bản duyệt được tạo tự động khi Producer duyệt chương.",
+      "empty": "Chưa có bản duyệt",
       "itemTitle": "Bản duyệt #{number}",
       "latestBadge": "Hiện hành",
       "loadingManifest": "Đang tải manifest bản duyệt...",
-      "hashVerified": "Manifest còn nguyên vẹn: hash khớp chính xác với lúc duyệt.",
+      "hashVerified": "Dữ liệu còn nguyên như lúc duyệt.",
       "hashMismatch": "Cảnh báo: hash manifest không khớp, bản duyệt có thể đã bị can thiệp ngoài nền tảng.",
       "versionLabel": "Phiên bản",
-      "hashManifestLabel": "Hash Manifest",
-      "scriptRevisionsLabel": "Script Revisions",
+      "hashManifestLabel": "Mã kiểm",
+      "scriptRevisionsLabel": "Kịch bản",
       "effectiveBibleLabel": "Bible Hiệu lực",
       "lockedItemsCount": "{count} mục khoá",
       "colPage": "Trang",
       "colArtwork": "Artwork (SHA-256)",
-      "colCanvasVersion": "Phiên bản khung vẽ",
+      "colCanvasVersion": "Khung vẽ",
       "pageNumber": "Trang {number}",
       "noFullPageArt": "Chưa có ảnh cả trang",
-      "scriptVersionsCount": "{count} bản kịch bản"
+      "scriptVersionsCount": "{count} bản kịch bản",
+      "emptyHint": "Tự tạo khi Producer duyệt chương."
     },
     "report": {
-      "scopeLabel": "Phạm vi:",
-      "wholeChapter": "Cả chương",
-      "filterByRole": "Lọc theo vai trò:",
-      "stageBannerTitle": "Công đoạn hiện tại:",
-      "stageBannerPart1": "Chương này mới có phiên bản kịch bản (vai trò",
-      "stageBannerPart2": "). Khi",
-      "stageBannerPart3": "tải artwork,",
-      "stageBannerPart4": "đặt chữ hoặc",
-      "stageBannerPart5": "duyệt / trả về, các phiên bản đó sẽ tự xuất hiện tại đây.",
-      "loading": "Đang dựng báo cáo phả hệ (Provenance Report)...",
+      "loading": "Đang tải nguồn gốc…",
       "kpi": {
-        "aiWorkflowRun": "AI Workflow Run",
+        "aiWorkflowRun": "Lượt chạy AI",
         "acceptedSuggestions": "Đề xuất AI chấp nhận",
         "modifiedByHuman": "Người sửa đề xuất",
         "contentRevisions": "Phiên bản nội dung",
@@ -741,10 +733,9 @@
         "usedAiImageDrafts": "Nháp ảnh đã dùng",
         "aiArtworkVersions": "Artwork từ AI"
       },
-      "traceTitle": "Truy vết phả hệ nội dung",
+      "traceTitle": "Nguồn gốc từng phiên bản",
       "selectRevisionAria": "Chọn revision để truy vết",
-      "noMatchingRevisions": "Không có phiên bản nào phù hợp",
-      "noRevisionsInScope": "Chưa có phiên bản nội dung nào trong phạm vi và bộ lọc này.",
+      "noRevisionsInScope": "Chưa ghi nhận nguồn gốc nào",
       "originAi": "Từ đề xuất AI",
       "originHuman": "Do người viết/sửa",
       "originNoAiDetected": "Không thấy dấu AI",
@@ -752,7 +743,7 @@
       "noAiDetectedNote": "Hệ thống đã đối chiếu và không thấy dấu AI trên bản ảnh này; không phải bằng chứng về nguồn gốc.",
       "unassessedRevisionNote": "Bản ảnh này chưa được đối chiếu dấu AI.",
       "aiOriginNoDraftNote": "Phiên bản có nguồn AI nhưng không có chi tiết nháp kèm theo.",
-      "aiGenesisTitle": "Nguồn gốc sinh AI",
+      "aiGenesisTitle": "AI đã làm gì",
       "workflowLabel": "Workflow:",
       "aiModelLabel": "Mô hình AI:",
       "requestedByLabel": "Người chạy:",
@@ -822,7 +813,7 @@
       "aiDownloadDeclinedLabel": "Tải ảnh AI gốc:",
       "aiDownloadDeclinedValue": "Xác nhận không dùng",
       "manualRevisionNote": "Phiên bản này được thực hiện thủ công bởi thành viên dự án, không qua chuỗi đề xuất tự động.",
-      "reviewRightsTitle": "Thẩm định & Bản quyền",
+      "reviewRightsTitle": "Người quyết định",
       "decidedByLabel": "Người duyệt:",
       "decisionLabel": "Quyết định:",
       "modificationLevelLabel": "Mức độ sửa:",
@@ -841,8 +832,8 @@
       "timesCount": " ({count} lần)",
       "reviewStatusLabel": "Trạng thái duyệt:",
       "commentLabel": "Nhận xét:",
-      "timelineTitle": "Dòng thời gian sự kiện",
-      "eventsRecorded": "{count} sự kiện được ghi nhận",
+      "timelineTitle": "Dòng thời gian",
+      "eventsRecorded": "{count} sự kiện",
       "noEvents": "Chưa có sự kiện nào được ghi nhận.",
       "collapse": "Thu gọn",
       "viewDetails": "Xem chi tiết"
@@ -850,7 +841,7 @@
     "runs": {
       "loading": "Đang tải lịch sử các lượt chạy AI...",
       "empty": "Chương chưa có lượt chạy AI nào.",
-      "listHeader": "{total} lần chạy workflow AI trong chương (mới nhất xếp trước):",
+      "listHeader": "{total} lượt chạy AI, mới nhất trước",
       "noBrief": "Không có mô tả yêu cầu.",
       "collapse": "Thu gọn",
       "viewFullContent": "Xem toàn bộ nội dung ({count} ký tự)",
@@ -899,9 +890,7 @@
       "ChapterApproved": "Đã nghiệm thu",
       "HandedOffAndPublished": "Đã bàn giao & phát hành"
     },
-    "taskEditor": {
-      "historyProvenance": "Lịch sử & nguồn gốc"
-    }
+    "taskEditor": {}
   },
   "scriptReview": {
     "generalComment": "Góp ý chung",
