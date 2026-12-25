@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Crop, LayoutTemplate, Lock, Paintbrush, Scissors, Upload } from 'lucide-react';
+import { Crop, LayoutTemplate, Paintbrush, Scissors, Upload } from 'lucide-react';
 import { features } from '@/config/features';
 import { useTranslation } from '@/lib/i18n';
 import { Button, ConfirmDialog, Spinner } from '@/shared/ui';
@@ -31,9 +31,6 @@ interface ArtistLayoutToolbarProps {
   controls?: React.ReactNode;
   /** Hiện nút tách khung trong trình duyệt (XY-cut). Tắt thì nút OpenCV đảm nhận cả lần tách đầu. */
   browserSplitEnabled?: boolean;
-  /** TASK-429: nút mở Inspector Drawer ở màn hình <1280px. */
-  /** Lỗi tách đang hiện trên trang kèm nút Thử lại, nên nút tách ở đây lùi thành phụ. */
-  splitFailed?: boolean;
   /** TASK-456.16: nút mở ngăn "AI vẽ trang" ở bàn Artist. */
   onOpenAiPageDrawer?: () => void;
 }
@@ -58,7 +55,6 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
   panelCount = 0,
   originalFileName,
   controls,
-  splitFailed = false,
   onOpenAiPageDrawer,
   browserSplitEnabled = features.browserPanelSplit,
 }) => {
@@ -80,10 +76,10 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
   const uploadButton = (mode: 'upload' | 'replace' | 'resplit') => (
     <Button
       size='sm'
-      variant={mode === 'upload' ? 'primary' : 'secondary'}
+      variant='secondary'
       onClick={() => handleRequestUploadPage(mode === 'resplit')}
       data-testid='btn-upload-sketch-simple'
-      leadingIcon={<Upload className='h-3.5 w-3.5' aria-hidden='true' />}
+      leadingIcon={<Upload className='h-3.5 w-3.5 lg:max-xl:hidden' aria-hidden='true' />}
     >
       {t(
         mode === 'resplit'
@@ -98,19 +94,15 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
   return (
     <section
       aria-label={t('layoutToolbar.ariaLabel')}
-      className='flex min-h-12 w-full shrink-0 flex-wrap items-center gap-2 border-b border-studio-line-soft bg-studio-paper-warm px-3 py-1.5'
+      className='flex min-h-12 w-full shrink-0 flex-wrap items-center gap-1.5 max-lg:[&_button]:min-w-10 lg:max-xl:[&_button]:px-1 xl:max-2xl:[&_button]:px-2 lg:max-xl:gap-1 lg:max-xl:px-1 border-b border-studio-line-soft bg-studio-paper-pure px-2 py-1.5 [&_button]:rounded-none'
+      title={originalFileName}
       data-testid='artist-layout-toolbar'
     >
-      {readOnly ? (
-        <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-studio-ink-muted'>
-          <Lock className='size-3.5' aria-hidden='true' />
-          {t('layoutToolbar.readOnly')}
-        </span>
-      ) : (
+      {!readOnly && (
         <div
           role='group'
           aria-label={t('layoutToolbar.uploadModeLabel')}
-          className='inline-flex shrink-0 rounded-full border border-studio-line-soft bg-studio-track p-0.5'
+          className='inline-flex shrink-0 border border-studio-ink'
         >
           {(['page', 'panel'] as const).map((mode) => (
             <button
@@ -119,9 +111,9 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
               aria-pressed={uploadMode === mode}
               onClick={() => onUploadModeChange?.(mode)}
               data-testid={`upload-mode-${mode}`}
-              className={`focus-ring cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+              className={`focus-ring cursor-pointer min-h-8 px-2 py-1 text-xs font-semibold transition-colors ${
                 uploadMode === mode
-                  ? 'bg-studio-paper-pure text-studio-accent-text shadow-2xs'
+                  ? 'bg-studio-ink text-studio-paper-pure'
                   : 'text-studio-ink-muted hover:text-studio-ink'
               }`}
             >
@@ -132,90 +124,88 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
       )}
 
       {!readOnly && (
-        <div className='flex min-w-0 flex-wrap items-center gap-1.5'>
+        <div className='contents'>
           {uploadMode === 'page' && !hasSketch && hasPanels && uploadButton('resplit')}
-          {uploadMode === 'page' && hasSketch && (
-            <>
-              {isReferenceSketch ? uploadButton('upload') : uploadButton('replace')}
-              {browserSplitEnabled && canSavePageResult && !isInkOrColorStage && (
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  onClick={onSplitPanels}
-                  disabled={isDetectingPanels || isSavingLayout}
-                  leadingIcon={<Scissors className='h-3.5 w-3.5' aria-hidden='true' />}
-                >
-                  {t('layoutToolbar.reExtractPanels')}
-                </Button>
-              )}
-              {browserSplitEnabled &&
-                !isReferenceSketch &&
-                !canSavePageResult &&
-                (!isInkOrColorStage || hasPanels) && (
+          {uploadMode === 'page' &&
+            hasSketch &&
+            (isReferenceSketch ? uploadButton('upload') : uploadButton('replace'))}
+          <div className='flex flex-wrap items-center gap-1 lg:max-xl:gap-0 empty:hidden'>
+            {uploadMode === 'page' && hasSketch && (
+              <>
+                {browserSplitEnabled && canSavePageResult && !isInkOrColorStage && (
                   <Button
                     size='sm'
-                    variant={hasPanels || splitFailed ? 'secondary' : 'primary'}
+                    variant='secondary'
                     onClick={onSplitPanels}
                     disabled={isDetectingPanels || isSavingLayout}
-                    data-testid='btn-split-panels-simple'
+                    leadingIcon={<Scissors className='h-3.5 w-3.5' aria-hidden='true' />}
+                  >
+                    {t('layoutToolbar.reExtractPanels')}
+                  </Button>
+                )}
+                {browserSplitEnabled &&
+                  !isReferenceSketch &&
+                  !canSavePageResult &&
+                  (!isInkOrColorStage || hasPanels) && (
+                    <Button
+                      size='sm'
+                      variant='ghost'
+                      onClick={onSplitPanels}
+                      disabled={isDetectingPanels || isSavingLayout}
+                      data-testid='btn-split-panels-simple'
+                      title={t('layoutToolbar.extractPanels')}
+                      leadingIcon={
+                        isDetectingPanels ? (
+                          <Spinner size='sm' tone='current' />
+                        ) : (
+                          <Scissors className='h-3.5 w-3.5' aria-hidden='true' />
+                        )
+                      }
+                    >
+                      <span className='max-xl:sr-only'>
+                        {t(
+                          isDetectingPanels
+                            ? 'layoutToolbar.splittingPanels'
+                            : 'layoutToolbar.extractPanels',
+                        )}
+                      </span>
+                    </Button>
+                  )}
+                {showServerSplit && !isReferenceSketch && (
+                  <Button
+                    size='sm'
+                    variant='ghost'
+                    onClick={onRecutPanels}
+                    disabled={isDetectingPanels || isSavingLayout}
+                    data-testid='recut-panels-btn'
+                    title={t(
+                      hasPanels
+                        ? 'layoutToolbar.recutPanelsTitle'
+                        : 'layoutToolbar.serverSplitTitle',
+                    )}
                     leadingIcon={
                       isDetectingPanels ? (
-                        <Spinner size='sm' tone='current' />
+                        <Spinner size='sm' tone='current' label={t('common.loading')} />
                       ) : (
-                        <Scissors className='h-3.5 w-3.5' aria-hidden='true' />
+                        <Crop className='h-3.5 w-3.5' aria-hidden='true' />
                       )
                     }
                   >
-                    {t(
-                      isDetectingPanels
-                        ? 'layoutToolbar.splittingPanels'
-                        : 'layoutToolbar.extractPanels',
-                    )}
+                    <span className='max-xl:sr-only'>
+                      {t(
+                        isDetectingPanels
+                          ? 'layoutToolbar.splittingPanels'
+                          : hasPanels
+                            ? 'layoutToolbar.recutPanels'
+                            : 'layoutToolbar.extractPanels',
+                      )}
+                    </span>
                   </Button>
                 )}
-              {showServerSplit && !isReferenceSketch && (
-                <Button
-                  size='sm'
-                  variant={hasPanels || splitFailed ? 'secondary' : 'primary'}
-                  onClick={onRecutPanels}
-                  disabled={isDetectingPanels || isSavingLayout}
-                  data-testid='recut-panels-btn'
-                  title={t(
-                    hasPanels ? 'layoutToolbar.recutPanelsTitle' : 'layoutToolbar.serverSplitTitle',
-                  )}
-                  leadingIcon={
-                    isDetectingPanels ? (
-                      <Spinner size='sm' tone='current' label={t('common.loading')} />
-                    ) : (
-                      <Crop className='h-3.5 w-3.5' aria-hidden='true' />
-                    )
-                  }
-                >
-                  {t(
-                    isDetectingPanels
-                      ? 'layoutToolbar.splittingPanels'
-                      : hasPanels
-                        ? 'layoutToolbar.recutPanels'
-                        : 'layoutToolbar.extractPanels',
-                  )}
-                </Button>
-              )}
-            </>
-          )}
+              </>
+            )}
 
-          {uploadMode === 'panel' && !isInkOrColorStage && !hasPanels && (
-            <Button
-              size='sm'
-              variant='primary'
-              onClick={onOpenTemplates}
-              data-testid='btn-open-templates-simple'
-              leadingIcon={<LayoutTemplate className='h-3.5 w-3.5' aria-hidden='true' />}
-            >
-              {t('layoutToolbar.chooseTemplate')}
-            </Button>
-          )}
-          {uploadMode === 'panel' && !isInkOrColorStage && hasPanels && (
-            <>
+            {uploadMode === 'panel' && !isInkOrColorStage && !hasPanels && (
               <Button
                 size='sm'
                 variant='secondary'
@@ -225,19 +215,33 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
               >
                 {t('layoutToolbar.chooseTemplate')}
               </Button>
-            </>
-          )}
-          {onOpenAiPageDrawer && (
-            <Button
-              size='sm'
-              variant='secondary'
-              onClick={onOpenAiPageDrawer}
-              data-testid='artist-ai-page-open-btn'
-              leadingIcon={<Paintbrush className='h-3.5 w-3.5' aria-hidden='true' />}
-            >
-              {t('aiPage.openBtn')}
-            </Button>
-          )}
+            )}
+            {uploadMode === 'panel' && !isInkOrColorStage && hasPanels && (
+              <>
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  onClick={onOpenTemplates}
+                  data-testid='btn-open-templates-simple'
+                  leadingIcon={<LayoutTemplate className='h-3.5 w-3.5' aria-hidden='true' />}
+                >
+                  {t('layoutToolbar.chooseTemplate')}
+                </Button>
+              </>
+            )}
+            {onOpenAiPageDrawer && (
+              <Button
+                size='sm'
+                variant='ghost'
+                onClick={onOpenAiPageDrawer}
+                data-testid='artist-ai-page-open-btn'
+                title={t('aiPage.openBtn')}
+                leadingIcon={<Paintbrush className='h-3.5 w-3.5' aria-hidden='true' />}
+              >
+                <span className='max-xl:sr-only'>{t('aiPage.openBtn')}</span>
+              </Button>
+            )}
+          </div>
         </div>
       )}
 
@@ -253,11 +257,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
         </p>
       ) : (
         originalFileName && (
-          <p
-            className='max-w-56 min-w-0 flex-1 basis-0 truncate text-xs text-studio-ink-subtle'
-            title={originalFileName}
-            data-testid='canvas-page-source'
-          >
+          <p className='sr-only' title={originalFileName} data-testid='canvas-page-source'>
             {originalFileName}
           </p>
         )

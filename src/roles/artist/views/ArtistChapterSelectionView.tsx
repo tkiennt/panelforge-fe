@@ -163,7 +163,14 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
           : status === 'PreProduction'
             ? t('chapterSelection.statusPreProduction')
             : t('chapterSelection.statusInProduction');
-    return <StatusBadge kind='chapter' status={status || 'InProduction'} label={label} />;
+    return (
+      <StatusBadge
+        className='rounded-none border-0 bg-transparent text-studio-ink'
+        kind='chapter'
+        status={status || 'InProduction'}
+        label={label}
+      />
+    );
   };
 
   const renderNote = (chapter: ChapterDto) => {
@@ -221,7 +228,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
   return (
     <PageContainer
       data-testid='artist-chapter-selection-view'
-      className='space-y-4 py-6 text-studio-ink font-sans'
+      className='space-y-4 py-6 [&_button]:rounded-none text-studio-ink font-sans'
     >
       <PageHeader
         icon={<Palette className='w-5 h-5' />}
@@ -234,7 +241,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
           padding='sm'
           tone='warning'
           data-testid='artist-pending-bible-designs'
-          className='flex flex-wrap items-center justify-between gap-2 border-studio-warning-line bg-studio-warning-soft'
+          className='flex flex-wrap items-center justify-between gap-2 border-studio-line-soft bg-studio-paper-pure rounded-none'
         >
           <div className='flex flex-wrap items-center gap-2 min-w-0'>
             <Button
@@ -249,7 +256,11 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
             </Button>
             <div className='flex flex-wrap items-center gap-1.5 min-w-0'>
               {pendingDesignItems.slice(0, 3).map((item) => (
-                <Badge key={item.revisionId} tone='warning' className='font-normal'>
+                <Badge
+                  key={item.revisionId}
+                  tone='warning'
+                  className='rounded-none border-none bg-transparent font-normal text-studio-ink-muted'
+                >
                   {formatPendingDesignItem(item)}
                 </Badge>
               ))}

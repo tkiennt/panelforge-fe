@@ -5,7 +5,7 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { Alert, Badge, Button, Card, CardBody, Field, Textarea } from '@/shared/ui';
+import { Alert, Button, Card, CardBody, Field, Textarea } from '@/shared/ui';
 import type { BibleEntryRevisionDto, BibleReviewStatus } from '@/services/bible.service';
 import {
   aiImageDraftsService,
@@ -212,7 +212,7 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
 
   return (
     <div className='flex flex-col gap-4 p-5' data-testid='bible-sheet-studio'>
-      <Card>
+      <Card className='rounded-none border border-studio-ink bg-studio-paper-pure shadow-none'>
         <CardBody className='flex flex-col gap-2'>
           <div className='flex flex-wrap items-center gap-2'>
             <span
@@ -222,14 +222,15 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
               {entryName}
             </span>
             {entryCategoryLabel && (
-              <Badge tone='neutral' size='sm'>
-                {entryCategoryLabel}
-              </Badge>
+              <span className='text-xs text-studio-ink-muted'>· {entryCategoryLabel}</span>
             )}
             {variantLabel && (
-              <Badge tone='info' size='sm' data-testid='bible-sheet-variant'>
+              <span
+                className='border border-studio-line px-1.5 py-0.5 text-xs text-studio-ink-muted'
+                data-testid='bible-sheet-variant'
+              >
                 {t('features.aiStudio.bible.variantLabel', { variant: variantLabel })}
-              </Badge>
+              </span>
             )}
           </div>
           {entryDescription?.trim() && (
@@ -245,10 +246,10 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
         </CardBody>
       </Card>
 
-      <Card>
+      <Card className='rounded-none border border-studio-line bg-studio-paper-pure shadow-none'>
         <CardBody className='flex flex-col gap-3'>
           <div
-            className='flex min-h-72 items-center justify-center rounded-xl border border-studio-line-soft bg-studio-paper p-3'
+            className='flex min-h-72 items-center justify-center border border-studio-line-soft bg-studio-hover p-3'
             data-testid='bible-sheet-viewer'
           >
             {selected && ready ? (
@@ -256,7 +257,7 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
                 src={aiImageDraftsService.getDraftImagePath(seriesId, selected.id)}
                 alt={t('features.aiStudio.bible.imageAlt', { name: entryName })}
                 showLoader
-                className='max-h-[55vh] w-auto max-w-full rounded-lg object-contain'
+                className='max-h-[55vh] w-auto max-w-full object-contain'
               />
             ) : selected && isActiveDraftStatus(selected.status) ? (
               <p className='text-xs text-studio-ink-muted' role='status'>
@@ -265,7 +266,7 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
                   : t('features.aiStudio.viewer.running')}
               </p>
             ) : selected?.status === 'Failed' ? (
-              <p className='text-xs text-rose-700' role='alert'>
+              <p className='text-xs text-studio-danger' role='alert'>
                 {selected.errorMessage ?? t('features.aiStudio.draftStatus.Failed')}
               </p>
             ) : (
@@ -291,10 +292,10 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
                       aria-pressed={d.id === selected?.id}
                       data-testid={`bible-sheet-draft-${d.id}`}
                       className={cn(
-                        'flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border-2 bg-studio-paper',
+                        'focus-ring flex h-20 w-20 items-center justify-center overflow-hidden border-2 bg-studio-hover',
                         d.id === selected?.id
-                          ? 'border-studio-accent'
-                          : 'border-transparent hover:border-studio-accent-border',
+                          ? 'border-studio-ink'
+                          : 'border-transparent hover:border-studio-line',
                       )}
                     >
                       {thumbStatus === 'Ready' || thumbStatus === 'Used' ? (
@@ -320,25 +321,30 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
         </CardBody>
       </Card>
 
-      <Card>
+      <Card className='rounded-none border border-studio-line bg-studio-paper-pure shadow-none'>
         <CardBody className='flex flex-col gap-3'>
           {isLocked && (
-            <Alert tone='warning' data-testid='bible-sheet-locked'>
+            <Alert tone='warning' className='rounded-none' data-testid='bible-sheet-locked'>
               {t('features.aiStudio.bible.locked')}
             </Alert>
           )}
           {unavailableReason && (
-            <Alert tone='warning' data-testid='bible-sheet-blocked'>
+            <Alert tone='warning' className='rounded-none' data-testid='bible-sheet-blocked'>
               {unavailableReason}
             </Alert>
           )}
           {actionError && (
-            <Alert tone='danger' role='alert' data-testid='bible-sheet-error'>
+            <Alert
+              tone='danger'
+              role='alert'
+              className='rounded-none'
+              data-testid='bible-sheet-error'
+            >
               {actionError}
             </Alert>
           )}
           {isSubmittedPendingCanon && (
-            <Alert tone='info' data-testid='bible-sheet-pending-canon'>
+            <Alert tone='info' className='rounded-none' data-testid='bible-sheet-pending-canon'>
               {t('features.aiStudio.bible.pendingCanon')}
             </Alert>
           )}
@@ -349,11 +355,13 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
               placeholder={t('features.aiStudio.bible.instructionPlaceholder')}
               rows={3}
               maxLength={1000}
+              className='rounded-none'
               data-testid='bible-sheet-instruction'
             />
           </Field>
           <Button
-            variant='ai'
+            variant='primary'
+            className='min-h-10 rounded-none'
             leadingIcon={<Paintbrush className='h-4 w-4' aria-hidden='true' />}
             loading={busy === 'generate'}
             disabled={busy !== null || generating || isActionDisabled}
@@ -363,15 +371,20 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
             {t('features.aiStudio.bible.generate')}
           </Button>
           {effectiveStatus === 'Used' && (
-            <Badge tone='success' size='sm' data-testid='bible-sheet-used-badge'>
+            <span
+              className='inline-flex items-center gap-1.5 text-xs font-semibold text-studio-ink'
+              data-testid='bible-sheet-used-badge'
+            >
+              <span className='size-2 bg-studio-ink' aria-hidden='true' />
               {t('features.aiStudio.bible.usedBadge')}
-            </Badge>
+            </span>
           )}
           {effectiveStatus === 'Ready' && (
             <div className='flex flex-wrap gap-2'>
               <Button
-                variant='success'
+                variant='secondary'
                 size='sm'
+                className='min-h-10 rounded-none'
                 leadingIcon={<CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />}
                 loading={busy === 'use'}
                 disabled={busy !== null || isActionDisabled}
@@ -383,6 +396,7 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
               <Button
                 variant='danger'
                 size='sm'
+                className='min-h-10 rounded-none'
                 leadingIcon={<Trash2 className='h-3.5 w-3.5' aria-hidden='true' />}
                 loading={busy === 'discard'}
                 disabled={busy !== null}

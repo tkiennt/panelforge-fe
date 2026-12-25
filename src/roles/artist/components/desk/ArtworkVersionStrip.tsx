@@ -264,7 +264,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
         <div
           role='alert'
           data-testid='artwork-version-conflict-alert'
-          className='flex items-start gap-1.5 rounded-lg border border-studio-warning-line bg-studio-warning-soft px-2.5 py-1.5 text-xs text-studio-warning'
+          className='flex items-start gap-1.5 rounded-none border border-studio-warning-line bg-studio-warning-soft px-2.5 py-1.5 text-xs text-studio-warning'
         >
           <AlertTriangle
             className='w-3.5 h-3.5 text-studio-warning shrink-0 mt-0.5'
@@ -289,7 +289,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
                 aria-pressed={isSelected}
                 onClick={() => setSelectedVersionId(ver.id)}
                 className={cn(
-                  'focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md border px-2.5 font-mono text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none',
+                  'focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-none border px-2.5 font-mono text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none',
                   isSelected
                     ? 'border-studio-accent-border bg-studio-accent-soft text-studio-accent-ink'
                     : 'border-studio-line-card text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink',
@@ -299,7 +299,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
                 {isLatest && (
                   <CheckCircle2
                     data-testid={`artwork-version-latest-badge-${ver.id}`}
-                    className='h-3 w-3 text-studio-success'
+                    className='h-3 w-3 text-studio-ink'
                     aria-label={t('artworkVersions.latestBadge')}
                   />
                 )}
@@ -312,7 +312,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
       <div
         data-testid='artwork-version-detail'
         className={`flex items-center justify-between gap-2 ${
-          isSingle ? '' : 'rounded-md bg-studio-hover px-2 py-1.5'
+          isSingle ? '' : 'rounded-none bg-studio-hover px-2 py-1.5'
         }`}
       >
         <div className='flex min-w-0 flex-wrap items-center gap-1.5'>
@@ -341,7 +341,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
                 version: activeVersion.versionNumber,
               })}
               title={t('artworkVersions.previewAria', { version: activeVersion.versionNumber })}
-              className='focus-ring inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-studio-ink-muted hover:bg-studio-track disabled:opacity-50'
+              className='focus-ring inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-none text-studio-ink-muted hover:bg-studio-track disabled:opacity-50'
             >
               {previewingId === activeVersion.id ? (
                 <Spinner size='xs' tone='current' label={t('common.loading')} />
@@ -352,7 +352,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
           )}
           {activeVersion.id === latestVersion.id
             ? (!isSingle || pageIsCurrent) && (
-                <span className='text-xs font-semibold text-studio-success'>
+                <span className='text-xs font-semibold text-studio-ink'>
                   {t(pageIsCurrent ? 'artworkVersions.inUseBadge' : 'artworkVersions.latestBadge')}
                 </span>
               )
@@ -362,7 +362,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
                   data-testid={`artwork-version-restore-${activeVersion.id}`}
                   disabled={restoringId !== null}
                   onClick={() => void handleRestore(activeVersion)}
-                  className='focus-ring inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-md border border-studio-accent-border bg-studio-accent-soft px-2 text-xs font-semibold text-studio-accent-text transition-colors hover:bg-studio-accent-soft disabled:cursor-not-allowed disabled:opacity-50'
+                  className='focus-ring inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-none border border-studio-accent-border bg-studio-accent-soft px-2 text-xs font-semibold text-studio-accent-text transition-colors hover:bg-studio-accent-soft disabled:cursor-not-allowed disabled:opacity-50'
                 >
                   {restoringId === activeVersion.id ? (
                     <Spinner size='xs' tone='current' />
@@ -381,7 +381,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
 
       {replacedPanelVersions.length > 0 && (
         <details data-testid='artwork-version-replaced' className='text-xs text-studio-ink-subtle'>
-          <summary className='focus-ring w-fit cursor-pointer rounded font-semibold'>
+          <summary className='focus-ring w-fit cursor-pointer rounded-none font-semibold'>
             {t('artworkVersions.replacedPanelImages', {
               scope: replacedScopeLabel,
               count: replacedPanelVersions.length,
@@ -401,7 +401,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
                     disabled={previewingId !== null}
                     onClick={() => void handlePreviewVersion(ver, replacedScopeLabel)}
                     aria-label={`${replacedScopeLabel} · ${t('artworkVersions.previewAria', { version: ver.versionNumber })}`}
-                    className='focus-ring inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-studio-ink-muted hover:bg-studio-track disabled:opacity-50'
+                    className='focus-ring inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-none text-studio-ink-muted hover:bg-studio-track disabled:opacity-50'
                   >
                     {previewingId === ver.id ? (
                       <Spinner size='xs' tone='current' label={t('common.loading')} />

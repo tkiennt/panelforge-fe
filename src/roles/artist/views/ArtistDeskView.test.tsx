@@ -112,7 +112,7 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.getByTestId('canva-tab-script')).toBeInTheDocument();
     expect(screen.getByTestId('canva-tab-bible')).toBeInTheDocument();
     // Cột phải mở sẵn ở tab Trang này.
-    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('split-panel-strip')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('canva-tab-script'));
     expect(screen.getByTestId('canva-secondary-drawer')).not.toHaveClass('w-0');
@@ -3506,6 +3506,9 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         await waitFor(() => {
           expect(headerRef.current?.isSubmitDisabled).toBe(true);
           expect(headerRef.current?.submitDisabledReason).toBeTruthy();
+          expect(screen.getByTestId('focus-submit-disabled-reason')).toHaveTextContent(
+            headerRef.current?.submitDisabledReason ?? '',
+          );
         });
         expect(screen.queryByText(/Huyết Thống Viễn Cổ/)).not.toBeInTheDocument();
         fireEvent.click(screen.getByTestId('canva-tab-bible'));

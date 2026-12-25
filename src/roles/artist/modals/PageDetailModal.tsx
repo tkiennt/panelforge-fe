@@ -73,7 +73,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
       closeLabel={t('common.close')}
       title={
         <div className='flex items-center gap-2.5'>
-          <span className='px-2.5 py-1 rounded-lg bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border font-mono text-xs font-bold shadow-2xs'>
+          <span className='px-2.5 py-1 rounded-none bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border font-mono text-xs font-bold shadow-2xs'>
             {pageNumber}
           </span>
           <span className='text-xs font-mono text-studio-ink-muted font-medium'>
@@ -107,14 +107,14 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
       <div className='space-y-5 max-h-[75vh] overflow-y-auto'>
         {/* Top Banner Image or Wireframe */}
         {card.imageUrl ? (
-          <div className='relative w-full h-56 bg-stone-900 rounded-xl overflow-hidden border border-studio-line'>
+          <div className='relative w-full h-56 bg-studio-ink rounded-none overflow-hidden border border-studio-line'>
             <img src={card.imageUrl} alt={card.title} className='w-full h-full object-cover' />
-            <div className='absolute top-2.5 right-2.5 bg-black/80 text-white font-mono text-xs px-2.5 py-1 rounded-md shadow-2xs'>
+            <div className='absolute top-2.5 right-2.5 bg-studio-ink/80 text-studio-paper-pure font-mono text-xs px-2.5 py-1 rounded-none shadow-2xs'>
               {t('pageDetailModal.printBadge')}
             </div>
           </div>
         ) : (
-          <div className='w-full h-32 bg-studio-paper-warm rounded-xl border border-studio-line flex items-center justify-center text-center p-4'>
+          <div className='w-full h-32 bg-studio-paper-warm rounded-none border border-studio-line flex items-center justify-center text-center p-4'>
             <div>
               <div className='font-mono text-sm font-bold text-studio-ink'>
                 {pageNumber}: {card.title}
@@ -161,9 +161,9 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
                 type='button'
                 key={s.key}
                 onClick={() => handleStageChange(s.key)}
-                className={`px-3 py-2 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-2 rounded-none text-xs font-mono font-semibold transition-all cursor-pointer ${
                   card.stage === s.key
-                    ? 'bg-studio-accent text-studio-accent-ink shadow-soft-sm'
+                    ? 'bg-studio-ink text-studio-paper-pure'
                     : 'bg-studio-paper-warm text-studio-ink-muted hover:bg-studio-paper hover:text-studio-ink border border-studio-line'
                 }`}
               >
@@ -174,7 +174,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
         </div>
 
         {/* Metadata Grid */}
-        <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-studio-paper-warm rounded-xl border border-studio-line text-xs font-mono'>
+        <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 py-4 border-y border-studio-line-soft text-xs font-mono'>
           <div className='flex items-center justify-between'>
             <span className='text-studio-ink-muted'>{t('pageDetailModal.assigneeLabel')}</span>
             <strong className='text-studio-ink'>
@@ -194,7 +194,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
           </div>
           <div className='flex items-center justify-between'>
             <span className='text-studio-ink-muted'>{t('pageDetailModal.artworkStatusLabel')}</span>
-            <span className='text-emerald-700 font-bold'>{t('pageDetailModal.artworkSaved')}</span>
+            <span className='text-studio-ink font-bold'>{t('pageDetailModal.artworkSaved')}</span>
           </div>
         </div>
 
@@ -203,7 +203,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
           <label className='block text-xs font-mono font-bold uppercase tracking-wider text-studio-ink-muted mb-2'>
             {t('pageDetailModal.editorialNotesLabel')}
           </label>
-          <div className='p-3 bg-studio-paper-card rounded-xl border border-studio-line text-xs text-studio-ink'>
+          <div className='py-3 border-t border-studio-line-soft text-xs text-studio-ink'>
             {initialComment}
           </div>
         </div>

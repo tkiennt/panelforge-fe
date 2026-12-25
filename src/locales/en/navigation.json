@@ -99,6 +99,8 @@
     "mainMenuAria": "Main menu"
   },
   "focus": {
+    "submitOtherPages": "Submit other pages",
+    "backToDeskChapter": "Back to chapter",
     "workspaceTitle": {
       "artist": "Artist Drawing Desk",
       "scriptReview": "Script Review",

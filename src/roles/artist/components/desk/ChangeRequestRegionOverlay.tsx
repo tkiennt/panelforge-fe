@@ -46,8 +46,10 @@ export const ChangeRequestRegionOverlay: React.FC<ChangeRequestRegionOverlayProp
             data-testid={`change-request-region-${mark.id}`}
             data-focused={focused ? 'true' : undefined}
             title={mark.description}
-            className={`absolute rounded-sm border-2 border-dashed ${
-              focused ? 'border-rose-600 bg-rose-500/15' : 'border-rose-500/80 bg-rose-500/5'
+            className={`absolute rounded-none border-2 border-dashed ${
+              focused
+                ? 'border-studio-danger bg-studio-danger/15'
+                : 'border-studio-danger/80 bg-studio-danger/5'
             } ${mark.onOlderVersion ? 'opacity-60' : ''}`}
             style={{
               left: `${rect.x}%`,
@@ -57,7 +59,7 @@ export const ChangeRequestRegionOverlay: React.FC<ChangeRequestRegionOverlayProp
             }}
           >
             <span
-              className='absolute -top-2.5 -left-2.5 min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center shadow-2xs'
+              className='absolute -top-2.5 -left-2.5 min-w-5 h-5 px-1 rounded-none bg-studio-danger text-studio-paper-pure text-xs font-bold flex items-center justify-center shadow-2xs'
               aria-label={t('changeRegion.markAria', { num: idx + 1, text: mark.description })}
             >
               {idx + 1}

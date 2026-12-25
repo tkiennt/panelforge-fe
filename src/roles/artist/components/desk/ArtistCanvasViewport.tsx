@@ -130,7 +130,6 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
             sketch && !showSplitResult ? (referenceLabel ?? sketch.fileName) : undefined
           }
           controls={controls}
-          splitFailed={splitFailed}
           onOpenAiPageDrawer={onOpenAiPageDrawer}
         />
       )}
@@ -162,7 +161,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
             <div
               key={pageKey}
               data-testid='artist-blank-sheet'
-              className='pf-paper-light relative h-full w-full overflow-hidden rounded-[2px] border border-studio-line/80 bg-studio-paper-pure shadow-md'
+              className='pf-paper-light relative h-full w-full overflow-hidden rounded-none border border-studio-line/80 bg-studio-paper-pure shadow-md'
             >
               <div
                 className={`relative h-full w-full overflow-hidden bg-studio-paper-pure ${isDragging ? 'ring-2 ring-inset ring-studio-accent' : ''}`}
@@ -197,7 +196,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                 {CROP_MARKS.map((position) => (
                   <div
                     key={position}
-                    className={`pointer-events-none absolute z-10 h-3 w-3 border-stone-400/80 ${position}`}
+                    className={`pointer-events-none absolute z-10 h-3 w-3 border-studio-ink/80 ${position}`}
                   />
                 ))}
                 {uploadMode === 'page' && sketch && (
@@ -211,7 +210,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                   />
                 )}
                 {uploadMode === 'page' && sketch && isInkOrColorStage && !hasPanels && (
-                  <span className='absolute left-1/2 top-4 z-20 -translate-x-1/2 rounded-md bg-stone-900/85 px-3 py-1.5 text-xs font-semibold text-white'>
+                  <span className='absolute left-1/2 top-4 z-20 -translate-x-1/2 rounded-none bg-studio-ink/85 px-3 py-1.5 text-xs font-semibold text-studio-paper-pure'>
                     {t('canvasViewport.noPanelsTitle')}
                   </span>
                 )}
@@ -219,7 +218,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                   <div className='pointer-events-none absolute inset-0 z-35 flex items-center justify-center bg-studio-paper-pure/60'>
                     <div
                       role='status'
-                      className='flex items-center gap-2 rounded-xl border border-studio-line-card bg-studio-paper-pure px-4 py-3 text-sm font-semibold text-studio-ink shadow-lg'
+                      className='flex items-center gap-2 rounded-none border border-studio-line-card bg-studio-paper-pure px-4 py-3 text-sm font-semibold text-studio-ink shadow-lg'
                     >
                       <Spinner size='sm' tone='brand' />
                       <span>{t('canvasViewport.detectingPanels')}</span>
@@ -231,14 +230,14 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                     <div
                       role='alert'
                       data-testid='canvas-split-failed'
-                      className='space-y-3 rounded-xl border border-studio-danger/30 bg-studio-paper-pure p-4 text-center shadow-lg'
+                      className='space-y-3 rounded-none border border-studio-danger/30 bg-studio-paper-pure p-4 text-center shadow-lg'
                     >
                       <p className='flex items-center justify-center gap-2 text-sm font-semibold text-studio-danger'>
                         <CircleAlert className='size-4 shrink-0' aria-hidden='true' />
                         {t('canvasViewport.splitFailedTitle')}
                       </p>
                       <div className='flex flex-wrap justify-center gap-2'>
-                        <Button size='sm' variant='primary' onClick={onSplitPanels}>
+                        <Button size='sm' variant='secondary' onClick={onSplitPanels}>
                           {t('canvasViewport.splitRetry')}
                         </Button>
                         {!isInkOrColorStage && (
@@ -253,13 +252,13 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                 {acceptDrop && !sketch && (
                   <div
                     data-testid='canvas-drop-zone'
-                    className={`absolute flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
+                    className={`absolute flex flex-col items-center justify-center rounded-none border-2 border-dashed p-6 text-center transition-colors ${
                       isDragging
                         ? 'border-studio-accent bg-studio-accent-soft'
                         : 'border-studio-line bg-studio-paper-warm'
                     } ${hasPanels ? 'inset-x-[14%] top-1/2 z-30 -translate-y-1/2' : 'inset-[8%] z-20'}`}
                   >
-                    <span className='mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-studio-accent-soft text-studio-accent-text'>
+                    <span className='mb-3 flex h-12 w-12 items-center justify-center rounded-none bg-studio-accent-soft text-studio-accent-text'>
                       <ImageUp className='h-6 w-6' aria-hidden='true' />
                     </span>
                     <p className='text-base font-bold text-studio-ink'>
@@ -272,7 +271,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                       {t('canvasViewport.dropFormats')}
                     </p>
                     <Button
-                      variant='primary'
+                      variant='secondary'
                       className='mt-4'
                       data-testid='canvas-drop-page-upload-btn'
                       onClick={(event) => {
@@ -299,8 +298,8 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                   </div>
                 )}
                 {uploadMode === 'panel' && !hasPanels && (
-                  <div className='absolute inset-[8%] z-20 flex flex-col items-center justify-center rounded-xl border border-studio-line-soft bg-studio-paper-warm p-6 text-center'>
-                    <span className='mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-studio-hover text-studio-ink-muted'>
+                  <div className='absolute inset-[8%] z-20 flex flex-col items-center justify-center rounded-none border border-studio-line-soft bg-studio-paper-warm p-6 text-center'>
+                    <span className='mb-3 flex h-12 w-12 items-center justify-center rounded-none bg-studio-hover text-studio-ink-muted'>
                       <LayoutTemplate className='h-6 w-6' aria-hidden='true' />
                     </span>
                     <p className='text-sm font-bold text-studio-ink'>

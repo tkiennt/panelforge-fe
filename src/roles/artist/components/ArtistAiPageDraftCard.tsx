@@ -53,7 +53,11 @@ export const AiPageMessageAlert: React.FC<AiPageMessageAlertProps> = ({
 }) => {
   const { t } = useTranslation('artist');
   return (
-    <Alert tone={mapped.tone} data-testid={testId} className='text-xs'>
+    <Alert
+      tone={mapped.tone}
+      data-testid={testId}
+      className='rounded-none border-0 bg-transparent px-0 text-xs [&>span]:text-studio-ink-muted'
+    >
       <div className='space-y-2'>
         <p className='text-xs leading-relaxed text-studio-ink'>{mapped.text}</p>
         {mapped.panelRefs.length > 0 && (
@@ -64,7 +68,7 @@ export const AiPageMessageAlert: React.FC<AiPageMessageAlertProps> = ({
                 type='button'
                 data-testid={`${panelTestIdPrefix}-${ref.panelId}`}
                 onClick={() => onSelectPanel(ref.panelId)}
-                className='inline-flex items-center rounded border border-studio-line-control bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-600'
+                className='inline-flex items-center rounded-none border border-studio-line-control bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-focus-ring'
               >
                 {ref.panelNumber != null
                   ? t('aiPage.panelChip', { number: ref.panelNumber })
@@ -82,7 +86,7 @@ export const AiPageMessageAlert: React.FC<AiPageMessageAlertProps> = ({
                 variant='secondary'
                 onClick={() => onTriggerCta(cta)}
                 leadingIcon={renderCtaIcon(cta)}
-                className='rounded-md'
+                className='rounded-none'
               >
                 {t(`aiPage.ctas.${cta}`)}
               </Button>
@@ -330,13 +334,19 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
         <div className='flex flex-wrap items-center gap-1.5'>
           <span className='text-xs font-bold text-studio-ink'>#{draftNumber}</span>
           {isPatchDraft && (
-            <Badge tone='brand' size='sm' data-testid={`ai-page-draft-kind-patch-${draft.id}`}>
+            <Badge
+              className='rounded-none border-0 bg-transparent px-0 text-studio-ink-muted'
+              tone='brand'
+              size='sm'
+              data-testid={`ai-page-draft-kind-patch-${draft.id}`}
+            >
               {patchPanelNumber != null
                 ? t('aiPage.patchBadgeWithPanel', { panel: patchPanelNumber })
                 : t('aiPage.patchBadgeGeneric')}
             </Badge>
           )}
           <Badge
+            className='rounded-none border-0 bg-transparent px-0 text-studio-ink-muted'
             tone={STATUS_TONE[draft.status]}
             size='sm'
             icon={renderStatusIcon(draft.status)}
@@ -345,7 +355,12 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
             {t(`aiPage.status.${draft.status}`)}
           </Badge>
           {draft.status === 'Queued' && draft.queuePosition != null && (
-            <Badge tone='neutral' size='sm' data-testid={`ai-page-draft-queue-${draft.id}`}>
+            <Badge
+              className='rounded-none border-0 bg-transparent px-0 text-studio-ink-muted'
+              tone='neutral'
+              size='sm'
+              data-testid={`ai-page-draft-queue-${draft.id}`}
+            >
               {t('aiPage.queuePosition', { position: draft.queuePosition })}
             </Badge>
           )}
@@ -359,6 +374,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
         <div className='flex flex-wrap items-center gap-1.5'>
           {draft.inputIsCurrent === false && (
             <Badge
+              className='rounded-none border-0 bg-transparent px-0 text-studio-ink-muted'
               tone='warning'
               size='sm'
               icon={<AlertTriangle className='size-3.5' aria-hidden='true' />}
@@ -374,6 +390,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
           )}
           {draft.contentChanged === true && (
             <Badge
+              className='rounded-none border-0 bg-transparent px-0 text-studio-ink-muted'
               tone='warning'
               size='sm'
               icon={<AlertTriangle className='size-3.5' aria-hidden='true' />}
@@ -386,7 +403,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
       )}
 
       {draft.instruction && draft.instruction.trim() !== '' && (
-        <p className='rounded bg-studio-paper-warm px-2.5 py-1.5 text-xs text-studio-ink-muted'>
+        <p className='rounded-none bg-studio-paper-warm px-2.5 py-1.5 text-xs text-studio-ink-muted'>
           <span className='font-semibold text-studio-ink'>{t('aiPage.instructionUsedLabel')}</span>{' '}
           {draft.instruction}
         </p>
@@ -394,7 +411,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
 
       {hasImage && (
         <div className='space-y-2'>
-          <div className='overflow-hidden rounded-md border border-studio-line-soft bg-stone-900/5'>
+          <div className='overflow-hidden rounded-none border border-studio-line-soft bg-studio-ink/5'>
             <AuthenticatedImage
               src={imagePath}
               alt={t('aiPage.imageAlt', { page: pageNumber ?? '?', index: draftNumber })}
@@ -420,7 +437,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
               loading={isOpeningPreview}
               leadingIcon={<Eye className='size-3.5' aria-hidden='true' />}
               data-testid={`ai-page-draft-preview-${draft.id}`}
-              className='rounded-md'
+              className='rounded-none'
             >
               {t('aiPage.ctas.previewDraft')}
             </Button>
@@ -432,7 +449,9 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
 
       {blockingErrors.length > 0 && (
         <div className='space-y-1.5' data-testid={`ai-page-draft-blocking-${draft.id}`}>
-          <p className='text-xs font-semibold text-rose-700'>{t('aiPage.checkBlockingLabel')}</p>
+          <p className='text-xs font-semibold text-studio-danger'>
+            {t('aiPage.checkBlockingLabel')}
+          </p>
           {blockingErrors.map((issue, idx) =>
             renderMessageBlock(
               mapDraftCheckIssue(issue, 'blocking', draft, messageContext),
@@ -444,7 +463,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
 
       {warnings.length > 0 && (
         <div className='space-y-1.5' data-testid={`ai-page-draft-warnings-${draft.id}`}>
-          <p className='text-xs font-semibold text-amber-800'>{t('aiPage.checkWarningLabel')}</p>
+          <p className='text-xs font-semibold text-studio-ink'>{t('aiPage.checkWarningLabel')}</p>
           {warnings.map((issue, idx) =>
             renderMessageBlock(
               mapDraftCheckIssue(issue, 'warning', draft, messageContext),
@@ -461,14 +480,14 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
               {canUse && onUse && (
                 <Button
                   size='sm'
-                  variant='primary'
+                  variant='secondary'
                   onClick={() => onUse(draft)}
                   loading={isUsing}
                   disabled={isUseDisabled}
                   aria-describedby={useDescribedBy}
                   leadingIcon={<Check className='size-3.5' aria-hidden='true' />}
                   data-testid={`ai-page-draft-use-${draft.id}`}
-                  className='rounded-md'
+                  className='rounded-none'
                 >
                   {isUsing ? t('aiPage.usingBtn') : t('aiPage.useBtn')}
                 </Button>
@@ -483,7 +502,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
                   aria-describedby={isInputOutdated ? useOutdatedReasonId : undefined}
                   leadingIcon={<Download className='size-3.5' aria-hidden='true' />}
                   data-testid={`ai-page-draft-download-${draft.id}`}
-                  className='rounded-md'
+                  className='rounded-none'
                 >
                   {isDownloading ? t('aiPage.downloadingBtn') : t('aiPage.downloadBtn')}
                 </Button>
@@ -499,7 +518,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
                   disabled={isCardBusy}
                   leadingIcon={<Paintbrush className='size-3.5' aria-hidden='true' />}
                   data-testid={`ai-page-draft-regen-toggle-${draft.id}`}
-                  className='rounded-md'
+                  className='rounded-none'
                 >
                   {t('aiPage.regenerateBtn')}
                 </Button>
@@ -514,7 +533,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
                 disabled={isCardBusy}
                 leadingIcon={<Trash2 className='size-3.5' aria-hidden='true' />}
                 data-testid={`ai-page-draft-discard-${draft.id}`}
-                className='rounded-md text-rose-700 hover:bg-rose-50'
+                className='rounded-none text-studio-danger hover:bg-studio-danger-soft'
               >
                 {isDiscarding ? t('aiPage.discardingBtn') : t('aiPage.discardBtn')}
               </Button>
@@ -524,7 +543,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
             <p
               id={useBlockingReasonId}
               data-testid={`ai-page-draft-use-blocked-reason-${draft.id}`}
-              className='flex items-start gap-1.5 text-xs text-rose-700'
+              className='flex items-start gap-1.5 text-xs text-studio-danger'
             >
               <AlertCircle className='mt-0.5 size-3.5 shrink-0' aria-hidden='true' />
               <span>{t('aiPage.useLockedBlockingHint')}</span>
@@ -534,7 +553,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
             <p
               id={useOutdatedReasonId}
               data-testid={`ai-page-draft-use-outdated-reason-${draft.id}`}
-              className='flex items-start gap-1.5 text-xs text-amber-800'
+              className='flex items-start gap-1.5 text-xs text-studio-ink'
             >
               <AlertTriangle className='mt-0.5 size-3.5 shrink-0' aria-hidden='true' />
               <span>{t('aiPage.useLockedInputOutdatedHint')}</span>
@@ -546,10 +565,10 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
       {isRegenOpen && canRegenerate && (
         <form
           onSubmit={(e) => void handleRegenSubmit(e)}
-          className='space-y-2 rounded-md border border-studio-line-soft bg-studio-paper-warm p-2.5'
+          className='space-y-2 border-t border-studio-line-soft pt-3'
           data-testid={`ai-page-draft-regen-form-${draft.id}`}
         >
-          <p className='text-xs font-medium text-amber-800' data-testid='ai-page-regen-cost-note'>
+          <p className='text-xs font-medium text-studio-ink' data-testid='ai-page-regen-cost-note'>
             {isPatchDraft
               ? t('aiPage.patch.regenerateCostNotice')
               : t('aiPage.regenerateCostNotice')}
@@ -582,7 +601,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
             <p
               id={regenBlockedReasonId}
               data-testid={`ai-page-draft-regen-blocked-reason-${draft.id}`}
-              className='text-xs font-medium text-rose-700'
+              className='text-xs font-medium text-studio-danger'
             >
               {regenerateBlockedReason}
             </p>
@@ -593,21 +612,21 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
               variant='ghost'
               onClick={() => setIsRegenOpen(false)}
               disabled={isCardBusy}
-              className='rounded-md'
+              className='rounded-none'
             >
               {t('aiPage.cancelBtn')}
             </Button>
             <Button
               type='submit'
               size='sm'
-              variant='primary'
+              variant='secondary'
               loading={isRegenerating}
               disabled={isCardBusy || isRegenerateBlocked}
               aria-describedby={
                 isRegenerateBlocked && regenerateBlockedReason ? regenBlockedReasonId : undefined
               }
               data-testid={`ai-page-draft-regen-submit-${draft.id}`}
-              className='rounded-md'
+              className='rounded-none'
             >
               {isRegenerating
                 ? t('aiPage.regenerateSubmittingBtn')

@@ -38,7 +38,21 @@ describe('ArtistVisualConsistencyPanel (TASK-419 / TASK-420)', () => {
     { id: 'panel-2', panelNumber: 2, readingOrder: 2 },
   ];
 
-  it('xếp Confirmed nổi bật trước Open, ẩn Ignored/Rejected, hiện mờ Stale, so ảnh thiết kế vs ảnh panel và không có nút triage', () => {
+  it('groups findings on replaced artwork under one closed disclosure', () => {
+    render(
+      <ArtistVisualConsistencyPanel
+        deviations={['a', 'b'].map((findingId) => makeDeviation({ findingId }))}
+        panels={panels}
+        replacedFindingIds={new Set(['a', 'b'])}
+      />,
+    );
+    const list = screen.getByTestId('artist-visual-deviations-list');
+    expect(list.children).toHaveLength(1);
+    const group = list.querySelector('details');
+    expect(group).not.toHaveAttribute('open');
+    expect(group?.querySelectorAll('[data-status]')).toHaveLength(2);
+  });
+  it('xếp Confirmed nổi bật trước Open, ẩn Ignored/Rejected, thu gọn Stale, so ảnh thiết kế vs ảnh panel và không có nút triage', () => {
     const deviations: VisualDeviationDto[] = [
       makeDeviation({ findingId: 'd-open', status: 'Open', panelId: 'panel-1', panelNumber: 1 }),
       makeDeviation({
@@ -81,10 +95,10 @@ describe('ArtistVisualConsistencyPanel (TASK-419 / TASK-420)', () => {
       list.querySelectorAll(':scope > li[data-testid^="artist-vision-deviation-"]'),
     );
     expect(cards[0]).toHaveAttribute('data-status', 'Confirmed');
-    expect(cards[0].className).toContain('border-studio-danger/30');
+    expect(cards[0].querySelector('details')).toHaveAttribute('open');
     expect(cards[1]).toHaveAttribute('data-status', 'Open');
     expect(cards[2]).toHaveAttribute('data-status', 'Stale');
-    expect(cards[2].className).toContain('opacity-60');
+    expect(cards[2].querySelector('details')).not.toHaveAttribute('open');
     expect(cards[2]).toHaveTextContent('Đã cũ');
 
     // Hiện ghi chú Editor, chi tiết theo aspect, điểm % và 2 ảnh so sánh

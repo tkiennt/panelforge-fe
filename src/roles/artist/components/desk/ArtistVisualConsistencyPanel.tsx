@@ -70,7 +70,9 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
         Number(isReplaced(a)) - Number(isReplaced(b)) ||
         statusRank(String(a.status)) - statusRank(String(b.status)),
     );
-  const activeCount = visibleDeviations.filter((d) => !isReplaced(d)).length;
+  const currentFindings = visibleDeviations.filter((d) => !isReplaced(d));
+  const olderFindings = visibleDeviations.filter(isReplaced);
+  const activeCount = currentFindings.filter((d) => String(d.status) !== 'Stale').length;
 
   const formatAspect = (aspect: string): string => {
     const key = aspect.trim().toLowerCase();
@@ -84,7 +86,7 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
         {items.map((item, idx) => (
           <li
             key={`${item.aspect}-${idx}`}
-            className='rounded-md bg-studio-paper-pure border border-studio-line-soft px-2 py-1 text-xs text-studio-ink-muted'
+            className='rounded-none bg-studio-paper-pure border border-studio-line-soft px-2 py-1 text-xs text-studio-ink-muted'
           >
             <span className='font-semibold text-studio-ink'>{formatAspect(item.aspect)}:</span>{' '}
             <span>{item.description}</span>
@@ -103,6 +105,131 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
       : [selfCheckResult]
     : [];
 
+  const renderFinding = (d: VisualDeviationDto) => {
+    const status = String(d.status);
+    const replaced = isReplaced(d);
+    const isConfirmed = !replaced && status === 'Confirmed';
+    const isStale = replaced || status === 'Stale';
+    const matchedPanel = d.panelId ? panelById.get(d.panelId) : undefined;
+    const panelNum =
+      matchedPanel?.panelNumber ?? matchedPanel?.readingOrder ?? d.panelNumber ?? null;
+
+    return (
+      <li
+        key={d.findingId}
+        data-testid={`artist-vision-deviation-${d.findingId}`}
+        data-status={status}
+        className='border-t border-studio-line-soft py-2'
+      >
+        <details open={!isStale || replaced} className='space-y-2'>
+          <summary className='focus-ring cursor-pointer list-none max-lg:min-h-10'>
+            <div className='flex items-center justify-between gap-2'>
+              <div className='min-w-0'>
+                <p className='text-xs font-bold text-studio-ink truncate'>
+                  {d.characterName}
+                  {d.characterSheetVersion != null && (
+                    <span className='ml-1 font-mono text-xs font-normal text-studio-ink-subtle'>
+                      {t('visualConsistency.sheetVersion', {
+                        version: d.characterSheetVersion,
+                      })}
+                    </span>
+                  )}
+                </p>
+                {(!isStale || replaced) && panelNum != null && (
+                  <p className='font-mono text-xs text-studio-ink-subtle'>
+                    {t('visualConsistency.panelNumber', { number: panelNum })}
+                  </p>
+                )}
+              </div>
+              <span className='inline-flex shrink-0 items-center gap-1.5 text-xs text-studio-ink-muted'>
+                <span
+                  aria-hidden='true'
+                  className={
+                    isConfirmed
+                      ? 'size-2 bg-studio-danger'
+                      : isStale
+                        ? 'size-2 bg-studio-ink-subtle'
+                        : 'size-2 bg-studio-accent'
+                  }
+                />{' '}
+                {replaced
+                  ? t('visualConsistency.replacedImage')
+                  : t(`visualConsistency.status.${status}`, status)}
+              </span>
+            </div>
+          </summary>
+
+          <p className='font-mono text-xs text-studio-ink-subtle'>
+            {t('visualConsistency.scoreLabel', {
+              score: Math.round(d.similarityScore * 100),
+              threshold: Math.round(d.threshold * 100),
+            })}
+          </p>
+
+          {/* Ảnh thiết kế đã khoá cạnh ảnh panel để Artist so sánh */}
+          {(d.characterSheetImageUrl || d.artworkUrl) && (
+            <div className='grid grid-cols-2 gap-2'>
+              {[
+                {
+                  url: d.characterSheetImageUrl,
+                  label: t('visualConsistency.lockedSheetLabel'),
+                },
+                {
+                  url: d.artworkUrl,
+                  label: t('visualConsistency.panelArtworkLabel'),
+                },
+              ].map((img) => (
+                <figure key={img.label} className='text-center space-y-1'>
+                  {img.url ? (
+                    <button
+                      type='button'
+                      onClick={() =>
+                        onPreviewArtwork?.({
+                          imageUrl: img.url!,
+                          title: `${d.characterName || ''} — ${img.label}`,
+                        })
+                      }
+                      className='group relative block w-full overflow-hidden rounded-none border border-studio-line-soft bg-studio-paper-pure cursor-pointer'
+                    >
+                      <img src={img.url} alt={img.label} className='h-24 w-full object-contain' />
+                      {onPreviewArtwork && (
+                        <span className='absolute bottom-1 right-1 rounded-none bg-studio-ink/70 p-0.5 text-studio-paper-pure opacity-0 group-hover:opacity-100 transition-opacity'>
+                          <Eye className='h-3 w-3' aria-hidden='true' />
+                        </span>
+                      )}
+                    </button>
+                  ) : (
+                    <div className='h-24 rounded-none border border-dashed border-studio-line-soft bg-studio-hover' />
+                  )}
+                  <figcaption className='text-xs text-studio-ink-subtle'>{img.label}</figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+
+          {(d.summaryReason || d.message) && (
+            <p className='text-xs leading-relaxed text-studio-ink-muted'>
+              {d.summaryReason || d.message}
+            </p>
+          )}
+
+          {renderDeviationItems(d.detailedDeviations)}
+
+          {d.triageNote && (
+            <div
+              data-testid={`artist-vision-triage-note-${d.findingId}`}
+              className='rounded-none border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1.5 text-xs text-studio-ink-muted'
+            >
+              <span className='font-semibold text-studio-accent-text'>
+                {t('visualConsistency.editorNoteLabel')}:{' '}
+              </span>
+              <span>{d.triageNote}</span>
+            </div>
+          )}
+        </details>
+      </li>
+    );
+  };
   const Wrapper = embedded ? 'div' : 'section';
 
   return (
@@ -115,7 +242,7 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
         <header>
           <div className='flex items-center justify-between gap-2'>
             <h3 className='flex items-center gap-1.5 text-xs font-bold text-studio-ink'>
-              <ScanSearch className='h-3.5 w-3.5 text-studio-warning' aria-hidden='true' />
+              <ScanSearch className='h-3.5 w-3.5 text-studio-ink-muted' aria-hidden='true' />
               <span>{t('visualConsistency.panelTitle')}</span>
             </h3>
             {activeCount > 0 && <CountChip>{activeCount}</CountChip>}
@@ -134,7 +261,7 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
             <Button
               size='sm'
               variant='ai'
-              className='w-full rounded-lg'
+              className='w-full rounded-none'
               data-testid='artist-self-check-vision-btn'
               loading={selfCheckLoading}
               onClick={() => onSelfCheckPanel(selectedPanel.id)}
@@ -167,7 +294,7 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
                 </p>
 
                 {selfCheckResult.skipped ? (
-                  <div className='rounded-lg border border-studio-line-soft bg-studio-hover p-2 text-xs text-studio-ink-muted space-y-1'>
+                  <div className='rounded-none border border-studio-line-soft bg-studio-hover p-2 text-xs text-studio-ink-muted space-y-1'>
                     <Badge tone='neutral' size='sm'>
                       {t('visualConsistency.selfCheck.skippedBadge')}
                     </Badge>
@@ -179,11 +306,11 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
                       <div
                         key={entry.characterId ?? `${entry.panelId}-${idx}`}
                         data-testid={`artist-self-check-char-${entry.characterId ?? idx}`}
-                        className={`rounded-lg border p-2 text-xs space-y-1 ${
+                        className={`rounded-none border p-2 text-xs space-y-1 ${
                           entry.skipped
                             ? 'border-studio-line-soft bg-studio-hover'
                             : entry.passed
-                              ? 'border-studio-success/40 bg-studio-mint-soft'
+                              ? 'border-studio-success/40 bg-studio-hover'
                               : 'border-studio-warning-line bg-studio-warning-soft'
                         }`}
                       >
@@ -243,133 +370,17 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
         {/* Danh sách lệch thiết kế của trang đang chọn */}
         {visibleDeviations.length > 0 && (
           <ul className='space-y-2.5' data-testid='artist-visual-deviations-list'>
-            {visibleDeviations.map((d) => {
-              const status = String(d.status);
-              const replaced = isReplaced(d);
-              const isConfirmed = !replaced && status === 'Confirmed';
-              const isStale = replaced || status === 'Stale';
-              const matchedPanel = d.panelId ? panelById.get(d.panelId) : undefined;
-              const panelNum =
-                matchedPanel?.panelNumber ?? matchedPanel?.readingOrder ?? d.panelNumber ?? null;
-
-              return (
-                <li
-                  key={d.findingId}
-                  data-testid={`artist-vision-deviation-${d.findingId}`}
-                  data-status={status}
-                  className={`rounded-xl border p-3 space-y-2 transition-colors ${
-                    isConfirmed
-                      ? 'border-studio-danger/30 border-l-4 border-l-studio-danger bg-studio-danger-soft ring-1 ring-studio-danger/40'
-                      : isStale
-                        ? 'border-studio-line-soft bg-studio-hover opacity-60'
-                        : 'border-studio-warning-line border-l-4 border-l-studio-warning bg-studio-paper-pure'
-                  }`}
-                >
-                  <div className='flex items-start justify-between gap-2'>
-                    <div className='min-w-0'>
-                      <p className='text-xs font-bold text-studio-ink truncate'>
-                        {d.characterName}
-                        {d.characterSheetVersion != null && (
-                          <span className='ml-1 font-mono text-xs font-normal text-studio-ink-subtle'>
-                            {t('visualConsistency.sheetVersion', {
-                              version: d.characterSheetVersion,
-                            })}
-                          </span>
-                        )}
-                      </p>
-                      {panelNum != null && (
-                        <p className='font-mono text-xs text-studio-ink-subtle'>
-                          {t('visualConsistency.panelNumber', { number: panelNum })}
-                        </p>
-                      )}
-                    </div>
-                    <Badge
-                      tone={isConfirmed ? 'danger' : isStale ? 'neutral' : 'warning'}
-                      appearance={isConfirmed ? 'solid' : 'soft'}
-                      size='sm'
-                    >
-                      {replaced
-                        ? t('visualConsistency.replacedImage')
-                        : t(`visualConsistency.status.${status}`, status)}
-                    </Badge>
-                  </div>
-
-                  <p className='font-mono text-xs text-studio-ink-subtle'>
-                    {t('visualConsistency.scoreLabel', {
-                      score: Math.round(d.similarityScore * 100),
-                      threshold: Math.round(d.threshold * 100),
-                    })}
-                  </p>
-
-                  {/* Ảnh thiết kế đã khoá cạnh ảnh panel để Artist so sánh */}
-                  {(d.characterSheetImageUrl || d.artworkUrl) && (
-                    <div className='grid grid-cols-2 gap-2'>
-                      {[
-                        {
-                          url: d.characterSheetImageUrl,
-                          label: t('visualConsistency.lockedSheetLabel'),
-                        },
-                        {
-                          url: d.artworkUrl,
-                          label: t('visualConsistency.panelArtworkLabel'),
-                        },
-                      ].map((img) => (
-                        <figure key={img.label} className='text-center space-y-1'>
-                          {img.url ? (
-                            <button
-                              type='button'
-                              onClick={() =>
-                                onPreviewArtwork?.({
-                                  imageUrl: img.url!,
-                                  title: `${d.characterName || ''} — ${img.label}`,
-                                })
-                              }
-                              className='group relative block w-full overflow-hidden rounded-md border border-studio-line-soft bg-studio-paper-pure cursor-pointer'
-                            >
-                              <img
-                                src={img.url}
-                                alt={img.label}
-                                className='h-24 w-full object-contain'
-                              />
-                              {onPreviewArtwork && (
-                                <span className='absolute bottom-1 right-1 rounded bg-stone-900/70 p-0.5 text-white opacity-0 group-hover:opacity-100 transition-opacity'>
-                                  <Eye className='h-3 w-3' aria-hidden='true' />
-                                </span>
-                              )}
-                            </button>
-                          ) : (
-                            <div className='h-24 rounded-md border border-dashed border-studio-line-soft bg-studio-hover' />
-                          )}
-                          <figcaption className='text-xs text-studio-ink-subtle'>
-                            {img.label}
-                          </figcaption>
-                        </figure>
-                      ))}
-                    </div>
-                  )}
-
-                  {(d.summaryReason || d.message) && (
-                    <p className='text-xs leading-relaxed text-studio-ink-muted'>
-                      {d.summaryReason || d.message}
-                    </p>
-                  )}
-
-                  {renderDeviationItems(d.detailedDeviations)}
-
-                  {d.triageNote && (
-                    <div
-                      data-testid={`artist-vision-triage-note-${d.findingId}`}
-                      className='rounded-lg border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1.5 text-xs text-studio-ink-muted'
-                    >
-                      <span className='font-semibold text-studio-accent-text'>
-                        {t('visualConsistency.editorNoteLabel')}:{' '}
-                      </span>
-                      <span>{d.triageNote}</span>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+            {currentFindings.map(renderFinding)}
+            {olderFindings.length > 0 && (
+              <li>
+                <details className='border-t border-studio-line-soft'>
+                  <summary className='focus-ring cursor-pointer py-3 text-xs font-medium text-studio-ink-muted'>
+                    {t('visualConsistency.replacedImage')} ({olderFindings.length})
+                  </summary>
+                  <ul>{olderFindings.map(renderFinding)}</ul>
+                </details>
+              </li>
+            )}
           </ul>
         )}
       </div>

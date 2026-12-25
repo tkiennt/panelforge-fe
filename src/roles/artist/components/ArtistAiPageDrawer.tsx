@@ -783,7 +783,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
       title={drawerTitle}
       data-testid='artist-ai-page-drawer'
     >
-      <div className='space-y-4 p-4'>
+      <div className='space-y-4 p-4 [&_button]:rounded-none max-md:[&_button]:min-h-10'>
         {patchTarget && (
           <ArtistAiPatchHeader patchTarget={patchTarget} onSwitchToPageMode={onSwitchToPageMode} />
         )}
@@ -809,7 +809,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
                 variant='secondary'
                 onClick={() => void loadInitialData()}
                 leadingIcon={<RefreshCw className='size-3.5' aria-hidden='true' />}
-                className='rounded-md'
+                className='rounded-none'
               >
                 {t('aiPage.retryLoadBtn')}
               </Button>
@@ -823,7 +823,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
           <>
             <section
               aria-label={stageLabel}
-              className='grid grid-cols-1 gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm p-3 sm:grid-cols-3'
+              className='grid grid-cols-1 gap-2 border-b border-studio-line-soft pb-3 sm:grid-cols-3'
               data-testid='ai-page-estimate-summary'
             >
               <div>
@@ -869,10 +869,10 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
             {mappedEstimateReasons.length > 0 && (
               <section
                 aria-label={t('aiPage.blockedSummaryLabel')}
-                className='space-y-2'
+                className='divide-y divide-studio-line-soft'
                 data-testid='ai-page-blocking-reasons'
               >
-                <h3 className='text-xs font-bold text-rose-700'>
+                <h3 className='pb-2 text-xs font-bold text-studio-ink'>
                   {t('aiPage.blockedSummaryLabel')}
                 </h3>
                 {mappedEstimateReasons.map((item, idx) =>
@@ -896,7 +896,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
             ) : (
               <form
                 onSubmit={(e) => void handleGenerate(e)}
-                className='space-y-3 rounded-lg border border-studio-line-soft bg-studio-paper-pure p-3'
+                className='space-y-3 border-y border-studio-line-soft py-3'
               >
                 <div className='space-y-1.5'>
                   <label
@@ -937,7 +937,11 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
 
                 {!estimate.canGenerate && (
                   <p
-                    className='text-xs font-medium text-rose-700'
+                    className={
+                      mappedEstimateReasons.length
+                        ? 'sr-only'
+                        : 'text-xs font-medium text-studio-ink-muted'
+                    }
                     data-testid='ai-page-blocked-hint'
                   >
                     {t('aiPage.blockedGenerateHint')}
@@ -958,7 +962,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
                     }
                     leadingIcon={<Paintbrush className='size-4' aria-hidden='true' />}
                     data-testid='ai-page-generate-btn'
-                    className='rounded-md'
+                    className='rounded-none'
                   >
                     {isSubmitting ? t('aiPage.generatingBtn') : t('aiPage.generateBtn')}
                   </Button>
@@ -995,10 +999,12 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
             className='space-y-2.5'
           >
             <div className='flex flex-wrap items-center justify-between gap-2'>
-              <h3 className='text-xs font-bold text-studio-ink'>
-                {isPatchMode ? t('aiPage.patch.draftsLabel') : t('aiPage.draftsLabel')} (
-                {visibleDrafts.length})
-              </h3>
+              {visibleDrafts.length > 0 && (
+                <h3 className='text-xs font-bold text-studio-ink'>
+                  {isPatchMode ? t('aiPage.patch.draftsLabel') : t('aiPage.draftsLabel')} (
+                  {visibleDrafts.length})
+                </h3>
+              )}
               {hasActiveDrafts && (
                 <span
                   className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted'
@@ -1013,6 +1019,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
             {visibleDrafts.length === 0 ? (
               <EmptyState
                 title={isPatchMode ? t('aiPage.patch.draftsEmpty') : t('aiPage.draftsEmpty')}
+                size='sm'
                 data-testid='ai-page-drafts-empty'
               />
             ) : (

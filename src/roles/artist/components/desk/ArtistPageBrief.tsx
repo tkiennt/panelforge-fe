@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CircleAlert, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { Badge, Button } from '@/shared/ui';
+import { Button } from '@/shared/ui';
 import { Pressable } from '@/shared/ui/Pressable';
 import { formatWorkDayMonth, formatWorkDeadlineTime } from '@/shared/lib/workDisplay';
 import type { ChapterPanelRef, ScriptLineItem } from '@/shared/features/lettering/types';
@@ -39,7 +39,7 @@ export const ArtistPageRequests: React.FC<ArtistPageRequestsProps> = ({
     <section
       data-testid='artist-page-requests'
       aria-label={t('pageBrief.requestsTitle', { count: requests.length })}
-      className='m-4 mb-0 space-y-3 rounded-xl border border-studio-danger/30 bg-studio-danger-soft p-3'
+      className='space-y-3 border-b border-studio-line-soft p-4'
     >
       <h2 className='flex items-center gap-1.5 text-sm font-medium text-studio-danger'>
         <CircleAlert className='size-4 shrink-0' aria-hidden='true' />
@@ -50,7 +50,7 @@ export const ArtistPageRequests: React.FC<ArtistPageRequestsProps> = ({
           <li key={request.id} className='space-y-1'>
             <p className='text-sm break-words whitespace-pre-line text-studio-ink'>
               {markNumberById[request.id] !== undefined && (
-                <span className='mr-1.5 inline-flex size-5 items-center justify-center rounded-full bg-studio-danger text-xs font-bold text-studio-paper-pure'>
+                <span className='mr-1.5 inline-flex size-5 items-center justify-center rounded-none bg-studio-danger text-xs font-bold text-studio-paper-pure'>
                   {markNumberById[request.id]}
                 </span>
               )}
@@ -78,7 +78,7 @@ export const ArtistPageRequests: React.FC<ArtistPageRequestsProps> = ({
                   onChange={(e) => setNotes((prev) => ({ ...prev, [request.id]: e.target.value }))}
                   placeholder={t('pageBrief.resolveNote')}
                   aria-label={t('pageBrief.resolveNote')}
-                  className='focus-ring h-8 min-w-0 flex-1 rounded-lg border border-studio-line-control bg-studio-paper-pure px-2.5 text-xs text-studio-ink placeholder:text-studio-ink-subtle'
+                  className='focus-ring h-8 min-w-0 flex-1 rounded-none border border-studio-line-control bg-studio-paper-pure px-2.5 text-xs text-studio-ink placeholder:text-studio-ink-subtle'
                 />
                 <Button
                   size='sm'
@@ -180,9 +180,10 @@ export const ArtistPageBrief: React.FC<ArtistPageBriefProps> = ({
             {t('pageBrief.scriptTitle', { page: pageNumber })}
           </h2>
           {isScriptLocked && (
-            <Badge tone='success' size='sm' icon={<Lock aria-hidden='true' />}>
+            <span className='flex items-center gap-1 text-xs text-studio-ink-muted'>
+              <Lock className='size-3' aria-hidden='true' />
               {t('pageBrief.scriptLocked')}
-            </Badge>
+            </span>
           )}
         </div>
         {groups.length === 0 ? (
@@ -202,17 +203,15 @@ export const ArtistPageBrief: React.FC<ArtistPageBriefProps> = ({
                   key={group.key}
                   data-testid={`page-brief-panel-${group.panelNumber}`}
                   className={cn(
-                    'space-y-1.5 rounded-lg border p-3 text-sm text-studio-ink',
-                    isSelected
-                      ? 'border-studio-accent bg-studio-accent-soft'
-                      : 'border-studio-line-card bg-studio-paper-pure',
+                    'space-y-1.5 border-t py-3 text-sm text-studio-ink',
+                    isSelected ? 'border-studio-ink bg-studio-hover' : 'border-studio-line-soft',
                   )}
                 >
                   {group.panelId ? (
                     <Pressable
                       aria-pressed={isSelected}
                       onClick={() => onSelectPanel(group.panelId!)}
-                      className='rounded text-xs font-semibold text-studio-accent-text hover:underline'
+                      className='rounded-none text-xs font-semibold text-studio-accent-text hover:underline'
                     >
                       {label}
                     </Pressable>
@@ -258,7 +257,7 @@ export const ArtistPageBrief: React.FC<ArtistPageBriefProps> = ({
               <li key={entity.id}>
                 <Pressable
                   onClick={onOpenBible}
-                  className='inline-flex items-center gap-1 rounded-full border border-studio-line bg-studio-zone px-2.5 py-1 text-xs text-studio-ink hover:bg-studio-hover'
+                  className='inline-flex items-center gap-1 rounded-none border border-studio-line bg-studio-zone px-2.5 py-1 text-xs text-studio-ink hover:bg-studio-hover'
                 >
                   {entity.status === 'CanonLocked' && (
                     <Lock className='size-3' aria-label={t('canvaSidebar.canonLocked')} />

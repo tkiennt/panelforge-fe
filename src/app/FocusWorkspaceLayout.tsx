@@ -147,6 +147,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
   const normalizedRole = String(userRole ?? '').toUpperCase();
   // Writer soạn xong luôn về Tổng quan series, không qua khung Sản xuất chương (spec V3 §13).
   const isWriterDesk = normalizedRole === 'WRITER' && isWriterScriptEditor;
+  const artistDesk = /\/artist\/desk\/?$/.test(pathname);
   const isAuthoringDesk = normalizedRole === 'ARTIST' && pathname.includes('/artist');
   const resolvedSeriesPath =
     headerConfig?.seriesPath ||
@@ -228,9 +229,81 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
     headerConfig?.onWithdrawStage?.();
   };
 
+  const resubmitPrimary =
+    artistDesk && Boolean(headerConfig?.onResubmitStage) && !headerConfig?.primaryAction;
+  const resubmitInMenu =
+    artistDesk &&
+    Boolean(headerConfig?.primaryAction && headerConfig.onResubmitStage) &&
+    showWithdrawBtn &&
+    withdrawInMenu;
+  const submitButton = headerConfig?.onSubmitStage && (
+    <div className={resubmitPrimary ? 'flex w-full' : 'inline-flex items-center gap-2 shrink-0'}>
+      <button
+        type='button'
+        onClick={() => {
+          if (resubmitPrimary) safeHidePopover(stageMenuRef.current);
+          headerConfig.onSubmitStage?.();
+        }}
+        disabled={isSubmittingStage || headerConfig.isSubmitDisabled}
+        data-testid='focus-submit-stage-btn'
+        aria-describedby={
+          artistDesk && headerConfig.isSubmitDisabled && headerConfig.submitDisabledReason
+            ? 'artist-submit-disabled-reason'
+            : undefined
+        }
+        data-demoted={(artistDesk ? resubmitPrimary : headerConfig.demoteSubmit) || undefined}
+        title={
+          headerConfig.isSubmitDisabled && headerConfig.submitDisabledReason
+            ? headerConfig.submitDisabledReason
+            : headerConfig.submitButtonLabel
+              ? t('navigation.focus.submitCustomTooltip', {
+                  label: headerConfig.submitButtonLabel,
+                })
+              : isLastStage
+                ? t('navigation.focus.submitFinalTooltip')
+                : t('navigation.focus.submitStageTooltip')
+        }
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold shadow-2xs active:scale-95 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 whitespace-nowrap ${
+          resubmitPrimary
+            ? 'w-full text-studio-ink hover:bg-studio-hover shadow-none'
+            : !artistDesk && headerConfig.demoteSubmit
+              ? 'border border-studio-line-control bg-studio-paper-pure text-studio-ink hover:bg-studio-hover'
+              : 'bg-studio-accent-hover text-studio-accent-ink hover:bg-studio-accent-dark'
+        }`}
+      >
+        {isSubmittingStage ? (
+          <Spinner />
+        ) : isLastStage ? (
+          <Send className='w-3.5 h-3.5' />
+        ) : (
+          <UploadCloud className='w-3.5 h-3.5' />
+        )}
+        <span>
+          {isSubmittingStage
+            ? t('navigation.focus.submitting')
+            : resubmitPrimary
+              ? t('navigation.focus.submitOtherPages')
+              : headerConfig.submitButtonLabel || t('navigation.focus.submitBtn')}
+        </span>
+      </button>
+      {!artistDesk && headerConfig.isSubmitDisabled && headerConfig.submitDisabledReason && (
+        <span
+          data-testid='focus-submit-disabled-reason'
+          title={headerConfig.submitDisabledReason}
+          className='hidden xl:inline max-w-[220px] truncate text-xs text-studio-ink-muted'
+        >
+          {headerConfig.submitDisabledReason}
+        </span>
+      )}
+    </div>
+  );
   return (
     <header
-      className='pf-topbar min-h-16 bg-studio-paper-pure border-b border-studio-line-soft px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30 select-none'
+      className={
+        artistDesk
+          ? 'flex min-h-14 shrink-0 items-center gap-1 md:gap-2 border-b border-studio-line-soft bg-studio-paper-pure px-2 md:px-4 z-30 [&_button]:rounded-none [&_button]:min-h-10 [&_select]:min-h-10 [&_a]:min-h-10 [&_a]:inline-flex [&_a]:items-center'
+          : 'pf-topbar min-h-16 bg-studio-paper-pure border-b border-studio-line-soft px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30 select-none'
+      }
       data-testid='focus-studio-header'
     >
       {/* Phía trái: Breadcrumb Series › Chương n: <title> (Stitch) */}
@@ -241,6 +314,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
         <Link
           to={backChapterNumber != null ? resolvedChapterPath : resolvedSeriesPath}
           data-testid='focus-series-link'
+          aria-label={artistDesk ? t('navigation.menu.chapterProduction') : undefined}
           title={
             backChapterNumber != null
               ? t('navigation.focus.backToChapterTooltip', {
@@ -249,17 +323,32 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                 })
               : t('navigation.focus.openSeriesTooltip', { title: resolvedSeriesTitle })
           }
-          className='font-semibold text-studio-ink hover:text-studio-accent-hover transition-colors truncate max-w-[140px] sm:max-w-[165px]'
+          className={
+            artistDesk
+              ? 'focus-ring w-10 md:w-auto shrink-0 justify-center font-semibold text-studio-ink hover:text-studio-accent-hover'
+              : 'font-semibold text-studio-ink hover:text-studio-accent-hover transition-colors truncate max-w-[140px] sm:max-w-[165px]'
+          }
         >
-          {backChapterNumber != null
-            ? t('navigation.focus.backToChapter', { number: backChapterNumber })
-            : resolvedSeriesTitle}
+          {artistDesk ? (
+            <>
+              <ArrowLeft className='size-4 md:hidden' aria-hidden='true' />
+              <span className='hidden md:inline'>{t('navigation.menu.chapterProduction')}</span>
+            </>
+          ) : backChapterNumber != null ? (
+            t('navigation.focus.backToChapter', { number: backChapterNumber })
+          ) : (
+            resolvedSeriesTitle
+          )}
         </Link>
 
         {(chapters.length > 0 || activeChapterId) && (
           <>
             <ChevronRight
-              className='w-3.5 h-3.5 text-studio-ink-faint shrink-0'
+              className={
+                artistDesk
+                  ? 'hidden md:block size-3.5 text-studio-ink-faint shrink-0'
+                  : 'w-3.5 h-3.5 text-studio-ink-faint shrink-0'
+              }
               aria-hidden='true'
             />
             <div
@@ -309,9 +398,14 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             {headerConfig?.chapterMeta && (
               <span
                 className={
-                  headerConfig.isChapterMetaOverdue
-                    ? 'text-xs font-semibold text-studio-danger'
-                    : 'text-xs text-studio-ink-muted'
+                  artistDesk
+                    ? 'hidden lg:inline whitespace-nowrap text-xs ' +
+                      (headerConfig.isChapterMetaOverdue
+                        ? 'text-studio-danger'
+                        : 'text-studio-ink-muted')
+                    : headerConfig.isChapterMetaOverdue
+                      ? 'text-xs font-semibold text-studio-danger'
+                      : 'text-xs text-studio-ink-muted'
                 }
                 data-testid='focus-chapter-meta'
                 data-overdue={headerConfig.isChapterMetaOverdue ? 'true' : undefined}
@@ -342,7 +436,11 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             data-testid='focus-stage-stepper'
             role='list'
             aria-label={t('navigation.focus.stageProgressAria')}
-            className='hidden xl:flex items-center gap-1 px-2 py-1 rounded-full bg-studio-paper-warm border border-studio-line-soft text-xs shrink-0'
+            className={
+              artistDesk
+                ? 'hidden xl:flex items-center gap-2 text-xs [&_[role=listitem]]:rounded-none [&_[role=listitem]]:bg-transparent [&_[role=listitem]]:text-studio-ink-muted [&_[aria-current]]:text-studio-ink [&_[role=listitem]]:shadow-none [&_svg]:text-studio-ink-muted'
+                : 'hidden xl:flex items-center gap-1 px-2 py-1 rounded-full bg-studio-paper-warm border border-studio-line-soft text-xs shrink-0'
+            }
           >
             {stages.map((stage, idx) => {
               const isAwaitingApproval =
@@ -390,7 +488,9 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                     {normalizedRole === 'ARTIST' || normalizedRole === 'LETTERER'
                       ? workStageLabel(stage.label)
                       : stage.label}
-                    {isCurrent ? ` (${t('navigation.focus.inProgressTag', 'đang làm')})` : ''}
+                    {!artistDesk && isCurrent
+                      ? ` (${t('navigation.focus.inProgressTag', 'đang làm')})`
+                      : ''}
                     {isAwaitingApproval
                       ? ` (${t('navigation.focus.awaitingApprovalTag', 'chờ duyệt')})`
                       : ''}
@@ -460,12 +560,19 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
       )}
 
       {/* Phía phải: Nút Rút bài / Nộp qua công đoạn / Gửi duyệt kịch bản */}
-      <div className='pf-topbar-actions ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5'>
-        <LanguageSwitcher className='shrink-0' />
+      <div
+        className={
+          artistDesk
+            ? 'ml-auto flex shrink-0 items-center gap-1 md:gap-2'
+            : 'pf-topbar-actions ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5'
+        }
+      >
+        {!artistDesk && <LanguageSwitcher className='shrink-0' />}
         {headerConfig?.readerUrl && (
           <Link
             to={headerConfig.readerUrl}
             data-testid='focus-header-read-btn'
+            aria-label={t('navigation.focus.readChapterBtn')}
             title={t('navigation.focus.readChapterTooltip', 'Đọc thử toàn bộ chương')}
             className='inline-flex items-center gap-1.5 focus-ring min-h-9 px-3 bg-studio-paper-pure hover:bg-studio-hover border border-studio-ink text-studio-ink text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap'
           >
@@ -477,7 +584,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
         )}
 
         {showWithdrawBtn && withdrawInMenu && (
-          <div className='shrink-0'>
+          <div className={artistDesk ? 'order-last shrink-0' : 'shrink-0'}>
             <button
               ref={stageMenuTriggerRef}
               type='button'
@@ -488,7 +595,11 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               aria-controls={stageMenuId}
               {...invokerAttrs(stageMenuId)}
               onClick={toggleStageMenu}
-              className='focus-ring inline-flex size-8 items-center justify-center rounded border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink cursor-pointer'
+              className={
+                artistDesk
+                  ? 'focus-ring flex size-10 items-center justify-center border border-studio-ink hover:bg-studio-hover cursor-pointer'
+                  : 'focus-ring inline-flex size-8 items-center justify-center rounded border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink cursor-pointer'
+              }
             >
               <MoreHorizontal className='w-4 h-4' aria-hidden='true' />
             </button>
@@ -498,10 +609,45 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               popover='auto'
               data-placement='bottom-end'
               aria-label={t('navigation.focus.moreActions')}
-              className={`pf-sb-popover-menu w-60 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-1.5 text-studio-ink shadow-xl ${
+              className={`pf-sb-popover-menu w-60 ${artistDesk ? 'rounded-none border-studio-ink' : 'rounded-xl border-studio-line-soft'} border bg-studio-paper-pure p-1.5 text-studio-ink shadow-xl ${
                 !hasNativeInvoker() && !stageMenuOpen ? 'hidden' : ''
               }`}
             >
+              {artistDesk && (
+                <>
+                  {resubmitInMenu && (
+                    <Button
+                      variant='ghost'
+                      size='sm'
+                      className='w-full justify-start'
+                      data-testid='focus-resubmit-btn'
+                      loading={headerConfig?.isResubmittingStage}
+                      onClick={() => {
+                        safeHidePopover(stageMenuRef.current);
+                        headerConfig?.onResubmitStage?.();
+                      }}
+                    >
+                      {t('navigation.focus.resubmitBtn')}
+                    </Button>
+                  )}
+                  {resubmitPrimary &&
+                    !headerConfig?.primaryAction &&
+                    !headerConfig?.hideSubmit &&
+                    !isStageFlowCompleted &&
+                    submitButton}
+                  {showFocusControls && onEnterFocusMode && (
+                    <button
+                      type='button'
+                      className='focus-ring flex w-full items-center gap-2 px-3 text-xs font-medium hover:bg-studio-hover cursor-pointer'
+                      data-testid='focus-zen-toggle-btn'
+                      onClick={onEnterFocusMode}
+                    >
+                      <Maximize2 className='size-4' aria-hidden='true' />
+                      {t('navigation.focus.zenModeBtn')}
+                    </button>
+                  )}
+                </>
+              )}
               <button
                 type='button'
                 onClick={canWithdraw ? runWithdrawFromMenu : undefined}
@@ -526,6 +672,11 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                     : headerConfig?.withdrawButtonLabel || t('navigation.focus.withdrawBtn')}
                 </span>
               </button>
+              {artistDesk && (
+                <div className='border-t border-studio-line-soft px-3 pt-2 pb-1'>
+                  <LanguageSwitcher />
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -553,20 +704,43 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
           </button>
         )}
 
-        <FocusResubmitControl
-          onResubmit={headerConfig?.onResubmitStage}
-          isResubmitting={headerConfig?.isResubmittingStage}
-          lockedReason={headerConfig?.resubmitLockedReason}
-        />
+        {artistDesk ? (
+          !resubmitInMenu &&
+          headerConfig?.onResubmitStage && (
+            <Button
+              size='sm'
+              variant={headerConfig?.primaryAction ? 'secondary' : 'primary'}
+              loading={headerConfig?.isResubmittingStage}
+              onClick={headerConfig?.onResubmitStage}
+              title={t('navigation.focus.resubmitTooltip')}
+              data-testid='focus-resubmit-btn'
+              className='whitespace-nowrap'
+            >
+              {t(
+                headerConfig?.isResubmittingStage
+                  ? 'navigation.focus.resubmitting'
+                  : 'navigation.focus.resubmitBtn',
+              )}
+            </Button>
+          )
+        ) : (
+          <FocusResubmitControl
+            onResubmit={headerConfig?.onResubmitStage}
+            isResubmitting={headerConfig?.isResubmittingStage}
+            lockedReason={headerConfig?.resubmitLockedReason}
+          />
+        )}
 
-        {headerConfig?.saveState && (
+        {(!artistDesk || headerConfig?.saveState === 'unsaved') && headerConfig?.saveState && (
           <span
             role='status'
             data-testid='focus-save-state'
             className={
-              headerConfig.saveState === 'unsaved'
-                ? 'shrink-0 text-xs font-medium text-studio-accent-text'
-                : 'shrink-0 text-xs text-studio-ink-muted'
+              artistDesk
+                ? 'hidden lg:inline text-xs text-studio-ink-muted'
+                : headerConfig.saveState === 'unsaved'
+                  ? 'shrink-0 text-xs font-medium text-studio-accent-text'
+                  : 'shrink-0 text-xs text-studio-ink-muted'
             }
           >
             {t(`navigation.focus.saveState.${headerConfig.saveState}`)}
@@ -585,80 +759,42 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
           </Button>
         )}
 
-        {headerConfig?.onSubmitStage &&
+        {!resubmitPrimary &&
+          headerConfig?.onSubmitStage &&
           !headerConfig.primaryAction &&
           !(headerConfig.hideSubmit && !isStageFlowCompleted) &&
-          (isStageFlowCompleted ? (
-            <div
-              data-testid='focus-stage-completed-badge'
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-studio-mint-soft border border-studio-success/40 text-studio-success text-xs font-semibold shrink-0'
-            >
-              <CheckCircle2 className='w-3.5 h-3.5 text-studio-success' />
-              <span>{t('navigation.focus.submittedBadge')}</span>
-            </div>
-          ) : (
-            <div className='inline-flex items-center gap-2 shrink-0'>
-              <button
-                type='button'
-                onClick={headerConfig.onSubmitStage}
-                disabled={isSubmittingStage || headerConfig.isSubmitDisabled}
-                data-testid='focus-submit-stage-btn'
-                data-demoted={headerConfig.demoteSubmit || undefined}
-                title={
-                  headerConfig.isSubmitDisabled && headerConfig.submitDisabledReason
-                    ? headerConfig.submitDisabledReason
-                    : headerConfig.submitButtonLabel
-                      ? t('navigation.focus.submitCustomTooltip', {
-                          label: headerConfig.submitButtonLabel,
-                        })
-                      : isLastStage
-                        ? t('navigation.focus.submitFinalTooltip')
-                        : t('navigation.focus.submitStageTooltip')
-                }
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold shadow-2xs active:scale-95 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 whitespace-nowrap ${
-                  headerConfig.demoteSubmit
-                    ? 'border border-studio-line-control bg-studio-paper-pure text-studio-ink hover:bg-studio-hover'
-                    : 'bg-studio-accent-hover text-studio-accent-ink hover:bg-studio-accent-dark'
-                }`}
-              >
-                {isSubmittingStage ? (
-                  <Spinner />
-                ) : isLastStage ? (
-                  <Send className='w-3.5 h-3.5' />
-                ) : (
-                  <UploadCloud className='w-3.5 h-3.5' />
-                )}
-                <span>
-                  {isSubmittingStage
-                    ? t('navigation.focus.submitting')
-                    : headerConfig.submitButtonLabel || t('navigation.focus.submitBtn')}
-                </span>
-              </button>
-              {headerConfig.isSubmitDisabled && headerConfig.submitDisabledReason && (
-                <span
-                  data-testid='focus-submit-disabled-reason'
-                  title={headerConfig.submitDisabledReason}
-                  className='hidden xl:inline max-w-[220px] truncate text-xs text-studio-ink-muted'
+          (isStageFlowCompleted
+            ? !artistDesk && (
+                <div
+                  data-testid='focus-stage-completed-badge'
+                  className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-studio-mint-soft border border-studio-success/40 text-studio-success text-xs font-semibold shrink-0'
                 >
-                  {headerConfig.submitDisabledReason}
-                </span>
-              )}
-            </div>
-          ))}
+                  <CheckCircle2 className='w-3.5 h-3.5 text-studio-success' />
+                  <span>{t('navigation.focus.submittedBadge')}</span>
+                </div>
+              )
+            : submitButton)}
 
-        {!isWriterScriptEditor && showFocusControls && onEnterFocusMode && (
-          <button
-            type='button'
-            onClick={onEnterFocusMode}
-            title={t('navigation.focus.zenModeTooltip')}
-            data-testid='focus-zen-toggle-btn'
-            className='flex items-center gap-1 px-2 py-1.5 rounded bg-studio-paper-pure border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper-warm active:scale-95 transition-all cursor-pointer shrink-0'
-          >
-            <Maximize2 className='w-3.5 h-3.5 text-studio-ink-subtle' />
-            <span className='hidden 2xl:inline'>{t('navigation.focus.zenModeBtn')}</span>
-            <span className='sr-only 2xl:hidden'>{t('navigation.focus.zenModeBtn')}</span>
-          </button>
-        )}
+        {!isWriterScriptEditor &&
+          !(artistDesk && showWithdrawBtn && withdrawInMenu) &&
+          showFocusControls &&
+          onEnterFocusMode && (
+            <button
+              type='button'
+              onClick={onEnterFocusMode}
+              title={t('navigation.focus.zenModeTooltip')}
+              data-testid='focus-zen-toggle-btn'
+              className={
+                artistDesk
+                  ? 'focus-ring flex size-10 items-center justify-center border border-studio-ink cursor-pointer hover:bg-studio-hover [&_span]:sr-only'
+                  : 'flex items-center gap-1 px-2 py-1.5 rounded bg-studio-paper-pure border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper-warm active:scale-95 transition-all cursor-pointer shrink-0'
+              }
+            >
+              <Maximize2 className='w-3.5 h-3.5 text-studio-ink-subtle' />
+              <span className='hidden 2xl:inline'>{t('navigation.focus.zenModeBtn')}</span>
+              <span className='sr-only 2xl:hidden'>{t('navigation.focus.zenModeBtn')}</span>
+            </button>
+          )}
       </div>
     </header>
   );
@@ -1007,7 +1143,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             />
           )}
 
-          {isAuthoringDeskRoute && (
+          {isAuthoringDeskRoute && !/\/artist\/desk\/?$/.test(location.pathname) && (
             <p
               data-testid='focus-desk-narrow-notice'
               className='md:hidden shrink-0 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-studio-warning'
