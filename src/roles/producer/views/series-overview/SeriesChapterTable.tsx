@@ -1,8 +1,10 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Lock } from 'lucide-react';
+import { Archive, ChevronRight, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Badge } from '@/shared/ui/Badge';
+import { IconButton } from '@/shared/ui/Button';
+import { Tooltip } from '@/shared/ui/Tooltip';
 import { DataTable } from '@/shared/ui/DataTable';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import type { SurfaceTone } from '@/shared/ui/Surface';
@@ -37,6 +39,7 @@ export interface SeriesChapterTableProps {
   readiness: Map<string, ChapterReadinessDto | null>;
   readinessErrors: Map<string, boolean>;
   onRetryReadiness: () => void;
+  onArchive: (chapter: ProducerChapterInfo['chapter']) => void;
   now: number;
 }
 
@@ -49,6 +52,7 @@ export const SeriesChapterTable: React.FC<SeriesChapterTableProps> = ({
   readiness,
   readinessErrors,
   onRetryReadiness,
+  onArchive,
   now,
 }) => {
   const { t } = useTranslation('production');
@@ -106,6 +110,9 @@ export const SeriesChapterTable: React.FC<SeriesChapterTableProps> = ({
               {k(`col.${col}`)}
             </th>
           ))}
+          <th>
+            <span className='sr-only'>{k('col.archive')}</span>
+          </th>
           <th>
             <span className='sr-only'>{k('col.open')}</span>
           </th>
@@ -171,6 +178,23 @@ export const SeriesChapterTable: React.FC<SeriesChapterTableProps> = ({
                 <div className='relative z-10 mt-1 w-fit text-xs text-studio-ink-subtle'>
                   {renderDetail(c)}
                 </div>
+              </td>
+              <td className='w-8'>
+                {/* API từ chối chương đã phát hành nên không đưa nút ra. */}
+                {chapter.status !== 'HandedOffAndPublished' && (
+                  <Tooltip content={k('col.archive')}>
+                    <IconButton
+                      size='sm'
+                      className='relative z-10'
+                      icon={<Archive aria-hidden='true' />}
+                      aria-label={t('producerOverview.archive.action', {
+                        number: chapter.chapterNumber,
+                      })}
+                      data-testid={`overview-archive-${chapter.id}`}
+                      onClick={() => onArchive(chapter)}
+                    />
+                  </Tooltip>
+                )}
               </td>
               <td className='w-8 text-studio-ink-subtle'>
                 <ChevronRight className='size-4' aria-hidden='true' />

@@ -1787,7 +1787,8 @@
     "exportBtn": "Tạo gói",
     "openReaderBtn": "Mở trình đọc",
     "viewBoardBtn": "Xem bảng việc",
-    "waitingLockChip": "Chờ chốt"
+    "waitingLockChip": "Chờ chốt",
+    "pageCountWarning": "Chương có {pages} trang, mục tiêu {target} trang. Cảnh báo này không chặn chốt."
   },
   "langTab": {
     "notReadyTitle": "Chương {number} đã lưu trữ, không mở được bản dịch.",
@@ -2020,7 +2021,8 @@
         "script": "Kịch bản",
         "pages": "Trang",
         "status": "Trạng thái",
-        "open": "Mở chương"
+        "open": "Mở chương",
+        "archive": "Lưu trữ"
       },
       "script": {
         "draft": "Nháp",
@@ -2037,6 +2039,20 @@
       "pagesFinished": "Xong hết {done}/{total} trang",
       "progressTitle": "Tiến độ sản xuất",
       "chapterCount": "{count} chương"
+    },
+    "archive": {
+      "action": "Lưu trữ chương {number}",
+      "confirmTitle": "Lưu trữ chương {number}?",
+      "confirmDesc": "Chương ẩn khỏi danh sách của mọi vai và không sửa được nữa. Dữ liệu, lịch sử và số chương giữ nguyên. Khôi phục đưa chương về đúng trạng thái hiện tại.",
+      "confirmBtn": "Lưu trữ",
+      "archivedToast": "Đã lưu trữ chương {number}",
+      "listBtn": "Đã lưu trữ ({count})",
+      "listTitle": "Chương đã lưu trữ",
+      "empty": "Không có chương lưu trữ",
+      "loadFailed": "Không tải được chương lưu trữ",
+      "restoreBtn": "Khôi phục",
+      "restoreAria": "Khôi phục chương {number}",
+      "restoredToast": "Đã khôi phục chương {number}"
     }
   },
   "stageStepper": {

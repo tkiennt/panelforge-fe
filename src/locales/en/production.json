@@ -1787,7 +1787,8 @@
     "exportBtn": "Create package",
     "openReaderBtn": "Open reader",
     "viewBoardBtn": "Assignment board",
-    "waitingLockChip": "Waiting to lock"
+    "waitingLockChip": "Waiting to lock",
+    "pageCountWarning": "The chapter has {pages} pages, target {target}. This does not block locking."
   },
   "langTab": {
     "notReadyTitle": "Chapter {number} is archived, so no translation can be opened.",
@@ -2020,7 +2021,8 @@
         "script": "Script",
         "pages": "Pages",
         "status": "Status",
-        "open": "Open chapter"
+        "open": "Open chapter",
+        "archive": "Archive"
       },
       "script": {
         "draft": "Draft",
@@ -2037,6 +2039,20 @@
       "pagesFinished": "{done}/{total} pages finished",
       "progressTitle": "Production progress",
       "chapterCount": "{count} chapters"
+    },
+    "archive": {
+      "action": "Archive chapter {number}",
+      "confirmTitle": "Archive chapter {number}?",
+      "confirmDesc": "The chapter leaves every role's lists and can no longer be edited. Its data, history and number are kept. Restoring returns it to its current status.",
+      "confirmBtn": "Archive",
+      "archivedToast": "Chapter {number} archived",
+      "listBtn": "Archived ({count})",
+      "listTitle": "Archived chapters",
+      "empty": "No archived chapters",
+      "loadFailed": "Could not load archived chapters",
+      "restoreBtn": "Restore",
+      "restoreAria": "Restore chapter {number}",
+      "restoredToast": "Chapter {number} restored"
     }
   },
   "stageStepper": {
