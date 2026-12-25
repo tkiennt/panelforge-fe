@@ -674,10 +674,9 @@ describe('App Integration Smoke Test', () => {
       answerStudio({ id: 'ws-a', name: 'Studio', currentUserRole: 'Writer' } as never),
     );
     await waitFor(() => expect(readCachedWorkspace('u-w')?.id).toBe('ws-a'));
-    // Chờ màn soạn tải xong (lazy) rồi mới kết luận.
-    expect(
-      await screen.findByText('Biên soạn kịch bản', {}, { timeout: 12000 }),
-    ).toBeInTheDocument();
+    // Chỉ vai Writer mới được chuyển từ link soạn cũ (không có chapterId) về tổng quan series.
+    expect(await screen.findByTestId('series-header', {}, { timeout: 12000 })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/workspaces/ws-a/series/s-1/overview');
     expect(screen.queryByTestId('workspace-role-forbidden')).not.toBeInTheDocument();
   }, 25000);
 
