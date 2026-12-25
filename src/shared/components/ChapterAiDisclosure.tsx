@@ -62,11 +62,11 @@ export const ChapterAiDisclosure: React.FC<ChapterAiDisclosureProps> = ({
       <div
         data-testid='reader-ai-disclosure'
         className={cn(
-          'flex shrink-0 items-center gap-2 border-b border-stone-800 bg-stone-900 px-3 py-1.5 text-xs text-stone-200 sm:px-4',
+          'flex shrink-0 items-center gap-2 pf-band-dark border-b border-studio-line bg-studio-paper-pure px-3 py-1.5 text-xs text-studio-ink-muted sm:px-4',
           className,
         )}
       >
-        <Info className='h-3.5 w-3.5 shrink-0 text-stone-300' aria-hidden='true' />
+        <Info className='h-3.5 w-3.5 shrink-0' aria-hidden='true' />
         <span>{text}</span>
       </div>
     );

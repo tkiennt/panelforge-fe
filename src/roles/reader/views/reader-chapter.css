@@ -1,20 +1,11 @@
 .pf-chapter-reader {
   --chapter-header-height: 4rem;
   --chapter-top-space: calc(var(--chapter-header-height) + env(safe-area-inset-top));
-  /* Mẫu Redesign: sân khấu charcoal, nhấn xanh, thẻ cuối chương nền trắng. */
-  --chapter-bg: #141518;
-  --chapter-panel: #24252a;
-  --chapter-fg: #ffffff;
-  --chapter-muted: #adaaa4;
-  --chapter-border: rgb(160 157 151 / 32%);
-  --chapter-hover: #2f3036;
-  --chapter-accent: #2a63f2;
-  --chapter-card: #ffffff;
-  --chapter-card-ink: #18181b;
-  --chapter-card-meta: #5e5c58;
-  --chapter-card-line: #e6e3de;
-  --chapter-card-subtle: #f7f6f3;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family:
+    'Inter',
+    system-ui,
+    -apple-system,
+    sans-serif;
   position: fixed;
   inset-block: 0;
   inset-inline: 0;
@@ -32,8 +23,8 @@
   inset: 0 0 auto;
   padding-top: env(safe-area-inset-top);
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
-  border-bottom: 1px solid rgb(160 157 151 / 15%);
-  background: rgb(20 21 24 / 95%);
+  border-bottom: 1px solid var(--chapter-border-soft);
+  background: var(--chapter-header-bg);
   box-shadow: none;
   transition:
     transform 200ms ease-out,
@@ -103,7 +94,7 @@
 }
 .pf-chapter-crumb-sep {
   flex-shrink: 0;
-  color: #a09d97;
+  color: var(--chapter-faint);
 }
 
 .pf-chapter-title > span:last-child {
@@ -156,12 +147,14 @@
   background: var(--chapter-accent);
 }
 .pf-chapter-stepper .pf-chapter-icon:disabled {
-  background: rgb(36 37 42 / 40%);
-  color: #a09d97;
+  background: var(--chapter-step-off);
+  color: var(--chapter-faint);
+  opacity: 1;
   cursor: not-allowed;
 }
 .pf-chapter-number {
-  font-size: 0.875rem;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 .pf-chapter-pill {
@@ -350,9 +343,14 @@
   font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 .pf-chapter-end p {
   color: var(--chapter-muted);
+}
+.pf-chapter-reader .btn-cta-primary,
+.pf-chapter-reader .btn-cta-primary:hover {
+  box-shadow: none;
 }
 .pf-chapter-end .btn-cta-primary,
 .pf-chapter-primary {
@@ -364,7 +362,7 @@
   border-radius: 999px;
   background: var(--chapter-accent);
   box-shadow: none;
-  color: #ffffff;
+  color: var(--chapter-fg);
   font-weight: 700;
 }
 .pf-chapter-primary {
@@ -410,14 +408,14 @@
 .pf-chapter-tile-cover {
   aspect-ratio: 1;
   border: 0;
-  background: linear-gradient(180deg, #2f3036, #141518);
+  background: linear-gradient(180deg, var(--chapter-tile-top), var(--chapter-bg));
 }
 .pf-chapter-tile-num {
   position: absolute;
   inset: auto 0 0;
   padding: 0.5rem;
-  background: linear-gradient(0deg, rgb(0 0 0 / 65%), transparent);
-  color: #ffffff;
+  background: linear-gradient(0deg, var(--chapter-tile-scrim), transparent);
+  color: var(--chapter-fg);
   font-size: 0.75rem;
   font-weight: 700;
   text-align: start;
