@@ -401,7 +401,7 @@
     "reExtractPanels": "Re-split",
     "recutPanels": "Crop image",
     "recutPanelsTitle": "Crop images from page panels",
-    "serverSplitTitle": "Split panels on the server (OpenCV)",
+    "serverSplitTitle": "Split panels automatically",
     "saveLayout": "Save layout",
     "saveImages": "Save images",
     "readOnly": "View only",
@@ -526,7 +526,7 @@
     "aiAssistLabel": "AI Assist Mode:",
     "artworkStatusLabel": "Artwork status:",
     "artworkSaved": "Saved safely",
-    "editorialNotesLabel": "Editorial Notes & Revision Requests",
+    "editorialNotesLabel": "Editor notes",
     "pageDetails": "{pageType} • Page details"
   },
   "crop": {

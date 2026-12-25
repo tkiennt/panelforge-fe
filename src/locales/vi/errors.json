@@ -134,7 +134,7 @@
       "layerSfx": "Hiệu ứng âm thanh (SFX)",
       "layerKeyArt": "Vùng tranh chính (Key Art)",
       "versionConflict": "Phần tử vừa bị chỉnh sửa bởi thao tác khác. Tải lại để lấy bản mới nhất.",
-      "forbidden": "Phần này thuộc việc của người khác / đang chờ duyệt",
+      "forbidden": "Chưa sửa được: phần này thuộc việc của người khác hoặc đang chờ duyệt.",
       "conflict": "Phiên bản phần tử đã cũ. Tải lại dữ liệu rồi thử lại.",
       "notFound": "Không tìm thấy Page hoặc Element.",
       "addFailed": "Thêm Element thất bại.",
@@ -305,7 +305,7 @@
       "regenerateRecoveryCodesFailed": "Không thể tạo mã khôi phục mới"
     },
     "panel": {
-      "forbidden": "Phần này thuộc việc của người khác / đang chờ duyệt",
+      "forbidden": "Chưa sửa được: phần này thuộc việc của người khác hoặc đang chờ duyệt.",
       "createFailed": "Không thể tạo panel mới trên trang.",
       "replaceLayoutFailed": "Không thể thay thế bố cục trang.",
       "getByPageFailed": "Không thể nạp danh sách panel của trang.",
@@ -370,7 +370,7 @@
     },
     "offlineQueue": {
       "requestError": "Lỗi gửi yêu cầu",
-      "forbidden": "Phần này thuộc việc của người khác / đang chờ duyệt"
+      "forbidden": "Chưa sửa được: phần này thuộc việc của người khác hoặc đang chờ duyệt."
     },
     "catalog": {
       "getPublicSeriesFailed": "Không thể tải danh mục truyện công khai.",

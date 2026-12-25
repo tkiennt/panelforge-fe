@@ -717,7 +717,7 @@
     "saveRevisionDescDraft": "Submitted new draft for {name} – pending Writer/Editor confirmation.",
     "conflictTitleLocked": "Revision Already Canon Locked",
     "conflictTitleGeneric": "Version Conflict",
-    "conflictDescLocked": "Current revision is Canon Locked. Use Supersede to activate revision v(N+1).",
+    "conflictDescLocked": "This revision is Canon locked. Click \"Create new era\" to change the design.",
     "conflictDescGeneric": "This variant label already exists or the entry was updated by someone else. Choose another label and try again.",
     "saveRevisionErrorTitle": "Failed to create revision",
     "selectSeriesFirstTitle": "No Series selected",

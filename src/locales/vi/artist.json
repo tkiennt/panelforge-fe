@@ -401,7 +401,7 @@
     "reExtractPanels": "Tách lại",
     "recutPanels": "Cắt ảnh",
     "recutPanelsTitle": "Cắt ảnh theo khung trang",
-    "serverSplitTitle": "Tách khung trên máy chủ (OpenCV)",
+    "serverSplitTitle": "Tách khung tự động",
     "saveLayout": "Lưu bố cục",
     "saveImages": "Lưu ảnh",
     "readOnly": "Chỉ xem",
@@ -526,7 +526,7 @@
     "aiAssistLabel": "Chế độ hỗ trợ AI:",
     "artworkStatusLabel": "Trạng thái bản vẽ:",
     "artworkSaved": "Đã lưu an toàn",
-    "editorialNotesLabel": "Ghi Chú Biên Tập & Yêu Cầu Chỉnh Sửa",
+    "editorialNotesLabel": "Góp ý của Editor",
     "pageDetails": "{pageType} • Chi tiết trang"
   },
   "crop": {

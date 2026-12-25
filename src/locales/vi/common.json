@@ -211,7 +211,7 @@
       "untitled": "Không tiêu đề",
       "loading": "Đang tải lịch sử phê duyệt…",
       "empty": "Chưa có lượt phê duyệt hoặc xuất bản nào được ghi nhận cho chương này.",
-      "commentLabel": "Ghi chú / Lý do:",
+      "commentLabel": "Lý do",
       "scheduledAt": "Thời gian phát hành dự kiến:",
       "actions": {
         "producerApprovedLabel": "Producer đã phê duyệt",
@@ -415,7 +415,7 @@
       "triageNoteLabel": "Ghi chú xử lý:",
       "crLinkedGrid": "Đã chuyển thành yêu cầu sửa trên Lưới V3 (ô công việc đã mở lại / thông báo người làm).",
       "crLinkedLegacy": "Đã chuyển thành yêu cầu sửa. Theo dõi tiến độ ở danh sách Yêu cầu sửa của chương.",
-      "triagePlaceholderRequired": "Nhập ghi chú / lý do sửa đổi (Bắt buộc)…",
+      "triagePlaceholderRequired": "vd: Thoại khung 3 bị che",
       "triagePlaceholderOptional": "Nhập ghi chú xử lý (tuỳ chọn)…",
       "triageNotedBtn": "Ghi nhận (Noted)",
       "triageNeedsChangeBtn": "Cần sửa",

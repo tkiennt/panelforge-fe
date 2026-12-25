@@ -134,7 +134,7 @@
       "layerSfx": "Sound Effect (SFX)",
       "layerKeyArt": "Key Artwork Region",
       "versionConflict": "This element was modified by another action. Reload to get the latest version.",
-      "forbidden": "This item belongs to another user or is pending review",
+      "forbidden": "Can't edit: this part belongs to someone else's task or is awaiting review.",
       "conflict": "Element version is outdated. Reload data and try again.",
       "notFound": "Page or element not found.",
       "addFailed": "Failed to add element.",
@@ -305,7 +305,7 @@
       "regenerateRecoveryCodesFailed": "Failed to create new recovery codes"
     },
     "panel": {
-      "forbidden": "This item belongs to another user or is pending review",
+      "forbidden": "Can't edit: this part belongs to someone else's task or is awaiting review.",
       "createFailed": "Failed to create panel on page.",
       "replaceLayoutFailed": "Failed to replace page layout.",
       "getByPageFailed": "Failed to load page panels.",
@@ -370,7 +370,7 @@
     },
     "offlineQueue": {
       "requestError": "Request failed",
-      "forbidden": "This item belongs to another user or is pending review"
+      "forbidden": "Can't edit: this part belongs to someone else's task or is awaiting review."
     },
     "catalog": {
       "getPublicSeriesFailed": "Failed to load public catalog.",

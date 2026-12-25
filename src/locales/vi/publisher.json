@@ -5,7 +5,7 @@
     "seriesTotals": "{chapters} chương đã bàn giao · {languages} ngôn ngữ phát hành"
   },
   "gate": {
-    "title": "Cổng kiểm định xuất bản (Publishing Gate)"
+    "title": "Kiểm tra trước khi phát hành"
   },
   "desk": {
     "filters": "Bộ lọc",
@@ -88,7 +88,7 @@
     "publishScheduleTooltip": "Phát hành ngay hoặc lên lịch hẹn giờ",
     "rescheduleTooltip": "Đổi lịch phát hành",
     "reschedule": "Đổi lịch",
-    "bibleModalTitle": "Series Bible // Thiết Lập Thế Giới & Nhân Vật",
+    "bibleModalTitle": "Series Bible",
     "bibleLoading": "Đang tải dữ liệu Series Bible…",
     "bibleEmpty": "Không tìm thấy mục thiết lập nào trong phân loại này.",
     "bibleCategories": {

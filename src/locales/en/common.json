@@ -211,7 +211,7 @@
       "untitled": "Untitled",
       "loading": "Loading approval history…",
       "empty": "No approval or publishing events have been recorded for this chapter yet.",
-      "commentLabel": "Note / Reason:",
+      "commentLabel": "Reason",
       "scheduledAt": "Scheduled release time:",
       "actions": {
         "producerApprovedLabel": "Producer approved",
@@ -415,7 +415,7 @@
       "triageNoteLabel": "Triage note:",
       "crLinkedGrid": "Converted to a change request on V3 Grid (task cell reopened and assignee notified).",
       "crLinkedLegacy": "Converted to a change request. Track progress in the chapter's Change Requests list.",
-      "triagePlaceholderRequired": "Enter triage note / revision reason (Required)…",
+      "triagePlaceholderRequired": "e.g. Panel 3 dialogue is covered",
       "triagePlaceholderOptional": "Enter triage note (optional)…",
       "triageNotedBtn": "Noted",
       "triageNeedsChangeBtn": "Needs change",
