@@ -194,7 +194,8 @@
       "noPanelsOnPage": "Page has no panels",
       "noPanelsSelected": "Select panels first",
       "emptyComment": "Comment is required",
-      "noTargetTaskForLayer": "No reviewable task for layer {layer}"
+      "noTargetTaskForLayer": "No reviewable task for layer {layer}",
+      "noReworkReceiver": "Choose who fixes it"
     },
     "unknownStatus": "Unknown",
     "gate": {
@@ -329,7 +330,21 @@
       "acceptAction": "Approve current canvas",
       "returnAction": "Return for changes"
     },
-    "commentLabel": "Fix note"
+    "commentLabel": "Fix note",
+    "departed": {
+      "title": "The submitter left the studio",
+      "body": "Choose who fixes this instead of {name}.",
+      "legend": "Who fixes it",
+      "reason": {
+        "PreviousStage": "Worked the previous stage of this page",
+        "NeighborPage": "Works the next page"
+      },
+      "other": "Someone else",
+      "pickPerson": "Choose a person",
+      "producer": "Let the Producer assign",
+      "toastAssigned": "{name} will fix page {page}",
+      "toastLeftForProducer": "Change request saved. Waiting for Producer to assign."
+    }
   },
   "tabs": {
     "script": "Script",

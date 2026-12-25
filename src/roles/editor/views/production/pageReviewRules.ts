@@ -20,7 +20,9 @@ export type BlockReasonCode =
   | 'NO_PANELS_ON_PAGE'
   | 'NO_PANELS_SELECTED'
   | 'EMPTY_COMMENT'
-  | 'NO_TARGET_TASK_FOR_LAYER';
+  | 'NO_TARGET_TASK_FOR_LAYER'
+  /** UHC-08: người nộp đã rời, Editor chọn "Người khác" nhưng chưa chọn người. */
+  | 'NO_REWORK_RECEIVER';
 
 export interface BlockReason {
   code: BlockReasonCode;
@@ -525,6 +527,8 @@ export function formatBlockReason(
   if (!reason) return null;
 
   switch (reason.code) {
+    case 'NO_REWORK_RECEIVER':
+      return t('production.review.blockReasons.noReworkReceiver');
     case 'DATA_LOADING':
       return t('production.review.blockReasons.dataLoading', 'Dữ liệu đang tải...');
     case 'DATA_ERROR':

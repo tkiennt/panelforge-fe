@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import type { ReworkCandidatesDto } from '@/types/pipeline';
+import type { ReworkReceiverChoice } from '@/roles/editor/hooks/useStageTaskPageReview';
+import { DepartedHolderChoice } from './DepartedHolderChoice';
 import { useQueryClient } from '@tanstack/react-query';
 import type { PanelDto, StageTaskDto } from '@/types';
 import type { ChangeRequestDto } from '@/types/pipeline';
@@ -55,6 +58,10 @@ export interface PageReviewPanelProps {
   onReworkDueChange?: (value: string) => void;
   /** TASK-425.36: đánh dấu lý do "Lệch so với bước trước (AI)"; không truyền thì ẩn ô chọn. */
   aiDeviates?: boolean;
+  /** UHC-08: người giữ ô đã rời; hỏi người sửa thay. */
+  departedHolder?: ReworkCandidatesDto | null;
+  reworkReceiver?: ReworkReceiverChoice | null;
+  onReworkReceiverChange?: (next: ReworkReceiverChoice) => void;
   onAiDeviatesChange?: (value: boolean) => void;
   changeRequests: ChangeRequestDto[];
   v3ReworkTasks: StageTaskDto[];
@@ -130,6 +137,9 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   reworkDue,
   onReworkDueChange,
   aiDeviates = false,
+  departedHolder,
+  reworkReceiver,
+  onReworkReceiverChange,
   onAiDeviatesChange,
   changeRequests = [],
   v3ReworkTasks = [],
@@ -889,6 +899,14 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   className='min-w-0 flex-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-normal text-studio-ink focus:outline-none focus:border-studio-accent disabled:opacity-60'
                 />
               </label>
+            )}
+            {departedHolder && reworkReceiver && onReworkReceiverChange && (
+              <DepartedHolderChoice
+                candidates={departedHolder}
+                value={reworkReceiver}
+                onChange={onReworkReceiverChange}
+                disabled={isSubmitting}
+              />
             )}
             <div>
               <Button

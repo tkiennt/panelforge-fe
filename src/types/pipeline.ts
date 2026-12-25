@@ -837,6 +837,21 @@ export interface RequestStageTaskChangesRequest {
   changes?: ChangeRequestItemRequest[];
   /** ASG-12: hạn sửa lưu trên từng yêu cầu sửa, không đổi hạn lô. */
   reworkDueDate?: string | null;
+  /** UHC-08: người nộp đã rời, giao ô cho người này sửa. Không gửi cùng leaveForProducer. */
+  reassignToUserId?: string | null;
+  /** UHC-08: người nộp đã rời, để Producer giao người sửa (BE cũng mặc định thế khi không chọn). */
+  leaveForProducer?: boolean;
+}
+
+/** UHC-08 (spec V3 §12.2): gợi ý người sửa thay khi người giữ ô đã rời. */
+export interface ReworkCandidatesDto {
+  /** Ô sẽ nhận yêu cầu sửa của lớp được hỏi (có thể là ô nhánh kia của cùng trang). */
+  taskId: string;
+  holderUserId: string | null;
+  holderName: string | null;
+  holderLeft: boolean;
+  suggestions: { userId: string; fullName: string; reason: 'PreviousStage' | 'NeighborPage' }[];
+  receivers: { userId: string; fullName: string; role: string }[];
 }
 
 export type StageTaskSubmissionStatus = 'Pending' | 'Approved' | 'Rejected' | 'Superseded';
