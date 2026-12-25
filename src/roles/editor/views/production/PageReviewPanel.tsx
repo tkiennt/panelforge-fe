@@ -3,10 +3,16 @@ import type { ReworkCandidatesDto } from '@/types/pipeline';
 import type { ReworkReceiverChoice } from '@/roles/editor/hooks/useStageTaskPageReview';
 import { DepartedHolderChoice } from './DepartedHolderChoice';
 import { useQueryClient } from '@tanstack/react-query';
-import type { PanelDto, StageTaskDto } from '@/types';
+import type { PanelDto, StageTaskDto, TaskGridStageDto } from '@/types';
 import type { ChangeRequestDto } from '@/types/pipeline';
 import type { ConsistencyFindingDto } from '@/types/pipeline';
 import type { ReviewLayer, BlockReason } from './pageReviewRules';
+import {
+  ConsistencyChecks,
+  PageStageList,
+  ReturnTaskForm,
+  ReviewChecklist,
+} from './PageReviewTools';
 import { Button, ButtonLink } from '@/shared/ui/Button';
 import { Field, Textarea } from '@/shared/ui/Field';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
@@ -22,6 +28,7 @@ import {
   EDITOR_DASHBOARD_QUERY_KEY,
   getSeriesReviewStatsQueryKey,
 } from '@/roles/editor/hooks/useEditorQueue';
+import type { DraftRegion } from '@/roles/editor/hooks/useStageTaskPageReview';
 import { useToast } from '@/shared/context/ToastContext';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
@@ -98,6 +105,16 @@ export interface PageReviewPanelProps {
   taskAttemptMap?: Map<string, number>;
   consistencyFindings?: ConsistencyFindingDto[];
   findingFrameMap?: Map<string, number>;
+  /** Các ô của trang: hiện trạng thái công đoạn, mở lại ô đã duyệt, trả một ô đang chờ duyệt. */
+  pageTasks?: StageTaskDto[];
+  stages?: TaskGridStageDto[];
+  pageImageUrl?: string | null;
+  regions?: DraftRegion[];
+  /** Editor được mở lại ô đã duyệt và chạy kiểm tra nhất quán, kể cả khi trang không còn chờ duyệt. */
+  canUseTools?: boolean;
+  defaultConsistencyOpen?: boolean;
+  onOpenPage?: (pageNumber: number) => void;
+  onReturnDraftChange?: (dirty: boolean) => void;
   onVerifyCr?: (crId: string) => Promise<void>;
   onReopenCr?: (crId: string, reason: string) => Promise<void>;
   onRejectCr?: (crId: string, reason: string) => Promise<void>;
@@ -175,6 +192,14 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   taskAttemptMap = new Map(),
   consistencyFindings = [],
   findingFrameMap = new Map(),
+  pageTasks = [],
+  stages = [],
+  pageImageUrl,
+  regions = [],
+  canUseTools = false,
+  defaultConsistencyOpen = false,
+  onOpenPage,
+  onReturnDraftChange,
   onVerifyCr,
   onReopenCr,
   onRejectCr,
@@ -186,6 +211,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   const toast = useToast();
 
   const [localBackendError, setLocalBackendError] = useState<string | null>(null);
+  const [isConsistencyOpen, setIsConsistencyOpen] = useState(defaultConsistencyOpen);
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [activeReasonPrompt, setActiveReasonPrompt] = useState<{
     type:
@@ -230,6 +256,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
       });
       queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] });
       queryClient.invalidateQueries({ queryKey: ['consistency-findings', chapterId] });
+      queryClient.invalidateQueries({ queryKey: ['visual-consistency', chapterId] });
     }
     if (workspaceId) {
       queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] });
@@ -636,6 +663,22 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         <Alert tone='neutral' data-testid='no-submission-notice'>
           {noSubmissionNotice}
         </Alert>
+      )}
+
+      {chapterId && !isV2Chapter && (
+        <PageStageList
+          key={`stages-${pageNumber}`}
+          chapterId={chapterId}
+          tasks={pageTasks}
+          stages={stages}
+          panels={panels}
+          pageNumber={pageNumber}
+          pageImageUrl={pageImageUrl}
+          memberNamesMap={memberNamesMap}
+          canReopen={canUseTools}
+          onSuccess={handleActionSuccess}
+          onError={handleActionError}
+        />
       )}
 
       {/* Quyết định duyệt đặt trước form yêu cầu sửa: việc chính của Editor ở trang này */}
@@ -1304,6 +1347,8 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         <details
           className='pt-2 border-t border-studio-line-soft text-xs'
           data-testid='consistency-details'
+          open={isConsistencyOpen}
+          onToggle={(e) => setIsConsistencyOpen(e.currentTarget.open)}
         >
           <summary className='font-semibold text-studio-ink-muted cursor-pointer hover:text-studio-ink flex items-center justify-between'>
             <span>
@@ -1315,6 +1360,15 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
             </span>
           </summary>
           <div className='mt-2 space-y-2' data-testid='consistency-list'>
+            {chapterId && isConsistencyOpen && (
+              <ConsistencyChecks
+                chapterId={chapterId}
+                canRun={canUseTools}
+                onOpenPage={onOpenPage}
+                onSuccess={handleActionSuccess}
+                onError={handleActionError}
+              />
+            )}
             {consistencyFindings.length === 0 ? (
               <p className='text-xs text-studio-ink-subtle italic py-1' data-testid='no-findings'>
                 {t('production.review.noConsistencyFindings', 'Không có phát hiện nhất quán nào.')}
@@ -1440,6 +1494,24 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
           </div>
         </details>
       </div>
+
+      {chapterId && canUseTools && <ReviewChecklist key={chapterId} chapterId={chapterId} />}
+
+      {chapterId && canReview && !isV2Chapter && (
+        <ReturnTaskForm
+          key={`return-${pageNumber}`}
+          chapterId={chapterId}
+          tasks={pageTasks}
+          stages={stages}
+          panels={panels}
+          currentUserId={currentUserId}
+          regions={regions}
+          onRegionsSent={(ids) => ids.forEach(onSelectPanel)}
+          onDirtyChange={onReturnDraftChange}
+          onSuccess={handleActionSuccess}
+          onError={handleActionError}
+        />
+      )}
 
       {/* Dòng trạng thái E10: chỉ hiện khi ở chế độ xem lại (không được duyệt) */}
       {!canReview && !isV2Chapter && (

@@ -764,7 +764,6 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           : null,
       activeCount: actChapters.length,
       chapterCount: s.chaptersCount,
-      updatedAt: s.updatedAt || s.createdAt,
       nearestDue,
       isDueOverdue: nearestDue !== null && nearestDue < today,
       openCr: sData?.openCrCount ?? null,

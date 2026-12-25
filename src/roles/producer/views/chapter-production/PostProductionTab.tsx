@@ -238,6 +238,8 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
   const passed = rows.filter((r) => r.passed).length;
   const progressPct = rows.length > 0 ? Math.round((passed / rows.length) * 100) : 0;
   const canApprove = gate?.canApprove ?? false;
+  // PG-4: số trang lệch quá 20% mục tiêu chỉ cảnh báo, không chặn chốt.
+  const pageCountWarning = gate?.items.find((i) => i.code === 'PAGE_COUNT_OFF_TARGET');
   const extraPages = Math.max(0, pageCount - THUMB_COUNT);
   const aiFlagPages = AI_IMAGE_UI_ENABLED ? pages : [];
   const aiInFinalCount = aiFlagPages.filter((p) => p.hasAiInFinal).length;
@@ -642,6 +644,16 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                         )
                       : t('producer.exportView.gateNotReady')}
                   </p>
+                  {pageCountWarning && (
+                    <Alert tone='warning' data-testid='gate3-page-count-warning'>
+                      {chapter.targetPageCount
+                        ? t('production.postTab.pageCountWarning', {
+                            pages: pageCountWarning.count,
+                            target: chapter.targetPageCount,
+                          })
+                        : pageCountWarning.message}
+                    </Alert>
+                  )}
                   <Button
                     variant='primary'
                     className='w-full'

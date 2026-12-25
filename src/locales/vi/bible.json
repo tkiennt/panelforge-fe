@@ -97,7 +97,8 @@
     "reasonHelp": "Ghi chú này sẽ được chuyển ngay đến hàng đợi vẽ của Artist để vẽ bản cập nhật tiếp theo.",
     "cancel": "Huỷ",
     "submitting": "Đang gửi…",
-    "submit": "Yêu cầu vẽ lại"
+    "submit": "Yêu cầu vẽ lại",
+    "conceptAlt": "Concept v{version} của {name}"
   },
   "defineStub": {
     "action": "Định nghĩa",

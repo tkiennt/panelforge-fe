@@ -50,7 +50,6 @@ import {
   errorMessage,
   isReviewerRole,
 } from '@/shared/features/collaboration/collaborationRules';
-import { ChapterReviewView } from './ChapterReviewView';
 import { toReviewTask } from './chapterReviewViewUtils';
 import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
 import { suggestReworkDue } from '@/shared/lib/handover';
@@ -101,7 +100,7 @@ const isPendingSub = (s: ReviewSubmission) => s.status === 'Pending';
 /**
  * Duyệt tranh của một việc Page/Panel (CF3). Editor xem bản nộp (so cạnh nhau với bản trước khi cần),
  * khoanh vùng thành nhận xét, xác minh các yêu cầu sửa cũ rồi trả bài hoặc duyệt.
- * Việc Review cả chương chuyển sang ChapterReviewView.
+ * Link cả chương và việc Review cấp chương chuyển sang màn Sản xuất chương.
  */
 export const ReviewView: React.FC<ReviewViewProps> = ({
   currentUserId,
@@ -125,6 +124,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const chapterId = paramChapterId || search.get('chapterId') || '';
   const langParam = search.get('lang') || undefined;
   const effectiveWsId = workspaceId || wsId || null;
+  const isWholeChapterLink = !taskId || taskId === 'latest';
   const navigate = useNavigate();
   const { t, lang } = useTranslation('review');
 
@@ -169,38 +169,10 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     heldReviewLockRef.current = false;
     decisionMadeRef.current = false;
     autoOpenedTaskRef.current = null;
-    if (taskId === 'latest' && chapterId && effectiveWsId && seriesId) {
-      const isProducerViewer = normalizeWorkspaceRole(workspaceRole) === 'PRODUCER';
-      navigate(
-        buildChapterProductionUrl(effectiveWsId, seriesId, {
-          chapterId,
-          tab: isProducerViewer ? 'read' : 'review',
-        }),
-        { replace: true },
-      );
-    }
-  }, [chapterId, taskId, effectiveWsId, seriesId, navigate, workspaceRole]);
+  }, [chapterId, taskId]);
 
   const loadData = useCallback(async () => {
-    if (!chapterId) return;
-    if (!taskId) {
-      setAssignment({
-        id: '',
-        seriesId: seriesId || '',
-        chapterId,
-        pageId: null,
-        pipelineStageId: '',
-        stageName: t('chapterReview.wholeChapter'),
-        stageOrder: 99,
-        assigneeUserId: '',
-        assignedRole: 'Editor',
-        brief: t('chapterReview.wholeChapter'),
-        dueDate: null,
-        status: 'UnderReview',
-      });
-      setLoading(false);
-      return;
-    }
+    if (!chapterId || isWholeChapterLink) return;
     setLoading(true);
     setLoadError(null);
     try {
@@ -331,7 +303,17 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [chapterId, currentUserId, effectiveWsId, onShowToast, seriesId, taskId, t, workspaceRole]);
+  }, [
+    chapterId,
+    currentUserId,
+    effectiveWsId,
+    isWholeChapterLink,
+    onShowToast,
+    seriesId,
+    taskId,
+    t,
+    workspaceRole,
+  ]);
 
   useEffect(() => {
     loadData();
@@ -866,6 +848,22 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     );
   }
 
+  if ((isWholeChapterLink || isChapterReview) && effectiveWsId && seriesId) {
+    // Từng trang duyệt ở tab Duyệt trang; bước xác nhận cả chương nằm ở tab Đọc chương.
+    const opensReviewTab =
+      isWholeChapterLink && normalizeWorkspaceRole(workspaceRole) !== 'PRODUCER';
+    return (
+      <Navigate
+        replace
+        to={buildChapterProductionUrl(effectiveWsId, seriesId, {
+          chapterId,
+          tab: opensReviewTab ? 'review' : 'read',
+          sub: opensReviewTab && search.get('tab') === 'consistency' ? 'consistency' : undefined,
+        })}
+      />
+    );
+  }
+
   if (loading && !assignment) {
     return (
       <div className='flex flex-1 gap-6 bg-studio-canvas p-6' aria-busy='true'>
@@ -904,25 +902,6 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           </div>
         </div>
       </div>
-    );
-  }
-
-  if (isChapterReview) {
-    return (
-      <ChapterReviewView
-        assignment={assignment}
-        chapterId={chapterId}
-        seriesId={seriesId || assignment.seriesId || ''}
-        effectiveWsId={effectiveWsId}
-        effectiveRole={normalizeWorkspaceRole(workspaceRole) ?? workspaceRole ?? null}
-        currentUserId={currentUserId}
-        onShowToast={onShowToast}
-        onDecisionMade={() => {
-          decisionMadeRef.current = true;
-          heldReviewLockRef.current = false;
-        }}
-        onCloseWithoutDecision={handleCloseWithoutDecision}
-      />
     );
   }
 

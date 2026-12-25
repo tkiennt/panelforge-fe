@@ -529,12 +529,7 @@ export const LetteringBalloonOverlay: React.FC<LetteringBalloonOverlayProps> = (
         const isSelected = selectedId === b.elementId;
         const isActive = activeGestureId === b.elementId;
         const keepOutCollision =
-          keepOutZones.length > 0
-            ? findKeepOutCollision(
-                { x: b.x, y: b.y, width: b.width, height: b.height },
-                keepOutZones,
-              )
-            : null;
+          keepOutZones.length > 0 ? findKeepOutCollision(b, keepOutZones) : null;
 
         return (
           <div

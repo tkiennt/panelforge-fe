@@ -275,7 +275,12 @@ describe('E05 · EditorSeriesBibleView', () => {
 
   it('Khoá Canon gọi confirmRevision với revision đang chờ', async () => {
     renderView('/workspaces/ws-1/series/ser-ksg/bible?entry=kai');
-    fireEvent.click(await screen.findByRole('button', { name: 'Khoá Canon' }));
+    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    const lock = await screen.findByRole('button', { name: 'Khoá Canon' });
+    fireEvent.click(lock);
+    await waitFor(() => expect(ask).toHaveBeenCalledWith(expect.stringContaining('Kai')));
+    expect(bibleService.confirmRevision).not.toHaveBeenCalled();
+    fireEvent.click(lock);
     await waitFor(() =>
       expect(bibleService.confirmRevision).toHaveBeenCalledWith('ser-ksg', 'kai', 'rev-kai-2', {
         conceptEventId: 'evt-1',

@@ -27,8 +27,13 @@ vi.mock('@/services/chapter.service', () => ({
   chapterService: {
     getChaptersBySeries: vi.fn(),
     getChapterReadiness: vi.fn(),
+    archiveChapter: vi.fn(),
+    restoreChapter: vi.fn(),
   },
 }));
+
+const mockConfirm = vi.fn();
+vi.mock('@/shared/context/ConfirmContext', () => ({ useConfirm: () => mockConfirm }));
 
 vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
@@ -70,6 +75,7 @@ vi.mock('react-router-dom', async () => {
 
 describe('SeriesOverviewView.test.tsx', () => {
   let queryClient: QueryClient;
+  let archivedItems: unknown[] = [];
 
   const mockSeries = {
     id: 'ser-1',
@@ -192,7 +198,12 @@ describe('SeriesOverviewView.test.tsx', () => {
     });
 
     vi.mocked(seriesService.getSeriesById).mockResolvedValue(mockSeries as any);
-    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(mockChapters as any);
+    mockConfirm.mockResolvedValue(true);
+    archivedItems = [];
+    vi.mocked(chapterService.getChaptersBySeries).mockImplementation(
+      async (_id, _page, _size, archived) =>
+        (archived ? { items: archivedItems } : mockChapters) as any,
+    );
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(mockProgress as any);
     vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue(mockReviewStats as any);
     vi.mocked(monetizationService.getReaderStats).mockResolvedValue(mockReaderStats as any);
@@ -271,9 +282,14 @@ describe('SeriesOverviewView.test.tsx', () => {
       id: 'chap-' + (i + 1),
       chapterNumber: i + 1,
     }));
-    vi.mocked(chapterService.getChaptersBySeries)
-      .mockResolvedValueOnce({ items: items.slice(0, 8), totalPages: 2 } as any)
-      .mockResolvedValueOnce({ items: items.slice(8) } as any);
+    vi.mocked(chapterService.getChaptersBySeries).mockImplementation(
+      async (_id, page, _size, archived) =>
+        (archived
+          ? { items: [] }
+          : page === 2
+            ? { items: items.slice(8) }
+            : { items: items.slice(0, 8), totalPages: 2 }) as any,
+    );
     renderView('?detail=wrong');
     const toggle = await screen.findByTestId('chapters-show-all');
     expect(screen.getByTestId('series-detail-tab-progress')).toHaveAttribute(
@@ -364,6 +380,38 @@ describe('SeriesOverviewView.test.tsx', () => {
       target: { value: 'remaining' },
     });
     expect(screen.getByText(/Quá hạn · Ink 2/)).toBeInTheDocument();
+  });
+
+  it('REL-11: lưu trữ chương sau khi xác nhận, chương đã phát hành không có nút', async () => {
+    vi.mocked(chapterService.archiveChapter).mockResolvedValue(undefined);
+    renderView();
+    fireEvent.click(await screen.findByRole('button', { name: 'Lưu trữ chương 2' }));
+
+    await waitFor(() => expect(chapterService.archiveChapter).toHaveBeenCalledWith('chap-2'));
+    expect(mockConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Lưu trữ chương 2?',
+        description: expect.stringContaining('không sửa được nữa'),
+      }),
+    );
+    expect(screen.queryByTestId('overview-archive-chap-1')).not.toBeInTheDocument();
+  });
+
+  it('REL-11: huỷ hộp xác nhận thì không lưu trữ', async () => {
+    mockConfirm.mockResolvedValue(false);
+    renderView();
+    fireEvent.click(await screen.findByTestId('overview-archive-chap-2'));
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    expect(chapterService.archiveChapter).not.toHaveBeenCalled();
+  });
+
+  it('REL-11: xem chương đã lưu trữ và khôi phục', async () => {
+    archivedItems = [{ ...mockChapters[1], id: 'chap-9', chapterNumber: 9, status: 'Archived' }];
+    vi.mocked(chapterService.restoreChapter).mockResolvedValue(undefined);
+    renderView();
+    fireEvent.click(await screen.findByRole('button', { name: 'Đã lưu trữ (1)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Khôi phục chương 9' }));
+    await waitFor(() => expect(chapterService.restoreChapter).toHaveBeenCalledWith('chap-9'));
   });
 
   it('Producer tải ảnh bìa từ máy từ menu chương', async () => {

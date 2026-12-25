@@ -60,9 +60,6 @@
     "loadErrorDesc": "Could not load chapter list",
     "viewScript": "View script"
   },
-  "chapterScriptMachine": {
-    "bibleGateFailed": "Series Bible gate not passed: characters or locations are not yet CanonLocked."
-  },
   "bibleRefMenu": {
     "openTooltip": "Open Series Bible (Ctrl/Cmd + Alt + B)",
     "attachNamed": "Attach {name}"

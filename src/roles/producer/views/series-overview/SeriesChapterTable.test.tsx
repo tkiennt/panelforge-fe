@@ -114,6 +114,7 @@ const renderTable = (props: Partial<React.ComponentProps<typeof SeriesChapterTab
           readiness={new Map()}
           readinessErrors={new Map()}
           onRetryReadiness={vi.fn()}
+          onArchive={vi.fn()}
           now={NOW}
           {...props}
         />

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ArrowRight, Eye } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { formatWorkDayMonth } from '@/shared/lib/workDisplay';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, Card, Skeleton } from '@/shared/ui';
@@ -30,7 +30,6 @@ export interface SeriesCompactRow {
   activeCount: number;
   /** Tổng số chương của series; lưới dùng cho series đã hoàn thành thay cho "0 đang làm". */
   chapterCount?: number;
-  updatedAt?: string | null;
   /** Nearest due date (epoch ms) among unpublished chapters. */
   nearestDue: number | null;
   isDueOverdue: boolean;
@@ -43,19 +42,13 @@ export interface SeriesCompactListProps {
   rows: SeriesCompactRow[];
   onOpen: (seriesId: string) => void;
   renderMenu?: (seriesId: string) => React.ReactNode;
-  /** list = bảng gọn (mặc định), grid = thẻ có ảnh ngang, directory = danh mục series. */
-  variant?: 'list' | 'grid' | 'directory';
+  /** list = bảng gọn (mặc định), grid = thẻ có ảnh ngang. */
+  variant?: 'list' | 'grid';
 }
 
 const PHASE_KEYS = ['preProduction', 'production', 'postProduction'] as const;
 
 const GRID_CLASS = 'grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3';
-
-const STATUS_DOT: Record<SeriesCompactStatus, string> = {
-  completed: 'bg-emerald-500',
-  'in-prod': 'bg-orange-500',
-  'pre-prod': 'bg-stone-400',
-};
 
 const STATUS_TONE: Record<SeriesCompactStatus, 'success' | 'info' | 'neutral'> = {
   completed: 'success',
@@ -237,132 +230,6 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
     );
   }
 
-  if (variant === 'directory') {
-    const today = new Date().toDateString();
-    const dateFmt = new Intl.DateTimeFormat(lang, { dateStyle: 'medium' });
-    return (
-      <div className='so-list'>
-        <div className='so-cols so-head' aria-hidden='true'>
-          {['series', 'status', 'count', 'updated'].map((key) => (
-            <span key={key}>{t('producerStudioOverview.home.' + key)}</span>
-          ))}
-        </div>
-        {rows.map((row) => {
-          const date = row.updatedAt ? new Date(row.updatedAt) : null;
-          return (
-            <article
-              className='so-cols so-row'
-              key={row.id}
-              aria-label={row.title}
-              data-status={row.status}
-              data-testid={'series-card-' + row.id}
-            >
-              <div className='so-id'>
-                <button
-                  type='button'
-                  className='so-book'
-                  onClick={() => onOpen(row.id)}
-                  data-testid={'series-title-btn-' + row.id}
-                  title={openLabel + ': ' + row.title}
-                >
-                  <span className='so-cover'>
-                    <GridCover {...row} />
-                  </span>
-                  <span className='min-w-0'>
-                    <strong>{row.title}</strong>
-                    <span className='so-format'>
-                      {row.formatLabel}
-                      {row.views !== undefined && row.views > 0 && (
-                        <span data-testid={'series-views-' + row.id}>
-                          <Eye size={14} />
-                          {t('workspace.studioHub.series.viewsCount', {
-                            views: numberFmt.format(row.views),
-                          })}
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                </button>
-              </div>
-              <div className='so-status'>
-                <span>
-                  <i className={STATUS_DOT[row.status]} />
-                  {row.statusLabel}
-                </span>
-                {row.isError
-                  ? '—'
-                  : row.isPending
-                    ? '…'
-                    : row.activeCount > 0 && (
-                        <small>
-                          {t('producerStudioOverview.series.activeCount', {
-                            count: numberFmt.format(row.activeCount),
-                          })}
-                        </small>
-                      )}
-                {row.currentChapter && (
-                  <div className='flex items-center gap-1 text-xs'>
-                    {t('producerStudioOverview.series.chapterShort', {
-                      number: row.currentChapter.chapterNumber,
-                    })}
-                    <PhaseBar phases={row.currentChapter.prog} className='flex-1' />
-                  </div>
-                )}
-                {row.nearestDue !== null && (
-                  <small className={row.isDueOverdue ? 'text-red-700' : ''}>
-                    {t('producerStudioOverview.series.due', {
-                      date: formatWorkDayMonth(row.nearestDue, lang),
-                    })}
-                  </small>
-                )}
-                {row.openCr === null && !row.isPending
-                  ? '—'
-                  : !!row.openCr && (
-                      <small className='text-red-700'>
-                        {t('producerStudioOverview.series.openCr', {
-                          count: numberFmt.format(row.openCr),
-                        })}
-                      </small>
-                    )}
-              </div>
-              <span className='so-count'>
-                {row.chapterCount ?? '—'}
-                <span className='sr-only'> {t('producerStudioOverview.home.count')}</span>
-              </span>
-              <span className='so-mobile-count'>
-                {row.chapterCount != null
-                  ? t('producerStudioOverview.series.chapterCount', {
-                      count: numberFmt.format(row.chapterCount),
-                    })
-                  : '—'}
-              </span>
-              <span className='so-date'>
-                {date && Number.isFinite(date.getTime()) ? (
-                  <time dateTime={row.updatedAt ?? undefined} title={dateFmt.format(date)}>
-                    {date.toDateString() === today
-                      ? t('producerStudioOverview.home.today')
-                      : dateFmt.format(date)}
-                  </time>
-                ) : (
-                  '—'
-                )}
-              </span>
-              <div className='so-actions'>
-                <button
-                  type='button'
-                  aria-label={openLabel + ': ' + row.title}
-                  onClick={() => onOpen(row.id)}
-                >
-                  <ArrowRight size={19} />
-                </button>
-                <div data-testid={'series-menu-' + row.id}>{renderMenu?.(row.id)}</div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    );
-  }
   const hasStatus = rows.some(
     (row) => row.attention !== undefined || row.nearestDue !== null || (row.openCr ?? 0) > 0,
   );
