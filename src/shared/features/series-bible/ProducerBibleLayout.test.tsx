@@ -90,7 +90,7 @@ describe('ProducerBibleLayout (P07)', () => {
       id: 'plot-1',
       code: 'PLOT-01',
       name: 'Trận chiến Vực Sâu',
-      category: 'rule',
+      category: 'plot',
       description: 'Biến cố ở tập 5',
     },
   ];
@@ -186,8 +186,7 @@ describe('ProducerBibleLayout (P07)', () => {
     expect(screen.getByRole('tab', { name: /Đạo cụ/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /Thuật ngữ/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /Quy tắc phong cách/i })).toBeInTheDocument();
-    // Loại chưa có mục nào thì không hiện tab (TASK-483).
-    expect(screen.queryByRole('tab', { name: /Sự kiện cốt truyện/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Sự kiện cốt truyện/i })).toBeInTheDocument();
 
     // Verify pending badge for Character tab (1 pending)
     expect(screen.getByRole('tab', { name: /Nhân vật/ })).toHaveTextContent('1 chờ');

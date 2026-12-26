@@ -66,7 +66,7 @@ describe('ArtistLayoutToolbar', () => {
   it('hides editing controls in read-only mode', () => {
     renderToolbar({ readOnly: true, hasSketch: true, hasPanels: true });
 
-    expect(screen.getByText('Chỉ xem')).toBeInTheDocument();
+    expect(screen.queryByText('Chỉ xem')).not.toBeInTheDocument();
     expect(screen.queryByTestId('upload-mode-page')).not.toBeInTheDocument();
     expect(screen.queryByTestId('btn-upload-sketch-simple')).not.toBeInTheDocument();
   });
@@ -157,12 +157,20 @@ describe('ArtistLayoutToolbar', () => {
     });
   });
 
-  it('makes the OpenCV split primary only while the page has no panels', () => {
-    const { unmount } = renderToolbar({ hasSketch: true, browserSplitEnabled: false });
-    expect(screen.getByTestId('recut-panels-btn')).toHaveAttribute('data-variant', 'primary');
-    unmount();
-
-    renderToolbar({ hasSketch: true, hasPanels: true, browserSplitEnabled: false });
-    expect(screen.getByTestId('recut-panels-btn')).toHaveAttribute('data-variant', 'secondary');
+  it('keeps OpenCV split available without competing with the header action', () => {
+    for (const hasPanels of [false, true]) {
+      const onRecutPanels = vi.fn();
+      const { unmount } = renderToolbar({
+        hasSketch: true,
+        hasPanels,
+        browserSplitEnabled: false,
+        onRecutPanels,
+      });
+      const split = screen.getByTestId('recut-panels-btn');
+      expect(split).toHaveAttribute('data-variant', 'ghost');
+      fireEvent.click(split);
+      expect(onRecutPanels).toHaveBeenCalledTimes(1);
+      unmount();
+    }
   });
 });

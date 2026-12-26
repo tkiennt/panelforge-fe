@@ -8,7 +8,8 @@ import type {
   ScriptVersionRow,
 } from '@/services/chapter.service';
 import { cn } from '@/lib/utils';
-import { Alert, Badge, Button, IconButton, Input, Textarea } from '@/shared/ui';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
+import { Alert, Button, IconButton, Input, Textarea } from '@/shared/ui';
 import { chapterService } from '@/services/chapter.service';
 import { rowLineId } from '@/shared/features/script-versions/versionDiff';
 import { useQuery } from '@tanstack/react-query';
@@ -187,7 +188,7 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
       data-testid='script-comment-card'
       onClick={() => onSelect?.(comment)}
       className={cn(
-        'w-full border-l py-1 pl-3 transition-colors',
+        'w-full border-l py-1 pl-3 transition-colors max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10',
         isSelected ? 'border-studio-accent bg-studio-accent-soft' : 'border-studio-line',
         className,
       )}
@@ -203,32 +204,26 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
             {t('scriptReview.comment.onVersion', { n: comment.scriptVersionNumber })}
           </span>
         </p>
-        <div className='flex shrink-0 flex-wrap items-center justify-end gap-1.5'>
+        <div className='flex min-w-0 flex-wrap items-center justify-end gap-1.5'>
           {comment.status === 'UnresolvedAtFreeze' && (
-            <Badge tone='neutral' size='sm'>
-              {t('scriptReview.comment.frozenOpen')}
-            </Badge>
+            <StatusText tone='waiting'>{t('scriptReview.comment.frozenOpen')}</StatusText>
           )}
           {comment.isLineDeleted && (
-            <Badge tone='warning' size='sm' data-testid='comment-line-deleted-badge'>
+            <StatusText tone='waiting' data-testid='comment-line-deleted-badge'>
               {t('scriptReview.comment.lineDeleted')}
-            </Badge>
+            </StatusText>
           )}
           {isWithdrawn && (
-            <Badge tone='neutral' size='sm' data-testid='comment-withdrawn-badge'>
+            <StatusText tone='waiting' data-testid='comment-withdrawn-badge'>
               {t('scriptReview.comment.withdrawn')}
-            </Badge>
+            </StatusText>
           )}
           {isResolved && (
-            <Badge
-              tone={comment.resolution === 'Kept' ? 'info' : 'success'}
-              size='sm'
-              data-testid='comment-resolved-badge'
-            >
+            <StatusText tone='done' data-testid='comment-resolved-badge'>
               {comment.resolution === 'Kept'
                 ? t('scriptReview.comment.kept')
                 : t('scriptReview.comment.fixed')}
-            </Badge>
+            </StatusText>
           )}
           {canReopen && reason === null && (
             <Button

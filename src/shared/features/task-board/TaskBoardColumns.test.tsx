@@ -263,6 +263,39 @@ describe('TaskBoardColumns', () => {
 });
 
 describe('TaskBoardColumns · cột Bible (TASK-44.4)', () => {
+  it('hides empty columns and renders square status cards for contributors', () => {
+    render(
+      <I18nProvider>
+        <TaskBoardColumns
+          contributor
+          tasks={[
+            makeTask({ taskId: 't-1', stageName: 'Ink', status: 'Assigned' }),
+            makeTask({ taskId: 't-2', stageName: 'Letter', status: 'Submitted' }),
+          ]}
+          lanes={groupTasks(
+            [
+              makeTask({ taskId: 't-1', stageName: 'Ink', status: 'Assigned' }),
+              makeTask({ taskId: 't-2', stageName: 'Letter', status: 'Submitted' }),
+            ],
+            'status',
+          )}
+          laneLabel={(lane) => lane.key}
+          collapsedLanes={new Set()}
+          onToggleLane={vi.fn()}
+          isLoading={false}
+          now={Date.now()}
+          showSeries={false}
+          onOpen={vi.fn()}
+        />
+      </I18nProvider>,
+    );
+    expect(
+      screen.getAllByTestId(/^task-board-column-/).map((el) => el.getAttribute('data-testid')),
+    ).toEqual(['task-board-column-ink', 'task-board-column-review']);
+    expect(screen.queryByTestId('task-board-empty-columns')).not.toBeInTheDocument();
+    expect(screen.getByTestId('task-card-status-t-1')).toHaveTextContent('Đã giao');
+  });
+
   it('hiện cột Bible đầu bảng khi có thẻ Bible, thẻ ghi loại việc và không có ô chọn giao', () => {
     const card = boardTaskFromBibleCell(bibleCell({ stageName: 'Thiếu niên' }), {
       id: 'ser-1',

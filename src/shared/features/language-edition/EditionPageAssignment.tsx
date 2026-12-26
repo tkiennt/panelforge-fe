@@ -2,8 +2,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, RotateCcw, UserRound, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Badge, Button, MemberSelect } from '@/shared/ui';
-import type { SurfaceTone } from '@/shared/ui/Surface';
+import { Alert, Button, MemberSelect } from '@/shared/ui';
+import { StatusText, type StatusTextTone } from '@/shared/ui/dashboard/StatusText';
 import { cn } from '@/lib/utils';
 import {
   chapterEditionService,
@@ -14,12 +14,12 @@ import { seriesService } from '@/services/series.service';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { editionPagesKey, isTranslationAssigneeRole } from './editionFlow';
 
-const STATE_TONE: Record<PageTranslationStatus, SurfaceTone> = {
-  NotStarted: 'neutral',
-  InProgress: 'info',
-  Submitted: 'warning',
-  Approved: 'success',
-  ReworkRequired: 'danger',
+const STATE_TONE: Record<PageTranslationStatus, StatusTextTone> = {
+  NotStarted: 'waiting',
+  InProgress: 'waiting',
+  Submitted: 'waiting',
+  Approved: 'done',
+  ReworkRequired: 'rework',
 };
 
 /** Trang đang chờ duyệt hoặc đã duyệt giữ người đã làm (BE trả 409 nếu đổi). */
@@ -150,6 +150,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
   if (pagesQuery.isError) {
     return (
       <Alert
+        className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
         tone='danger'
         action={
           <Button size='sm' variant='secondary' onClick={() => void pagesQuery.refetch()}>
@@ -171,21 +172,26 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
   const approvedCount = pages.filter((page) => page.status === 'Approved').length;
 
   return (
-    <section className='space-y-3' data-testid='edition-page-assignment'>
+    <section
+      className='space-y-3 [&_button]:rounded-none [&_input]:rounded-none max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+      data-testid='edition-page-assignment'
+    >
       <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums'>
-        <strong>
-          {t('producerTranslation.progress', {
-            approved: approvedCount,
-            pages: pages.length,
-            percent: Math.round((approvedCount / pages.length) * 100),
-          })}
-        </strong>
+        {approvedCount > 0 && (
+          <strong>
+            {t('producerTranslation.progress', {
+              approved: approvedCount,
+              pages: pages.length,
+              percent: Math.round((approvedCount / pages.length) * 100),
+            })}
+          </strong>
+        )}
         {Object.entries(STATE_TONE).map(([status, tone]) => {
           const count = pages.filter((page) => page.status === status).length;
-          return count ? (
-            <Badge key={status} tone={tone}>
+          return count && status !== 'Approved' ? (
+            <StatusText key={status} tone={tone}>
               {t(`producerTranslation.pageStates.${status}`)} {count}
-            </Badge>
+            </StatusText>
           ) : null;
         })}
       </div>
@@ -210,7 +216,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
                 onClick={() => selectPeople(person.pages)}
                 title={canAssign ? t('translationEdition.pages.selectPersonHint') : undefined}
                 data-testid={`edition-person-${userId || 'none'}`}
-                className='inline-flex items-center gap-1.5 rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 py-1 text-xs text-studio-ink-muted enabled:cursor-pointer enabled:hover:border-studio-accent-border disabled:cursor-default'
+                className='inline-flex items-center gap-1.5 focus-ring min-h-10 max-w-full flex-wrap border border-studio-line-soft bg-studio-paper-pure px-3 py-1 text-xs text-studio-ink-muted enabled:cursor-pointer enabled:hover:border-studio-accent-border disabled:cursor-default'
               >
                 <UserRound className='h-3.5 w-3.5 text-studio-ink-subtle' aria-hidden='true' />
                 <span className='font-semibold text-studio-ink'>{person.name}</span>
@@ -228,9 +234,11 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
                     ),
                   })}
                 </span>
-                <span className='font-mono text-studio-ink-subtle'>
-                  {done}/{person.pages.length}
-                </span>
+                {done > 0 && (
+                  <span className='font-mono text-studio-ink-subtle'>
+                    {done}/{person.pages.length}
+                  </span>
+                )}
               </button>
             </li>
           );
@@ -238,7 +246,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
       </ul>
 
       <ul
-        className='grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2'
+        className='divide-y divide-studio-line-soft border-y border-studio-line'
         aria-label={t('translationEdition.pages.gridAria')}
       >
         {pages.map((p, index) => {
@@ -254,10 +262,8 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
                 data-testid={`edition-page-tile-${p.pageNumber}`}
                 title={locked ? t('translationEdition.pages.lockedHint') : undefined}
                 className={cn(
-                  'flex w-full flex-col gap-1 rounded-lg border bg-studio-paper-pure px-2.5 py-2 text-left text-xs',
-                  isSelected
-                    ? 'border-studio-accent ring-2 ring-studio-accent'
-                    : 'border-studio-line-soft/80',
+                  'focus-ring grid min-h-11 w-full grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-2 border-l-2 bg-studio-paper-pure px-2.5 py-2 text-left text-xs',
+                  isSelected ? 'border-studio-accent bg-studio-accent-soft' : 'border-transparent',
                   canAssign && !locked && 'cursor-pointer hover:border-studio-accent-border',
                   locked && 'bg-studio-hover',
                 )}
@@ -273,9 +279,9 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
                 <span className='truncate text-studio-ink-muted'>
                   {p.assigneeName ?? t('translationEdition.pages.unassigned')}
                 </span>
-                <Badge tone={STATE_TONE[p.status]} className='self-start'>
+                <StatusText tone={STATE_TONE[p.status]}>
                   {t(`translationEdition.pages.state.${p.status}`)}
-                </Badge>
+                </StatusText>
               </button>
             </li>
           );
@@ -290,7 +296,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
 
       {canAssign && selected.size > 0 && (
         <div
-          className='flex flex-wrap items-center gap-2 rounded-lg border border-studio-accent-border bg-studio-accent-soft px-3 py-2'
+          className='flex flex-wrap items-center gap-2 border-t border-studio-ink px-3 py-2'
           data-testid='edition-page-assign-bar'
         >
           <span className='text-xs font-semibold text-studio-ink'>
@@ -300,7 +306,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
             aria-label={t('translationEdition.pages.assigneeLabel')}
             data-testid='edition-page-assignee-select'
             size='sm'
-            className='w-auto min-w-44'
+            className='w-auto min-w-0 max-w-full sm:min-w-44 rounded-none max-sm:min-h-10'
             value={assigneeId}
             onChange={setAssigneeId}
             members={letterers}
@@ -310,7 +316,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
           />
           <Button
             size='sm'
-            variant='primary'
+            variant='secondary'
             disabled={!assigneeId || assign.isPending}
             loading={assign.isPending}
             onClick={() => assign.mutate(assigneeId)}

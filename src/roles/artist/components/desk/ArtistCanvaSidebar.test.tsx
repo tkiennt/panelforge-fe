@@ -34,7 +34,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(drawer).toHaveClass('w-[360px]');
     expect(drawer).toHaveAttribute('aria-hidden', 'false');
     expect(screen.queryByTestId('canva-primary-dock')).not.toBeInTheDocument();
-    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('Khung của trang')).toBeInTheDocument();
   });
 
@@ -61,7 +61,8 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     const drawer = screen.getByTestId('canva-secondary-drawer');
     expect(drawer).toHaveClass('w-[360px]');
     expect(screen.getByTestId('canva-drawer-bible')).toBeInTheDocument();
-    expect(screen.getByText(/Tra cứu nhân vật & bối cảnh/i)).toBeInTheDocument();
+    expect(screen.getByTestId('canva-input-search-bible')).toBeInTheDocument();
+    expect(screen.queryByText(/Tra cứu nhân vật & bối cảnh/i)).not.toBeInTheDocument();
     expect(screen.getByText('Minh Triết (Nhân vật chính)')).toBeInTheDocument();
     expect(screen.getByText('Cổng Thành Phía Nam (Nam Môn Quan)')).toBeInTheDocument();
   });
@@ -76,7 +77,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     fireEvent.click(screen.getByTestId('canva-tab-bible'));
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(drawer).toHaveClass('w-[360px]');
-    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-selected', 'true');
 
     fireEvent.click(screen.getByTestId('canva-drawer-toggle'));
     expect(drawer).toHaveClass('w-0');

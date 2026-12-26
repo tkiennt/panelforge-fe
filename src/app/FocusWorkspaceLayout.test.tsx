@@ -287,6 +287,26 @@ describe('FocusWorkspaceLayout Component', () => {
 });
 
 describe('FocusStudioHeaderBar stage stepper', () => {
+  it('keeps batch submission in the artist menu when replacing a submitted page', () => {
+    render(
+      <MemoryRouter>
+        <FocusStudioHeaderBar
+          pathname='/workspaces/ws-1/series/ser-1/artist/desk'
+          userRole='ARTIST'
+          headerConfig={{
+            onResubmitStage: () => undefined,
+            onSubmitStage: () => undefined,
+            showWithdrawButton: true,
+            withdrawInMenu: true,
+            saveState: 'saved',
+          }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('focus-resubmit-btn').closest('[popover]')).toBeNull();
+    expect(screen.getByTestId('focus-submit-stage-btn').closest('[popover]')).toBeTruthy();
+    expect(screen.queryByTestId('focus-save-state')).not.toBeInTheDocument();
+  });
   const renderStepper = (pencilCompleted?: boolean) =>
     render(
       <MemoryRouter>

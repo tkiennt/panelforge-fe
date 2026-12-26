@@ -108,7 +108,7 @@ export const KeepOutZoneOverlay: React.FC<KeepOutZoneOverlayProps> = ({
         <div
           key={kz.id}
           data-testid={`keep-out-zone-${kz.id}`}
-          className='absolute border-2 border-dashed border-red-500 bg-red-500/15 rounded flex flex-col justify-start p-1 select-none pointer-events-none'
+          className='absolute border-2 border-dashed border-studio-ink bg-studio-ink/15 rounded-none flex flex-col justify-start p-1 select-none pointer-events-none'
           style={{
             left: `${(kz.x / pageWidth) * 100}%`,
             top: `${(kz.y / pageHeight) * 100}%`,
@@ -116,9 +116,9 @@ export const KeepOutZoneOverlay: React.FC<KeepOutZoneOverlayProps> = ({
             height: `${(kz.height / pageHeight) * 100}%`,
           }}
         >
-          <div className='flex items-center justify-between text-xs font-bold text-red-700 bg-white/95 px-1.5 py-0.5 rounded shadow-xs max-w-full pointer-events-auto'>
+          <div className='flex items-center justify-between text-xs font-bold text-studio-ink bg-studio-paper-pure/95 px-1.5 py-0.5 rounded-none shadow-xs max-w-full pointer-events-auto'>
             <span className='truncate flex items-center gap-1'>
-              <ShieldAlert className='w-3 h-3 text-red-500 shrink-0' aria-hidden='true' />
+              <ShieldAlert className='w-3 h-3 text-studio-ink shrink-0' aria-hidden='true' />
               <span className='truncate'>{kz.label || t('keepOut.zoneFallbackLabel')}</span>
             </span>
             {!readOnly && (
@@ -133,7 +133,7 @@ export const KeepOutZoneOverlay: React.FC<KeepOutZoneOverlayProps> = ({
                   label: kz.label || t('keepOut.zoneFallbackLower'),
                 })}
                 title={t('keepOut.deleteZoneTitle')}
-                className='ml-1 text-stone-400 hover:text-red-600 cursor-pointer'
+                className='ml-1 text-studio-ink-muted hover:text-studio-ink cursor-pointer'
               >
                 <X className='w-3 h-3' />
               </button>
@@ -145,7 +145,7 @@ export const KeepOutZoneOverlay: React.FC<KeepOutZoneOverlayProps> = ({
       {drawingRect && (
         <div
           data-testid='keep-out-draw-preview'
-          className='absolute border-2 border-dashed border-red-600 bg-red-500/25 pointer-events-none z-35'
+          className='absolute border-2 border-dashed border-studio-ink bg-studio-ink/25 pointer-events-none z-35'
           style={{
             left: `${(drawingRect.x / pageWidth) * 100}%`,
             top: `${(drawingRect.y / pageHeight) * 100}%`,

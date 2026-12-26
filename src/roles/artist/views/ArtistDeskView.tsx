@@ -1,7 +1,14 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { chapterCastService, type ChapterCastDto } from '@/services/chapterCast.service';
 import { buildCastVariantLookup } from '@/shared/lib/castVariant';
-import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import {
   buildChapterProductionUrl,
   buildLettererDeskUrl,
@@ -10,11 +17,12 @@ import {
 import { isPageApprovedError, isPageAwaitingReviewError } from '@/lib/api-error';
 import { features } from '@/config/features';
 import { translate } from '@/lib/i18n';
-import { AlertTriangle, Flag, Loader2, MessageSquare, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Flag, Lock, Loader2, MessageSquare, RotateCcw } from 'lucide-react';
 import { pageService, PageDto, PageHistoryDto, isGuid } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
+import { withDesignSheets } from '@/shared/features/visual-consistency/designSheets';
 import { readMemberScriptLines } from '@/shared/features/script-review/readMemberScript';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
@@ -144,6 +152,7 @@ import {
   resolveDefaultArtworkUploadMode,
   resolvePanelOverlayDisplay,
   resolveStageKey,
+  resolveVersionScope,
 } from '../lib/artistDeskHelpers';
 import {
   changeRequestMarksForPage,
@@ -2266,7 +2275,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   );
 
   // Kiểm tra quyền chỉnh sửa trang và tải artwork trên chương dùng Lưới V3 (mục B & C)
-  const { isPageReadOnly, canUploadCurrentPageArtwork } = useMemo(() => {
+  const { isPageReadOnly, canUploadCurrentPageArtwork, pageReviewStatus } = useMemo(() => {
     // Nếu đang chủ động xem công đoạn cũ -> luôn ở chế độ chỉ đọc
     if (isViewingPreviousStage) {
       return { isPageReadOnly: true, canUploadCurrentPageArtwork: false };
@@ -2313,6 +2322,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     return {
       isPageReadOnly: !holdsOpenEditableStageCell && !isProducerOnUnassignedStage,
       canUploadCurrentPageArtwork: holdsOpenStageCell || isProducerOnUnassignedStage,
+      pageReviewStatus: stagePageCells.find(
+        (cell) =>
+          (me ? cell.assigneeUserId === me : Boolean(cell.assigneeUserId)) &&
+          (cell.status === 'Submitted' || cell.status === 'UnderReview'),
+      )?.status,
     };
   }, [
     isViewingPreviousStage,
@@ -2628,6 +2642,29 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     selectedPanelId,
     isSidebarDrawerOpen: Boolean(isSidebarDrawerOpen),
   });
+  // Cảnh báo của ảnh cũ nằm trong đúng phiên bản bị chấm; chỉ cảnh báo không tìm thấy bản mới ở lại mục Vision.
+  const versionScope = resolveVersionScope({
+    versions: currentPageStageArtworks,
+    selectedPanelId,
+    panels: currentPagePanels,
+    pageIsCurrent: isPageArtworkCurrent,
+  });
+  const listedVersionIds = new Set(
+    versionStripSlot === 'none'
+      ? []
+      : [...versionScope.scoped, ...versionScope.replaced].map((v) => v.id),
+  );
+  const isListedWithVersion = (d: (typeof currentPageVisualDeviations)[number]) =>
+    replacedFindingIds.has(d.findingId) &&
+    Boolean(d.assetReferenceId && listedVersionIds.has(d.assetReferenceId));
+  // Báo cáo không kèm ảnh thiết kế: chỉ lấy từ Bible khi đúng phiên bản đã dùng để chấm.
+  const findingsWithSheet = withDesignSheets(currentPageVisualDeviations, bibleEntities ?? []);
+  const versionFindings = findingsWithSheet.filter(isListedWithVersion);
+  const visionFindings = findingsWithSheet.filter((d) => !isListedWithVersion(d));
+  const currentStageTaskId = gridTasks.find(
+    (task) =>
+      task.pipelineStageId === currentStageId && (!task.pageId || task.pageId === selectedPage?.id),
+  )?.id;
 
   const validateArtworkFile = useCallback(
     (file: File) => {
@@ -3990,7 +4027,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       isSubmitDisabled: Boolean(submitDisabledReason),
       submitDisabledReason: submitDisabledReason ?? undefined,
       ...headerSaveConfig,
-      submitButtonLabel: t('artist.deskView.submitButtonLabel'),
+      submitButtonLabel: t(
+        (isCurrentStageCellApproved || pageReviewStatus === 'UnderReview') && hasSubmittableCell
+          ? 'navigation.focus.submitOtherPages'
+          : 'artist.deskView.submitButtonLabel',
+      ),
       showWithdrawButton: true,
       withdrawInMenu: true,
       onWithdrawStage: withdrawableCell ? handleWithdrawStage : undefined,
@@ -4025,6 +4066,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     submitDisabledReason,
     headerSaveConfig,
     handleSubmitStage,
+    isCurrentStageCellApproved,
+    pageReviewStatus,
+    hasSubmittableCell,
     withdrawableCell,
     handleWithdrawStage,
     isWithdrawingStage,
@@ -4038,7 +4082,16 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   if (chapterBlockKey) {
     return (
       <EmptyState
-        className='m-6 self-start'
+        className='w-full h-full justify-center self-center text-center'
+        illustration={<Lock className='size-8 text-studio-ink-muted' aria-hidden='true' />}
+        action={
+          <Link
+            className='focus-ring inline-flex min-h-10 items-center border border-studio-ink px-4 text-sm font-semibold hover:bg-studio-hover'
+            to={chapterPath}
+          >
+            {t('navigation.focus.backToDeskChapter')}
+          </Link>
+        }
         title={t(`artist.${chapterBlockKey}`)}
         data-testid='artist-desk-chapter-blocked'
       />
@@ -4065,6 +4118,13 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   // Lý do trả lại đã nằm nguyên văn trong thẻ yêu cầu sửa ở cột phải thì không nhắc lại ở dải trên.
   const splitFailed = Boolean(currentSketch) && splitErrorImageUrl === currentSketch?.imageUrl;
 
+  const showSubmitReason =
+    focusHeader?.isInsideFocusLayout && !canSaveCurrentPage && !hideSubmit && submitDisabledReason;
+  const submitReason = showSubmitReason ? (
+    <span id='artist-submit-disabled-reason' data-testid='focus-submit-disabled-reason'>
+      {submitDisabledReason}
+    </span>
+  ) : null;
   const isReworkShownInColumn =
     isPageTabOpen &&
     currentPageOpenRequests.some(
@@ -4108,7 +4168,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             isSubmittingStage,
             onSubmitStage: handleSubmitStage,
             ...headerSaveConfig,
-            submitButtonLabel: t('artist.deskView.submitButtonLabel'),
+            submitButtonLabel: t(
+              (isCurrentStageCellApproved || pageReviewStatus === 'UnderReview') &&
+                hasSubmittableCell
+                ? 'navigation.focus.submitOtherPages'
+                : 'artist.deskView.submitButtonLabel',
+            ),
             showWithdrawButton: true,
             withdrawInMenu: true,
             onWithdrawStage: withdrawableCell ? handleWithdrawStage : undefined,
@@ -4151,49 +4216,67 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             {t('artist.deskView.viewingPreviousStageNotice', {
               stage: workStageLabel(currentStage?.label ?? ''),
             })}
-          </span>
+          </span>{' '}
+          {submitReason}
         </Alert>
       )}
 
-      {isPageReadOnly && !isViewingPreviousStage && (
-        <Alert
-          tone='warning'
-          announce
-          data-testid='artist-page-readonly-banner'
-          className='shrink-0 rounded-none border-x-0 border-t-0'
-          action={
-            // Trang tự bắt đầu khi mở (UIQ-11e); nút này để thử lại khi lần tự bắt đầu thất bại,
-            // nếu không banner bảo bấm Bắt đầu mà không có nút nào.
-            startableCurrentCell ? (
-              <Button
-                size='sm'
-                variant='secondary'
-                onClick={() => void handleStartCurrentCell()}
-                disabled={isStartingCell}
-                data-testid='artist-start-cell-button'
-                className='h-7 text-xs'
-              >
-                {isStartingCell
-                  ? t('artist.deskView.startingCell')
-                  : t('artist.deskView.startCellBtn')}
-              </Button>
-            ) : undefined
-          }
+      {(isPageReadOnly || showSubmitReason) && !isViewingPreviousStage && (
+        <div
+          role='status'
+          data-testid={isPageReadOnly ? 'artist-page-readonly-banner' : undefined}
+          className='flex shrink-0 items-center gap-2 border-b border-studio-line-soft bg-studio-paper-pure px-4 py-2 text-xs text-studio-ink-muted'
         >
-          <span className='font-semibold'>
-            {startableCurrentCell
-              ? t('artist.deskView.readyToStartBanner', {
-                  stage: workStageLabel(currentStage?.label ?? ''),
-                })
-              : waitingPreviousStageLabel
-                ? t('artist.deskView.waitingStageBanner', {
-                    stage: workStageLabel(waitingPreviousStageLabel),
-                  })
-                : t('artist.deskView.readOnlyBanner')}
-          </span>
-        </Alert>
+          <span
+            aria-hidden='true'
+            className={
+              startableCurrentCell
+                ? 'size-2 shrink-0 bg-studio-accent'
+                : isCurrentStageCellApproved
+                  ? 'size-2 shrink-0 bg-studio-ink'
+                  : 'size-2 shrink-0 bg-studio-ink-subtle'
+            }
+          />
+          {isPageReadOnly &&
+            (!showSubmitReason ||
+              startableCurrentCell ||
+              pageReviewStatus ||
+              isCurrentStageCellApproved) && (
+              <span className='font-semibold'>
+                {startableCurrentCell
+                  ? t('artist.deskView.readyToStartBanner', {
+                      stage: workStageLabel(currentStage?.label ?? ''),
+                    })
+                  : waitingPreviousStageLabel
+                    ? t('artist.deskView.waitingStageBanner', {
+                        stage: workStageLabel(waitingPreviousStageLabel),
+                      })
+                    : pageReviewStatus === 'Submitted'
+                      ? t('artist.deskView.submittedPage')
+                      : pageReviewStatus === 'UnderReview'
+                        ? t('artist.deskView.reviewPage')
+                        : isCurrentStageCellApproved
+                          ? t('artist.deskView.approvedPage')
+                          : t('artist.deskView.readOnlyBanner')}
+              </span>
+            )}{' '}
+          {submitReason}
+          {startableCurrentCell ? (
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={() => void handleStartCurrentCell()}
+              disabled={isStartingCell}
+              data-testid='artist-start-cell-button'
+              className='h-7 text-xs'
+            >
+              {isStartingCell
+                ? t('artist.deskView.startingCell')
+                : t('artist.deskView.startCellBtn')}
+            </Button>
+          ) : null}
+        </div>
       )}
-
       {activeReworkDisplay && !isReworkShownInColumn && (
         <Alert
           tone='danger'
@@ -4263,7 +4346,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           </Alert>
         )}
 
-      <div className='flex-1 min-h-0 w-full flex flex-row overflow-hidden relative'>
+      <div className='flex-1 min-h-0 w-full flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden relative max-lg:[&_button]:min-h-10'>
         <ArtistPageList
           pages={pageListItems}
           selectedPageId={selectedPageId || ''}
@@ -4273,7 +4356,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           }}
         />
 
-        <div className='flex-1 min-h-0 min-w-0 h-full flex flex-col overflow-hidden relative'>
+        <div className='shrink-0 h-[72dvh] min-h-[460px] lg:flex-1 lg:min-h-0 min-w-0 lg:h-full flex flex-col overflow-hidden relative'>
           <div className='flex-1 min-h-0 min-w-0 flex'>
             <ArtistCanvasViewport
               pageKey={selectedPageId || 'default'}
@@ -4421,21 +4504,55 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 }
                 footer={
                   isLettererRole ? undefined : (
-                    <ArtistPageBrief
-                      pageId={selectedPage.id}
-                      pageNumber={selectedPage.pageNumber}
-                      scriptLines={resolvedScriptLines ?? []}
-                      panels={allChapterPanels}
-                      bibleEntities={bibleEntities ?? []}
-                      isScriptLocked={Boolean(activeChapter?.isScriptFrozen)}
-                      isLoading={isLoadingScript}
-                      selectedPanelId={selectedPanelId}
-                      onSelectPanel={handleSelectPanelById}
-                      onOpenBible={() => {
-                        setActiveSidebarTab('bible');
-                        setIsSidebarDrawerOpen(true);
-                      }}
-                    />
+                    <>
+                      {versionStripSlot !== 'none' && currentChapterId && selectedPage && (
+                        <div className='border-b border-studio-line-soft px-4 py-3'>
+                          <ArtworkVersionStrip
+                            chapterId={currentChapterId}
+                            versions={currentPageStageArtworks}
+                            selectedPanelId={selectedPanelId}
+                            panels={currentPagePanels}
+                            pageIsCurrent={isPageArtworkCurrent}
+                            canRestore={canUploadCurrentPageArtwork}
+                            isApprovedCell={isCurrentStageCellApproved}
+                            workspaceId={workspaceId}
+                            taskId={currentStageTaskId}
+                            replacedFindings={versionFindings}
+                            onRestored={async () => {
+                              await loadPageArtworks(
+                                currentChapterId,
+                                [selectedPage],
+                                currentStageId,
+                                {
+                                  [selectedPage.id]: currentPagePanels,
+                                },
+                              );
+                            }}
+                            onPreviewArtwork={setPreviewArtwork}
+                            onToast={(kind, title, desc) =>
+                              kind === 'success'
+                                ? toast.success(title, desc)
+                                : toast.error(title, desc)
+                            }
+                          />
+                        </div>
+                      )}
+                      <ArtistPageBrief
+                        pageId={selectedPage.id}
+                        pageNumber={selectedPage.pageNumber}
+                        scriptLines={resolvedScriptLines ?? []}
+                        panels={allChapterPanels}
+                        bibleEntities={bibleEntities ?? []}
+                        isScriptLocked={Boolean(activeChapter?.isScriptFrozen)}
+                        isLoading={isLoadingScript}
+                        selectedPanelId={selectedPanelId}
+                        onSelectPanel={handleSelectPanelById}
+                        onOpenBible={() => {
+                          setActiveSidebarTab('bible');
+                          setIsSidebarDrawerOpen(true);
+                        }}
+                      />
+                    </>
                   )
                 }
                 panels={currentPagePanels}
@@ -4461,31 +4578,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 onDownloadPanelCrop={(panelId) => void handleDownloadPanelCrop(panelId)}
                 onRemoveArtwork={handleRemovePanelArtwork}
               >
-                {versionStripSlot !== 'none' && currentChapterId && selectedPage && (
-                  <ArtworkVersionStrip
-                    chapterId={currentChapterId}
-                    versions={currentPageStageArtworks}
-                    selectedPanelId={selectedPanelId}
-                    panels={currentPagePanels}
-                    pageIsCurrent={isPageArtworkCurrent}
-                    canRestore={canUploadCurrentPageArtwork}
-                    isApprovedCell={isCurrentStageCellApproved}
-                    onRestored={async () => {
-                      await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
-                        [selectedPage.id]: currentPagePanels,
-                      });
-                    }}
-                    onPreviewArtwork={setPreviewArtwork}
-                    onToast={(kind, title, desc) =>
-                      kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
-                    }
-                  />
-                )}
                 {!isLetterStage &&
                   activeSidebarTab !== 'lettering' &&
-                  currentPageVisualDeviations.length > 0 && (
+                  visionFindings.length > 0 && (
                     <ArtistVisualConsistencyPanel
-                      deviations={currentPageVisualDeviations}
+                      deviations={visionFindings}
                       replacedFindingIds={replacedFindingIds}
                       panels={currentPagePanels}
                       onPreviewArtwork={setPreviewArtwork}
@@ -4508,7 +4605,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           selectedPanelNumber={selectedPanelNumber}
           onSelectPanelId={handleSelectPanelById}
           bibleEntities={bibleEntities ?? (currentChapterId ? [] : undefined)}
-          seriesTitle={seriesTitle}
           isLoadingBible={isLoadingBible}
           templates={frameTemplates}
           activeTemplateId={currentTemplateId}
@@ -4579,7 +4675,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               stage: workStageLabel(currentStage?.label ?? ''),
             })}
           </p>
-          <div className='divide-y divide-studio-line-soft rounded-lg border border-studio-line-soft'>
+          <div className='divide-y divide-studio-line-soft border-y border-studio-line-soft'>
             {batchCandidateTasks.map((task) => {
               const matchedPage = pages.find((p) => p.id === task.pageId);
               const pageNum = matchedPage?.pageNumber ?? 1;
@@ -4600,23 +4696,23 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                           setSelectedBatchTaskIds((prev) => prev.filter((id) => id !== task.id));
                         }
                       }}
-                      className='rounded border-studio-line text-studio-accent-hover focus:ring-studio-accent-hover'
+                      className='rounded-none border-studio-line text-studio-ink focus:ring-studio-accent-hover'
                     />
                     <span className='font-medium text-studio-ink'>
                       {t('artist.deskView.pageItemLabel', { page: pageNum })}
                     </span>
                   </div>
-                  <Badge
-                    tone={
-                      task.status === 'InProgress'
-                        ? 'brand'
-                        : task.status === 'ReworkRequired'
-                          ? 'danger'
-                          : 'neutral'
-                    }
-                  >
+                  <span className='flex items-center gap-2'>
+                    <span
+                      aria-hidden='true'
+                      className={
+                        task.status === 'ReworkRequired'
+                          ? 'size-2 bg-studio-danger'
+                          : 'size-2 bg-studio-accent'
+                      }
+                    />
                     {t(`common.${getStatusTone('assignment', task.status).labelKey}`)}
-                  </Badge>
+                  </span>
                 </label>
               );
             })}

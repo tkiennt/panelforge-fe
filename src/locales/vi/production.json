@@ -73,7 +73,7 @@
     "lockedNote": "Tranh và bố cục đã khoá từ bản gốc — chỉ duyệt chữ trong bóng thoại.",
     "lettererLabel": "Sửa chữ",
     "bubblesLabel": "Bóng đã dịch",
-    "bubbles": "Bóng thoại {done}/{total}",
+    "bubbles": "Bóng đã dịch {done}/{total}",
     "previousComment": "Ghi chú sửa lần trước:",
     "requestFix": "Yêu cầu sửa chữ…",
     "sendFix": "Yêu cầu sửa",
@@ -107,7 +107,15 @@
     "scriptSubmitted": "Đã gửi",
     "scriptFrozen": "Đã khoá",
     "page": "Trang {page}",
-    "workLoadError": "Không tải được lô việc của bạn"
+    "workLoadError": "Không tải được lô việc của bạn",
+    "doneGroup": "Đã xong",
+    "pagesCount": "{count} trang",
+    "pagesRange": "Trang {range}",
+    "statusReady": "Cần làm",
+    "statusDoing": "Đang làm",
+    "statusReview": "Chờ duyệt",
+    "statusRework": "Cần sửa",
+    "statusDone": "Xong"
   },
   "chapterCards": {
     "switcher": {
@@ -151,14 +159,15 @@
       "returnHint": "Dùng khi chỉ một công đoạn cần sửa hoặc mỗi khung có nhận xét riêng.",
       "returnPlaceholder": "Chọn công đoạn đang chờ duyệt",
       "returnSubmit": "Trả về",
-      "returnSuccess": "Đã trả việc về cho người làm"
+      "returnSuccess": "Đã trả việc về cho người làm",
+      "showImages": "Xem ảnh đã chấm"
     },
     "taskGridErrorTitle": "Không tải được lưới việc",
     "taskGridErrorDesc": "Không tải được lưới công việc. Thử lại sau.",
     "crIncompleteDueToGrid": "Danh sách yêu cầu sửa chưa đầy đủ do thiếu dữ liệu lưới công việc.",
     "crGridErrorPlaceholder": "Chưa thể xác định đầy đủ yêu cầu sửa.",
-    "clickPanelToSelect": "Bấm khung để chọn",
-    "selectedPanels": "Khung đã chọn",
+    "wholePage": "Cả trang",
+    "selectedPanels": "Khung cần sửa",
     "noPanelsSelected": "Chưa chọn khung nào",
     "layer": "Lớp cần sửa",
     "layerArtwork": "Tranh",
@@ -211,7 +220,7 @@
       "notSubmitted": "Trang chưa nộp duyệt",
       "selfReview": "Bạn là người nộp trang này",
       "inputOutdated": "Đầu vào đã lỗi thời, cần xử lý Impact Review trước",
-      "awaitingSiblingStage": "Gate 2 chờ công đoạn '{stageName}' nộp xong",
+      "awaitingSiblingStage": "Chờ công đoạn {stageName} nộp xong",
       "noPanelsOnPage": "Trang không có khung",
       "noPanelsSelected": "Chọn khung trước",
       "emptyComment": "Cần nhập nội dung nhận xét",
@@ -221,8 +230,8 @@
     "unknownStatus": "Chưa rõ",
     "gate": {
       "aria": "Cổng duyệt của trang",
-      "pencil": "Pencil · Bố cục",
-      "final": "Final · Ink / Color / Letter",
+      "pencil": "Bố cục",
+      "final": "Tranh và chữ",
       "desc": {
         "pencilAwaiting": "Chỉ duyệt bố cục khung. Đi nét, Tô màu, Chữ của trang bắt đầu sau khi duyệt.",
         "pencilRework": "Phác thảo đang được sửa theo yêu cầu.",
@@ -280,7 +289,6 @@
     "verifyCrError": "Không thể xác minh yêu cầu sửa",
     "reopenCrError": "Không thể mở lại yêu cầu sửa",
     "triageError": "Lỗi phân loại phát hiện",
-    "changeRequestsListHeading": "Yêu cầu sửa",
     "disputeRoundLabel": "Vòng tranh luận {round}",
     "verifyCrBtn": "Đạt, đóng",
     "verifyDefaultNote": "Đạt",
@@ -290,7 +298,6 @@
     "crVerifySuccess": "Đã xác nhận đạt và đóng yêu cầu",
     "crReopenSuccess": "Đã mở lại yêu cầu sửa",
     "consistencyTitle": "Kiểm tra nhất quán ({count})",
-    "noConsistencyFindings": "Không có phát hiện nhất quán nào.",
     "triageConfirmTitle": "Xác nhận",
     "triageRejectTitle": "Bác bỏ",
     "triageIgnoreTitle": "Bỏ qua",
@@ -314,6 +321,7 @@
     "removeRegion": "Xoá vùng ở khung {panel}",
     "regionChip": "Vùng K{panel} ×",
     "pageNotes": {
+      "titleEmpty": "Ghi chú trang",
       "title": "Ghi chú trang ({count})",
       "empty": "Chưa có ghi chú",
       "loadError": "Không thể tải ghi chú trang",
@@ -341,7 +349,7 @@
     "aiDeviatesLabel": "Lệch so với bước trước (AI)",
     "aiMarksConflictTitle": "Chưa duyệt được: còn dấu AI chưa xác nhận",
     "openAiMarks": "Xem danh sách dấu AI",
-    "aiGraphPanelLabel": "Trang {page} · #{panel}",
+    "aiGraphPanelLabel": "Trang {page} · Khung {panel}",
     "missingSubmissionId": "Không tìm thấy lần nộp để duyệt. Hãy tải lại trang hoặc mở lại ô.",
     "canvasChanged": {
       "title": "Canvas đã thay đổi kể từ khi nộp",
@@ -653,14 +661,11 @@
       "loading": "Đang tải…",
       "rowPage": "TRANG {n}",
       "rowThought": "(nghĩ)",
-      "compareWithPushed": "So với bản đã gửi duyệt",
       "pushedBadge": "Đã gửi duyệt",
       "head": "Bản hiện tại",
       "unpushed": "Có thay đổi chưa gửi duyệt",
       "back": "Danh sách phiên bản",
       "viewChanges": "Xem thay đổi của bản này",
-      "restoreBtn": "Khôi phục",
-      "restoring": "Đang khôi phục…",
       "restoredToastTitle": "Đã khôi phục kịch bản",
       "restoredToastBody": "Đã khôi phục về v{from}; tạo phiên bản mới v{to}.",
       "restoreConflict": "Kịch bản đã thay đổi. Đã tải lại dữ liệu mới nhất, kiểm tra trước khi khôi phục.",
@@ -675,13 +680,34 @@
       "sourceImport": "Nhập từ nguyên tác",
       "sourceRestore": "Khôi phục từ v{n}",
       "openComments": "{n} góp ý mở",
-      "resolvedComments": "{n} đã sửa",
+      "resolvedComments": "{n} góp ý đã sửa",
       "commentFilterOpen": "Góp ý mở trên v{n}",
       "commentFilterResolved": "Góp ý đã sửa trong v{n}",
-      "saved": "Đã lưu",
-      "pick": "Chọn v{n} để so sánh",
-      "pickTwo": "Chọn 2 bản để so sánh",
-      "comparePair": "So sánh v{from} và v{to}"
+      "headUnpushed": "Bản hiện tại, chưa gửi duyệt",
+      "listTab": "Phiên bản",
+      "originTab": "Nguồn gốc",
+      "backToOrigin": "Về Nguồn gốc",
+      "draft": "Bản đang viết",
+      "restoreTo": "Khôi phục về v{n}",
+      "pickCompare": "Chọn bản để so",
+      "origin": {
+        "provenance": {
+          "title": "Ai làm, ai duyệt",
+          "hint": "Người hay AI tạo nội dung, ai đã duyệt"
+        },
+        "snapshots": {
+          "title": "Bản Producer đã duyệt",
+          "hint": "Bản chốt của cả chương sau mỗi lần duyệt"
+        },
+        "runs": {
+          "title": "Lượt chạy AI",
+          "hint": "AI đã được dùng khi nào, để làm gì"
+        },
+        "pages": {
+          "title": "Lịch sử trang vẽ",
+          "hint": "Từng lần sửa trên mỗi trang"
+        }
+      }
     },
     "consistency": {
       "drawerTitle": "Nhất quán",
@@ -1323,9 +1349,9 @@
     "dialogue": "Thoại",
     "commentsHeading": "Góp ý",
     "tabsAria": "Lọc góp ý theo tình trạng",
-    "tabOpen": "Đang mở ({n})",
-    "tabClosed": "Đã đóng ({n})",
-    "tabUnresolved": "Không xử lý ({n})"
+    "tabOpen": "Đang mở",
+    "tabClosed": "Đã đóng",
+    "tabUnresolved": "Không xử lý"
   },
   "scriptBible": {
     "castError": "Không tải được nhân vật của chương",
@@ -1510,8 +1536,6 @@
     "loadError": "Không tải được lịch hạn"
   },
   "chapterProduction": {
-    "hideChapters": "Ẩn danh sách chương",
-    "showChapters": "Hiện danh sách chương",
     "assigneeOption": "{name} · {open} việc",
     "assigneeOverdue": "{count} trễ",
     "title": "Sản xuất chương",
@@ -2053,6 +2077,7 @@
     "editionsError": "Không tải được bản dịch được giao"
   },
   "lettererLetter": {
+    "placedCount": "Đã đặt {n} bóng",
     "noReworkNotes": "Chưa có ghi chú sửa từ Editor.",
     "pageList": "Trang đặt chữ",
     "page": "Trang {page}",
@@ -2102,7 +2127,6 @@
   },
   "lettererLoc": {
     "emptyTitle": "Bạn chưa được giao bản dịch nào ở Ch.{n}.",
-    "emptyDesc": "Producer tạo bản dịch sau khi chốt chương.",
     "editionsError": "Không tải được bản dịch của chương",
     "pagesError": "Không tải được trạng thái theo trang",
     "backendMissing": "Chức năng nộp theo trang cần backend mới",
@@ -2146,7 +2170,9 @@
     "pagesAria": "Trang của chương",
     "pageTitle": "Trang {page} · {state}",
     "pageHeading": "Trang {page}",
-    "pageStats": "{panels} khung · {lines} lời thoại · {sfx} SFX",
+    "panelCount": "{n} khung",
+    "lineCount": "{n} lời thoại",
+    "sfxCount": "{n} SFX",
     "filterAria": "Lọc dòng kịch bản",
     "filter": {
       "all": "Tất cả",
@@ -2211,7 +2237,6 @@
     "submit": "Nộp duyệt chữ",
     "suggestPosition": "Gợi ý vị trí thoáng",
     "viewOnly": "Chỉ xem",
-    "waitingEditor": "Chờ Editor duyệt",
     "withdraw": "Rút lại để sửa",
     "zoomIn": "Phóng to",
     "zoomOut": "Thu nhỏ",
@@ -2222,12 +2247,11 @@
     "castError": "Không tải được Bible / dàn nhân vật — tên người nói đang dùng mặc định",
     "blockedStale": "Còn {count} bóng lệch kịch bản",
     "blockedUnplaced": "Còn {count} lời chưa đặt",
-    "needsFix": "Cần sửa",
+    "needsFix": "Xem yêu cầu sửa",
     "notesTitle": "Lưu ý chữ",
     "notesSource": "từ Series Bible",
     "placeSfx": "Đặt {count} SFX từ kịch bản",
     "placedSfxResult": "Đã đặt {count}/{total} SFX",
-    "placedCount": "{placed}/{total} đã đặt",
     "suggestedPage": "Đã dời {count} bóng sang chỗ thoáng — kiểm tra lại",
     "readOnlyReason": {
       "noCell": "Trang này chưa có ô Chữ nên chưa sửa được",
@@ -2239,7 +2263,7 @@
     },
     "placeAll": "Đặt tự động {count} dòng",
     "placedAllResult": "Đã đặt {count}/{total} dòng chữ",
-    "pagesDone": "{done}/{total} xong",
+    "pagesDone": "{done}/{total} đã nộp",
     "canvasSummary": "Trang {page} · {count} khung",
     "canvasSelecting": "Trang {page} · Đang chọn: {name}",
     "canvasNotes": "Trang {page} · {count} ghi chú từ Editor",
@@ -2250,7 +2274,6 @@
     "linesTitleChapter": "Thoại cả chương",
     "unplacedGroup": "Chưa đặt · {count}",
     "placedGroup": "Đã đặt · {count}",
-    "allPlaced": "Đã đặt hết lời của trang.",
     "noLines": "Trang này không có lời thoại.",
     "dropHere": "Khung {panel} · Thả vào đây",
     "dragging": "Đang kéo…",
@@ -2522,6 +2545,7 @@
     "aiSubmitted": "Chương chưa có lưới việc. Nhờ Producer tạo lưới việc để dịch tiếp",
     "mineBadge": "Của bạn",
     "done": "Xong",
+    "translateMenu": "Dịch bằng AI",
     "translatePage": "Dịch cả trang",
     "cancel": "Huỷ",
     "moreActions": "Thêm thao tác cho K{n}",
@@ -2535,7 +2559,6 @@
     "aiProvidersDown": "API AI đang lỗi, thử lại sau ít phút. Bạn vẫn dịch tay được.",
     "aiDisabled": "AI đang tắt: Producer tắt AI cho Series này hoặc Admin tắt AI. Bạn vẫn dịch tay được."
   },
-  "progressErrorTitle": "Không tải được tiến độ chương",
   "previewFeedbackButton": "Phản hồi xem trước",
   "previewFeedbackButtonCount": "Phản hồi xem trước ({count})",
   "previewFeedbackError": "Không tải được phản hồi xem trước",

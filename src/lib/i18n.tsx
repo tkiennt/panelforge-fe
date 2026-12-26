@@ -327,15 +327,12 @@ export function useTranslation(defaultNamespace?: TranslationNamespace) {
   };
 }
 
-/**
- * Component Language Switcher dạng Pill thanh lịch, chuẩn phong cách Editorial AI Studio
- */
 export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className = '' }) => {
   const { lang, setLang } = useTranslation();
 
   return (
     <div
-      className={`inline-flex items-center p-0.5 bg-studio-hover rounded-full border border-studio-line-soft shadow-2xs panel:rounded-none panel:border-studio-ink panel:bg-studio-paper-pure panel:p-0 panel:shadow-none ${className}`}
+      className={`inline-flex items-center rounded-none border border-studio-ink bg-studio-paper-pure ${className}`}
       data-testid='language-switcher'
     >
       <button
@@ -343,9 +340,9 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className =
         onClick={() => setLang('vi')}
         data-testid='lang-btn-vi'
         aria-pressed={lang === 'vi'}
-        className={`px-2.5 py-1 rounded-full panel:min-h-8.5 panel:rounded-none text-xs font-semibold transition-all cursor-pointer ${
+        className={`focus-ring px-2.5 py-1 min-h-8.5 max-sm:min-h-10 rounded-none text-xs font-semibold transition-all cursor-pointer ${
           lang === 'vi'
-            ? 'bg-stone-900 text-white shadow-soft-sm font-bold'
+            ? 'bg-studio-ink text-studio-paper-pure font-bold'
             : 'text-studio-ink-subtle hover:text-studio-ink'
         }`}
         title='Tiếng Việt'
@@ -357,9 +354,9 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className =
         onClick={() => setLang('en')}
         data-testid='lang-btn-en'
         aria-pressed={lang === 'en'}
-        className={`px-2.5 py-1 rounded-full panel:min-h-8.5 panel:rounded-none text-xs font-semibold transition-all cursor-pointer ${
+        className={`focus-ring px-2.5 py-1 min-h-8.5 max-sm:min-h-10 rounded-none text-xs font-semibold transition-all cursor-pointer ${
           lang === 'en'
-            ? 'bg-stone-900 text-white shadow-soft-sm font-bold'
+            ? 'bg-studio-ink text-studio-paper-pure font-bold'
             : 'text-studio-ink-subtle hover:text-studio-ink'
         }`}
         title='English'

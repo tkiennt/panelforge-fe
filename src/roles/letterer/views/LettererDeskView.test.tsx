@@ -605,7 +605,7 @@ describe('LettererDeskView', () => {
     ).toBeInTheDocument();
   });
 
-  it('hiển thị header theo trạng thái ô Chữ (locked, ready, review, fix, done)', async () => {
+  it('hiển thị trạng thái trong danh sách trang và thao tác trên thanh đầu (locked, ready, review, fix, done)', async () => {
     // 1. ready
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValueOnce({
       chapterId: 'chap-1',
@@ -624,7 +624,7 @@ describe('LettererDeskView', () => {
       lots: [],
     } as any);
 
-    // Giữ lệnh tự bắt đầu ở trạng thái chờ để thấy được chip "Đang mở ô Chữ".
+    // Giữ lệnh tự bắt đầu ở trạng thái chờ để thấy được dòng "Đang mở ô Chữ".
     vi.mocked(assignmentService.startStageTask).mockReturnValueOnce(new Promise(() => {}));
     const { unmount } = renderDesk('LETTERER');
     await screen.findByText('Đang mở ô Chữ trang 1…');
@@ -650,9 +650,7 @@ describe('LettererDeskView', () => {
     } as any);
     const renderLocked = renderDesk('LETTERER');
     expect(
-      within(await renderLocked.findByTestId('letterer-desk-cell-status')).getByText(
-        /Chờ Editor duyệt bố cục/i,
-      ),
+      within(await renderLocked.findByTestId('letterer-desk-cell-status')).getByText(/Đang khoá/i),
     ).toBeInTheDocument();
     renderLocked.unmount();
 
@@ -675,9 +673,7 @@ describe('LettererDeskView', () => {
     } as any);
     const renderReview = renderDesk('LETTERER');
     expect(
-      within(await renderReview.findByTestId('letterer-desk-cell-status')).getByText(
-        /Chờ Editor duyệt/i,
-      ),
+      within(await renderReview.findByTestId('letterer-desk-cell-status')).getByText(/Chờ duyệt/i),
     ).toBeInTheDocument();
     expect(renderReview.getByRole('button', { name: /Rút lại để sửa/i })).toBeInTheDocument();
     renderReview.unmount();

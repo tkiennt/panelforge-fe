@@ -28,7 +28,7 @@ export const ArtistPromptsView: React.FC<{
   const { t } = useTranslation('features');
   return (
     <div className='space-y-2 text-xs'>
-      <div className='flex items-start gap-2 rounded-lg border border-pink-300 bg-pink-50 p-2 text-pink-800'>
+      <div className='flex items-start gap-2 border border-studio-line bg-studio-hover p-2 text-studio-ink'>
         <ImageIcon size={14} className='mt-0.5 shrink-0' />
         <div>
           <b>{t('aiAgents.output.artistPromptsCount', { count: set.panels.length })}</b> —{' '}
@@ -42,19 +42,16 @@ export const ArtistPromptsView: React.FC<{
         </div>
       </div>
       {set.panels.map((p) => (
-        <div
-          key={p.panelId}
-          className='rounded-lg border-[1.5px] border-[#171717] bg-studio-paper-pure p-3'
-        >
+        <div key={p.panelId} className='border border-studio-line bg-studio-paper-pure p-3'>
           <div className='flex flex-wrap items-center gap-2'>
-            <span className='rounded bg-[#171717] px-1.5 py-0.5 text-xs font-bold text-white'>
+            <span className='bg-studio-ink px-1.5 py-0.5 text-xs font-bold text-studio-paper-pure'>
               {t('aiAgents.output.pagePanel', { page: p.pageNumber, panel: p.panelNumber })}
             </span>
             <span className='font-mono text-xs text-studio-ink-subtle'>
               panel {p.panelId.slice(0, 8)}
             </span>
           </div>
-          <p className='mt-2 whitespace-pre-wrap rounded bg-studio-hover p-2 font-mono text-xs leading-relaxed'>
+          <p className='mt-2 whitespace-pre-wrap bg-studio-hover p-2 font-mono text-xs leading-relaxed'>
             {p.prompt}
           </p>
           <div className='mt-2 flex flex-wrap items-center gap-1'>
@@ -68,14 +65,14 @@ export const ArtistPromptsView: React.FC<{
               <span
                 key={id}
                 title={id}
-                className='rounded border border-[#DDD6FE] bg-[#F5F3FF] px-1.5 py-0.5 text-xs font-semibold text-[#6D28D9]'
+                className='border border-studio-line bg-studio-hover px-1.5 py-0.5 text-xs font-semibold text-studio-ink-muted'
               >
                 {nameById[id] ?? id.slice(0, 8)}
               </span>
             ))}
           </div>
           {p.consistencyNotes && (
-            <p className='mt-1 text-xs text-[#065F46]'>
+            <p className='mt-1 text-xs text-studio-ink-muted'>
               <b>{t('aiAgents.output.consistencyNotes')}</b> {p.consistencyNotes}
             </p>
           )}
@@ -92,7 +89,7 @@ export const LetteringDiffView: React.FC<{ set: LetteringSuggestionSet }> = ({ s
   const { t } = useTranslation('features');
   return (
     <div className='space-y-2 text-xs'>
-      <div className='flex items-start gap-2 rounded-lg border border-studio-info/30 bg-studio-info/10 p-2 text-studio-info'>
+      <div className='flex items-start gap-2 border border-studio-line bg-studio-hover p-2 text-studio-ink'>
         <Scissors size={14} className='mt-0.5 shrink-0' />
         <div>
           <b>{t('aiAgents.output.letteringCount', { count: set.suggestions.length })}</b>{' '}
@@ -103,7 +100,7 @@ export const LetteringDiffView: React.FC<{ set: LetteringSuggestionSet }> = ({ s
         </div>
       </div>
       {set.suggestions.length === 0 && (
-        <p className='rounded border border-dashed border-[#A3A3A3] p-3 text-center text-studio-ink-subtle'>
+        <p className='border border-dashed border-studio-line p-3 text-center text-studio-ink-subtle'>
           {t('aiAgents.output.noLetteringSuggestions')}
         </p>
       )}
@@ -116,14 +113,14 @@ export const LetteringDiffView: React.FC<{ set: LetteringSuggestionSet }> = ({ s
         return (
           <div
             key={s.sourceScriptLineId}
-            className='rounded-lg border-[1.5px] border-[#171717] bg-studio-paper-pure p-3'
+            className='border border-studio-line bg-studio-paper-pure p-3'
           >
             <div className='flex flex-wrap items-center gap-2'>
               <span className='font-mono text-xs text-studio-ink-subtle'>
                 {t('aiAgents.output.linePrefix', { id: s.sourceScriptLineId.slice(0, 8) })}
               </span>
               <span
-                className={`flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold ${
+                className={`flex items-center gap-1 border px-1.5 py-0.5 text-xs font-semibold ${
                   s.targetElementId
                     ? 'border-studio-success/40 bg-studio-mint-soft text-studio-success'
                     : 'border-studio-line-soft bg-studio-hover text-studio-ink-muted'
@@ -136,7 +133,7 @@ export const LetteringDiffView: React.FC<{ set: LetteringSuggestionSet }> = ({ s
                   : t('aiAgents.output.noBubble')}
               </span>
               <span
-                className='rounded border border-studio-line-soft bg-studio-hover px-1.5 py-0.5 text-xs font-semibold text-studio-ink-muted'
+                className='border border-studio-line-soft bg-studio-hover px-1.5 py-0.5 text-xs font-semibold text-studio-ink-muted'
                 title={t('aiAgents.output.estimatedLimitTitle')}
               >
                 {t('aiAgents.output.estimatedLimit', {
@@ -146,7 +143,7 @@ export const LetteringDiffView: React.FC<{ set: LetteringSuggestionSet }> = ({ s
               </span>
             </div>
             <div className='mt-2 grid gap-2 md:grid-cols-2'>
-              <div className='rounded border border-studio-danger/40 bg-studio-danger-soft p-2'>
+              <div className='border border-studio-danger/40 bg-studio-danger-soft p-2'>
                 <div className='text-xs font-bold uppercase tracking-wide text-studio-danger'>
                   {t('aiAgents.output.originalChars', { count: s.originalText.length })}
                 </div>
@@ -164,7 +161,7 @@ export const LetteringDiffView: React.FC<{ set: LetteringSuggestionSet }> = ({ s
                   ))}
                 </p>
               </div>
-              <div className='rounded border border-studio-success/40 bg-studio-mint-soft p-2'>
+              <div className='border border-studio-success/40 bg-studio-mint-soft p-2'>
                 <div className='text-xs font-bold uppercase tracking-wide text-studio-success'>
                   {t('aiAgents.output.suggestedChars', { count: s.suggestedText.length })} ·{' '}
                   {s.withinEstimatedLimit
@@ -174,7 +171,7 @@ export const LetteringDiffView: React.FC<{ set: LetteringSuggestionSet }> = ({ s
                 <p className='mt-1 font-medium'>{s.suggestedText}</p>
               </div>
             </div>
-            <p className='mt-2 text-xs text-[#404040]'>
+            <p className='mt-2 text-xs text-studio-ink-muted'>
               <b>{t('aiAgents.output.reasonLabel')}</b> {s.reason}
             </p>
           </div>
@@ -198,7 +195,7 @@ export const ProductionReportView: React.FC<{ report: ProductionReport }> = ({ r
         <span
           key={k}
           title={factText(k)}
-          className='rounded border border-[#FDE68A] bg-[#FFFBEB] px-1 font-mono text-xs font-bold text-[#92400E]'
+          className='border border-studio-line bg-studio-hover px-1 font-mono text-xs font-bold text-studio-ink-muted'
         >
           {k}
         </span>
@@ -208,9 +205,9 @@ export const ProductionReportView: React.FC<{ report: ProductionReport }> = ({ r
 
   return (
     <div className='space-y-2 text-xs'>
-      <div className='rounded-lg border-[1.5px] border-[#171717] bg-studio-paper-pure p-3'>
+      <div className='border border-studio-line bg-studio-paper-pure p-3'>
         <div className='flex items-center gap-2 text-sm font-bold'>
-          <TrendingUp size={15} className='text-[#CA8A04]' />
+          <TrendingUp size={15} className='text-studio-ink-muted' />
           {report.headline}
         </div>
         <p className='mt-1'>{report.summary}</p>
@@ -234,17 +231,14 @@ export const ProductionReportView: React.FC<{ report: ProductionReport }> = ({ r
           {t('aiAgents.output.risksTitle', { count: report.risks.length })}
         </div>
         {report.risks.length === 0 && (
-          <p className='rounded border border-dashed border-[#A3A3A3] p-2 text-studio-ink-subtle'>
+          <p className='border border-dashed border-studio-line p-2 text-studio-ink-subtle'>
             {t('aiAgents.output.noRisks')}
           </p>
         )}
         {report.risks.map((r, i) => (
-          <div
-            key={i}
-            className='mb-1 rounded border border-studio-line-soft bg-studio-paper-pure p-2'
-          >
+          <div key={i} className='mb-1 border border-studio-line-soft bg-studio-paper-pure p-2'>
             <span
-              className={`mr-1 rounded border px-1 text-xs font-bold ${SEVERITY_STYLE[r.severity] ?? ''}`}
+              className={`mr-1 border px-1 text-xs font-bold ${SEVERITY_STYLE[r.severity] ?? ''}`}
             >
               {r.severity}
             </span>
@@ -259,13 +253,10 @@ export const ProductionReportView: React.FC<{ report: ProductionReport }> = ({ r
           {t('aiAgents.output.recommendationsTitle', { count: report.recommendations.length })}
         </div>
         {report.recommendations.map((r, i) => (
-          <div
-            key={i}
-            className='mb-1 rounded border border-studio-line-soft bg-studio-paper-pure p-2'
-          >
+          <div key={i} className='mb-1 border border-studio-line-soft bg-studio-paper-pure p-2'>
             <b>{r.action}</b>
             {r.suggestedOwnerRole && (
-              <span className='ml-1 rounded bg-[#F5F3FF] px-1.5 py-0.5 text-xs font-bold text-[#6D28D9]'>
+              <span className='ml-1 bg-studio-hover px-1.5 py-0.5 text-xs font-bold text-studio-ink-muted'>
                 {r.suggestedOwnerRole}
               </span>
             )}
@@ -287,8 +278,8 @@ export const ProductionReportView: React.FC<{ report: ProductionReport }> = ({ r
         {showFacts && (
           <ul className='mt-1 space-y-0.5'>
             {report.facts.map((f) => (
-              <li key={f.key} className='flex gap-2 rounded bg-studio-hover p-1.5'>
-                <span className='font-mono text-xs font-bold text-[#92400E]'>{f.key}</span>
+              <li key={f.key} className='flex gap-2 bg-studio-hover p-1.5'>
+                <span className='font-mono text-xs font-bold text-studio-ink-muted'>{f.key}</span>
                 <span>{f.text}</span>
               </li>
             ))}
@@ -310,7 +301,7 @@ export const ReviewReportView: React.FC<{ report: ReviewReport }> = ({ report: r
         : 'border-studio-warning-line bg-studio-warning-soft text-studio-warning';
   return (
     <div className='space-y-2 text-xs'>
-      <div className={`rounded-lg border p-2 ${verdictStyle}`}>
+      <div className={`border p-2 ${verdictStyle}`}>
         <b>{t('aiAgents.output.reviewVerdict', { verdict: r.verdict })}</b> —{' '}
         {t('aiAgents.output.reviewVerdictDisclaimer')}
         <p className='mt-1 font-normal'>{r.summary}</p>
@@ -319,7 +310,7 @@ export const ReviewReportView: React.FC<{ report: ReviewReport }> = ({ report: r
         {r.checklist.map((c) => (
           <div
             key={c.name}
-            className='flex items-start gap-1.5 rounded border border-studio-line-soft bg-studio-paper-pure p-1.5'
+            className='flex items-start gap-1.5 border border-studio-line-soft bg-studio-paper-pure p-1.5'
           >
             {c.passed ? (
               <CheckCircle2 size={13} className='mt-0.5 shrink-0 text-studio-success' />
@@ -336,9 +327,9 @@ export const ReviewReportView: React.FC<{ report: ReviewReport }> = ({ report: r
         ))}
       </div>
       {r.items.map((it, i) => (
-        <div key={i} className='rounded border border-studio-line-soft bg-studio-paper-pure p-2'>
+        <div key={i} className='border border-studio-line-soft bg-studio-paper-pure p-2'>
           <span
-            className={`mr-1 rounded border px-1 text-xs font-bold ${SEVERITY_STYLE[it.severity] ?? ''}`}
+            className={`mr-1 border px-1 text-xs font-bold ${SEVERITY_STYLE[it.severity] ?? ''}`}
           >
             {it.severity}
           </span>
@@ -346,7 +337,7 @@ export const ReviewReportView: React.FC<{ report: ReviewReport }> = ({ report: r
         </div>
       ))}
       {r.draftRejectComment && (
-        <div className='rounded border border-dashed border-[#A3A3A3] p-2 text-studio-ink-muted'>
+        <div className='border border-dashed border-studio-line p-2 text-studio-ink-muted'>
           <b>{t('aiAgents.output.draftRejectComment')}</b> {r.draftRejectComment}
         </div>
       )}

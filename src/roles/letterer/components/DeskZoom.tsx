@@ -13,7 +13,7 @@ export const DeskZoom: React.FC<{ zoom: number; onZoomChange: (zoom: number) => 
   const { t } = useTranslation();
   const index = ZOOM_STEPS.indexOf(zoom);
   return (
-    <div className='flex shrink-0 items-center rounded-full border border-studio-line-control bg-studio-paper-pure'>
+    <div className='flex shrink-0 items-center rounded-none border border-studio-line-control bg-studio-paper-pure'>
       <Button
         size='sm'
         variant='ghost'

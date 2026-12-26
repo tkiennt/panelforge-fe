@@ -4,7 +4,7 @@ import { formatRelativeWait } from '@/shared/ui/dashboard/format';
 import { describeQueueItem, type QueueTranslateFn } from '@/roles/editor/hooks/editorQueueText';
 import { targetToHref } from './targetToHref';
 
-/** Chờ quá 48 giờ thì lên mức gấp như tranh luận. */
+/** Chờ quá 48 giờ thì lên mức gấp trên tổng quan. */
 export const LONG_WAIT_MS = 48 * 60 * 60 * 1000;
 
 export interface QueueNeedsYouOptions {
@@ -17,7 +17,7 @@ export interface QueueNeedsYouOptions {
   withSeriesTitle?: boolean;
 }
 
-/** Hàng đợi Editor → dòng của NeedsYouPanel (rose: tranh luận hoặc chờ > 48h, amber: chờ duyệt). */
+/** Hàng đợi Editor → dòng của NeedsYouPanel (chỉ đánh dấu gấp khi chờ quá 48 giờ). */
 export function queueToNeedsYouItems(
   queue: EditorQueueItem[],
   { t, lang, workspaceId, now, actionLabel, withSeriesTitle = true }: QueueNeedsYouOptions,
@@ -30,7 +30,7 @@ export function queueToNeedsYouItems(
       : '';
     return {
       id: item.id ?? `do-now-${idx}`,
-      severity: item.kind === 'Dispute' || waitedMs > LONG_WAIT_MS ? 'bad' : 'warn',
+      severity: waitedMs > LONG_WAIT_MS ? 'bad' : 'warn',
       title: desc.title,
       description: [withSeriesTitle ? item.seriesTitle : null, desc.subtitle, waitText]
         .filter(Boolean)

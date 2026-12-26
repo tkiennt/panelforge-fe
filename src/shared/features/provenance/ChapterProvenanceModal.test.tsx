@@ -116,7 +116,7 @@ describe('ChapterProvenanceModal (CF4)', () => {
 
     expect(await screen.findByText('Bản duyệt #2')).toBeInTheDocument();
     expect(screen.getByText('Hiện hành')).toBeInTheDocument();
-    expect(await screen.findByText(/Manifest còn nguyên vẹn/)).toBeInTheDocument();
+    expect(await screen.findByText(/còn nguyên như lúc duyệt/)).toBeInTheDocument();
     expect(screen.getByText('Chưa có ảnh cả trang')).toBeInTheDocument();
 
     await userEvent.click(screen.getByText('Bản duyệt #1'));
@@ -166,7 +166,7 @@ describe('ChapterProvenanceModal (CF4)', () => {
       timeline: [],
     });
     open('Publisher');
-    const reportTab = await screen.findByRole('tab', { name: /Provenance/ });
+    const reportTab = await screen.findByRole('tab', { name: 'Nguồn gốc' });
     await userEvent.click(reportTab);
 
     await waitFor(() =>
@@ -221,7 +221,7 @@ describe('ChapterProvenanceModal (CF4)', () => {
     });
     open('Editor');
 
-    await userEvent.click(await screen.findByRole('tab', { name: /Provenance/ }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Nguồn gốc' }));
 
     await waitFor(() =>
       expect(aiAgentsService.getProvenanceReport).toHaveBeenCalledWith('s1', 'c1'),
@@ -236,7 +236,7 @@ describe('ChapterProvenanceModal (CF4)', () => {
     );
     open('Producer');
 
-    await userEvent.click(await screen.findByRole('tab', { name: /Provenance/ }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Nguồn gốc' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Chỉ Producer hoặc Editor');
   });
@@ -283,7 +283,7 @@ describe('ChapterProvenanceModal (CF4)', () => {
       timeline: [],
     } as any);
     open('Editor');
-    await userEvent.click(await screen.findByRole('tab', { name: /Provenance/ }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Nguồn gốc' }));
 
     const select = await screen.findByLabelText('Chọn revision để truy vết');
     expect(select.querySelectorAll('option')).toHaveLength(4);
@@ -392,7 +392,7 @@ describe('ChapterProvenanceModal (CF4)', () => {
     } as any);
 
     open('Producer');
-    await userEvent.click(await screen.findByRole('tab', { name: /Provenance/ }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Nguồn gốc' }));
 
     // art-v2 là mới nhất nên được chọn mặc định
     expect(await screen.findByText('Chi tiết thực hiện')).toBeInTheDocument();
@@ -532,7 +532,7 @@ describe('ChapterProvenanceModal (CF4)', () => {
 
     // Writer vẫn có quyền xem tab Provenance
     open('Writer');
-    await userEvent.click(await screen.findByRole('tab', { name: /Provenance/ }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Nguồn gốc' }));
 
     // 3 số liệu mới xuất hiện trong KPI (Nháp ảnh AI xuất hiện ở cả KPI và nguồn AI = AiDraft)
     expect((await screen.findAllByText('Nháp ảnh AI')).length).toBeGreaterThanOrEqual(2);
@@ -672,7 +672,7 @@ describe('ChapterProvenanceModal (CF4)', () => {
     });
 
     open('Producer');
-    await userEvent.click(await screen.findByRole('tab', { name: /Provenance/ }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Nguồn gốc' }));
 
     // Mặc định chọn art-noai: không được ghi "thực hiện thủ công"
     expect(await screen.findByTestId('artwork-provenance-table-section')).toBeInTheDocument();
@@ -800,7 +800,7 @@ describe('ChapterProvenanceModal (CF4)', () => {
     });
 
     open('Producer');
-    await userEvent.click(await screen.findByRole('tab', { name: /Provenance/ }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Nguồn gốc' }));
 
     const aiRow = await screen.findByTestId('artwork-provenance-row-art-ai');
     const aiCells = within(aiRow).getAllByRole('cell');

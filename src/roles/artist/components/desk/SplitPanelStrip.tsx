@@ -46,7 +46,7 @@ interface SplitPanelStripProps {
 }
 
 const ACTION =
-  'focus-ring flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors';
+  'focus-ring flex h-8 w-8 cursor-pointer items-center justify-center rounded-none transition-colors';
 
 /** Cột Khung: lưới khung, một dòng cho khung đang chọn (kèm Phiên bản/Vision). Ảnh lớn đã có trên canvas nên không lặp lại ở đây. */
 export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
@@ -103,17 +103,19 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
         <header className='space-y-2 px-4 pt-3 pb-2'>
           <div className='flex items-baseline justify-between gap-2'>
             <h2 className='text-sm font-bold text-studio-ink'>
-              {t('splitStrip.titleCount', {
-                filled,
-                total: ordered.length || (expectedCount ?? 0),
-              })}
+              {ordered.length
+                ? t('splitStrip.titleCount', {
+                    filled,
+                    total: ordered.length || (expectedCount ?? 0),
+                  })
+                : t('splitStrip.title')}
             </h2>
-            {ordered.length > 0 && (
-              <span className='text-xs text-studio-ink-subtle'>{t('splitStrip.readingOrder')}</span>
-            )}
           </div>
           {(pageArtwork || isReference) && (
-            <p data-testid='split-strip-page-source' className='text-xs text-studio-ink-subtle'>
+            <p
+              data-testid='split-strip-page-source'
+              className={isReference ? 'text-xs text-studio-ink-subtle' : 'sr-only'}
+            >
               {t(isReference ? 'splitStrip.fromPreviousStage' : 'splitStrip.fromPage')}
             </p>
           )}
@@ -126,7 +128,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
               <p
                 data-testid='split-strip-mismatch'
                 className={cn(
-                  'flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium',
+                  'flex items-center gap-1.5 rounded-none border px-2.5 py-1.5 text-xs font-medium',
                   toneTokens.warn.chip,
                 )}
               >
@@ -137,7 +139,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
           {missing > 0 && (
             <div className='flex items-center gap-2'>
               <div
-                className='h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-studio-track'
+                className='h-1.5 min-w-0 flex-1 overflow-hidden rounded-none bg-studio-track'
                 role='progressbar'
                 aria-valuemin={0}
                 aria-valuemax={ordered.length}
@@ -146,7 +148,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                 data-testid='split-strip-progress'
               >
                 <div
-                  className='h-full rounded-full bg-studio-success'
+                  className='h-full rounded-none bg-studio-ink'
                   style={{ width: `${percent}%` }}
                 />
               </div>
@@ -155,7 +157,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                 aria-pressed={showOnlyMissing}
                 onClick={() => setOnlyMissing((v) => !v)}
                 data-testid='split-strip-filter-missing'
-                className={`focus-ring shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold cursor-pointer ${
+                className={`focus-ring shrink-0 rounded-none border px-2 py-0.5 text-xs font-semibold cursor-pointer ${
                   showOnlyMissing
                     ? 'border-studio-accent-border bg-studio-accent-soft text-studio-accent-text'
                     : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover'
@@ -188,11 +190,11 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                       onClick={() => onSelectPanel(isSelected ? null : panel.id)}
                       aria-pressed={isSelected}
                       aria-label={t('splitStrip.selectAria', { panelNum })}
-                      className={`focus-ring relative block aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-md border bg-studio-hover ${
+                      className={`focus-ring relative block aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-none border bg-studio-hover ${
                         isFlagged
                           ? 'border-studio-danger ring-1 ring-studio-danger'
                           : isSelected
-                            ? 'border-studio-accent-border ring-2 ring-studio-accent-border'
+                            ? 'border-studio-ink ring-1 ring-studio-ink'
                             : 'border-studio-line-soft hover:border-studio-ink-faint'
                       }`}
                     >
@@ -225,8 +227,8 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                         </span>
                       )}
                       <span
-                        className={`pointer-events-none absolute left-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold text-white ${
-                          isFlagged ? 'bg-studio-danger' : 'bg-stone-900/85'
+                        className={`pointer-events-none absolute left-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-none px-1 text-xs font-bold text-studio-paper-pure ${
+                          isFlagged ? 'bg-studio-danger' : 'bg-studio-ink/85'
                         }`}
                       >
                         {panelNum}
@@ -342,20 +344,15 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                   )}
                 </div>
               </section>
-            ) : (
-              <p
-                data-testid='split-strip-select-hint'
-                className='border-t border-studio-line-soft px-4 py-2.5 text-xs text-studio-ink-subtle'
-              >
-                {t('splitStrip.selectHint')}
-              </p>
-            )}
+            ) : null}
           </>
         )}
-        {React.Children.toArray(children).length > 0 && (
-          <div className='space-y-3 border-t border-studio-line-soft px-4 py-3'>{children}</div>
-        )}
         {footer && <div className='border-t border-studio-line-soft'>{footer}</div>}
+        {React.Children.toArray(children).length > 0 && (
+          <div className='divide-y divide-studio-line-soft border-t border-studio-line-soft [&>*]:px-4 [&>*]:py-3'>
+            {children}
+          </div>
+        )}
       </div>
     </section>
   );

@@ -7,6 +7,7 @@ import {
   RotateCcw,
   Unlock,
 } from 'lucide-react';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { useTranslation } from '@/lib/i18n';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { ChapterCastDto } from '@/services/chapterCast.service';
@@ -48,12 +49,6 @@ interface ChecksTabProps {
 
 const OPEN_FINDING = new Set(OPEN_FINDING_STATUSES);
 
-const SEVERITY_BADGE: Record<string, string> = {
-  Blocking: 'bg-studio-danger-soft text-studio-danger border-studio-danger/30',
-  Warning: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
-  Info: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
-};
-
 export const ChecksTab: React.FC<ChecksTabProps> = ({
   chapter,
   cast,
@@ -90,13 +85,13 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
   const passedEntitiesCount = Math.max(0, requiredEntities.length - blockers.length);
 
   return (
-    <div className='space-y-5 p-4'>
+    <div className='space-y-5 p-4 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'>
       {/* Compact Bible Gate Summary (không lặp lại toàn bộ danh sách thực thể đã có ở tab Tài liệu tham chiếu) */}
-      <section className='border-t border-studio-line pt-4 space-y-2.5'>
+      <section className='space-y-2.5'>
         <div className='flex items-center justify-between gap-2'>
           <h3 className='text-sm font-bold text-studio-ink'>
             {/* Không có link sang danh sách nghĩa là danh sách nằm ngay bên dưới: chỉ nêu kết quả Gate. */}
-            {onOpenEntities
+            {onOpenEntities && allEntities.length > 0
               ? t('scriptReview.checks.entitiesTitle', { count: allEntities.length })
               : t('scriptReview.checks.bibleTitle', 'Bible Gate của chương')}
           </h3>
@@ -104,7 +99,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
             <button
               type='button'
               onClick={onOpenEntities}
-              className='text-xs font-semibold text-accent-dark hover:underline cursor-pointer shrink-0'
+              className='text-xs font-semibold text-studio-ink hover:underline cursor-pointer shrink-0'
             >
               {t('scriptReview.checks.viewReferences', 'Xem danh sách →')}
             </button>
@@ -119,7 +114,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
           <>
             <p
               className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-                isGatePassed ? 'text-studio-success' : 'text-studio-danger'
+                isGatePassed ? 'text-studio-ink' : 'text-studio-danger'
               }`}
             >
               {isGatePassed ? (
@@ -128,8 +123,12 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                 <AlertTriangle className='h-3.5 w-3.5 shrink-0' aria-hidden='true' />
               )}
               {isGatePassed
-                ? t('scriptReview.checks.biblePassed', { count: passedEntitiesCount })
-                : t('scriptReview.checks.bibleFailed', { count: blockers.length })}
+                ? !passedEntitiesCount
+                  ? t('scriptReview.checks.gateReady')
+                  : t('scriptReview.checks.biblePassed', { count: passedEntitiesCount })
+                : !blockers.length
+                  ? t('scriptReview.checks.gatePending')
+                  : t('scriptReview.checks.bibleFailed', { count: blockers.length })}
             </p>
 
             {blockers.length > 0 && (
@@ -146,14 +145,12 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
       {/* Kiểm tra nhất quán: AI và luật code nêu phát hiện, người quyết (BR-02, BR-21) */}
       <section>
         <div className='flex items-center justify-between gap-2'>
-          <h3 className='text-sm font-semibold text-studio-ink'>
-            {t('scriptReview.checks.consistencyTitle')}
-          </h3>
+          <h3 className='sr-only'>{t('scriptReview.checks.consistencyTitle')}</h3>
           <button
             type='button'
             onClick={onRunCheck}
             disabled={busy === 'consistency'}
-            className='inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover disabled:opacity-50'
+            className='inline-flex items-center gap-1 rounded-none border border-studio-line-soft bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover disabled:opacity-50'
           >
             <RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />
             {busy === 'consistency'
@@ -174,10 +171,14 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
         <p className='mt-1 text-xs text-studio-ink-subtle'>
           {findings.length === 0
             ? t('scriptReview.checks.noFindings')
-            : t('scriptReview.checks.findingSummary', {
-                open: openFindings.length,
-                blocking: blockingOpen,
-              })}
+            : !openFindings.length
+              ? t('scriptReview.checks.allHandled')
+              : !blockingOpen
+                ? t('scriptReview.checks.openOnly', { count: openFindings.length })
+                : t('scriptReview.checks.findingSummary', {
+                    open: openFindings.length,
+                    blocking: blockingOpen,
+                  })}
         </p>
         {triageConflict && (
           <Alert
@@ -215,31 +216,33 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                   key={f.id}
                   data-panel-id={f.panelId ?? undefined}
                   className={`border-b border-l-2 border-studio-line-soft px-2 py-3 ${
-                    isAiFinding(f.ruleCode) ? 'border-l-violet-500' : 'border-l-studio-warning'
+                    isAiFinding(f.ruleCode) ? 'border-l-studio-ink' : 'border-l-studio-line-control'
                   }`}
                 >
                   <div className='flex items-start justify-between gap-2'>
-                    <span className='font-mono text-xs font-medium text-studio-ink-subtle'>
-                      {f.ruleCode}
-                    </span>
-                    <span
-                      className={`whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-semibold ${
-                        SEVERITY_BADGE[severity] ?? SEVERITY_BADGE.Info
-                      }`}
+                    <span className='text-xs font-medium text-studio-ink-subtle'>{f.ruleCode}</span>
+                    <StatusText
+                      tone={
+                        severity === 'Blocking'
+                          ? 'rework'
+                          : severity === 'Warning'
+                            ? 'todo'
+                            : 'waiting'
+                      }
                     >
                       {t(`scriptReview.severity.${severity}`, severity)}
-                    </span>
+                    </StatusText>
                   </div>
                   <p className='mt-1.5 text-sm leading-relaxed text-studio-ink'>{f.message}</p>
                   {f.evidence && (
-                    <p className='mt-1.5 inline-block rounded bg-studio-hover px-2 py-0.5 text-xs font-medium text-studio-ink-muted'>
+                    <p className='mt-1.5 inline-block rounded-none bg-studio-hover px-2 py-0.5 text-xs font-medium text-studio-ink-muted'>
                       {f.evidence}
                     </p>
                   )}
                   {panelBadge && (
                     <p
                       data-panel-id={f.panelId ?? undefined}
-                      className='mt-1 font-mono text-xs text-studio-ink-muted'
+                      className='mt-1 text-xs text-studio-ink-muted'
                     >
                       {panelBadge}
                     </p>
@@ -248,7 +251,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                     <button
                       type='button'
                       onClick={() => onSelectAnchor(anchorKey(f.scriptLineId))}
-                      className='mt-1 block font-mono text-xs text-studio-ink-muted hover:text-studio-accent-text hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent rounded-xs'
+                      className='mt-1 block text-xs text-studio-ink-muted hover:text-studio-accent-text hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent rounded-none'
                     >
                       {locateLabel(f.scriptLineId)}
                     </button>
@@ -266,7 +269,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                         <button
                           type='button'
                           onClick={() => onFindingToComment(f)}
-                          className='inline-flex items-center gap-1 rounded-md border border-studio-accent-border bg-studio-accent-soft px-2 py-1 text-xs font-semibold text-studio-accent-text hover:bg-studio-accent-soft cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
+                          className='inline-flex items-center gap-1 rounded-none border border-studio-ink px-2 py-1 text-xs font-semibold text-studio-ink hover:bg-studio-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
                         >
                           <MessageSquarePlus className='h-3.5 w-3.5' aria-hidden='true' />
                           {t('scriptReview.checks.toComment')}
@@ -276,7 +279,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                         <button
                           type='button'
                           onClick={() => onTriage(f, 'Confirmed')}
-                          className='rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-semibold text-studio-ink hover:bg-studio-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
+                          className='rounded-none border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-semibold text-studio-ink hover:bg-studio-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
                         >
                           {t('scriptReview.checks.confirm')}
                         </button>
@@ -284,21 +287,21 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                       <button
                         type='button'
                         onClick={() => setNoteFor({ id: f.id, decision: 'Rejected' })}
-                        className='rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
+                        className='rounded-none border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
                       >
                         {t('scriptReview.checks.notAnIssue')}
                       </button>
                       <button
                         type='button'
                         onClick={() => setNoteFor({ id: f.id, decision: 'Ignored' })}
-                        className='rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
+                        className='rounded-none border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
                       >
                         {t('scriptReview.checks.ignore')}
                       </button>
                       <button
                         type='button'
                         onClick={() => setNoteFor({ id: f.id, decision: 'NeedsClarification' })}
-                        className='rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
+                        className='rounded-none border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
                       >
                         {t('scriptReview.checks.clarify')}
                       </button>
@@ -365,7 +368,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                 type='button'
                 disabled={!!freezeBlocked || busy === 'freeze'}
                 onClick={onFreeze}
-                className='inline-flex items-center gap-1 rounded-full bg-studio-accent-hover px-3 py-1 text-xs font-semibold text-studio-accent-ink hover:bg-studio-accent-dark disabled:cursor-not-allowed disabled:opacity-50'
+                className='inline-flex items-center gap-1 rounded-none bg-studio-accent-hover px-3 py-1 text-xs font-semibold text-studio-accent-ink hover:bg-studio-accent-dark disabled:cursor-not-allowed disabled:opacity-50'
               >
                 <Lock className='h-3.5 w-3.5' aria-hidden='true' />
                 {t('scriptReview.checks.freeze')}

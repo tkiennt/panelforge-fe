@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { Badge, SearchInput, StatusBadge } from '@/shared/ui';
+import { getStatusTone } from '@/shared/lib/statusTone';
+import { SearchInput } from '@/shared/ui';
 import { Pressable } from '@/shared/ui/Pressable';
 import { PageLayoutThumb, type PageLayoutThumbProps } from '@/shared/components/PageLayoutThumb';
 
@@ -36,6 +37,22 @@ export const ArtistPageList: React.FC<ArtistPageListProps> = ({
 }) => {
   const { t } = useTranslation('artist');
   const [query, setQuery] = useState('');
+  const strip = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const list = strip.current;
+    if (!list) return;
+    const reveal = () => {
+      const selected = list.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!selected || list.scrollWidth <= list.clientWidth) return;
+      const item = selected.getBoundingClientRect();
+      const frame = list.getBoundingClientRect();
+      if (item.left < frame.left || item.right > frame.right)
+        list.scrollLeft += item.left - frame.left - (frame.width - item.width) / 2;
+    };
+    reveal();
+    window.addEventListener('resize', reveal);
+    return () => window.removeEventListener('resize', reveal);
+  }, [selectedPageId, query]);
   const visible = useMemo(() => {
     const digits = query.replace(/\D/g, '');
     return digits ? pages.filter((page) => String(page.pageNumber).includes(digits)) : pages;
@@ -46,19 +63,21 @@ export const ArtistPageList: React.FC<ArtistPageListProps> = ({
     <nav
       aria-label={t('pageList.title')}
       data-testid='canva-drawer-pages'
-      className='flex h-full w-[200px] shrink-0 flex-col overflow-hidden border-r border-studio-line-soft bg-studio-paper-pure'
+      className='flex lg:h-full lg:w-[190px] shrink-0 flex-col overflow-hidden border-b lg:border-r border-studio-line-soft bg-studio-paper-pure'
     >
-      <div className='shrink-0 space-y-2 px-4 pt-3 pb-3'>
-        <div className='flex items-baseline justify-between gap-2 whitespace-nowrap'>
+      <div className='shrink-0 lg:space-y-2 px-3 lg:py-3'>
+        <div className='hidden lg:flex items-baseline justify-between gap-2 whitespace-nowrap'>
           <h2 className='text-xs font-semibold text-studio-ink'>
-            {t('pageList.titleCount', { count: pages.length })}
+            {pages.length ? t('pageList.titleCount', { count: pages.length }) : t('pageList.title')}
           </h2>
-          <span
-            className='font-mono text-xs text-studio-ink-subtle'
-            data-testid='page-list-handed-in'
-          >
-            {t('pageList.handedIn', { done: handedIn, total: pages.length })}
-          </span>
+          {handedIn > 0 && (
+            <span
+              className='font-mono text-xs text-studio-ink-subtle'
+              data-testid='page-list-handed-in'
+            >
+              {t('pageList.handedIn', { done: handedIn, total: pages.length })}
+            </span>
+          )}
         </div>
         {pages.length >= SEARCH_MIN_PAGES && (
           <SearchInput
@@ -75,22 +94,23 @@ export const ArtistPageList: React.FC<ArtistPageListProps> = ({
         )}
       </div>
       <ul
+        ref={strip}
         data-testid='canva-pages-container'
-        className='custom-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-3'
+        className='custom-scrollbar flex overflow-x-auto lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:divide-y lg:divide-studio-line-soft'
       >
         {visible.map((page) => {
           const isSelected = page.id === selectedPageId;
           return (
-            <li key={page.id}>
+            <li key={page.id} className='shrink-0 max-lg:min-w-32'>
               <Pressable
                 data-testid={`canva-page-card-${page.pageNumber}`}
                 aria-current={isSelected ? 'page' : undefined}
                 onClick={() => onSelectPage(page.id)}
                 className={cn(
-                  'flex w-full items-start gap-2.5 rounded-lg border p-2 text-left text-xs transition-colors',
+                  'focus-ring flex w-full items-center gap-2.5 border-l-4 px-3 py-2 text-left text-xs transition-colors',
                   isSelected
-                    ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text'
-                    : 'border-studio-line-card bg-studio-paper-pure text-studio-ink hover:bg-studio-hover',
+                    ? 'border-studio-accent text-studio-ink bg-studio-hover'
+                    : 'border-transparent bg-studio-paper-pure text-studio-ink hover:bg-studio-hover',
                 )}
               >
                 <PageLayoutThumb panels={[]} {...page.thumb} />
@@ -99,38 +119,46 @@ export const ArtistPageList: React.FC<ArtistPageListProps> = ({
                     {t('canvaSidebar.pageLabel', { page: page.pageNumber })}
                   </span>
                   {page.status && (
-                    <StatusBadge
-                      kind='assignment'
-                      status={page.status}
-                      size='sm'
-                      showIcon={false}
+                    <span
+                      className='flex items-center gap-1.5 text-studio-ink-muted'
                       data-testid={`page-list-status-${page.pageNumber}`}
-                    />
+                    >
+                      <span
+                        aria-hidden='true'
+                        className={cn(
+                          'size-2 shrink-0',
+                          page.status === 'Approved'
+                            ? 'bg-studio-ink'
+                            : page.status === 'ReworkRequired'
+                              ? 'bg-studio-danger'
+                              : ['Assigned', 'InProgress'].includes(page.status)
+                                ? 'bg-studio-accent'
+                                : 'bg-studio-ink-subtle',
+                        )}
+                      />
+                      {t(`common.${getStatusTone('assignment', page.status).labelKey}`)}
+                    </span>
                   )}
                   {(page.isDirty || page.panelMismatch || page.hasVisionDeviation) && (
                     <span className='flex flex-wrap gap-1'>
                       {page.isDirty && (
-                        <Badge tone='warning' size='sm'>
-                          {t('pageList.unsaved')}
-                        </Badge>
+                        <span className='text-studio-ink-muted'>{t('pageList.unsaved')}</span>
                       )}
                       {page.panelMismatch && (
-                        <Badge
-                          tone='warning'
-                          size='sm'
+                        <span
+                          className='text-studio-ink-muted'
                           data-testid={`panel-mismatch-badge-${page.pageNumber}`}
                         >
                           {t('pageList.panelMismatch', page.panelMismatch)}
-                        </Badge>
+                        </span>
                       )}
                       {page.hasVisionDeviation && (
-                        <Badge
-                          tone='warning'
-                          size='sm'
+                        <span
+                          className='text-studio-ink-muted'
                           data-testid={`sidebar-vision-badge-${page.pageNumber}`}
                         >
                           {t('visualConsistency.badgeLabel')}
-                        </Badge>
+                        </span>
                       )}
                     </span>
                   )}

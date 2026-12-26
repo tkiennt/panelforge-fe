@@ -9,7 +9,8 @@ import type { EditorQueueItem, EditorQueueKind, EditorQueuePhase } from '@/types
 import { seriesService } from '@/services/series.service';
 import { useEditorQueue, filterEditorSeries, describeQueueItem } from '@/roles/editor/hooks';
 import { targetToHref } from '@/roles/editor/utils/targetToHref';
-import { AvatarInitials, formatRelativeWait, editorQueueKindTokens } from '@/shared/ui/dashboard';
+import { formatRelativeWait, editorQueueKindTokens } from '@/shared/ui/dashboard';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Alert } from '@/shared/ui/Alert';
@@ -18,7 +19,6 @@ import { useClientPagination } from '@/shared/ui/useClientPagination';
 
 const HOUR_MS = 60 * 60 * 1000;
 
-/** Màu thời gian chờ: dưới 1 ngày trung tính, 1–2 ngày amber, quá 2 ngày rose (cùng ngưỡng với "Làm ngay"). */
 const waitTone = (waitingSince: string | null | undefined, now: number) => {
   if (!waitingSince) return 'muted';
   const hours = (now - new Date(waitingSince).getTime()) / HOUR_MS;
@@ -29,16 +29,16 @@ const waitTone = (waitingSince: string | null | undefined, now: number) => {
 
 const WAIT_TONE_CLASS: Record<string, string> = {
   muted: 'text-studio-ink-subtle',
-  warn: 'font-medium text-studio-warning',
-  bad: 'rounded-full border border-studio-danger/30 bg-studio-danger-soft px-1.5 font-semibold text-studio-danger',
+  warn: 'text-studio-ink-muted',
+  bad: 'font-semibold text-studio-danger',
 };
 
 const filterFieldClass =
-  'h-9 w-48 max-w-full min-w-0 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-medium text-studio-ink transition-colors hover:border-studio-line-control focus-visible:border-studio-accent focus-visible:outline-2 focus-visible:outline-studio-accent disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle';
+  'min-h-10 w-48 max-sm:w-full max-w-full min-w-0 rounded-none border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-medium text-studio-ink transition-colors hover:border-studio-line-control focus-visible:border-studio-accent focus-visible:outline-2 focus-visible:outline-studio-accent disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle';
 
 const COLUMN_PAGE_SIZE = 12;
 
-/** Cột thẻ dài: hiện từng đợt COLUMN_PAGE_SIZE thẻ, bấm "Xem thêm" để mở đợt tiếp. */
+/** Danh sách dài: hiện từng đợt COLUMN_PAGE_SIZE mục, bấm "Xem thêm" để mở đợt tiếp. */
 const ShowMoreCards: React.FC<{
   cards: EditorQueueItem[];
   resetKey: string;
@@ -128,25 +128,21 @@ const PHASES: Array<{
   key: EditorQueuePhase;
   labelKey: string;
   defaultLabel: string;
-  chipClass: string;
 }> = [
   {
     key: 'PreProduction',
     labelKey: 'editorReviewQueue.phases.preProduction',
     defaultLabel: 'Tiền sản xuất',
-    chipClass: 'bg-studio-track text-studio-ink border-studio-line',
   },
   {
     key: 'Production',
     labelKey: 'editorReviewQueue.phases.production',
     defaultLabel: 'Sản xuất',
-    chipClass: 'bg-studio-info/10 text-studio-info border-studio-info/30',
   },
   {
     key: 'Translation',
     labelKey: 'editorReviewQueue.phases.translation',
     defaultLabel: 'Bản dịch',
-    chipClass: 'bg-studio-accent-soft text-studio-accent-text border-studio-accent-border',
   },
 ];
 
@@ -245,7 +241,9 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
   );
 
   const withCount = (label: string, count: number) =>
-    t('editorReviewQueue.optionCount', { label, count }, `${label} (${count})`);
+    count === 0
+      ? label
+      : t('editorReviewQueue.optionCount', { label, count }, `${label} (${count})`);
 
   // Loại không có mục nào thì ẩn, trừ loại đang chọn (link cũ vẫn thấy lựa chọn của nó).
   const kindOptions: FilterOption[] = KINDS.map((kind) => ({
@@ -325,13 +323,8 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
     [filteredQueue, mountedAt],
   );
 
-  const renderCard = (item: EditorQueueItem, idx: number, inLane = false, showKind = true) => {
-    // Một chip mỗi thẻ: "Nộp lại" khi có (việc cần chú ý), không thì loại, và chỉ khi cột trộn nhiều loại.
-    const chipToken = item.isResubmission
-      ? editorQueueKindTokens.Resubmitted
-      : showKind
-        ? (editorQueueKindTokens[item.kind] ?? editorQueueKindTokens.Page)
-        : null;
+  const renderCard = (item: EditorQueueItem, idx: number, inLane = false, waiting = false) => {
+    const token = editorQueueKindTokens[item.kind] ?? editorQueueKindTokens.Page;
     const desc = describeQueueItem(item, t, lang);
     const displayTitle = item.title || desc.title;
     const displaySubtitle = item.subtitle || desc.subtitle;
@@ -344,107 +337,71 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         : null;
     // Trong làn theo series, tiêu đề làn đã ghi tên series nên chân thẻ không nhắc lại.
     const showSeries = !isSeriesScoped && !inLane;
-    const showFooter = showSeries || Boolean(item.fromUserName);
 
     return (
       <Link
         key={item.id ?? `queue-card-${idx}`}
         to={targetHref}
         className={cn(
-          'block p-3.5 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-control hover:shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-studio-accent cursor-pointer text-studio-ink group',
+          'focus-ring grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-xs text-studio-ink-muted hover:bg-studio-hover md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_6rem]',
           heldByOther && 'opacity-60 hover:opacity-100',
         )}
-        data-testid={`queue-card-${item.id ?? idx}`}
+        data-testid={waiting ? `waiting-other-card-${idx}` : `queue-card-${item.id ?? idx}`}
       >
-        <div className='flex items-center justify-between gap-2 text-xs'>
-          {chipToken ? (
-            <span
-              className={cn(
-                'px-2 py-0.5 rounded text-xs font-semibold border shrink-0',
-                chipToken.chip,
-              )}
-              data-testid={item.isResubmission ? `resubmitted-badge-${idx}` : undefined}
-            >
-              {t(chipToken.labelKey, chipToken.defaultLabel)}
-            </span>
-          ) : (
-            <span />
-          )}
-          {waitStr && (
-            <span
-              className={cn('text-xs truncate tabular-nums', WAIT_TONE_CLASS[tone])}
-              data-wait-tone={tone}
-              data-testid={`wait-chip-${item.id ?? idx}`}
-            >
-              {waitStr}
-            </span>
-          )}
-        </div>
-
-        {/* Dòng 2: Tiêu đề */}
-        <div className='text-sm font-semibold leading-snug text-studio-ink mt-2.5 line-clamp-1 group-hover:text-studio-accent-text transition-colors'>
-          {displayTitle}
-        </div>
-
-        {/* Dòng 3: Phụ đề */}
-        <div className='text-xs text-studio-ink-muted mt-0.5 line-clamp-2'>{displaySubtitle}</div>
-
-        {/* Chân thẻ: ẩn tên series khi đang ở trong chính series đó để tránh lặp thông tin */}
-        {showFooter && (
-          <div className='flex items-center justify-between text-xs text-studio-ink-muted mt-3 pt-2 border-t border-studio-line-soft'>
-            {showSeries ? (
-              <span className='font-medium truncate max-w-[140px] text-studio-ink-muted'>
-                {item.seriesTitle || '—'}
-              </span>
-            ) : (
-              <span />
-            )}
-            <div className='flex items-center gap-1.5 shrink-0'>
-              {item.fromUserName && (
-                <>
-                  <AvatarInitials
-                    name={item.fromUserName}
-                    id={item.fromUserId ?? item.fromUserName}
-                    size={20}
-                  />
-                  <span className='text-studio-ink-muted text-xs truncate max-w-[120px]'>
-                    {item.fromUserName}
-                  </span>
-                </>
-              )}
+        <div className='min-w-0 max-md:col-span-2'>
+          <div className='font-semibold text-sm text-studio-ink break-words'>{displayTitle}</div>
+          {displaySubtitle &&
+            displaySubtitle !== displayTitle &&
+            displaySubtitle !== item.seriesTitle && <div>{displaySubtitle}</div>}
+          {heldByOther && (
+            <div data-testid={`held-by-${item.id ?? idx}`}>
+              {t('editorReviewQueue.heldBy', { name: heldByOther })}
             </div>
-          </div>
-        )}
-        {heldByOther && (
-          <div
-            className='mt-2 text-xs font-medium text-studio-warning'
-            data-testid={`held-by-${item.id ?? idx}`}
-          >
-            {t('editorReviewQueue.heldBy', { name: heldByOther }, `${heldByOther} đang duyệt`)}
-          </div>
-        )}
+          )}
+        </div>
+        <StatusText
+          tone={waiting || heldByOther ? 'waiting' : 'todo'}
+          data-testid={item.isResubmission ? `resubmitted-badge-${idx}` : undefined}
+        >
+          {t(token.labelKey, token.defaultLabel)}
+          {item.isResubmission &&
+            ' · ' +
+              t(
+                editorQueueKindTokens.Resubmitted.labelKey,
+                editorQueueKindTokens.Resubmitted.defaultLabel,
+              )}
+        </StatusText>
+        <div className='min-w-0 max-md:col-start-1 max-md:row-start-3'>
+          {showSeries && <div className='break-words'>{item.seriesTitle}</div>}
+          {item.fromUserName}
+        </div>
+        <span
+          className={cn(
+            'tabular-nums text-right max-md:row-start-2 max-md:col-start-2',
+            WAIT_TONE_CLASS[tone],
+          )}
+          data-wait-tone={tone}
+          data-testid={`wait-chip-${item.id ?? idx}`}
+        >
+          {waitStr}
+        </span>
       </Link>
     );
   };
 
-  /** Khi xem mọi series mà cột có nhiều series: chia làn theo series, gập được. */
-  const renderLanes = (cards: EditorQueueItem[], showKind: boolean) => {
+  /** Khi một giai đoạn có nhiều series: chia làn theo series, gập được. */
+  const renderLanes = (cards: EditorQueueItem[]) => {
     const groups = new Map<string, EditorQueueItem[]>();
     for (const item of cards) {
       const key = item.seriesId ?? '';
       groups.set(key, [...(groups.get(key) ?? []), item]);
     }
     if (selectedSeriesId !== 'all' || groups.size < 2)
-      return cards.map((item, i) => renderCard(item, i, false, showKind));
+      return cards.map((item, i) => renderCard(item, i, false));
     let idx = 0;
     return [...groups.entries()].map(([seriesId, items]) => (
-      <details
-        key={seriesId}
-        open
-        className='group/lane space-y-2'
-        data-testid={`queue-lane-${seriesId}`}
-      >
-        <summary className='flex cursor-pointer list-none items-center justify-between gap-2 rounded px-1 py-0.5 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'>
+      <details key={seriesId} open className='group/lane' data-testid={`queue-lane-${seriesId}`}>
+        <summary className='flex cursor-pointer list-none items-center justify-between gap-2 bg-studio-hover px-4 min-h-10 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'>
           <span className='truncate'>
             {t(
               'editorReviewQueue.laneTitle',
@@ -457,8 +414,8 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
             aria-hidden='true'
           />
         </summary>
-        <div className='space-y-2.5'>
-          {items.map((item) => renderCard(item, idx++, true, showKind))}
+        <div className='divide-y divide-studio-line-soft'>
+          {items.map((item) => renderCard(item, idx++, true))}
         </div>
       </details>
     ));
@@ -466,7 +423,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
 
   return (
     <div
-      className='space-y-4 px-7 pb-10 pt-5 max-md:p-4 text-studio-ink'
+      className='max-sm:[&_button]:min-h-10 space-y-4 px-7 pb-10 pt-5 max-md:p-4 text-studio-ink'
       data-testid='editor-review-queue-view'
     >
       {/* 1. Header */}
@@ -547,22 +504,18 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         )}
       </div>
 
-      {/* 4. Board 3 cột theo phase (<=900px: 1 cột) */}
       {editorQueue.isLoading || isLoadingSeries ? (
-        <div className='grid grid-cols-3 max-[900px]:grid-cols-1 gap-4 pt-2'>
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className='border-t border-studio-line pt-4 space-y-3'>
-              <Skeleton className='h-8 w-2/3 rounded-lg' />
-              <Skeleton className='h-24 w-full rounded-lg' />
-              <Skeleton className='h-24 w-full rounded-lg' />
-            </div>
-          ))}
-        </div>
+        <Skeleton className='h-48 w-full' />
       ) : (
         <div
-          className='grid grid-cols-3 max-[900px]:grid-cols-1 gap-4 pt-2'
+          className='border border-studio-ink bg-studio-paper-pure divide-y divide-studio-ink'
           data-testid='review-queue-board'
         >
+          {!filteredQueue.length &&
+            !filteredHeldByOthers.length &&
+            !filteredWaitingOnOthers.length && (
+              <p className='p-5 text-sm'>{t('editorReviewQueue.emptyColumn')}</p>
+            )}
           {PHASES.map((phase) => {
             const phaseItems = filteredQueue.filter((x) => x.phase === phase.key);
             const waitingOthers = filteredWaitingOnOthers.filter((x) => x.phase === phase.key);
@@ -571,48 +524,26 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
               ...filteredHeldByOthers.filter((x) => x.phase === phase.key),
             ];
 
+            if (!cards.length && !waitingOthers.length) return null;
             return (
-              <div
-                key={phase.key}
-                className='border-t border-studio-line pt-4 flex flex-col min-h-[180px]'
-                data-testid={`queue-column-${phase.key}`}
-              >
-                {/* Header cột */}
-                <div className='flex items-center justify-between pb-3 border-b border-studio-line-soft/60 mb-3'>
-                  <div className='flex items-center gap-2'>
+              <div key={phase.key} data-testid={`queue-column-${phase.key}`}>
+                <h2 className='flex items-center gap-2 border-b border-studio-line-soft px-4 py-3 text-sm font-bold'>
+                  {t(phase.labelKey, phase.defaultLabel)}
+                  {phaseItems.length > 0 && (
                     <span
-                      className={cn(
-                        'px-2.5 py-1 rounded-full text-xs font-bold border',
-                        phase.chipClass,
-                      )}
-                    >
-                      {t(phase.labelKey, phase.defaultLabel)}
-                    </span>
-                    <span
-                      className='text-xs font-semibold tabular-nums text-studio-ink-subtle'
+                      className='text-xs text-studio-ink-muted'
                       data-testid={`column-count-${phase.key}`}
                     >
                       {phaseItems.length}
                     </span>
-                  </div>
-                </div>
-
-                {/* Danh sách thẻ mục chờ duyệt */}
-                <div className='space-y-2.5 flex-1'>
-                  {cards.length === 0 ? (
-                    <div
-                      className='py-8 text-center text-xs text-studio-ink-subtle'
-                      data-testid={`column-empty-${phase.key}`}
-                    >
-                      {t('editorReviewQueue.emptyColumn', 'Không có mục nào chờ bạn')}
-                    </div>
-                  ) : (
+                  )}
+                </h2>
+                <div className='divide-y divide-studio-line-soft'>
+                  {cards.length > 0 && (
                     <ShowMoreCards
                       cards={cards}
                       resetKey={`${selectedSeriesId}|${selectedChapterId ?? ''}|${selectedKind ?? ''}`}
-                      render={(visible) =>
-                        renderLanes(visible, new Set(cards.map((c) => c.kind)).size > 1)
-                      }
+                      render={(visible) => renderLanes(visible)}
                     />
                   )}
                 </div>
@@ -620,10 +551,10 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                 {/* Mục gập: Đang chờ người khác · k */}
                 {waitingOthers.length > 0 && (
                   <details
-                    className='mt-3 pt-2.5 border-t border-studio-line-soft/60 group/wait'
+                    className='border-t border-studio-line-soft group/wait'
                     data-testid={`waiting-others-${phase.key}`}
                   >
-                    <summary className='text-xs text-studio-ink-subtle cursor-pointer select-none py-1 hover:text-studio-ink font-medium list-none flex items-center justify-between'>
+                    <summary className='text-xs text-studio-ink-subtle cursor-pointer select-none min-h-10 px-4 hover:text-studio-ink font-medium list-none flex items-center justify-between'>
                       <span>
                         {t(
                           'editorReviewQueue.waitingOnOthers',
@@ -637,34 +568,8 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                       />
                     </summary>
 
-                    <div className='space-y-2 mt-2'>
-                      {waitingOthers.map((item, idx) => {
-                        const desc = describeQueueItem(item, t, lang);
-                        const displayTitle = item.title || desc.title;
-                        const displaySubtitle = item.subtitle || desc.subtitle;
-                        const targetHref = targetToHref(item.target, workspaceId, item.seriesId);
-
-                        return (
-                          <Link
-                            key={item.id ?? `wait-other-${idx}`}
-                            to={targetHref}
-                            className='block p-2.5 rounded-lg border border-studio-line-soft/70 bg-studio-hover/60 opacity-85 hover:opacity-100 hover:border-studio-line transition-all text-studio-ink'
-                            data-testid={`waiting-other-card-${idx}`}
-                          >
-                            <div className='text-xs font-semibold text-studio-ink truncate'>
-                              {displayTitle}
-                            </div>
-                            <div className='text-xs text-studio-ink-subtle mt-0.5 line-clamp-1'>
-                              {displaySubtitle}
-                            </div>
-                            {!isSeriesScoped && item.seriesTitle && (
-                              <div className='text-xs text-studio-ink-subtle mt-1 truncate'>
-                                {item.seriesTitle}
-                              </div>
-                            )}
-                          </Link>
-                        );
-                      })}
+                    <div className='divide-y divide-studio-line-soft'>
+                      {waitingOthers.map((item, idx) => renderCard(item, idx, false, true))}
                     </div>
                   </details>
                 )}

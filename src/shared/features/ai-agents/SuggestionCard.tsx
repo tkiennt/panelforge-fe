@@ -38,11 +38,12 @@ import { LayoutPreview } from './LayoutPreview';
 import { KIND_META, type LineInfo } from './aiViewUtils';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 
-const STATUS_STYLE: Record<AiSuggestionStatus, string> = {
-  Pending: 'border-studio-warning-line bg-studio-warning-soft text-studio-warning',
-  Accepted: 'border-studio-success/40 bg-studio-mint-soft text-studio-success',
-  Rejected: 'border-studio-danger/40 bg-studio-danger-soft text-studio-danger',
-  ChangesRequested: 'border-studio-info/30 bg-studio-info/10 text-studio-info',
+import { StatusText, type StatusTextTone } from '@/shared/ui/dashboard/StatusText';
+const STATUS_TONE: Record<AiSuggestionStatus, StatusTextTone> = {
+  Pending: 'todo',
+  Accepted: 'done',
+  Rejected: 'waiting',
+  ChangesRequested: 'rework',
 };
 const KIND_ICON: Record<AiSuggestionKind, React.ElementType> = {
   Script: FileText,
@@ -267,7 +268,7 @@ export const SuggestionCard: React.FC<Props> = ({
 
   return (
     <div
-      className='rounded-xl border-[1.5px] border-[#171717] bg-studio-paper-pure p-4'
+      className='text-studio-ink max-sm:[&_button]:min-h-10 [&_button]:focus-visible:outline-studio-accent border border-studio-ink bg-studio-paper-pure p-4'
       data-kind={s.kind}
     >
       <div className='flex flex-wrap items-center gap-2'>
@@ -275,16 +276,14 @@ export const SuggestionCard: React.FC<Props> = ({
         <h4 className='text-sm font-bold'>
           {t('aiAgents.suggestionCard.titlePrefix', { title: meta.title })}
         </h4>
-        <span
-          className={`rounded border px-1.5 py-0.5 text-xs font-bold ${STATUS_STYLE[s.status]}`}
-        >
+        <StatusText tone={pending && !allowed ? 'waiting' : STATUS_TONE[s.status]}>
           {t(`aiAgents.suggestionCard.status.${s.status}`)}
-        </span>
+        </StatusText>
         <span className='ml-auto font-mono text-xs text-studio-ink-subtle'>
           hash {s.payloadHash.slice(0, 10)} · base v{s.baseChapterVersion}
         </span>
       </div>
-      <p className='mt-1 text-xs text-[#404040]'>{s.summary}</p>
+      <p className='mt-1 text-xs text-studio-ink-muted'>{s.summary}</p>
       <p className='mt-0.5 text-xs text-studio-ink-subtle'>{detailOf(s, t)}</p>
 
       {canPreview && s.payload != null && (
@@ -310,13 +309,13 @@ export const SuggestionCard: React.FC<Props> = ({
                   const ageRating = md?.ageRating?.trim();
                   const hasRefFields = Boolean(logline || teaser || ageRating);
                   return (
-                    <div className='space-y-2 rounded border border-studio-line-soft bg-studio-hover p-3 text-xs'>
+                    <div className='space-y-2 border border-studio-line-soft bg-studio-hover p-3 text-xs'>
                       <div className='space-y-1'>
                         <div>
                           <span className='font-bold text-studio-ink'>
                             {t('aiAgents.suggestionCard.synopsisLabel')}
                           </span>
-                          <span className='text-[#404040]'>{md?.synopsis}</span>
+                          <span className='text-studio-ink-muted'>{md?.synopsis}</span>
                         </div>
                         <div className='text-xs text-studio-ink-muted'>
                           {t('aiAgents.suggestionCard.genreLabel')} <b>{md?.genre}</b>
@@ -324,7 +323,7 @@ export const SuggestionCard: React.FC<Props> = ({
                       </div>
                       {hasRefFields && (
                         <div
-                          className='space-y-1 rounded border border-dashed border-[#D4D4D4] bg-studio-paper-pure/80 p-2 text-xs text-studio-ink-muted'
+                          className='space-y-1 border border-dashed border-studio-line bg-studio-paper-pure/80 p-2 text-xs text-studio-ink-muted'
                           data-testid='series-metadata-reference-only'
                         >
                           <div className='font-semibold text-studio-ink-subtle'>
@@ -361,9 +360,9 @@ export const SuggestionCard: React.FC<Props> = ({
                   );
                 })()
               ) : s.kind === 'Thumbnail' ? (
-                <div className='rounded border border-studio-line-soft bg-studio-hover p-3 text-xs space-y-2'>
+                <div className='border border-studio-line-soft bg-studio-hover p-3 text-xs space-y-2'>
                   {(s.payload as ThumbnailSuggestion)?.sha256 && (
-                    <div className='w-full max-w-xs h-40 bg-stone-900 rounded-lg overflow-hidden border border-studio-line-soft flex items-center justify-center mx-auto'>
+                    <div className='w-full max-w-xs h-40 bg-studio-zone overflow-hidden border border-studio-line-soft flex items-center justify-center mx-auto'>
                       <AuthenticatedImage
                         src={
                           seriesId
@@ -385,11 +384,11 @@ export const SuggestionCard: React.FC<Props> = ({
                   </div>
                 </div>
               ) : s.kind === 'LineRewrite' ? (
-                <div className='rounded border border-studio-line-soft bg-studio-hover p-3 text-xs'>
+                <div className='border border-studio-line-soft bg-studio-hover p-3 text-xs'>
                   <div className='text-xs text-studio-ink-subtle line-through'>
                     {(s.payload as LineRewriteSuggestion)?.originalText}
                   </div>
-                  <div className='mt-1 font-medium text-studio-success'>
+                  <div className='mt-1 font-medium text-studio-ink'>
                     {(s.payload as LineRewriteSuggestion)?.suggestedText}
                   </div>
                   {(s.payload as LineRewriteSuggestion)?.reason && (
@@ -403,8 +402,8 @@ export const SuggestionCard: React.FC<Props> = ({
                 (() => {
                   const nl = s.payload as NextLineSuggestion | undefined;
                   return (
-                    <div className='rounded border border-studio-line-soft bg-studio-hover p-3 text-xs space-y-1'>
-                      <div className='font-medium text-studio-success'>
+                    <div className='border border-studio-line-soft bg-studio-hover p-3 text-xs space-y-1'>
+                      <div className='font-medium text-studio-ink'>
                         {nl?.speaker ? `${nl.speaker}: ` : nl?.kind === 'Sfx' ? 'SFX: ' : ''}
                         {nl?.text}
                       </div>
@@ -424,7 +423,7 @@ export const SuggestionCard: React.FC<Props> = ({
                 />
               ) : s.kind === 'Lettering' ? (
                 isBubbleShortenPayload(s.payload) ? (
-                  <div className='space-y-1.5 rounded border border-studio-line-soft bg-studio-hover p-3 text-xs'>
+                  <div className='space-y-1.5 border border-studio-line-soft bg-studio-hover p-3 text-xs'>
                     <div>
                       <span className='text-xs font-semibold text-studio-ink-subtle'>
                         {t('aiAgents.suggestionCard.originalLabel')}
@@ -434,12 +433,10 @@ export const SuggestionCard: React.FC<Props> = ({
                       </span>
                     </div>
                     <div>
-                      <span className='text-xs font-semibold text-studio-success'>
+                      <span className='text-xs font-semibold text-studio-ink'>
                         {t('aiAgents.suggestionCard.shortenedLabel')}
                       </span>
-                      <span className='font-medium text-studio-success'>
-                        {s.payload.suggestedText}
-                      </span>
+                      <span className='font-medium text-studio-ink'>{s.payload.suggestedText}</span>
                     </div>
                     {s.payload.reason && (
                       <div className='text-xs italic text-studio-ink-muted'>
@@ -451,13 +448,13 @@ export const SuggestionCard: React.FC<Props> = ({
                   <LetteringDiffView set={s.payload as LetteringSuggestionSet} />
                 )
               ) : s.kind === 'BibleStub' ? (
-                <div className='space-y-2 rounded border border-studio-line-soft bg-studio-hover p-3 text-xs'>
+                <div className='space-y-2 border border-studio-line-soft bg-studio-hover p-3 text-xs'>
                   {(s.payload as BibleStubSuggestion)?.draft?.subtitle && (
                     <div className='font-bold text-studio-ink'>
                       {(s.payload as BibleStubSuggestion).draft.subtitle}
                     </div>
                   )}
-                  <div className='whitespace-pre-line text-[#404040]'>
+                  <div className='whitespace-pre-line text-studio-ink-muted'>
                     {(s.payload as BibleStubSuggestion)?.draft?.description}
                   </div>
                   {(s.payload as BibleStubSuggestion)?.reason && (
@@ -471,7 +468,7 @@ export const SuggestionCard: React.FC<Props> = ({
                       {getBibleCitations(s.payload as BibleStubSuggestion).map((c, idx) => (
                         <li
                           key={c.lineId ? `${c.lineId}-${idx}` : idx}
-                          className='rounded border border-studio-line-soft bg-studio-paper-pure p-2'
+                          className='border border-studio-line-soft bg-studio-paper-pure p-2'
                         >
                           <div className='font-semibold text-studio-ink'>{c.claim}</div>
                           <blockquote className='mt-0.5 text-xs italic text-studio-ink-muted'>
@@ -483,23 +480,17 @@ export const SuggestionCard: React.FC<Props> = ({
                   )}
                 </div>
               ) : s.kind === 'ImpactRipple' ? (
-                <div className='space-y-2 rounded border border-studio-line-soft bg-studio-hover p-3 text-xs'>
+                <div className='space-y-2 border border-studio-line-soft bg-studio-hover p-3 text-xs'>
                   <div className='flex items-center gap-2'>
                     <span className='font-bold text-studio-ink'>
                       {t('aiAgents.suggestionCard.decisionLabel')}
                     </span>
-                    <span
-                      className={`rounded border px-1.5 py-0.5 text-xs font-bold ${
-                        impactIsRework
-                          ? 'border-studio-warning-line bg-studio-warning-soft text-studio-warning'
-                          : 'border-studio-success/40 bg-studio-mint-soft text-studio-success'
-                      }`}
-                    >
+                    <StatusText tone={impactIsRework ? 'rework' : 'done'}>
                       {impactDecisionLabel}
-                    </span>
+                    </StatusText>
                   </div>
                   {(s.payload as ImpactRippleSuggestion)?.reason && (
-                    <div className='text-[#404040]'>
+                    <div className='text-studio-ink-muted'>
                       {(s.payload as ImpactRippleSuggestion).reason}
                     </div>
                   )}
@@ -510,7 +501,7 @@ export const SuggestionCard: React.FC<Props> = ({
                         return (
                           <li
                             key={idx}
-                            className='rounded border border-studio-line-soft bg-studio-paper-pure p-2'
+                            className='border border-studio-line-soft bg-studio-paper-pure p-2'
                           >
                             {heading && (
                               <div className='text-xs font-semibold text-studio-ink-muted'>
@@ -523,9 +514,7 @@ export const SuggestionCard: React.FC<Props> = ({
                               </div>
                             )}
                             {ch.after != null && ch.after !== '' && (
-                              <div className='mt-0.5 font-medium text-studio-success'>
-                                {ch.after}
-                              </div>
+                              <div className='mt-0.5 font-medium text-studio-ink'>{ch.after}</div>
                             )}
                           </li>
                         );
@@ -544,7 +533,7 @@ export const SuggestionCard: React.FC<Props> = ({
       {s.hasBlockingFindings && (
         <div
           data-testid='blocking-findings-warning'
-          className='mt-2 flex items-start gap-1.5 rounded border border-studio-danger/40 bg-studio-danger-soft p-2 text-xs text-studio-danger'
+          className='mt-2 flex items-start gap-1.5 border border-studio-danger/40 bg-studio-danger-soft p-2 text-xs text-studio-danger'
         >
           <MessageSquareWarning size={13} className='mt-0.5 shrink-0' />
           {typeof revisionRounds === 'number' && revisionRounds > 0
@@ -556,7 +545,7 @@ export const SuggestionCard: React.FC<Props> = ({
       )}
 
       {s.decisions.map((d) => (
-        <div key={d.id} className='mt-2 rounded bg-studio-hover p-2 text-xs text-studio-ink-muted'>
+        <div key={d.id} className='mt-2 bg-studio-hover p-2 text-xs text-studio-ink-muted'>
           <b>{t(`aiAgents.suggestionCard.status.${d.decision}`)}</b>{' '}
           {t('aiAgents.suggestionCard.decidedAt', {
             time: new Date(d.decidedAtUtc).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN'),
@@ -576,7 +565,7 @@ export const SuggestionCard: React.FC<Props> = ({
 
       {pending && !allowed && (
         <div
-          className='mt-3 flex items-start gap-1.5 rounded border border-studio-line-soft bg-studio-hover p-2 text-xs text-studio-ink-muted'
+          className='mt-3 flex items-start gap-1.5 border border-studio-line-soft bg-studio-hover p-2 text-xs text-studio-ink-muted'
           data-testid='no-decision-rights'
         >
           <Lock size={12} className='mt-0.5 shrink-0' />
@@ -606,14 +595,14 @@ export const SuggestionCard: React.FC<Props> = ({
                     ? t('aiAgents.suggestionCard.reasonRequiredPlaceholder')
                     : t('aiAgents.suggestionCard.reasonOptionalPlaceholder')
                 }
-                className='w-full rounded border-[1.5px] border-[#171717] p-2 text-xs outline-none focus:border-studio-accent'
+                className='w-full border border-studio-ink p-2 text-xs bg-studio-paper-pure focus-ring focus:border-studio-accent'
               />
               <div className='flex gap-2'>
                 <button
                   type='button'
                   disabled={busy || (form === 'request-changes' && !reason.trim())}
                   onClick={submit}
-                  className='rounded border-[1.5px] border-[#171717] bg-[#171717] px-3 py-1 text-xs font-semibold text-white disabled:opacity-50'
+                  className='border border-studio-ink bg-studio-ink px-3 py-1 text-xs font-semibold text-studio-paper-pure disabled:opacity-50'
                 >
                   {form === 'reject'
                     ? t('aiAgents.suggestionCard.confirmReject')
@@ -622,7 +611,7 @@ export const SuggestionCard: React.FC<Props> = ({
                 <button
                   type='button'
                   onClick={() => setForm(null)}
-                  className='rounded border-[1.5px] border-[#171717] px-3 py-1 text-xs font-semibold'
+                  className='border border-studio-ink px-3 py-1 text-xs font-semibold'
                 >
                   {t('aiAgents.suggestionCard.cancel')}
                 </button>
@@ -636,7 +625,7 @@ export const SuggestionCard: React.FC<Props> = ({
                   disabled={busy || !!acceptDisabledReason}
                   title={acceptDisabledReason || meta.applyNote}
                   onClick={() => onDecide('accept')}
-                  className='flex items-center gap-1 rounded border-[1.5px] border-studio-success bg-studio-success px-3 py-1 text-xs font-semibold text-studio-paper-pure disabled:cursor-not-allowed disabled:opacity-40'
+                  className='flex items-center gap-1 border border-studio-ink bg-studio-ink px-3 py-1 text-xs font-semibold text-studio-paper-pure disabled:cursor-not-allowed disabled:opacity-40'
                 >
                   <Check size={13} /> {meta.applyLabel}
                 </button>
@@ -645,7 +634,7 @@ export const SuggestionCard: React.FC<Props> = ({
                 type='button'
                 disabled={busy}
                 onClick={() => setForm('request-changes')}
-                className='rounded border-[1.5px] border-[#171717] px-3 py-1 text-xs font-semibold hover:bg-studio-hover disabled:opacity-50'
+                className='border border-studio-ink px-3 py-1 text-xs font-semibold hover:bg-studio-hover disabled:opacity-50'
               >
                 {t('aiAgents.suggestionCard.requestChanges')}
               </button>
@@ -653,7 +642,7 @@ export const SuggestionCard: React.FC<Props> = ({
                 type='button'
                 disabled={busy}
                 onClick={() => setForm('reject')}
-                className='flex items-center gap-1 rounded border-[1.5px] border-studio-danger px-3 py-1 text-xs font-semibold text-studio-danger hover:bg-studio-danger-soft disabled:opacity-50'
+                className='flex items-center gap-1 border border-studio-line-control px-3 py-1 text-xs font-semibold text-studio-ink hover:bg-studio-hover disabled:opacity-50'
               >
                 <X size={13} /> Reject
               </button>

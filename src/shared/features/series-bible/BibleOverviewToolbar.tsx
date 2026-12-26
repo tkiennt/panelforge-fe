@@ -2,8 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import type { BibleDesignQueueItemDto } from '@/services/bible.service';
 import type { BibleCategoryKey } from '@/shared/features/production/bibleCategory';
-import { Alert, Button, SearchInput, Select } from '@/shared/ui';
-import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
+import { Alert, Button, SearchInput, Select, Tabs } from '@/shared/ui';
 import { overviewStatusOrder, type OverviewStatus } from './BibleOverviewStatuses';
 
 export const BIBLE_CATEGORIES = ['char', 'loc', 'prop', 'term', 'style', 'plot'] as const;
@@ -52,15 +51,21 @@ export function BibleOverviewToolbar({
   );
   const tab = (id: BibleCategoryFilter, label: string, { total, pending }: typeof all) => ({
     id,
-    label: `${label} (${total})`,
-    count:
-      pending > 0 ? t('production.producer.bible.pendingBadge', { count: pending }) : undefined,
+    label: (
+      <span className='inline-flex items-center gap-1.5'>
+        <span>{`${label} (${total})`}</span>
+        {pending > 0 && (
+          <span className='text-xs font-normal text-studio-accent-text'>
+            · {t('production.producer.bible.pendingBadge', { count: pending })}
+          </span>
+        )}
+      </span>
+    ),
   });
 
   return (
     <div className='space-y-3'>
-      <SegTabs
-        appearance='underline'
+      <Tabs
         aria-label={t('production.scriptBible.categories')}
         value={category}
         onChange={(id) => onCategoryChange(readBibleCategory(id))}
@@ -74,7 +79,7 @@ export function BibleOverviewToolbar({
       />
       <div className='flex flex-wrap items-center gap-2'>
         <SearchInput
-          className='w-full sm:w-72'
+          className='w-full sm:w-72 [&_input]:h-10 [&_input]:rounded-none'
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
           onClear={() => onSearchChange('')}
@@ -83,18 +88,20 @@ export function BibleOverviewToolbar({
           aria-label={t('production.seriesBible.searchPlaceholder')}
         />
         <Select
-          className='w-full sm:w-52'
+          className='h-10 w-full rounded-none sm:w-52'
           aria-label={t('bible.view.overviewStatuses.filter')}
           data-testid='bible-overview-status'
           value={status ?? ''}
           onChange={(event) => onStatusChange(readBibleStatus(event.target.value))}
         >
           <option value=''>{t('bible.view.overviewStatuses.all')}</option>
-          {overviewStatusOrder.map((item) => (
-            <option key={item} value={item}>
-              {`${t(`bible.view.overviewStatuses.${item}`)} (${statusCounts.get(item) ?? 0})`}
-            </option>
-          ))}
+          {overviewStatusOrder
+            .filter((item) => (statusCounts.get(item) ?? 0) > 0 || item === status)
+            .map((item) => (
+              <option key={item} value={item}>
+                {`${t(`bible.view.overviewStatuses.${item}`)} (${statusCounts.get(item) ?? 0})`}
+              </option>
+            ))}
         </Select>
         {children}
       </div>

@@ -34,7 +34,7 @@ export const ArtistAiPatchHeader: React.FC<ArtistAiPatchHeaderProps> = ({
             onClick={onSwitchToPageMode}
             leadingIcon={<ArrowLeft className='size-3.5' aria-hidden='true' />}
             data-testid='ai-patch-switch-to-page-btn'
-            className='rounded-md'
+            className='rounded-none'
           >
             {t('aiPage.patch.backToPageModeBtn')}
           </Button>
@@ -118,13 +118,13 @@ export const ArtistAiPatchActionForm: React.FC<ArtistAiPatchActionFormProps> = (
         <Button
           type='submit'
           size='md'
-          variant='primary'
+          variant='secondary'
           loading={isSubmitting}
           disabled={!canGenerate || Boolean(activePatchNotice) || isSubmitting || isLoading}
           aria-describedby={describedBy}
           leadingIcon={<Paintbrush className='size-4' aria-hidden='true' />}
           data-testid='ai-patch-generate-btn'
-          className='rounded-md'
+          className='rounded-none'
         >
           {isSubmitting ? t('aiPage.patch.generatingBtn') : t('aiPage.patch.generateBtn')}
         </Button>

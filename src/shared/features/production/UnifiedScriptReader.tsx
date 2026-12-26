@@ -3,7 +3,6 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ScriptVersionRow } from '@/services/chapter.service';
 import { rowLineId } from '@/shared/features/script-versions/versionDiff';
-import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 
 export interface UnifiedScriptReaderProps {
   rows: ScriptVersionRow[];
@@ -41,8 +40,7 @@ function classifyRow(row: ScriptVersionRow): LineKind | null {
 }
 
 /**
- * Màn xem kịch bản thống nhất theo đúng định dạng trang giấy của Writer (`ScreenplayFlowEditor`):
- * TRANG N → KHUNG N (nét đứt) → Action toàn chiều rộng / Nhân vật (10rem in hoa) + Thoại / DẪN TRUYỆN / SFX (#EA580C).
+ * Màn xem kịch bản thống nhất dùng khung mực vuông và token studio-* để đồng bộ sáng/tối.
  */
 export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
   rows,
@@ -84,7 +82,7 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
 
   if (pages.length === 0) {
     return (
-      <p className='text-xs text-studio-ink-subtle'>
+      <p className='text-xs text-studio-ink-muted'>
         {emptyText ?? t('production.scriptTab.noScriptAvailable', 'Chưa có nội dung kịch bản.')}
       </p>
     );
@@ -93,19 +91,19 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
   return (
     <div
       data-testid='unified-script-reader'
-      className='rounded-xl border border-studio-line-soft bg-white shadow-xs px-6 sm:px-9 py-6 text-[14px] leading-relaxed text-[#18181B]'
+      className='border border-studio-ink bg-studio-paper-pure px-5 py-6 text-[14px] leading-relaxed text-studio-ink sm:px-8'
     >
       {pages.map(({ pageNumber, panels }, pageIdx) => (
         <section
           key={pageNumber}
-          className={cn(pageIdx > 0 && 'mt-10 pt-4 border-t-2 border-[#D4CBBF]')}
+          className={cn(pageIdx > 0 && 'mt-10 border-t-2 border-studio-line pt-4')}
         >
           {showPageHeaders && (
-            <div className='flex items-baseline justify-between gap-2 mb-3'>
-              <h3 className='font-extrabold text-base tracking-wider uppercase text-[#18181B]'>
+            <div className='mb-3 flex items-baseline justify-between gap-2'>
+              <h3 className='text-base font-extrabold uppercase tracking-wider text-studio-ink'>
                 {t('production.scriptTab.pageHeading', { page: pageNumber }, `Trang ${pageNumber}`)}
               </h3>
-              <span className='text-xs font-medium text-studio-ink-subtle'>
+              <span className='text-xs font-medium text-studio-ink-muted'>
                 {t(
                   'production.scriptTab.panelsCount',
                   { count: panels.length },
@@ -120,11 +118,11 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
               <div
                 key={`${pageNumber}-${panelNumber}`}
                 className={cn(
-                  panelIdx > 0 && 'mt-5 pt-3.5 border-t border-dashed border-[#E7E5E4]',
+                  panelIdx > 0 && 'mt-5 border-t border-dashed border-studio-line-soft pt-3.5',
                 )}
               >
                 {panelNumber > 0 && (
-                  <h4 className='font-extrabold text-sm tracking-wide uppercase text-[#18181B]'>
+                  <h4 className='text-sm font-extrabold uppercase tracking-wide text-studio-ink'>
                     {t(
                       'production.lettererScript.panel',
                       { n: panelNumber },
@@ -133,7 +131,7 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
                   </h4>
                 )}
 
-                <div className='space-y-2 mt-2'>
+                <div className='mt-2 space-y-2'>
                   {items.map(({ row, kind }, idx) => {
                     const charName = (row.label || '').trim();
                     const showWarning =
@@ -146,7 +144,7 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
                       return (
                         <p
                           key={row.key || `row-${pageNumber}-${panelNumber}-${idx}`}
-                          className='text-[#18181B] break-words'
+                          className='break-words text-studio-ink'
                         >
                           {row.text}
                         </p>
@@ -157,18 +155,20 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
                       return (
                         <div
                           key={row.key || `row-${pageNumber}-${panelNumber}-${idx}`}
-                          className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 items-baseline'
+                          className='grid grid-cols-1 items-baseline gap-x-4 sm:grid-cols-[10rem_minmax(0,1fr)]'
                         >
-                          <span className='font-extrabold uppercase text-[#EA580C]'>
+                          <span className='font-extrabold uppercase text-studio-accent-text'>
                             {t('production.lettererScript.kind.sfx', 'SFX')}:
                           </span>
-                          <div className='flex flex-wrap items-baseline justify-between gap-2 min-w-0'>
-                            <span className='font-bold text-[#EA580C] break-words'>{row.text}</span>
+                          <div className='flex min-w-0 flex-wrap items-baseline justify-between gap-2'>
+                            <span className='break-words font-bold text-studio-accent-text'>
+                              {row.text}
+                            </span>
                             {showSfxPlacement && (
                               <span
                                 className={cn(
                                   'shrink-0 text-xs font-medium',
-                                  isPlaced ? toneTokens.ok.text : 'text-studio-ink-subtle',
+                                  isPlaced ? 'text-studio-ink' : 'text-studio-ink-muted',
                                 )}
                               >
                                 {isPlaced
@@ -185,12 +185,12 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
                       return (
                         <div
                           key={row.key || `row-${pageNumber}-${panelNumber}-${idx}`}
-                          className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 items-baseline'
+                          className='grid grid-cols-1 items-baseline gap-x-4 sm:grid-cols-[10rem_minmax(0,1fr)]'
                         >
                           <span className='font-bold uppercase text-studio-ink-muted'>
                             {t('production.lettererScript.kind.narration', 'Dẫn truyện')}:
                           </span>
-                          <span className='text-[#18181B] break-words'>{row.text}</span>
+                          <span className='break-words text-studio-ink'>{row.text}</span>
                         </div>
                       );
                     }
@@ -198,7 +198,7 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
                     return (
                       <div
                         key={row.key || `row-${pageNumber}-${panelNumber}-${idx}`}
-                        className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 items-baseline'
+                        className='grid grid-cols-1 items-baseline gap-x-4 sm:grid-cols-[10rem_minmax(0,1fr)]'
                       >
                         <div className='min-w-0 truncate'>
                           {charName ? (
@@ -207,8 +207,8 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
                                 type='button'
                                 onClick={() => onSelectCharacter(charName)}
                                 className={cn(
-                                  'font-bold uppercase text-left cursor-pointer hover:underline truncate max-w-full',
-                                  showWarning ? 'text-studio-warning' : 'text-[#18181B]',
+                                  'focus-ring max-w-full cursor-pointer truncate text-left font-bold uppercase hover:underline',
+                                  showWarning ? 'text-studio-danger' : 'text-studio-ink',
                                 )}
                                 title={t(
                                   'production.scriptTab.viewInBibleTitle',
@@ -220,11 +220,13 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
                                 {showWarning && ' !'}
                               </button>
                             ) : (
-                              <span className='font-bold uppercase text-[#18181B]'>{charName}</span>
+                              <span className='font-bold uppercase text-studio-ink'>
+                                {charName}
+                              </span>
                             )
                           ) : null}
                         </div>
-                        <div className='text-[#18181B] break-words'>{row.text}</div>
+                        <div className='break-words text-studio-ink'>{row.text}</div>
                       </div>
                     );
                   })}

@@ -93,6 +93,10 @@
       "consistencyTitle": "Consistency check",
       "running": "Checking…",
       "noFindings": "No findings yet.",
+      "gateReady": "Ready",
+      "gatePending": "Pending",
+      "allHandled": "All findings handled",
+      "openOnly": "{count} findings to triage",
       "findingSummary": "{open} findings to triage, {blocking} blocking",
       "toComment": "Make it a note",
       "confirm": "Confirm issue",
@@ -185,8 +189,7 @@
       "compare": "Compare with previous",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "zoomReset": "Reset to 100%",
-      "reworkCount": "Rework requests ({count})"
+      "zoomReset": "Reset to 100%"
     },
     "canvas": {
       "drawHint": "Drag on the submission to mark an area that needs changes.",
@@ -197,6 +200,7 @@
       "orphan": "Submission {attempt}: its panel layout no longer exists, so the page cannot be composed; only individual panel images are shown."
     },
     "notes": {
+      "tab": "Notes",
       "aiDeviatesReason": "Deviates from the previous step",
       "region": "Area {label}",
       "whole": "Whole page",
@@ -222,6 +226,7 @@
       "similarity": "Similarity {score}% (threshold {threshold}%)",
       "sheet": "Character sheet",
       "artwork": "Artwork",
+      "oldArtwork": "Older image checked",
       "clarifyQuestion": "Question for the artist",
       "runAi": "Run AI check",
       "staleVisualBadge": "Stale – needs image re-check"
@@ -276,8 +281,10 @@
     "visualReport": "Visual Report"
   },
   "chapterReview": {
-    "gate2Badge": "Page review",
     "gate2Subtitle": "Page review",
+    "moreActions": "More actions",
+    "leftTabsLabel": "Pages and script",
+    "rightTabsLabel": "Review details",
     "status": {
       "unassigned": "Unassigned",
       "assigned": "Assigned",
@@ -326,9 +333,7 @@
     "approveTooltip": "Approve artwork page review",
     "approveGate2Btn": "Complete review",
     "missingSubmissionId": "Missing submission ID to approve.",
-    "approvedChapterBadge": "Approved",
     "unfinishedBannerPrefix": "Can’t finish the review yet. Unfinished pages:",
-    "selectedPageLabel": "Selected: Page {page}",
     "thumbImage": "Image",
     "thumbNoImage": "No image",
     "thumbLoading": "Loading…",
@@ -455,7 +460,6 @@
       "visualDoneDesc": "Threshold: {threshold}%",
       "visualErrorDesc": "Could not run visual check"
     },
-    "redrawRequestsBtn": "Redraw ({count})",
     "scriptTab": "Script",
     "scriptReferenceTitle": "Reference script",
     "pageBadge": "Page {page}",
@@ -557,6 +561,10 @@
     "noPagesInChapter": "This chapter has no pages yet.",
     "emptyChaptersTitle": "No chapters to read",
     "emptyChaptersDesc": "Adjust the status filter or enable showing empty chapters in the table of contents.",
+    "emptyApprovedDesc": "Approved chapters will appear here.",
+    "emptyNoChaptersDesc": "This series has no chapters to read yet.",
+    "backToSeries": "Back to series",
+    "clearFilters": "Show all chapters",
     "untitledChapter": "Untitled",
     "pageHeader": "Page {number}",
     "commentOnPageBtn": "Comment on page",
@@ -711,7 +719,7 @@
     "openPrototypeBtn": "Scroll view",
     "page": {
       "stageHasAiBadge": "AI Step",
-      "pageAiFinalBadge": "AI Final Flag",
+      "pageAiFinalBadge": "AI art in final",
       "pageUneditedAiBadge": "Unedited AI",
       "pageUneditedAiTitle": "Current version uses an AI image directly without a subsequent manual edit upload.",
       "basedOnAiBadge": "Based on AI {refs}",

@@ -59,7 +59,7 @@ const Stage: React.FC<StageProps> = ({
   return (
     <figure className='m-0 flex shrink-0 flex-col gap-1'>
       {label && (
-        <figcaption className='flex items-center justify-between rounded-t-md border border-b-0 border-studio-line-soft bg-studio-paper-warm px-3 py-1.5 text-xs font-bold text-studio-ink dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100'>
+        <figcaption className='flex items-center justify-between rounded-none border border-b-0 border-studio-line-soft bg-studio-paper-warm px-3 py-1.5 text-xs font-bold text-studio-ink'>
           <span>{label}</span>
         </figcaption>
       )}
@@ -67,12 +67,9 @@ const Stage: React.FC<StageProps> = ({
         ref={frameRef}
         data-testid='translation-page-stage'
         onClick={onBackgroundClick}
-        className={cn(
-          'pf-paper-light relative overflow-hidden border border-studio-line/80 bg-studio-paper-pure shadow-md',
-          label ? 'rounded-b-sm' : 'rounded-sm',
-        )}
+        className='pf-paper-light relative overflow-hidden ring-1 ring-studio-line/80 bg-studio-paper-pure shadow-md'
         style={{
-          width: LETTERER_CANVAS_BASE_WIDTH * zoom,
+          width: `min(${LETTERER_CANVAS_BASE_WIDTH * zoom}px, ${zoom * 100}cqw)`,
           aspectRatio: `${W} / ${H}`,
           containerType: 'inline-size',
         }}
@@ -204,12 +201,14 @@ const TranslationBalloon = memo(function TranslationBalloon({
       className={cn(
         'absolute select-none',
         // Bóng không có hình (SFX, chữ trơn) vẫn cần khung để thấy và kéo được khi đang sửa
-        shape === 'none' && !readOnly && 'rounded-sm border border-dotted border-stone-500/70',
-        isEmpty && 'ring-2 ring-dashed ring-rose-400',
-        overflowLines > 0 && 'ring-2 ring-amber-500',
-        flagged && !hovered && !selected && 'ring-[3px] ring-rose-500 ring-offset-1',
-        hovered && !selected && 'ring-2 ring-stone-900/60',
-        selected && 'ring-[3px] ring-orange-500',
+        shape === 'none' &&
+          !readOnly &&
+          'rounded-none border border-dotted border-studio-line-control/70',
+        isEmpty && 'ring-2 ring-dashed ring-studio-danger',
+        overflowLines > 0 && 'ring-2 ring-studio-accent',
+        flagged && !hovered && !selected && 'ring-[3px] ring-studio-danger ring-offset-1',
+        hovered && !selected && 'ring-2 ring-studio-ink/60',
+        selected && 'ring-[3px] ring-studio-accent',
         !readOnly && 'cursor-move touch-none',
       )}
       style={{
@@ -224,14 +223,14 @@ const TranslationBalloon = memo(function TranslationBalloon({
         tailOverride={draft?.tail ?? null}
       />
       {isEmpty && !sourceText && (
-        <span className='pointer-events-none absolute inset-0 flex items-center justify-center text-xs italic text-rose-500'>
+        <span className='pointer-events-none absolute inset-0 flex items-center justify-center text-xs italic text-studio-danger'>
           {t('production.lettererTranslate.untranslatedMark')}
         </span>
       )}
       {(!readOnly || selected || hovered) && (
         <span
           aria-hidden='true'
-          className='absolute -left-2 -top-2 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-600 px-1 text-xs font-bold text-white shadow-xs'
+          className='absolute -left-2 -top-2 z-10 flex h-5 min-w-5 items-center justify-center rounded-none bg-studio-ink px-1 text-xs font-bold text-studio-paper-pure shadow-xs'
         >
           {cell.order}
         </span>
@@ -240,7 +239,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
         <span
           aria-hidden='true'
           data-testid={`translation-balloon-flag-${cell.key}`}
-          className='absolute -right-2 -top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-white'
+          className='absolute -right-2 -top-2 z-10 flex h-5 w-5 items-center justify-center rounded-none bg-studio-danger text-studio-paper-pure'
         >
           <MessageSquareWarning className='h-3.5 w-3.5' />
         </span>
@@ -257,7 +256,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
               onFixOverflow(cell);
             }}
             className={cn(
-              'absolute left-1/2 z-10 -translate-x-1/2 cursor-pointer whitespace-nowrap rounded bg-amber-600 px-1.5 py-0.5 text-xs font-bold text-white shadow-xs hover:bg-amber-700',
+              'absolute left-1/2 z-10 -translate-x-1/2 cursor-pointer whitespace-nowrap rounded-none bg-studio-accent px-1.5 py-0.5 text-xs font-bold text-studio-paper-pure shadow-xs hover:bg-studio-accent',
               badgeAbove ? 'bottom-full mb-0.5' : 'top-full mt-0.5',
             )}
           >
@@ -266,7 +265,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
         ) : (
           <span
             className={cn(
-              'absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-amber-600 px-1.5 py-0.5 text-xs font-bold text-white',
+              'absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-none bg-studio-accent px-1.5 py-0.5 text-xs font-bold text-studio-paper-pure',
               badgeAbove ? 'bottom-full mb-0.5' : 'top-full mt-0.5',
             )}
           >
@@ -283,7 +282,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
               title={t('production.lettererTranslate.resizeHandle')}
               onPointerDown={(e) => onPointerDown(e, cell, { kind: 'resize', corner: c.id })}
               className={cn(
-                'absolute z-20 h-4 w-4 touch-none rounded-full border-2 border-orange-500 bg-studio-paper-pure',
+                'absolute z-20 h-4 w-4 touch-none rounded-none border-2 border-studio-accent bg-studio-paper-pure',
                 c.position,
                 c.cursor,
               )}
@@ -294,7 +293,7 @@ const TranslationBalloon = memo(function TranslationBalloon({
             data-testid={`translation-rotate-${cell.key}`}
             title={t('production.lettererTranslate.rotateHandle')}
             onPointerDown={(e) => onPointerDown(e, cell, { kind: 'rotate' })}
-            className='absolute -top-8 left-1/2 z-20 flex h-5 w-5 -translate-x-1/2 cursor-grab touch-none items-center justify-center rounded-full border-2 border-orange-500 bg-studio-paper-pure text-orange-600'
+            className='absolute -top-8 left-1/2 z-20 flex h-5 w-5 -translate-x-1/2 cursor-grab touch-none items-center justify-center rounded-none border-2 border-studio-accent bg-studio-paper-pure text-studio-accent-text'
           >
             <RotateCw className='h-3 w-3' />
           </span>
@@ -473,8 +472,8 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
       key={`ghost-${src.elementId}`}
       aria-hidden='true'
       className={cn(
-        'pointer-events-none absolute flex items-center justify-center overflow-hidden border border-dashed border-stone-400 bg-studio-paper-pure/60 px-[4%] text-center opacity-70',
-        isNarration(src.elementType) ? 'rounded-sm' : 'rounded-[40%]',
+        'pointer-events-none absolute flex items-center justify-center overflow-hidden border border-dashed border-studio-line-control bg-studio-paper-pure/60 px-[4%] text-center opacity-70',
+        isNarration(src.elementType) ? 'rounded-none' : 'rounded-[40%]',
       )}
       style={{ ...place(src, W, H), zIndex: src.zIndex + 1 }}
     >
@@ -541,7 +540,7 @@ export const TranslationDeskCanvas: React.FC<TranslationDeskCanvasProps> = ({
         data-testid='sfx-gloss-label'
         onPointerDown={(e) => startGlossDrag(e, cell)}
         className={cn(
-          'absolute -translate-x-1/2 whitespace-nowrap font-studio text-black',
+          'absolute -translate-x-1/2 whitespace-nowrap font-studio text-studio-ink',
           !readOnly && onCommitGloss && 'cursor-move',
         )}
         style={{

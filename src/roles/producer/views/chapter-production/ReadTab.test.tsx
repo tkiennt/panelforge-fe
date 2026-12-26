@@ -154,8 +154,8 @@ describe('ReadTab Component', () => {
       expect(screen.getByText('Trang 1')).toBeInTheDocument();
     });
 
-    const prevBtn = screen.getByText(/Trang trước/i);
-    const nextBtn = screen.getByText(/Trang sau/i);
+    const prevBtn = screen.getByRole('button', { name: /Trang trước/i });
+    const nextBtn = screen.getByRole('button', { name: /Trang sau/i });
     expect(prevBtn).toBeDisabled();
     expect(nextBtn).not.toBeDisabled();
 
@@ -172,8 +172,8 @@ describe('ReadTab Component', () => {
       expect(screen.getByText('Trang 3')).toBeInTheDocument();
     });
 
-    const prevBtnAtEnd = screen.getByText(/Trang trước/i);
-    const nextBtnAtEnd = screen.getByText(/Trang sau/i);
+    const prevBtnAtEnd = screen.getByRole('button', { name: /Trang trước/i });
+    const nextBtnAtEnd = screen.getByRole('button', { name: /Trang sau/i });
     expect(prevBtnAtEnd).not.toBeDisabled();
     expect(nextBtnAtEnd).toBeDisabled();
   });
@@ -194,7 +194,7 @@ describe('ReadTab Component', () => {
     });
 
     // Bấm nút Trang sau
-    const nextBtn = screen.getByText(/Trang sau/i);
+    const nextBtn = screen.getByRole('button', { name: /Trang sau/i });
     fireEvent.click(nextBtn);
     expect(onSelectPage).toHaveBeenCalledWith(2);
 
@@ -492,12 +492,12 @@ describe('ReadTab Component', () => {
     });
 
     // Nút "‹ Trang trước" chuyển về trang 1 (không phải 2)
-    const prevBtn = screen.getByText(/Trang trước/i);
+    const prevBtn = screen.getByRole('button', { name: /Trang trước/i });
     fireEvent.click(prevBtn);
     expect(onSelectPage).toHaveBeenCalledWith(1);
 
     // Nút "Trang sau ›" chuyển sang trang 5 (không phải 4)
-    const nextBtn = screen.getByText(/Trang sau/i);
+    const nextBtn = screen.getByRole('button', { name: /Trang sau/i });
     fireEvent.click(nextBtn);
     expect(onSelectPage).toHaveBeenCalledWith(5);
   });

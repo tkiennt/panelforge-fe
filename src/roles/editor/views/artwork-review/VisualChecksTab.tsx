@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { PanelDto, VisualConsistencyReportDto, VisualDeviationDto } from '@/types/pipeline';
 import {
@@ -7,14 +7,76 @@ import {
   deviationMatchesPage,
 } from '@/shared/features/script-review/reviewModel';
 import { ReasonForm } from '@/shared/components/ReasonForm';
-import { Alert, Badge, Button } from '@/shared/ui';
+import { ImageViewerLightbox } from '@/shared/components/image-viewer/ImageViewerLightbox';
+import { VisionFindingImages } from '@/shared/features/visual-consistency/VisionFindingImages';
+import {
+  isDeviationOnReplacedArtwork,
+  type StageArtworkRef,
+} from '@/shared/features/visual-consistency/replacedArtwork';
+import { Alert, Button } from '@/shared/ui';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
+import { findingTone } from '../review-shared/statusTone';
 
 export type VisualDecision = 'Confirmed' | 'Rejected' | 'Ignored' | 'NeedsClarification';
 
-const SEVERITY_TONE: Record<string, 'danger' | 'warning' | 'neutral'> = {
-  Blocking: 'danger',
-  Warning: 'warning',
-  Info: 'neutral',
+const StaleFindingItem: React.FC<{
+  finding: VisualDeviationDto;
+  panelLabel: string | null;
+  onPreview: (preview: { imageUrl: string; title: string }) => void;
+}> = ({ finding: d, panelLabel, onPreview }) => {
+  const { t } = useTranslation('review');
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <li
+      data-testid={`visual-stale-${d.findingId}`}
+      data-panel-id={d.panelId ?? undefined}
+      className='border-b border-studio-line-soft py-2.5'
+    >
+      <details
+        open={isOpen}
+        onToggle={(event) => setIsOpen(event.currentTarget.open)}
+        className='group space-y-2'
+      >
+        <summary className='focus-ring flex cursor-pointer list-none items-start justify-between gap-2 max-lg:min-h-10 [&::-webkit-details-marker]:hidden'>
+          <div className='flex min-w-0 items-start gap-1.5'>
+            <ChevronRight
+              className='mt-0.5 size-3.5 shrink-0 text-studio-ink-subtle transition-transform group-open:rotate-90'
+              aria-hidden='true'
+            />
+            <p className='min-w-0 text-sm font-semibold text-studio-ink'>
+              {d.characterName}
+              {panelLabel ? (
+                <span className='ml-1 font-mono text-xs font-normal text-studio-ink-subtle'>
+                  {panelLabel}
+                </span>
+              ) : null}
+            </p>
+          </div>
+          <span className='inline-flex shrink-0 items-center gap-1.5 text-xs text-studio-ink-muted'>
+            <span aria-hidden='true' className='size-2 bg-studio-ink-subtle' />
+            {t('artworkReview.checks.staleVisualBadge')}
+          </span>
+        </summary>
+        <div className='space-y-2 pl-5'>
+          <p className='font-mono text-xs text-studio-ink-subtle'>
+            {t('artworkReview.checks.similarity', {
+              score: Math.round(d.similarityScore * 100),
+              threshold: Math.round(d.threshold * 100),
+            })}
+          </p>
+          <VisionFindingImages
+            finding={d}
+            enabled={isOpen}
+            sheetLabel={t('artworkReview.checks.sheet')}
+            artworkLabel={t('artworkReview.checks.oldArtwork')}
+            onPreview={onPreview}
+          />
+          <p className='text-xs leading-relaxed text-studio-ink-muted'>{d.message}</p>
+        </div>
+      </details>
+    </li>
+  );
 };
 
 /**
@@ -26,6 +88,8 @@ export const VisualChecksTab: React.FC<{
   pageId: string | null;
   panels?: Pick<PanelDto, 'id' | 'panelNumber' | 'readingOrder' | 'pageId'>[];
   panelId?: string | null;
+  /** Ảnh của công đoạn đang duyệt, để biết ảnh đã chấm có bị bản mới thay chưa. */
+  stageArtworks?: ReadonlyArray<StageArtworkRef>;
   canTriage: boolean;
   busy: string | null;
   triageConflict?: string | null;
@@ -37,6 +101,7 @@ export const VisualChecksTab: React.FC<{
   pageId,
   panels,
   panelId,
+  stageArtworks = [],
   canTriage,
   busy,
   triageConflict,
@@ -46,6 +111,7 @@ export const VisualChecksTab: React.FC<{
 }) => {
   const { t } = useTranslation('review');
   const [noteFor, setNoteFor] = useState<{ id: string; decision: VisualDecision } | null>(null);
+  const [preview, setPreview] = useState<{ imageUrl: string; title: string } | null>(null);
 
   const panelById = new Map((panels ?? []).map((p) => [p.id, p]));
   const panelIdSet = new Set(panelById.keys());
@@ -59,15 +125,9 @@ export const VisualChecksTab: React.FC<{
     <div className='space-y-4 p-4'>
       <div className='flex items-center justify-between gap-2'>
         <h3 className='text-sm font-semibold text-studio-ink'>{t('artworkReview.checks.title')}</h3>
-        <button
-          type='button'
-          onClick={onRun}
-          disabled={busy === 'visual'}
-          className='inline-flex items-center gap-1 rounded-full bg-violet-600 px-3 py-1 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50'
-        >
-          <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
+        <Button size='sm' onClick={onRun} disabled={busy === 'visual'}>
           {busy === 'visual' ? t('scriptReview.checks.running') : t('artworkReview.checks.runAi')}
-        </button>
+        </Button>
       </div>
       <p className='text-xs text-studio-ink-subtle'>
         {!report
@@ -100,7 +160,7 @@ export const VisualChecksTab: React.FC<{
       )}
 
       {open.length > 0 && (
-        <ul className='space-y-2'>
+        <ul className='border-t border-studio-line-soft'>
           {open.map((d) => {
             const severity = String(d.severity);
             const matchedPanel = d.panelId ? panelById.get(d.panelId) : undefined;
@@ -116,7 +176,7 @@ export const VisualChecksTab: React.FC<{
               <li
                 key={d.findingId}
                 data-panel-id={d.panelId ?? undefined}
-                className='border-b border-studio-line-soft px-2 py-3 border-l-2 border-l-violet-500'
+                className='border-b border-studio-line-soft py-3'
               >
                 <div className='flex items-start justify-between gap-2'>
                   <p className='text-sm font-semibold text-studio-ink'>
@@ -130,9 +190,9 @@ export const VisualChecksTab: React.FC<{
                       </span>
                     ) : null}
                   </p>
-                  <Badge tone={SEVERITY_TONE[severity] ?? SEVERITY_TONE.Info} size='sm'>
+                  <StatusText tone={findingTone(severity)} className='shrink-0'>
                     {t(`scriptReview.severity.${severity}`, severity)}
-                  </Badge>
+                  </StatusText>
                 </div>
                 <p className='mt-1 font-mono text-xs text-studio-ink-muted'>
                   {t('artworkReview.checks.similarity', {
@@ -140,27 +200,18 @@ export const VisualChecksTab: React.FC<{
                     threshold: Math.round(d.threshold * 100),
                   })}
                 </p>
-                {(d.characterSheetImageUrl || d.artworkUrl) && (
-                  <div className='mt-2 grid grid-cols-2 gap-2'>
-                    {[
-                      { url: d.characterSheetImageUrl, label: t('artworkReview.checks.sheet') },
-                      { url: d.artworkUrl, label: t('artworkReview.checks.artwork') },
-                    ].map((img) => (
-                      <figure key={img.label} className='text-center'>
-                        {img.url ? (
-                          <img
-                            src={img.url}
-                            alt={img.label}
-                            className='h-24 w-full rounded border border-studio-line-soft bg-studio-hover object-contain'
-                          />
-                        ) : (
-                          <div className='h-24 rounded border border-dashed border-studio-line' />
-                        )}
-                        <figcaption className='mt-1 text-xs text-studio-ink-subtle'>
-                          {img.label}
-                        </figcaption>
-                      </figure>
-                    ))}
+                {(d.characterSheetImageUrl || d.artworkUrl || d.assetReferenceId) && (
+                  <div className='mt-2'>
+                    <VisionFindingImages
+                      finding={d}
+                      sheetLabel={t('artworkReview.checks.sheet')}
+                      artworkLabel={t(
+                        isDeviationOnReplacedArtwork(d, stageArtworks)
+                          ? 'artworkReview.checks.oldArtwork'
+                          : 'artworkReview.checks.artwork',
+                      )}
+                      onPreview={setPreview}
+                    />
                   </div>
                 )}
                 <p className='mt-2 text-sm leading-relaxed text-studio-ink'>{d.message}</p>
@@ -177,7 +228,7 @@ export const VisualChecksTab: React.FC<{
                       <button
                         type='button'
                         onClick={() => onTriage(d, 'Confirmed')}
-                        className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
+                        className='min-h-8 cursor-pointer border border-studio-line-control bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink hover:bg-studio-hover max-lg:min-h-10'
                       >
                         {t('scriptReview.checks.confirm')}
                       </button>
@@ -185,14 +236,14 @@ export const VisualChecksTab: React.FC<{
                     <button
                       type='button'
                       onClick={() => setNoteFor({ id: d.findingId, decision: 'Rejected' })}
-                      className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
+                      className='min-h-8 cursor-pointer border border-studio-line-control bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink hover:bg-studio-hover max-lg:min-h-10'
                     >
                       {t('scriptReview.checks.notAnIssue')}
                     </button>
                     <button
                       type='button'
                       onClick={() => setNoteFor({ id: d.findingId, decision: 'Ignored' })}
-                      className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
+                      className='min-h-8 cursor-pointer border border-studio-line-control bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink hover:bg-studio-hover max-lg:min-h-10'
                     >
                       {t('scriptReview.checks.ignore')}
                     </button>
@@ -201,7 +252,7 @@ export const VisualChecksTab: React.FC<{
                       onClick={() =>
                         setNoteFor({ id: d.findingId, decision: 'NeedsClarification' })
                       }
-                      className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
+                      className='min-h-8 cursor-pointer border border-studio-line-control bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink hover:bg-studio-hover max-lg:min-h-10'
                     >
                       {t('scriptReview.checks.clarify')}
                     </button>
@@ -237,7 +288,7 @@ export const VisualChecksTab: React.FC<{
         </ul>
       )}
       {stale.length > 0 && (
-        <ul className='space-y-2' data-testid='visual-checks-stale-list'>
+        <ul className='border-t border-studio-line-soft' data-testid='visual-checks-stale-list'>
           {stale.map((d) => {
             const matchedPanel = d.panelId ? panelById.get(d.panelId) : undefined;
             const resolvedPanelNumber =
@@ -249,37 +300,24 @@ export const VisualChecksTab: React.FC<{
                   ? t('artworkReview.checks.panel', { number: `#${d.panelId.slice(0, 8)}` })
                   : null;
             return (
-              <li
+              <StaleFindingItem
                 key={d.findingId}
-                data-testid={`visual-stale-${d.findingId}`}
-                data-panel-id={d.panelId ?? undefined}
-                className='border-b border-studio-line-soft border-l-2 border-l-studio-warning px-2 py-3 opacity-75 space-y-1'
-              >
-                <div className='flex items-start justify-between gap-2'>
-                  <p className='text-sm font-semibold text-studio-ink'>
-                    {d.characterName}
-                    {panelLabel ? (
-                      <span className='ml-1 font-mono text-xs font-normal text-studio-ink-subtle'>
-                        {panelLabel}
-                      </span>
-                    ) : null}
-                  </p>
-                  <Badge tone='warning' size='sm'>
-                    {t('artworkReview.checks.staleVisualBadge')}
-                  </Badge>
-                </div>
-                <p className='font-mono text-xs text-studio-ink-subtle'>
-                  {t('artworkReview.checks.similarity', {
-                    score: Math.round(d.similarityScore * 100),
-                    threshold: Math.round(d.threshold * 100),
-                  })}
-                </p>
-                <p className='text-xs leading-relaxed text-studio-ink'>{d.message}</p>
-              </li>
+                finding={d}
+                panelLabel={panelLabel}
+                onPreview={setPreview}
+              />
             );
           })}
         </ul>
       )}
+      <ImageViewerLightbox
+        isOpen={preview !== null}
+        onClose={() => setPreview(null)}
+        showCaptions
+        slides={
+          preview ? [{ src: preview.imageUrl, title: preview.title, alt: preview.title }] : []
+        }
+      />
     </div>
   );
 };

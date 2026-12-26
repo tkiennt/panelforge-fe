@@ -2,8 +2,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Type, LayoutTemplate, Lock, Clock, CheckCircle2, BookOpen } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { PageContainer } from '@/shared/components/PageContainer';
-import { Button, PageHeader, StatusBadge } from '@/shared/ui';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
+import { Button, PageHeader } from '@/shared/ui';
 import {
   CompactChapterList,
   chapterStatusRank,
@@ -95,21 +97,21 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
         id: 'frozen',
         label: t(`${K}.filterFrozen`),
         icon: <Lock aria-hidden='true' />,
-        tone: 'indigo',
+        tone: 'neutral',
         match: (c) => !!c.isScriptFrozen,
       },
       {
         id: 'in_progress',
         label: t(`${K}.filterInProgress`),
         icon: <Clock aria-hidden='true' />,
-        tone: 'amber',
+        tone: 'neutral',
         match: (c) => !c.isScriptFrozen && !isCompletedChapter(c),
       },
       {
         id: 'approved',
         label: t(`${K}.filterApproved`),
         icon: <CheckCircle2 aria-hidden='true' />,
-        tone: 'emerald',
+        tone: 'neutral',
         match: isCompletedChapter,
       },
     ],
@@ -134,31 +136,44 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
   // Chương đã nghiệm thu/phát hành ưu tiên nhãn chương; còn lại kịch bản đã khóa thắng trạng thái chương.
   const renderStatus = (chapter: ChapterDto) => {
     const status = String(chapter.status);
-    if (status === 'ChapterApproved' || status === 'HandedOffAndPublished') {
-      return (
-        <StatusBadge
-          kind='chapter'
-          status={status}
-          label={
-            status === 'ChapterApproved' ? t(`${K}.statusApproved`) : t(`${K}.statusPublished`)
-          }
-        />
-      );
-    }
-    if (chapter.isScriptFrozen) {
-      return <StatusBadge kind='script' status='Frozen' label={t(`${K}.statusFrozen`)} />;
-    }
-    const label =
-      status === 'PreProduction' ? t(`${K}.statusPreProduction`) : t(`${K}.statusInProduction`);
-    return <StatusBadge kind='chapter' status={status || 'InProduction'} label={label} />;
+    const completed = isCompletedChapter(chapter);
+    const label = completed
+      ? status === 'ChapterApproved'
+        ? t(`${K}.statusApproved`)
+        : t(`${K}.statusPublished`)
+      : chapter.isScriptFrozen
+        ? t(`${K}.statusFrozen`)
+        : status === 'PreProduction'
+          ? t(`${K}.statusPreProduction`)
+          : t(`${K}.statusInProduction`);
+    return (
+      <StatusText
+        tone={
+          completed
+            ? 'done'
+            : assignedChapterIds.has(chapter.id) && !getBlockReason(chapter)
+              ? 'todo'
+              : 'waiting'
+        }
+      >
+        {label}
+      </StatusText>
+    );
   };
-
   const seriesTitle = seriesDetail?.title || t(`${K}.defaultSeriesTitle`);
 
   return (
     <PageContainer
       data-testid='letterer-chapter-selection-view'
-      className='space-y-4 py-6 text-studio-ink font-sans'
+      className={cn(
+        'space-y-4 py-6 text-studio-ink font-sans',
+        'max-sm:[&_table]:block max-sm:[&_thead]:block max-sm:[&_tbody]:block max-sm:[&_tr]:grid max-sm:[&_tr]:grid-cols-[4rem_minmax(0,1fr)_auto] max-sm:[&_tr]:items-center',
+        'max-sm:[&_td]:px-2! max-sm:[&_td:nth-child(2)]:min-w-0 max-sm:[&_td:nth-child(2)]:max-w-none max-sm:[&_td:last-child]:col-span-3 max-sm:[&_th:last-child]:sr-only max-sm:[&_th]:px-2! max-sm:[&_th]:w-auto max-sm:[&_td]:whitespace-normal max-sm:[&_td:nth-child(4)]:max-w-24',
+        '[&>div]:min-w-0 [&>div]:max-w-full [&>:last-child]:rounded-none [&>:last-child]:border [&>:last-child]:border-studio-ink',
+        '[&_input]:rounded-none [&_select]:rounded-none max-sm:[&_select]:min-h-10 max-sm:[&_input]:min-h-10',
+        'max-sm:[&_h1]:whitespace-normal max-sm:[&_h1]:text-lg! max-sm:[&_h1]:break-words max-sm:[&_[role=group]]:flex-wrap',
+        '[&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10',
+      )}
     >
       <PageHeader
         icon={<Type className='w-5 h-5' />}
@@ -188,7 +203,7 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
                 </span>
               )}
               {mine && blockReason && <span className='text-studio-ink-subtle'> · </span>}
-              {blockReason && <span className='text-studio-warning'>{blockReason}</span>}
+              {blockReason && <span className='text-studio-ink-muted'>{blockReason}</span>}
             </div>
           );
         }}
@@ -201,8 +216,8 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
                 size='sm'
                 variant='ghost'
                 data-testid={`letterer-read-chapter-btn-${chapter.chapterNumber}`}
-                title={t('navigation.readChapterTooltip')}
-                aria-label={t('navigation.readChapterBtn')}
+                title={t('navigation.focus.readChapterTooltip')}
+                aria-label={t('navigation.focus.readChapterBtn')}
                 leadingIcon={<BookOpen className='text-studio-accent-text' />}
                 onClick={() => {
                   if (workspaceId && seriesId) {
@@ -212,7 +227,7 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
                   }
                 }}
               >
-                <span className='hidden @5xl:inline'>{t('navigation.readChapterBtn')}</span>
+                <span className='hidden @5xl:inline'>{t('navigation.focus.readChapterBtn')}</span>
               </Button>
               <Button
                 size='sm'

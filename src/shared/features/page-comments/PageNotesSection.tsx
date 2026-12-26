@@ -227,9 +227,11 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
     >
       <h4 className='text-xs font-bold text-studio-ink-muted'>
         {t(
-          'production.review.pageNotes.title',
+          comments.length > 0
+            ? 'production.review.pageNotes.title'
+            : 'production.review.pageNotes.titleEmpty',
           { count: comments.length },
-          `Ghi chú trang (${comments.length})`,
+          comments.length > 0 ? `Ghi chú trang (${comments.length})` : 'Ghi chú trang',
         )}
       </h4>
 

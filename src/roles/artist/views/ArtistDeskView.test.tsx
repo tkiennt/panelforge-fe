@@ -112,7 +112,7 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.getByTestId('canva-tab-script')).toBeInTheDocument();
     expect(screen.getByTestId('canva-tab-bible')).toBeInTheDocument();
     // Cột phải mở sẵn ở tab Trang này.
-    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('split-panel-strip')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('canva-tab-script'));
     expect(screen.getByTestId('canva-secondary-drawer')).not.toHaveClass('w-0');
@@ -3506,6 +3506,9 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         await waitFor(() => {
           expect(headerRef.current?.isSubmitDisabled).toBe(true);
           expect(headerRef.current?.submitDisabledReason).toBeTruthy();
+          expect(screen.getByTestId('focus-submit-disabled-reason')).toHaveTextContent(
+            headerRef.current?.submitDisabledReason ?? '',
+          );
         });
         expect(screen.queryByText(/Huyết Thống Viễn Cổ/)).not.toBeInTheDocument();
         fireEvent.click(screen.getByTestId('canva-tab-bible'));
@@ -3745,8 +3748,10 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         );
         expect(screen.getAllByTestId('artwork-version-strip')).toHaveLength(1);
         expect(screen.getByTestId('artwork-version-item-page-v2')).toBeInTheDocument();
-        expect(screen.queryByTestId('artwork-version-item-pnl-v2')).not.toBeInTheDocument();
         const replaced = screen.getByTestId('artwork-version-replaced');
+        expect(replaced).not.toHaveAttribute('open');
+        expect(replaced).toContainElement(screen.getByTestId('artwork-version-item-pnl-v2'));
+        expect(replaced).not.toContainElement(screen.getByTestId('artwork-version-item-page-v2'));
         expect(replaced).toHaveTextContent(/Khung #1/);
         expect(replaced.querySelectorAll('li')).toHaveLength(2);
 
@@ -4232,7 +4237,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
           expect(screen.getByAltText('ai-used-page.png')).toBeInTheDocument();
         });
         expect(screen.getByTestId('artwork-version-strip')).toHaveTextContent(/Cả trang/);
-        expect(screen.getByTestId('artwork-version-detail')).toHaveTextContent('v1');
+        expect(screen.getByTestId('artwork-version-item-ai-page-v1')).toHaveTextContent('v1');
         expect(screen.getByTestId('artwork-version-preview-ai-page-v1')).toBeInTheDocument();
         // Refreshed ONLY page-1, never page-2
         expect(getArtworksAfterLoad).toHaveBeenCalledWith('chap-1', page1Id, stageId);

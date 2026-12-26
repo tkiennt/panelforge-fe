@@ -1,8 +1,19 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as renderUi, screen, fireEvent, within } from '@testing-library/react';
+import { artworkService } from '@/services/artwork.service';
 import { ArtistVisualConsistencyPanel } from './ArtistVisualConsistencyPanel';
 import type { ImageConsistencyResultDto, VisualDeviationDto } from '@/types/pipeline';
+
+const render = (ui: React.ReactElement) => {
+  const client = new QueryClient();
+  return renderUi(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+};
 
 const makeDeviation = (over: Partial<VisualDeviationDto> = {}): VisualDeviationDto => ({
   findingId: 'dev-1',
@@ -38,7 +49,54 @@ describe('ArtistVisualConsistencyPanel (TASK-419 / TASK-420)', () => {
     { id: 'panel-2', panelNumber: 2, readingOrder: 2 },
   ];
 
-  it('xếp Confirmed nổi bật trước Open, ẩn Ignored/Rejected, hiện mờ Stale, so ảnh thiết kế vs ảnh panel và không có nút triage', () => {
+  it('groups findings on replaced artwork under one closed disclosure', () => {
+    render(
+      <ArtistVisualConsistencyPanel
+        deviations={['a', 'b'].map((findingId) => makeDeviation({ findingId }))}
+        panels={panels}
+        replacedFindingIds={new Set(['a', 'b'])}
+      />,
+    );
+    const list = screen.getByTestId('artist-visual-deviations-list');
+    expect(list.children).toHaveLength(1);
+    const group = list.querySelector('details');
+    expect(group).not.toHaveAttribute('open');
+    expect(group?.querySelectorAll('[data-status]')).toHaveLength(2);
+  });
+  it('mở cảnh báo cũ thì tải và hiện đúng ảnh đã bị chấm', async () => {
+    const preview = vi.fn();
+    const access = vi.spyOn(artworkService, 'getArtworkAccessLink').mockResolvedValue({
+      url: 'https://cdn.example/old.png',
+      expiresAtUtc: '2099-01-01T00:00:00Z',
+    });
+    render(
+      <ArtistVisualConsistencyPanel
+        deviations={[makeDeviation({ artworkUrl: null, assetReferenceId: 'old-1' })]}
+        panels={panels}
+        onPreviewArtwork={preview}
+        replacedFindingIds={new Set(['dev-1'])}
+      />,
+    );
+    expect(access).not.toHaveBeenCalled();
+    const details = screen
+      .getByTestId('artist-vision-deviation-dev-1')
+      .querySelector('details') as HTMLDetailsElement;
+    details.open = true;
+    fireEvent(details, new Event('toggle'));
+    expect(await screen.findByAltText('Ảnh cũ đã chấm')).toHaveAttribute(
+      'src',
+      'https://cdn.example/old.png',
+    );
+    expect(access).toHaveBeenCalledWith('chap-1', 'old-1');
+    fireEvent.click(screen.getByAltText('Ảnh cũ đã chấm'));
+    expect(preview).toHaveBeenCalledWith({
+      imageUrl: 'https://cdn.example/old.png',
+      title: 'Kaito — Ảnh cũ đã chấm',
+    });
+    access.mockRestore();
+  });
+
+  it('xếp Confirmed nổi bật trước Open, ẩn Ignored/Rejected, thu gọn Stale, so ảnh thiết kế vs ảnh panel và không có nút triage', () => {
     const deviations: VisualDeviationDto[] = [
       makeDeviation({ findingId: 'd-open', status: 'Open', panelId: 'panel-1', panelNumber: 1 }),
       makeDeviation({
@@ -81,10 +139,10 @@ describe('ArtistVisualConsistencyPanel (TASK-419 / TASK-420)', () => {
       list.querySelectorAll(':scope > li[data-testid^="artist-vision-deviation-"]'),
     );
     expect(cards[0]).toHaveAttribute('data-status', 'Confirmed');
-    expect(cards[0].className).toContain('border-studio-danger/30');
+    expect(cards[0].querySelector('details')).toHaveAttribute('open');
     expect(cards[1]).toHaveAttribute('data-status', 'Open');
     expect(cards[2]).toHaveAttribute('data-status', 'Stale');
-    expect(cards[2].className).toContain('opacity-60');
+    expect(cards[2].querySelector('details')).not.toHaveAttribute('open');
     expect(cards[2]).toHaveTextContent('Đã cũ');
 
     // Hiện ghi chú Editor, chi tiết theo aspect, điểm % và 2 ảnh so sánh

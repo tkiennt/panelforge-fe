@@ -529,7 +529,7 @@ describe('PageReviewChangeRequests', () => {
     const findingCard = screen.getByTestId('finding-item-f-1');
 
     expect(screen.getByText('Kiểm tra nhất quán (1)')).toBeInTheDocument();
-    expect(within(findingCard).getByText('SPEAKER_MISSING')).toBeInTheDocument();
+    expect(within(findingCard).getByTitle('SPEAKER_MISSING')).toBeInTheDocument();
     expect(within(findingCard).getByText('K1')).toBeInTheDocument();
 
     // 1. Xác nhận

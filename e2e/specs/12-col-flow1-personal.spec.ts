@@ -189,6 +189,7 @@ test('6-7. History shows the v1 to v2 diff; restoring v1 creates v3 "Khôi phụ
   await drawer.getByRole('button', { name: 'Danh sách phiên bản' }).click();
 
   const v1 = (await versions(page, ids.chapter!)).find((v) => v.versionNumber === 1)!;
+  await drawer.getByText('v1', { exact: true }).click();
   await drawer.getByTestId(`restore-script-version-${v1.id}`).click();
   await expect(drawer.getByText('v3', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(drawer.getByText('Khôi phục từ v1')).toBeVisible();

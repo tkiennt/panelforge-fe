@@ -23,7 +23,7 @@ Biên kịch (Writer) chịu trách nhiệm sáng tác kịch bản truyện tra
     - **Bảng điều khiển bên phải (Right Drawers)**:
       - **Series Bible (`ScriptRightBiblePanel`)**: Danh sách thực thể Series Bible với 2 tab "Trong chương" (Chapter Cast) và "Toàn bộ" (All Bible entries). Hỗ trợ tra cứu nhanh, xem tag phân loại (Nhân vật, Địa điểm, Đạo cụ...), liên kết trực tiếp tới Series Bible vault.
       - **Góp ý biên tập (`ScriptReviewSidePanel`)**: Danh sách góp ý từ Editor theo từng dòng kịch bản, cho phép Writer đánh dấu đã giải quyết (Resolve) và nhảy đến dòng tương ứng.
-      - **Lịch sử phiên bản (`ScriptVersionsDrawer`)**: Danh sách các phiên bản kịch bản (commits/pushes), so sánh diff chi tiết và khôi phục revision (UC-18, UC-13).
+      - **Lịch sử phiên bản (`ScriptVersionsDrawer`)**: Danh sách các phiên bản kịch bản (commits/pushes), so sánh diff chi tiết và khôi phục revision (UC-18, UC-13). Bấm một bản để xem thay đổi, đổi bản để so và khôi phục. Tab Nguồn gốc (chỉ đọc, F-19) thay cho hộp thoại nguồn gốc riêng.
   - `WriterWorkspace.tsx`: Bàn làm việc của biên kịch trong cửa sổ phân cảnh / Spread Workbench.
 
 ## 3. Thành phần (Components)

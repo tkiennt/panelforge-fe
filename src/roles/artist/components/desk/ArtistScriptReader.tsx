@@ -71,7 +71,7 @@ const EntityChip: React.FC<{ entity: BibleEntityItem }> = ({ entity }) => (
   <span className='group/entity inline-flex'>
     <span
       tabIndex={0}
-      className='inline-flex items-center gap-1.5 rounded-full border border-[var(--sb-border)] bg-[var(--sb-surface)] py-0.5 pl-0.5 pr-2 text-xs font-semibold text-[var(--sb-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--sb-accent)]'
+      className='inline-flex items-center gap-1.5 rounded-none border border-studio-line-soft bg-studio-paper-pure py-0.5 pl-0.5 pr-2 text-xs font-semibold text-studio-ink outline-none focus-visible:ring-2 focus-visible:ring-studio-ink'
     >
       {entity.imageUrl ? (
         <AuthenticatedImage
@@ -79,24 +79,24 @@ const EntityChip: React.FC<{ entity: BibleEntityItem }> = ({ entity }) => (
           alt=''
           width={20}
           height={20}
-          className='size-5 shrink-0 rounded-full object-cover'
+          className='size-5 shrink-0 rounded-none object-cover'
         />
       ) : (
-        <span className='size-5 shrink-0 rounded-full bg-[var(--sb-hover)]' aria-hidden='true' />
+        <span className='size-5 shrink-0 rounded-none bg-studio-hover' aria-hidden='true' />
       )}
       {entity.name}
     </span>
-    <span className='pointer-events-none invisible absolute left-0 top-full z-50 mt-1 w-56 rounded-lg border border-[var(--sb-border)] bg-[var(--sb-popover,var(--sb-bg))] p-2 opacity-0 shadow-xl transition-opacity group-hover/entity:visible group-hover/entity:opacity-100 group-focus-within/entity:visible group-focus-within/entity:opacity-100'>
+    <span className='pointer-events-none invisible absolute left-0 top-full z-50 mt-1 w-56 rounded-none border border-studio-line-soft bg-studio-paper-pure p-2 opacity-0 shadow-xl transition-opacity group-hover/entity:visible group-hover/entity:opacity-100 group-focus-within/entity:visible group-focus-within/entity:opacity-100'>
       {entity.imageUrl && (
         <AuthenticatedImage
           src={entity.imageUrl}
           alt={`Model sheet ${entity.name}`}
-          className='mb-2 h-28 w-full rounded-md object-cover'
+          className='mb-2 h-28 w-full rounded-none object-cover'
         />
       )}
-      <strong className='block text-xs text-[var(--sb-text)]'>{entity.name}</strong>
+      <strong className='block text-xs text-studio-ink'>{entity.name}</strong>
       {entity.visualNotes[0] && (
-        <span className='mt-1 block text-xs leading-relaxed text-[var(--sb-muted)]'>
+        <span className='mt-1 block text-xs leading-relaxed text-studio-ink-muted'>
           {entity.visualNotes[0]}
         </span>
       )}
@@ -113,26 +113,26 @@ const ScriptLine: React.FC<{ line: ScriptLineItem; fontSize: number }> = ({ line
   return (
     <div data-testid={`script-line-${line.id}`} className='space-y-2' style={{ fontSize }}>
       {line.stageDirection && (
-        <p className='leading-relaxed text-[var(--sb-text)]'>{line.stageDirection}</p>
+        <p className='leading-relaxed text-studio-ink'>{line.stageDirection}</p>
       )}
       {line.dialogueText && kind === 'sfx' && (
-        <p className='flex items-center gap-2 pl-4 font-bold uppercase tracking-wider text-[var(--sb-accent)]'>
+        <p className='flex items-center gap-2 pl-4 font-bold uppercase tracking-wider text-studio-ink'>
           <Volume2 className='h-4 w-4 shrink-0' aria-hidden='true' />
           {line.dialogueText}
         </p>
       )}
       {line.dialogueText && kind !== 'sfx' && (
-        <div className='border-l-2 border-[var(--sb-border)] pl-3'>
+        <div className='border-l-2 border-studio-line-soft pl-3'>
           {speaker && (
-            <div className='flex flex-wrap items-center gap-1.5 text-xs text-[var(--sb-muted)]'>
-              <strong className='text-[var(--sb-text)]'>{speaker}</strong>
+            <div className='flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-muted'>
+              <strong className='text-studio-ink'>{speaker}</strong>
               {kind === 'dialogue' && !isDefaultVariant(line.characterVariant) && (
                 <span data-testid={`script-line-variant-${line.id}`}>{line.characterVariant}</span>
               )}
               {kind === 'dialogue' && narrationMode && <span>({narrationMode})</span>}
             </div>
           )}
-          <p className='leading-relaxed text-[var(--sb-text)]'>“{line.dialogueText}”</p>
+          <p className='leading-relaxed text-studio-ink'>“{line.dialogueText}”</p>
         </div>
       )}
     </div>
@@ -313,10 +313,10 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
           ref={selected ? selectedPassageRef : undefined}
           aria-current={selected ? 'true' : undefined}
           data-testid={`script-passage-${group.pageNumber}-${group.panelNumber}`}
-          className={`-ml-3 space-y-3 border-l-2 pl-2.5 ${selected ? 'border-[var(--sb-accent)]' : 'border-transparent'}`}
+          className={`-ml-3 space-y-3 border-l-2 pl-2.5 ${selected ? 'border-studio-ink' : 'border-transparent'}`}
         >
           {group.direction && (
-            <p className='leading-relaxed text-[var(--sb-text)]' style={{ fontSize }}>
+            <p className='leading-relaxed text-studio-ink' style={{ fontSize }}>
               {group.direction}
             </p>
           )}
@@ -335,7 +335,7 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
       ref={pageNumber === activePageNumber ? activePageRef : undefined}
       className='space-y-3 pb-3'
     >
-      <h3 className='text-xs font-semibold text-[var(--sb-muted)]'>
+      <h3 className='text-xs font-semibold text-studio-ink-muted'>
         {t('scriptReader.pageHeading', { page: pageNumber })}
       </h3>
       {groups.panels.map((group, index) =>
@@ -368,12 +368,12 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
             ),
           );
         }}
-        className='absolute inset-y-0 left-0 z-40 w-2 cursor-ew-resize border-l border-transparent hover:border-[var(--sb-accent)] focus-visible:border-[var(--sb-accent)] focus-visible:outline-none'
+        className='absolute inset-y-0 left-0 z-40 w-2 cursor-ew-resize border-l border-transparent hover:border-studio-ink focus-visible:border-studio-ink focus-visible:outline-none'
       />
 
-      <div className='shrink-0 space-y-2 border-b border-[var(--sb-border)] bg-[var(--sb-surface)] p-3 pl-4'>
+      <div className='shrink-0 space-y-2 border-b border-studio-line-soft bg-studio-paper-pure p-3 pl-4'>
         <div className='flex items-center gap-1.5'>
-          <div className='mr-auto inline-flex rounded-lg bg-[var(--sb-bg)] p-0.5'>
+          <div className='mr-auto inline-flex rounded-none bg-studio-paper-pure p-0.5'>
             {(['all', 'current-page'] as const).map((mode) => (
               <button
                 key={mode}
@@ -383,10 +383,10 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
                 }
                 aria-pressed={viewMode === mode}
                 onClick={() => setViewMode(mode)}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                className={`rounded-none px-2.5 py-1 text-xs font-semibold ${
                   viewMode === mode
-                    ? 'bg-[var(--sb-accent)] text-[var(--sb-bg)]'
-                    : 'text-[var(--sb-muted)] hover:text-[var(--sb-text)]'
+                    ? 'bg-studio-ink text-studio-paper-pure'
+                    : 'text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
                 {mode === 'all' ? t('scriptReader.allChapter') : t('scriptReader.currentPage')}
@@ -403,7 +403,7 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
               if (isOpen) setQuery('');
               setSearchOpen(!isOpen);
             }}
-            className={`rounded-md p-1.5 hover:bg-[var(--sb-hover)] ${searchOpen || query ? 'text-[var(--sb-accent)]' : 'text-[var(--sb-text)]'}`}
+            className={`rounded-none p-1.5 hover:bg-studio-hover ${searchOpen || query ? 'text-studio-ink bg-studio-hover' : 'text-studio-ink-muted'}`}
           >
             <Search className='h-4 w-4' aria-hidden='true' />
           </button>
@@ -413,15 +413,15 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
             aria-expanded={menuOpen}
             data-testid='canva-script-more'
             onClick={() => setMenuOpen((open) => !open)}
-            className={`rounded-md p-1.5 hover:bg-[var(--sb-hover)] ${menuOpen ? 'text-[var(--sb-accent)]' : 'text-[var(--sb-text)]'}`}
+            className={`rounded-none p-1.5 hover:bg-studio-hover ${menuOpen ? 'text-studio-ink bg-studio-hover' : 'text-studio-ink-muted'}`}
           >
             <MoreHorizontal className='h-4 w-4' aria-hidden='true' />
           </button>
         </div>
 
         {menuOpen && (
-          <div className='flex items-center justify-between gap-2 rounded-md border border-[var(--sb-border)] bg-[var(--sb-bg)] px-2.5 py-1'>
-            <span className='text-xs font-semibold text-[var(--sb-muted)]'>
+          <div className='flex items-center justify-between gap-2 rounded-none border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1'>
+            <span className='text-xs font-semibold text-studio-ink-muted'>
               {t('scriptReader.fontSize')}
             </span>
             <span className='flex items-center'>
@@ -430,17 +430,17 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
                 aria-label={t('scriptReader.decreaseFontAriaLabel')}
                 disabled={fontStep === 0}
                 onClick={() => changeFontStep(fontStep - 1)}
-                className='p-1.5 text-[var(--sb-text)] disabled:opacity-35'
+                className='p-1.5 text-studio-ink disabled:opacity-35'
               >
                 <Minus className='h-3.5 w-3.5' aria-hidden='true' />
               </button>
-              <span className='text-xs font-bold text-[var(--sb-muted)]'>A</span>
+              <span className='text-xs font-bold text-studio-ink-muted'>A</span>
               <button
                 type='button'
                 aria-label={t('scriptReader.increaseFontAriaLabel')}
                 disabled={fontStep === FONT_STEPS.length - 1}
                 onClick={() => changeFontStep(fontStep + 1)}
-                className='p-1.5 text-[var(--sb-text)] disabled:opacity-35'
+                className='p-1.5 text-studio-ink disabled:opacity-35'
               >
                 <Plus className='h-3.5 w-3.5' aria-hidden='true' />
               </button>
@@ -452,7 +452,7 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
           <label className='relative block'>
             <span className='sr-only'>{t('scriptReader.searchLabel')}</span>
             <Search
-              className='absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sb-muted)]'
+              className='absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-studio-ink-muted'
               aria-hidden='true'
             />
             <input
@@ -468,7 +468,7 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
               }}
               placeholder={t('scriptReader.searchPlaceholder')}
               data-testid='canva-input-search-script'
-              className='w-full rounded-lg border border-[var(--sb-border)] bg-[var(--sb-bg)] py-1.5 pl-8 pr-3 text-sm text-[var(--sb-text)] outline-none placeholder:text-[var(--sb-muted)] focus-visible:ring-2 focus-visible:ring-[var(--sb-accent)]'
+              className='w-full rounded-none border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-8 pr-3 text-sm text-studio-ink outline-none placeholder:text-studio-ink-muted focus-visible:ring-2 focus-visible:ring-studio-ink'
             />
           </label>
         )}
@@ -477,13 +477,13 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
       <div
         ref={flowRef}
         data-testid='canva-script-manuscript-flow'
-        className='custom-scrollbar flex-1 overflow-y-auto bg-[var(--sb-bg)] p-4'
+        className='custom-scrollbar flex-1 overflow-y-auto bg-studio-paper-pure p-4'
       >
         {isLoading && (
-          <p className='pb-2 text-xs text-[var(--sb-muted)]'>{t('scriptReader.loading')}</p>
+          <p className='pb-2 text-xs text-studio-ink-muted'>{t('scriptReader.loading')}</p>
         )}
         {groups.panels.length === 0 && groups.unpaged.length === 0 ? (
-          <div className='py-10 text-center text-sm text-[var(--sb-muted)]'>
+          <div className='py-10 text-center text-sm text-studio-ink-muted'>
             <FileText className='mx-auto mb-2 h-6 w-6' aria-hidden='true' />
             <p>
               {query
@@ -494,7 +494,7 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
               <button
                 type='button'
                 onClick={() => setViewMode('all')}
-                className='mt-3 font-semibold text-[var(--sb-accent)] underline-offset-2 hover:underline'
+                className='mt-3 font-semibold text-studio-ink underline-offset-2 hover:underline'
               >
                 {t('scriptReader.viewAllChapter')}
               </button>
@@ -516,9 +516,9 @@ export const ArtistScriptReader: React.FC<ArtistScriptReaderProps> = ({
         {groups.unpaged.length > 0 && (
           <section
             data-testid='script-unpaged-lines'
-            className='border-t border-[var(--sb-border)] pt-4'
+            className='border-t border-studio-line-soft pt-4'
           >
-            <h3 className='mb-3 text-base font-bold text-[var(--sb-text)]'>
+            <h3 className='mb-3 text-base font-bold text-studio-ink'>
               {t('scriptReader.unpagedLines')}
             </h3>
             <div className='space-y-3'>

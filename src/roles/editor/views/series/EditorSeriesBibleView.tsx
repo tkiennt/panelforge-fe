@@ -393,8 +393,8 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
 
       {isLoading ? (
         <div className='grid grid-cols-1 gap-4 md:grid-cols-[280px_1fr]'>
-          <Skeleton className='h-64 w-full rounded-xl' />
-          <Skeleton className='h-64 w-full rounded-xl' />
+          <Skeleton className='h-64 w-full rounded-none' />
+          <Skeleton className='h-64 w-full rounded-none' />
         </div>
       ) : loadError ? (
         <Alert
@@ -511,6 +511,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                         <Button
                           size='sm'
                           variant='secondary'
+                          className='min-h-10 rounded-none'
                           onClick={() => listPage.setPage(listPage.page + 1)}
                           data-testid='bible-entries-show-more'
                         >
@@ -628,7 +629,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                     </summary>
                     <div className='mt-2'>
                       {historyQuery.isLoading ? (
-                        <Skeleton className='h-16 w-full rounded-lg' />
+                        <Skeleton className='h-16 w-full rounded-none' />
                       ) : historyQuery.isError ? (
                         <Alert
                           tone='danger'

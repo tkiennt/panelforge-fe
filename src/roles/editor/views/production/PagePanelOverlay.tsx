@@ -60,23 +60,23 @@ export const PagePanelOverlay: React.FC<PagePanelOverlayProps> = ({
               height: `${box.percentH}%`,
             }}
             className={cn(
-              'absolute pointer-events-auto transition-all rounded-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-1',
+              'absolute pointer-events-auto transition-all focus-ring',
               canSelect ? 'cursor-pointer' : 'cursor-default',
               isSelected
-                ? 'border-2 border-orange-500 bg-orange-500/15 ring-2 ring-orange-200/60 z-20'
+                ? 'border-2 border-studio-accent bg-studio-accent/15 z-20'
                 : hasOpenCr
-                  ? 'border-2 border-rose-500 bg-rose-500/10 z-10 hover:bg-rose-500/20'
+                  ? 'border-2 border-studio-danger bg-studio-danger/10 z-10 hover:bg-studio-danger/20'
                   : 'border border-stone-800/60 bg-transparent hover:border-stone-900 hover:bg-stone-900/5 z-0',
             )}
           >
-            {/* Huy hiệu số khung (tròn đen, số trắng) */}
+            {/* Huy hiệu số khung (vuông đen, số trắng) */}
             <span
               className={cn(
-                'absolute top-1 left-1 size-5 rounded-full text-xs font-bold flex items-center justify-center shadow-xs select-none',
+                'absolute top-1 left-1 size-5 text-xs font-bold flex items-center justify-center select-none',
                 isSelected
-                  ? 'bg-orange-600 text-white'
+                  ? 'bg-studio-action text-studio-accent-ink'
                   : hasOpenCr
-                    ? 'bg-rose-600 text-white'
+                    ? 'bg-studio-danger text-studio-paper-pure'
                     : 'bg-stone-900 text-white',
               )}
             >

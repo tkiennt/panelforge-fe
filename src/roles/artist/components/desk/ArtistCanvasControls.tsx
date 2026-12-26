@@ -35,7 +35,7 @@ export const ArtistCanvasControls: React.FC<ArtistCanvasControlsProps> = ({
     isFullscreen ? 'canvasControls.exitFullscreen' : 'canvasControls.fullscreen',
   );
   return (
-    <div className='ml-auto flex shrink-0 items-center gap-1.5'>
+    <div className='ml-auto flex shrink-0 items-center gap-1.5 lg:max-xl:gap-0.5'>
       <span className='sr-only' data-testid='canva-page-counter'>
         {activePageNumber} / {totalPages || 1}
       </span>
@@ -50,11 +50,12 @@ export const ArtistCanvasControls: React.FC<ArtistCanvasControlsProps> = ({
           leadingIcon={<MessageSquare className='size-3.5' aria-hidden='true' />}
           className={cn(dialogueVisible && 'bg-studio-accent-soft text-studio-accent-text')}
         >
-          {t('canvasControls.dialogueToggle')}
+          <span className='lg:max-xl:sr-only'>{t('canvasControls.dialogueToggle')}</span>
         </Button>
       )}
       <div
-        className='flex items-center rounded-full border border-studio-line-control bg-studio-paper-pure'
+        className='flex items-center rounded-none [&_button]:rounded-none border border-studio-line-control bg-studio-paper-pure'
+        title={Math.round(zoomScale * 100) + '%'}
         data-testid='canva-bottom-bar'
       >
         <Button
@@ -68,7 +69,7 @@ export const ArtistCanvasControls: React.FC<ArtistCanvasControlsProps> = ({
         >
           <Minus className='size-4' aria-hidden='true' />
         </Button>
-        <span className='w-10 text-center font-mono text-xs font-semibold text-studio-ink'>
+        <span className='lg:max-xl:sr-only w-10 text-center font-mono text-xs font-semibold text-studio-ink'>
           {Math.round(zoomScale * 100)}%
         </span>
         <Button

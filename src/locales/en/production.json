@@ -73,7 +73,7 @@
     "lockedNote": "Artwork and layout are locked from original — only review text in bubbles.",
     "lettererLabel": "Letterer",
     "bubblesLabel": "Translated bubbles",
-    "bubbles": "Bubbles {done}/{total}",
+    "bubbles": "Translated bubbles {done}/{total}",
     "previousComment": "Previous revision comment:",
     "requestFix": "Request text fix…",
     "sendFix": "Request changes",
@@ -107,7 +107,15 @@
     "scriptSubmitted": "Submitted",
     "scriptFrozen": "Locked",
     "page": "Page {page}",
-    "workLoadError": "Could not load your task lots"
+    "workLoadError": "Could not load your task lots",
+    "doneGroup": "Finished",
+    "pagesCount": "{count} pages",
+    "pagesRange": "Pages {range}",
+    "statusReady": "To do",
+    "statusDoing": "In progress",
+    "statusReview": "Pending review",
+    "statusRework": "Needs rework",
+    "statusDone": "Done"
   },
   "chapterCards": {
     "switcher": {
@@ -151,14 +159,15 @@
       "returnHint": "Use when only one stage needs changes, or each panel needs its own comment.",
       "returnPlaceholder": "Choose a stage awaiting review",
       "returnSubmit": "Return",
-      "returnSuccess": "Task returned to the assignee"
+      "returnSuccess": "Task returned to the assignee",
+      "showImages": "Show checked images"
     },
     "taskGridErrorTitle": "Failed to load grid",
     "taskGridErrorDesc": "Failed to load task grid data. Try again.",
     "crIncompleteDueToGrid": "Rework request list is incomplete due to missing task grid data.",
     "crGridErrorPlaceholder": "Cannot determine all rework requests due to grid error.",
-    "clickPanelToSelect": "Click panel to select",
-    "selectedPanels": "Selected panels",
+    "wholePage": "Whole page",
+    "selectedPanels": "Panels to revise",
     "noPanelsSelected": "No panels selected",
     "layer": "Layer to fix",
     "layerArtwork": "Artwork",
@@ -211,7 +220,7 @@
       "notSubmitted": "Page not submitted for review",
       "selfReview": "You are the submitter of this page",
       "inputOutdated": "Input is outdated, pending Impact Review",
-      "awaitingSiblingStage": "Gate 2 waiting for '{stageName}' to be submitted",
+      "awaitingSiblingStage": "Waiting for the {stageName} stage to be submitted",
       "noPanelsOnPage": "Page has no panels",
       "noPanelsSelected": "Select panels first",
       "emptyComment": "Comment is required",
@@ -221,8 +230,8 @@
     "unknownStatus": "Unknown",
     "gate": {
       "aria": "Page review gate",
-      "pencil": "Pencil · Layout",
-      "final": "Final · Ink / Color / Letter",
+      "pencil": "Layout",
+      "final": "Art and lettering",
       "desc": {
         "pencilAwaiting": "Review the panel layout only. Ink, Color and Letter start after you approve.",
         "pencilRework": "The sketch is being reworked.",
@@ -280,7 +289,6 @@
     "verifyCrError": "Could not verify the change request",
     "reopenCrError": "Could not reopen the change request",
     "triageError": "Could not update the finding triage",
-    "changeRequestsListHeading": "Change requests",
     "disputeRoundLabel": "Dispute round {round}",
     "verifyCrBtn": "Pass, close",
     "verifyDefaultNote": "Pass",
@@ -290,7 +298,6 @@
     "crVerifySuccess": "Change request verified and closed",
     "crReopenSuccess": "Change request reopened",
     "consistencyTitle": "Consistency checks ({count})",
-    "noConsistencyFindings": "No consistency findings.",
     "triageConfirmTitle": "Confirm",
     "triageRejectTitle": "Reject",
     "triageIgnoreTitle": "Ignore",
@@ -314,6 +321,7 @@
     "removeRegion": "Remove area in panel {panel}",
     "regionChip": "Area K{panel} ×",
     "pageNotes": {
+      "titleEmpty": "Page notes",
       "title": "Page notes ({count})",
       "empty": "No notes yet",
       "loadError": "Could not load page notes",
@@ -341,7 +349,7 @@
     "aiDeviatesLabel": "Deviates from the previous step (AI)",
     "aiMarksConflictTitle": "Cannot approve yet: unconfirmed AI marks remain",
     "openAiMarks": "View AI marks",
-    "aiGraphPanelLabel": "Page {page} · #{panel}",
+    "aiGraphPanelLabel": "Page {page} · Panel {panel}",
     "missingSubmissionId": "No submission found to approve. Reload the page or reopen the cell.",
     "canvasChanged": {
       "title": "Canvas changed since submission",
@@ -653,14 +661,11 @@
       "loading": "Loading…",
       "rowPage": "PAGE {n}",
       "rowThought": "(thinks)",
-      "compareWithPushed": "Compare with submitted version",
       "pushedBadge": "Submitted",
       "head": "Current version",
       "unpushed": "Changes not yet submitted",
       "back": "All versions",
       "viewChanges": "View changes in this version",
-      "restoreBtn": "Restore",
-      "restoring": "Restoring…",
       "restoredToastTitle": "Script restored",
       "restoredToastBody": "Restored to v{from}; created new revision v{to}.",
       "restoreConflict": "Script modified. Reloaded latest data; review before restoring.",
@@ -675,13 +680,34 @@
       "sourceImport": "Imported from original",
       "sourceRestore": "Restored from v{n}",
       "openComments": "{n} open comments",
-      "resolvedComments": "{n} fixed",
+      "resolvedComments": "{n} comments resolved",
       "commentFilterOpen": "Open comments on v{n}",
       "commentFilterResolved": "Comments fixed in v{n}",
-      "saved": "Saved",
-      "pick": "Select v{n} to compare",
-      "pickTwo": "Select 2 versions to compare",
-      "comparePair": "Compare v{from} and v{to}"
+      "headUnpushed": "Current version, not submitted",
+      "listTab": "Versions",
+      "originTab": "Origin",
+      "backToOrigin": "Back to Origin",
+      "draft": "Current draft",
+      "restoreTo": "Restore v{n}",
+      "pickCompare": "Choose a version to compare",
+      "origin": {
+        "provenance": {
+          "title": "Who made and approved it",
+          "hint": "Written by people or AI, and who approved"
+        },
+        "snapshots": {
+          "title": "Producer-approved versions",
+          "hint": "The whole chapter as locked at each approval"
+        },
+        "runs": {
+          "title": "AI runs",
+          "hint": "When AI was used, and what for"
+        },
+        "pages": {
+          "title": "Page history",
+          "hint": "Every edit made to each page"
+        }
+      }
     },
     "consistency": {
       "drawerTitle": "Consistency",
@@ -1323,9 +1349,9 @@
     "dialogue": "Dialogue",
     "commentsHeading": "Comments",
     "tabsAria": "Filter comments by status",
-    "tabOpen": "Open ({n})",
-    "tabClosed": "Closed ({n})",
-    "tabUnresolved": "Not handled ({n})"
+    "tabOpen": "Open",
+    "tabClosed": "Closed",
+    "tabUnresolved": "Not handled"
   },
   "scriptBible": {
     "castError": "Could not load the chapter cast",
@@ -1510,8 +1536,6 @@
     "loadError": "Could not load the schedule"
   },
   "chapterProduction": {
-    "hideChapters": "Hide chapter list",
-    "showChapters": "Show chapter list",
     "assigneeOption": "{name} · {open} open",
     "assigneeOverdue": "{count} overdue",
     "title": "Chapter production",
@@ -2053,6 +2077,7 @@
     "editionsError": "Couldn't load your assigned translations"
   },
   "lettererLetter": {
+    "placedCount": "Balloons placed · {n}",
     "noReworkNotes": "No rework notes from the editor yet.",
     "pageList": "Lettering pages",
     "page": "Page {page}",
@@ -2102,7 +2127,6 @@
   },
   "lettererLoc": {
     "emptyTitle": "You have no translation assigned in Ch.{n}.",
-    "emptyDesc": "The Producer creates editions after the chapter is signed off.",
     "editionsError": "Could not load the chapter's editions",
     "pagesError": "Could not load per-page status",
     "backendMissing": "Per-page submission needs the new backend",
@@ -2146,7 +2170,9 @@
     "pagesAria": "Chapter pages",
     "pageTitle": "Page {page} · {state}",
     "pageHeading": "Page {page}",
-    "pageStats": "{panels} panels · {lines} lines · {sfx} SFX",
+    "panelCount": "Panels · {n}",
+    "lineCount": "Lines · {n}",
+    "sfxCount": "SFX · {n}",
     "filterAria": "Filter script lines",
     "filter": {
       "all": "All",
@@ -2211,7 +2237,6 @@
     "submit": "Submit lettering",
     "suggestPosition": "Suggest a clear spot",
     "viewOnly": "View only",
-    "waitingEditor": "Waiting for Editor",
     "withdraw": "Withdraw to edit",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
@@ -2222,12 +2247,11 @@
     "castError": "Could not load the Bible / chapter cast — speaker names use defaults",
     "blockedStale": "{count} balloons out of sync with the script",
     "blockedUnplaced": "{count} lines not placed yet",
-    "needsFix": "Needs fixes",
+    "needsFix": "View change requests",
     "notesTitle": "Lettering notes",
     "notesSource": "from Series Bible",
     "placeSfx": "Place {count} SFX from the script",
     "placedSfxResult": "Placed {count}/{total} SFX",
-    "placedCount": "{placed}/{total} placed",
     "suggestedPage": "Moved {count} balloons to clear spots — please check",
     "readOnlyReason": {
       "noCell": "This page has no Lettering cell yet",
@@ -2239,7 +2263,7 @@
     },
     "placeAll": "Auto-place {count} lines",
     "placedAllResult": "Placed {count}/{total} text lines",
-    "pagesDone": "{done}/{total} done",
+    "pagesDone": "{done}/{total} submitted",
     "canvasSummary": "Page {page} · {count} panels",
     "canvasSelecting": "Page {page} · Selected: {name}",
     "canvasNotes": "Page {page} · {count} notes from the Editor",
@@ -2250,7 +2274,6 @@
     "linesTitleChapter": "Dialogue, whole chapter",
     "unplacedGroup": "Not placed · {count}",
     "placedGroup": "Placed · {count}",
-    "allPlaced": "Every line on this page is placed.",
     "noLines": "This page has no dialogue.",
     "dropHere": "Panel {panel} · Drop here",
     "dragging": "Dragging…",
@@ -2522,6 +2545,7 @@
     "aiSubmitted": "This chapter has no task grid yet. Ask the Producer to create it to keep translating",
     "mineBadge": "Yours",
     "done": "Done",
+    "translateMenu": "Translate with AI",
     "translatePage": "Translate page",
     "cancel": "Cancel",
     "moreActions": "More actions for K{n}",
@@ -2535,7 +2559,6 @@
     "aiProvidersDown": "The AI API is failing. Try again in a few minutes; you can still translate by hand.",
     "aiDisabled": "AI is off: the Producer turned AI off for this series, or Admin turned AI off. Translate by hand meanwhile."
   },
-  "progressErrorTitle": "Could not load chapter progress",
   "previewFeedbackButton": "Preview feedback",
   "previewFeedbackButtonCount": "Preview feedback ({count})",
   "previewFeedbackError": "Could not load preview feedback",

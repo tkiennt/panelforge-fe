@@ -263,6 +263,48 @@ describe('ConsistencyChecks', () => {
   });
 });
 
+describe('ConsistencyChecks — ảnh của độ lệch', () => {
+  it('chỉ hiện character sheet và ảnh đã chấm khi mở mục ảnh', async () => {
+    vi.mocked(assignmentService.getVisualConsistencyReport).mockResolvedValue({
+      totalEvaluated: 1,
+      passedCount: 0,
+      deviationCount: 1,
+      deviations: [
+        {
+          findingId: 'f1',
+          chapterId: 'ch-1',
+          isDeviation: true,
+          status: 'Open',
+          characterName: 'Aiko',
+          similarityScore: 0.62,
+          characterSheetImageUrl: 'https://img.test/sheet.png',
+          artworkUrl: 'https://img.test/art.png',
+        },
+      ],
+    } as never);
+    renderUi(
+      <ConsistencyChecks
+        chapterId='ch-1'
+        canRun={false}
+        onSuccess={base.onSuccess}
+        onError={base.onError}
+      />,
+    );
+    const item = await screen.findByTestId('visual-deviation-f1');
+    expect(within(item).queryByRole('img')).not.toBeInTheDocument();
+
+    fireEvent.click(within(item).getByText('Xem ảnh đã chấm'));
+    expect(await within(item).findByRole('img', { name: 'Character sheet' })).toHaveAttribute(
+      'src',
+      'https://img.test/sheet.png',
+    );
+    expect(within(item).getByRole('img', { name: 'Ảnh cũ đã chấm' })).toHaveAttribute(
+      'src',
+      'https://img.test/art.png',
+    );
+  });
+});
+
 describe('ReviewChecklist', () => {
   it('nhớ dấu tích theo chương', () => {
     const { unmount } = renderUi(<ReviewChecklist chapterId='ch-1' />);

@@ -58,6 +58,7 @@ export function ConfirmDialog({
 
   return (
     <Modal
+      className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 [&_textarea]:rounded-none max-sm:[&_textarea]:min-h-10'
       isOpen={isOpen}
       title={
         variant === 'danger' ? (
@@ -99,7 +100,9 @@ export function ConfirmDialog({
             disabled={!matched || confirmDisabled}
             onClick={() => settle(true)}
             className={
-              isDestructive ? 'border-rose-700 bg-rose-700 text-white hover:bg-rose-800' : undefined
+              isDestructive
+                ? 'border-studio-danger bg-studio-danger text-studio-paper-pure hover:bg-studio-danger/90'
+                : undefined
             }
             data-testid={requiresText ? 'confirm-delete-submit-btn' : 'confirm-accept-btn'}
           >
@@ -112,7 +115,7 @@ export function ConfirmDialog({
       {requiresText && confirmationText && (
         <div className='space-y-3'>
           <code
-            className='block select-none break-all rounded-[var(--studio-radius-md)] border border-studio-line-soft bg-studio-paper px-3 py-2 font-mono text-[13px] font-bold text-studio-ink-muted'
+            className='block select-none break-all rounded-none border border-studio-line-soft bg-studio-paper px-3 py-2 font-mono text-[13px] font-bold text-studio-ink-muted'
             data-testid='target-name-preview'
           >
             {confirmationText}
@@ -120,7 +123,7 @@ export function ConfirmDialog({
           <label className='block text-sm font-semibold'>
             <span>{confirmationInputLabel}</span>
             <Input
-              className='mt-2 font-mono font-semibold focus:border-rose-500 focus:ring-rose-100'
+              className='mt-2 font-mono font-semibold rounded-none max-sm:min-h-10 focus:border-studio-danger focus:ring-studio-danger/20'
               value={typedValue}
               onChange={(event) => setTypedValue(event.target.value)}
               autoComplete='off'

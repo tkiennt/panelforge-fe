@@ -398,7 +398,7 @@ describe('Producer Routes & Redirects (prod-01)', () => {
   });
 
   it.each<[WorkspaceRole, RegExp, string]>([
-    ['ARTIST', /^mở bàn vẽ$/i, 'artist-desk'],
+    ['ARTIST', /^mở bàn vẽ trang 2$/i, 'artist-desk'],
     ['WRITER', /^xem kịch bản$/i, 'script-editor'],
   ])(
     'opens the selected chapter in the existing desk for %s',

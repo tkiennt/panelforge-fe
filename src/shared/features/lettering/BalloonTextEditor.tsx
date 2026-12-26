@@ -38,7 +38,7 @@ export const BalloonTextEditor: React.FC<{
       {!isOriginal && (
         <p
           data-testid='lettering-original-reference'
-          className='text-xs text-studio-ink-subtle bg-studio-hover border border-studio-line-soft rounded-md px-2 py-1'
+          className='text-xs text-studio-ink-subtle bg-studio-hover border border-studio-line-soft rounded-none px-2 py-1'
         >
           {t('lettering.textEditor.originalPrefix', {
             text: original || t('lettering.textEditor.empty'),
@@ -57,7 +57,7 @@ export const BalloonTextEditor: React.FC<{
             ? t('lettering.textEditor.placeholderOriginal')
             : t('lettering.textEditor.placeholderTranslation', { lang: langLabel })
         }
-        className='w-full text-sm rounded-xl border border-studio-line-soft px-3 py-2 bg-studio-paper-pure focus:outline-none focus:border-studio-accent read-only:bg-studio-hover read-only:text-studio-ink-subtle'
+        className='w-full text-sm rounded-none border border-studio-line-soft px-3 py-2 bg-studio-paper-pure focus:outline-none focus:border-studio-accent read-only:bg-studio-hover read-only:text-studio-ink-subtle'
       />
     </div>
   );

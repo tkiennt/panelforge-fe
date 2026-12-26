@@ -1,15 +1,15 @@
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, type SurfaceTone } from '@/shared/ui';
+import { StatusText, type StatusTextTone } from '@/shared/ui/dashboard/StatusText';
 import type { ChapterEditionDto } from '@/services/chapter-edition.service';
 
 type HandoverState = 'handedOver' | 'sentBack' | 'ready' | 'notApproved';
 
-const TONE: Record<HandoverState, SurfaceTone> = {
-  handedOver: 'success',
-  sentBack: 'danger',
-  ready: 'warning',
-  notApproved: 'neutral',
+const TONE: Record<HandoverState, StatusTextTone> = {
+  handedOver: 'done',
+  sentBack: 'rework',
+  ready: 'todo',
+  notApproved: 'waiting',
 };
 
 export const editionHandoverState = (edition: ChapterEditionDto): HandoverState => {
@@ -24,9 +24,9 @@ export const EditionHandoverStatus: React.FC<{ edition: ChapterEditionDto }> = (
   const state = editionHandoverState(edition);
   return (
     <span className='inline-flex flex-wrap items-center gap-1.5 text-xs'>
-      <Badge tone={TONE[state]} data-testid={`edition-handover-state-${edition.languageCode}`}>
+      <StatusText tone={TONE[state]} data-testid={`edition-handover-state-${edition.languageCode}`}>
         {t(`translationEdition.handover.${state}`)}
-      </Badge>
+      </StatusText>
       {state === 'sentBack' && edition.sendBackReason && (
         <span
           className='text-studio-danger'

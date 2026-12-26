@@ -184,6 +184,7 @@ export function useScriptReload(
     flowDirtyRef,
     reloadInFlightRef,
     setHasUnpushedChanges,
+    setLatestVersionNumber,
     setExpectedRevisionId,
     expectedRevisionIdRef,
   } = versions;
@@ -247,6 +248,7 @@ export function useScriptReload(
         if (versions) {
           const latestId = versions[0]?.id ?? null;
           setExpectedRevisionId(latestId);
+          setLatestVersionNumber(versions[0]?.versionNumber ?? null);
           expectedRevisionIdRef.current = latestId;
           const pushedId = currentChapter?.lastSubmittedVersionId;
           if (pushedId) {

@@ -425,7 +425,18 @@ describe('BibleEntityDetailModal UX/UI', () => {
     expect(screen.getByText('Tần Mục - Góc nghiêng (Side)')).toBeInTheDocument();
   });
 
-  it('deduplicates revisions with the same variant label', () => {
+  it('deduplicates revisions with the same variant label', async () => {
+    const rev1SameLabel: BibleEntryRevisionDto = {
+      id: 'rev-1',
+      bibleEntryId: 'ent-1',
+      versionNumber: 1,
+      summary: 'Bản đầu',
+      stageName: 'Lúc nhỏ',
+      snapshotJson: '{}',
+      contentHash: 'hash-1',
+      isInitialVersion: true,
+      createdAt: '2026-10-15T08:00:00Z',
+    };
     const rawWithMultiRev: BibleEntryDto = {
       ...mockRawEntry,
       effectiveRevision: {
@@ -440,18 +451,25 @@ describe('BibleEntityDetailModal UX/UI', () => {
         createdAt: '2026-10-15T09:00:00Z',
       },
     };
+    vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([
+      rev1SameLabel,
+      rawWithMultiRev.effectiveRevision!,
+    ]);
 
     render(
       <BibleEntityDetailModal
         {...defaultProps}
+        seriesId='ser-1'
         isProducer={false}
         isWriter
+        canCreateDraft
         rawEntry={rawWithMultiRev}
       />,
     );
 
     const variantSelector = screen.getByTestId('variant-selector');
     expect(variantSelector).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByTestId(/^variant-tab-/)).toHaveLength(1));
     expect(screen.getAllByText('Lúc nhỏ').length).toBeGreaterThanOrEqual(1);
     // Must not duplicate with fallback 'Giai đoạn khởi đầu'
     expect(screen.queryByText('Giai đoạn khởi đầu')).not.toBeInTheDocument();
@@ -1251,8 +1269,9 @@ describe('BibleEntityDetailModal UX/UI', () => {
         <BibleEntityDetailModal
           {...defaultProps}
           isProducer={false}
-          isWriter
           seriesId='ser-1'
+          isWriter
+          canCreateDraft
           rawEntry={entryWithoutVariantLabel}
           latestSavedRevision={revWithoutVariantLabel}
         />,

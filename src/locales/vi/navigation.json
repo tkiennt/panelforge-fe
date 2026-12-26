@@ -99,6 +99,8 @@
     "mainMenuAria": "Menu chính"
   },
   "focus": {
+    "submitOtherPages": "Nộp các trang khác",
+    "backToDeskChapter": "Về chương",
     "workspaceTitle": {
       "artist": "Bàn vẽ",
       "scriptReview": "Duyệt kịch bản",

@@ -7,6 +7,8 @@ vi.mock('@/services/chapter.service', () => ({
   chapterService: {
     getScriptVersions: vi.fn(),
     restoreScriptVersion: vi.fn(),
+    getScriptVersion: vi.fn(),
+    getScriptWorkingCopy: vi.fn(),
   },
 }));
 
@@ -37,6 +39,8 @@ describe('ScriptVersionsDrawer (SCR-23)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(chapterService.getScriptVersions).mockResolvedValue(mockVersions as any);
+    vi.mocked(chapterService.getScriptVersion).mockResolvedValue({ rows: [] } as any);
+    vi.mocked(chapterService.getScriptWorkingCopy).mockResolvedValue({ rows: [] } as any);
   });
 
   it('hiện nút khôi phục trên bản cũ (không hiện trên bản mới nhất), gọi restoreScriptVersion và hiển thị warnings', async () => {
@@ -58,8 +62,11 @@ describe('ScriptVersionsDrawer (SCR-23)', () => {
       />,
     );
 
-    const restoreV1 = await screen.findByTestId('restore-script-version-ver-1');
+    fireEvent.click(await screen.findByRole('button', { name: 'v2' }));
     expect(screen.queryByTestId('restore-script-version-ver-2')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Danh sách phiên bản' }));
+    fireEvent.click(screen.getByRole('button', { name: 'v1' }));
+    const restoreV1 = screen.getByTestId('restore-script-version-ver-1');
 
     fireEvent.click(restoreV1);
 
@@ -70,7 +77,7 @@ describe('ScriptVersionsDrawer (SCR-23)', () => {
         1,
       );
     });
-    expect(screen.getByTestId('script-versions-restore-warnings')).toHaveTextContent(
+    expect(await screen.findByTestId('script-versions-restore-warnings')).toHaveTextContent(
       /2 dòng của phiên bản cũ chưa thuộc panel nào/,
     );
   });
@@ -92,7 +99,8 @@ describe('ScriptVersionsDrawer (SCR-23)', () => {
       />,
     );
 
-    fireEvent.click(await screen.findByTestId('restore-script-version-ver-1'));
+    fireEvent.click(await screen.findByRole('button', { name: 'v1' }));
+    fireEvent.click(screen.getByTestId('restore-script-version-ver-1'));
 
     expect(await screen.findByTestId('script-versions-restore-error')).toHaveTextContent(
       /Kịch bản đã bị người khác lưu trước đó/i,
@@ -102,7 +110,7 @@ describe('ScriptVersionsDrawer (SCR-23)', () => {
     const reloadBtn = screen.getByTestId('script-versions-reload-btn');
     fireEvent.click(reloadBtn);
     await waitFor(() => {
-      expect(chapterService.getScriptVersions).toHaveBeenCalledTimes(3);
+      expect(screen.queryByTestId('script-versions-restore-error')).not.toBeInTheDocument();
     });
   });
 
@@ -143,20 +151,62 @@ describe('ScriptVersionsDrawer (SCR-23)', () => {
 
     fireEvent.click(screen.getByTestId('version-open-comments-ver-1'));
     expect(onShowComments).toHaveBeenCalledWith(expect.objectContaining({ id: 'ver-1' }), 'open');
-    expect(screen.getByTestId('version-resolved-comments-ver-1')).toHaveTextContent('1 đã sửa');
+    expect(screen.getByTestId('version-resolved-comments-ver-1')).toHaveTextContent(
+      '1 góp ý đã sửa',
+    );
   });
 
-  it('đánh dấu hai bản rồi so sánh bản cũ với bản mới', async () => {
+  it('chỉ có tab Nguồn gốc khi người xem được đọc báo cáo (provenanceSeriesId)', async () => {
     vi.mocked(chapterService.getScriptVersions).mockResolvedValue(mockVersions as any);
+    const { rerender } = render(<ScriptVersionsDrawer chapterId='chap-1' onClose={vi.fn()} />);
+    await screen.findByRole('button', { name: 'v2' });
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+
+    rerender(
+      <ScriptVersionsDrawer chapterId='chap-1' provenanceSeriesId='series-1' onClose={vi.fn()} />,
+    );
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Phiên bản',
+      'Nguồn gốc',
+    ]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Nguồn gốc' }));
+    expect(screen.getByTestId('origin-snapshots')).toBeInTheDocument();
+  });
+
+  it('bấm một bản để so với bản trước, đổi được bản để so', async () => {
     render(<ScriptVersionsDrawer chapterId='chap-1' onClose={vi.fn()} />);
 
-    const compare = await screen.findByTestId('compare-picked-versions-btn');
-    expect(compare).toBeDisabled();
-    expect(compare).toHaveTextContent('Chọn 2 bản để so sánh');
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Chọn v2 để so sánh' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Chọn v1 để so sánh' }));
-    expect(compare).toHaveTextContent('So sánh v1 và v2');
-    fireEvent.click(compare);
-    expect(await screen.findByRole('button', { name: 'Danh sách phiên bản' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'v2' }));
+    const compareWith = await screen.findByTestId('version-compare-with');
+    expect(compareWith).toHaveValue('ver-1');
+    expect(await screen.findByText(/v1 → v2/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Danh sách phiên bản' }));
+    expect(await screen.findByRole('button', { name: 'v1' })).toBeInTheDocument();
+  });
+
+  it('chỉ hiện "Bản đang viết" khi nội dung khác bản mới nhất', async () => {
+    vi.mocked(chapterService.getScriptWorkingCopy).mockResolvedValue({
+      contentHash: 'hash-2',
+      rows: [],
+    } as any);
+    const { rerender } = render(
+      <ScriptVersionsDrawer chapterId='chap-1' pushedVersionId='ver-1' onClose={vi.fn()} />,
+    );
+    expect(await screen.findByText('Bản hiện tại, chưa gửi duyệt')).toBeInTheDocument();
+    expect(screen.queryByTestId('compare-with-pushed-btn')).not.toBeInTheDocument();
+
+    vi.mocked(chapterService.getScriptWorkingCopy).mockResolvedValue({
+      contentHash: 'hash-3',
+      rows: [],
+    } as any);
+    rerender(
+      <ScriptVersionsDrawer
+        chapterId='chap-1'
+        pushedVersionId='ver-1'
+        refreshKey={1}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(await screen.findByTestId('compare-with-pushed-btn')).toHaveTextContent('Bản đang viết');
   });
 });

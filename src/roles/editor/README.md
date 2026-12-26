@@ -10,12 +10,12 @@ Biên tập viên kiểm soát chất lượng tại các cổng duyệt (CF3): 
 | -------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `editor/dashboard`                                       | `EditorSeriesDashboardView`  | Tổng quan duyệt cả Series: chờ duyệt, chờ xác minh, yêu cầu sửa mở, lỗi nhất quán, tỉ lệ duyệt lần đầu theo chương (`GET /series/{id}/editor/review-stats`) |
 | `editor/dashboard/:chapterId`                            | `EditorChapterDashboardView` | Tổng quan duyệt một chương: yêu cầu sửa chờ xác minh / còn mở, lỗi nhất quán chưa xử lý                                                                     |
-| `review-queue` (cấp workspace)                           | `EditorReviewQueueView`      | Hàng đợi bài chờ duyệt phân loại theo giai đoạn (E02)                                                                        |
-| `editor/desk`                                            | `EditorDeskView`             | Bàn duyệt cũ cấp Series cho Producer; Editor được chuyển sang `review-queue`                                                                                  |
-| `script`                                                 | `ScriptChapterList` (shared) | Danh sách kịch bản chung (bảng gọn, có sắp xếp); bấm chương mở `ScriptReviewView` |
+| `review-queue` (cấp workspace)                           | `EditorReviewQueueView`      | Hàng đợi bài chờ duyệt phân loại theo giai đoạn (E02)                                                                                                       |
+| `editor/desk`                                            | `EditorDeskView`             | Bàn duyệt cũ cấp Series cho Producer; Editor được chuyển sang `review-queue`                                                                                |
+| `script`                                                 | `ScriptChapterList` (shared) | Danh sách kịch bản chung (bảng gọn, có sắp xếp); bấm chương mở `ScriptReviewView`                                                                           |
 | `chapters/:chapterId/script/review?assignmentId=`        | `ScriptReviewView`           | Duyệt kịch bản: nhận xét theo dòng/phân cảnh                                                                                                                |
-| `chapters/:chapterId/review/:taskId`                     | `ReviewView`                 | Duyệt tranh của một việc Page/Panel; link cả chương và việc Review cấp chương chuyển sang màn Sản xuất chương                                                                  |
-| `editor/bible`                                           | chuyển hướng `../bible` | Duyệt thiết kế Series Bible: Artist nộp concept → Editor xác nhận (`WriterEndorsed`) hoặc yêu cầu vẽ lại (`ReworkRequired`); Producer khoá canon            |
+| `chapters/:chapterId/review/:taskId`                     | `ReviewView`                 | Duyệt tranh của một việc Page/Panel; link cả chương và việc Review cấp chương chuyển sang màn Sản xuất chương                                               |
+| `editor/bible`                                           | chuyển hướng `../bible`      | Duyệt thiết kế Series Bible: Artist nộp concept → Editor xác nhận (`WriterEndorsed`) hoặc yêu cầu vẽ lại (`ReworkRequired`); Producer khoá canon            |
 
 ## 2B. Cấp Studio (Editor UI v2, TASK-19 lượt 2)
 
@@ -29,7 +29,6 @@ Biên tập viên kiểm soát chất lượng tại các cổng duyệt (CF3): 
 
 - **Tổng quan series** (`views/series/EditorSeriesOverview`): KPI Chờ bạn duyệt kèm vòng tròn theo loại việc của series; ô CR mở ẩn khi lỗi số liệu (đã có Alert), ô Vòng sửa TB ẩn khi chưa có số. Panel **Việc chờ bạn ở series** dùng `NeedsYouPanel` dạng `compact` (tối đa 5, rỗng = 1 dòng emerald). **Tiến độ công đoạn** lấy từ lưới việc của chương đang sản xuất qua `buildPipelineSummary` (bỏ công đoạn tắt, có vạch cổng `StageGateMarker` dùng chung với Producer); tên công đoạn và đoạn thanh mở `production?tab=grid&stage=`. Hạn đã qua tô rose ở bảng chương.
 - **Ê-kíp**: popup chỉ xem `SeriesCrewDialog` mở từ nút trên `SeriesHeader` (RDS-V02); không còn màn Nhân sự riêng.
-- **Sản xuất chương**: đã dùng `ChapterRail` (dựa trên `ChapterPicker` dùng chung) từ trước, không đổi.
 - **Màn duyệt kịch bản chuẩn** là `ScriptReviewView` (`chapters/:id/script/review`, đọc đúng bản Writer đã gửi): hàng đợi (E08), thông báo và danh sách tiền sản xuất ở tổng quan series cùng dẫn về đây. Tab Kịch bản trong sản xuất chương là bản xem nhanh, có link "Mở màn duyệt đầy đủ".
 - Dòng hàng đợi → `NeedsYouItem` dùng chung ở `utils/queueNeedsYou.ts` cho cả cấp Studio và Series.
 
@@ -42,15 +41,18 @@ Bản nộp ở giữa, cột phải có hai tab **Nhận xét** / **Kiểm tra*
 - Yêu cầu sửa `Resolved`: **Đạt** (Verified) hoặc **Chưa đạt** (mở lại, bắt buộc lý do). Yêu cầu `Open`: **Bỏ yêu cầu** (Rejected, bắt buộc lý do).
 - Phát hiện nhất quán: Bỏ qua / Cần làm rõ bắt buộc ghi lý do (BR-21). Lý do nhập tại chỗ (`shared/components/ReasonForm`), không dùng `window.prompt`.
 - Người nhận việc không duyệt được việc của mình; backend chặn (403), giao diện chỉ báo lý do.
+- `ReviewView` và tab Duyệt trang dùng chung kiểu: trạng thái là chữ kèm chấm vuông (`StatusText`, tông theo `review-shared/statusTone`: cam cần xử lý, xám đang chờ, đen đã xong, đỏ phải sửa lại), nút viền mực, mỗi màn một nút cam. Dưới 1024px các cột xếp dọc và cuộn cả trang.
+- Độ lệch hình ảnh ghi **Ảnh cũ đã chấm** khi khung hoặc trang đã có bản mới hơn ảnh được chấm (`shared/features/visual-consistency/replacedArtwork`).
 
 ## 3B. Màn Sản xuất chương của Editor (`production`, `EditorChapterProductionView`)
 
 Bố cục theo màn Producer (`ChapterProductionView`):
 
-- **Danh sách chương là rail thu gọn được** (`shared/features/production/ChapterRail`), dùng chung khoá `pf.chapterProduction.railOpen` với Producer. Màn 64–100rem tự thu rail khi mở tab Duyệt trang / Bản dịch (chỉ trong phiên). Rail đóng thì nút mở rail hiện số mục chờ duyệt của cả series.
-- Hàng đầu: nút rail, `Ch.N · tên` (chưa có tên thì "Chưa đặt tên"), pha, số trang, ngày hạn/phát hành (chỉ hiện khi có ngày), Lịch sử, các tab. Dưới đó là `ProductionStageStepper` của Producer, hiện các công đoạn sản xuất thật của series.
-- **Tab Duyệt trang** (`views/production/ChapterReviewTab`): một hàng điều hướng trang duy nhất (‹ dải trang ›, trạng thái trang, phím tắt, "Trang chờ duyệt tiếp"). Cột phải rộng 340px, cột tranh `min-w-0` để không tràn trên màn cao.
-- **Đầu tab ghi cổng duyệt của trang đang mở:** `Pencil · Bố cục › Final · Ink / Color / Letter` (cổng đã qua có dấu ✓) kèm một dòng trạng thái. Trang chưa nộp hoặc đã duyệt xong thì chỉ xem: ẩn form yêu cầu sửa và nút Duyệt, phiếu sửa và phân loại nhất quán vẫn thao tác được. Bản dịch (chữ gốc và chữ dịch đặt trên tranh Ink/Color đã ghép) duyệt ở tab Bản dịch.
+- **Đầu trang gọn** (`ChapterFrame appearance='head'`): `ChapterSwitcher` (có số việc của bạn ở từng chương), số trang và hạn, nút tiến độ (`ChapterFrameStepper variant='menu'`), Phản hồi xem trước, Lịch sử, rồi hàng tab. Không còn cột chương bên trái.
+- **Mỗi thông tin ghi một chỗ:** số trang tô đen là trang đang mở, vạch dưới số là trạng thái; bên cạnh là trạng thái bằng chữ (`StatusText`). Nút cam duy nhất là Duyệt.
+- **Đồ thị AI** (`shared/features/ai-agents/AiVersionGraphModal`): bên trái là các bản theo từng bước (trục đen là bản chính, nhánh xám là nháp AI), bên phải là ảnh so sánh A/B.
+- **Tab Duyệt trang** (`views/production/ChapterReviewTab`): một hàng điều hướng trang duy nhất (‹ dải trang ›, trạng thái trang, phím tắt, Đồ thị AI, "Trang chờ duyệt tiếp"). Cột phải rộng 340px, cột tranh `min-w-0` để không tràn trên màn cao.
+- **Đầu tab ghi cổng duyệt của trang đang mở:** `Bố cục › Tranh và chữ` (cổng đã qua có dấu ✓) kèm một dòng trạng thái. Trang chưa nộp hoặc đã duyệt xong thì chỉ xem: ẩn form yêu cầu sửa và nút Duyệt, phiếu sửa và phân loại nhất quán vẫn thao tác được. Bản dịch (chữ gốc và chữ dịch đặt trên tranh Ink/Color đã ghép) duyệt ở tab Bản dịch.
 - **Công cụ thêm ở cột phải** (`views/production/PageReviewTools`): trạng thái từng công đoạn của trang kèm nút Mở lại ô đã duyệt; chạy Kiểm tra nét vẽ / Kiểm tra kịch bản và xem khung lệch theo ngưỡng (trong mục Kiểm tra nhất quán, mở sẵn bằng `?sub=consistency`); Danh sách tự kiểm lưu trên máy theo chương; Trả về việc cho đúng một công đoạn đang chờ duyệt với nhận xét riêng từng khung.
 - **Final chờ đủ Ink/Color và Letter, trả về theo lớp (Q41):** chọn lớp Tranh thì chỉ Artist nộp lại Ink/Color, lớp Chữ thì chỉ Letterer nộp lại Letter; dòng gợi ý dưới ô Lớp ghi rõ ai nộp lại. Lớp không có ô đang chờ (vd Ink đã tự duyệt) thì phiếu gửi qua ô đang chờ của lớp kia, backend chuyển sang ô đúng lớp (`getTargetTaskForLayer`).
 - **Trả sửa lớp Chữ theo bóng thoại (BR-39):** chọn lớp Chữ thì ảnh trang hiện khung từng bóng thoại (`BalloonPickOverlay`, `reviewBalloons`); bấm bóng tạo vùng khoanh trùng khung bóng, gắn vào khung tranh chứa bóng, bấm lại để bỏ. Trả lớp Chữ làm được ngay khi Letter đã nộp, không chờ Ink/Color (chỉ Duyệt mới chờ đủ nhánh). Bàn đặt chữ của Letterer khoanh đỏ các bóng còn phiếu Chữ `Open` (`letterReworkMarks`).
@@ -63,4 +65,5 @@ Bố cục theo màn Producer (`ChapterProductionView`):
 
 - `views/review-shared/`: trạng thái yêu cầu sửa, lưu nháp theo lần nộp, `ReasonForm`, `DecisionBar`.
 - `views/script-review/`: bản thảo đọc theo cảnh, tab Nhận xét, tab Kiểm tra (Bible Gate, nhất quán, đóng băng của Producer).
-- `views/artwork-review/`: `useSubmissionArtworks` (ghép trang từ ảnh Panel, lớp chữ của việc Letter, link ảnh ngắn hạn BR-16), canvas khoanh vùng, tab Nhận xét, tab Nhất quán hình ảnh.
+- `views/artwork-review/`: `useSubmissionArtworks` (ghép trang từ ảnh Panel, lớp chữ của việc Letter, link ảnh ngắn hạn BR-16), canvas khoanh vùng, tab Nhận xét, tab Nhất quán hình ảnh (`VisualChecksTab`).
+- Đối chiếu ảnh Vision (`ReviewView` / `VisualChecksTab` và `PageReviewTools` / `ConsistencyChecks` của tab Duyệt trang): dùng chung `VisionFindingImages` + `withDesignSheets` (`src/shared/features/visual-consistency/`). Series Bible chỉ tải qua `useQuery` khi có phát hiện (lỗi tải Bible vẫn hiện ảnh đã chấm, không vỡ tab). Ảnh gập sẵn trong `<details>` (`ConsistencyChecks`: mọi phát hiện; `VisualChecksTab`: phát hiện `Stale`) và chỉ gọi lấy link ảnh khi mở. Bấm ảnh phóng to bằng `ImageViewerLightbox`.

@@ -409,6 +409,7 @@ test('6. Writer restores v1 (becomes v3) and submits', async ({ page }) => {
   await page.getByTestId('open-script-history-btn').click();
   const drawer = page.getByTestId('script-versions-drawer');
   const v1 = (await versions(page, ids.ch1!)).find((v) => v.versionNumber === 1)!;
+  await drawer.getByText('v1', { exact: true }).click();
   await drawer.getByTestId(`restore-script-version-${v1.id}`).click();
   await expect(drawer.getByText('v3', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(drawer.getByText('Khôi phục từ v1')).toBeVisible();

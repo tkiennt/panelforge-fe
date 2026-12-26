@@ -48,7 +48,7 @@ describe('SplitPanelStrip', () => {
     expect(screen.getByText('Khung 2/3')).toBeInTheDocument();
     expect(screen.getByAltText('Ảnh khung 1')).toHaveAttribute('src', 'blob:http://localhost/a');
     expect(screen.getByTestId('split-strip-progress')).toHaveAttribute('aria-valuenow', '2');
-    expect(screen.getByTestId('split-strip-select-hint')).toBeInTheDocument();
+    expect(screen.queryByTestId('split-strip-select-hint')).not.toBeInTheDocument();
     expect(screen.queryByTestId('split-strip-remove-1')).not.toBeInTheDocument();
   });
 

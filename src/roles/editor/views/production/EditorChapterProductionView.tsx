@@ -2,14 +2,13 @@ import {
   memberScriptKey,
   readMemberScript,
 } from '@/shared/features/script-review/readMemberScript';
-import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
-import { MessageSquare, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { ChapterDto } from '@/services/chapter.service';
 import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
-import { isForbiddenError, retryUnlessForbidden, seriesService } from '@/services/series.service';
+import { seriesService } from '@/services/series.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pageService } from '@/services/page.service';
@@ -24,7 +23,6 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import { PageHeader } from '@/shared/ui/Surface';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { resolveApprovalGateStages } from '@/roles/editor/views/scroll-review/scrollReviewUtils';
 import { buildScriptReviewUrl } from '@/app/routePaths';
@@ -43,12 +41,11 @@ import {
 import { GridTab } from '@/shared/features/production/GridTab';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
 import { ChapterBibleWorkCards } from '@/shared/features/task-board/ChapterBibleWorkCards';
-import { type ChapterPickerItem } from '@/shared/features/production/ChapterPicker';
-import { ChapterRail } from '@/shared/features/production/ChapterRail';
+import { ChapterSwitcher } from '@/shared/features/production/ChapterSwitcher';
 import { ChapterFrame } from '@/shared/features/production/ChapterFrame';
 import { ChapterFrameStepper } from '@/shared/features/production/ChapterFrameStepper';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
-import { computePhaseProgress, isChapterLocked, resolveChapterPhase } from './chapterPhaseUtils';
+import { isChapterLocked, resolveChapterPhase } from './chapterPhaseUtils';
 
 export type ProductionTabId = 'script' | 'grid' | 'review' | 'read' | 'translations';
 
@@ -59,22 +56,6 @@ const VALID_TABS: readonly ProductionTabId[] = [
   'read',
   'translations',
 ] as const;
-
-// Cùng khoá với màn Producer: một lựa chọn ẩn/hiện danh sách chương cho mọi vai trò.
-const RAIL_OPEN_KEY = 'pf.chapterProduction.railOpen';
-/** Dưới 1600px, mở danh sách chương ở tab Duyệt trang/Bản dịch/Phân công thì nội dung bị hẹp. */
-const MID_SCREEN_QUERY = '(min-width: 64rem) and (max-width: 99.999rem)';
-// Màn hẹp: danh sách chương xếp trên khung làm việc, nên mặc định đóng ở mọi tab.
-const NARROW_SCREEN_QUERY = '(max-width: 63.999rem)';
-const subscribeQuery = (media: string) => (onChange: () => void) => {
-  const query = window.matchMedia(media);
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-};
-const subscribeMidScreen = subscribeQuery(MID_SCREEN_QUERY);
-const isMidScreen = () => window.matchMedia(MID_SCREEN_QUERY).matches;
-const subscribeNarrowScreen = subscribeQuery(NARROW_SCREEN_QUERY);
-const isNarrowScreen = () => window.matchMedia(NARROW_SCREEN_QUERY).matches;
 
 export interface EditorChapterProductionViewProps {
   workspaceRole?: string | null;
@@ -93,11 +74,6 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   const [historyPageNumber, setHistoryPageNumber] = useState<number | null>(null);
   const [isProvenanceOpen, setIsProvenanceOpen] = useState(false);
   const [isPreviewFeedbackOpen, setIsPreviewFeedbackOpen] = useState(false);
-  const [renderTime] = useState(() => Date.now());
-  const [railPref, setRailPref] = useState(() => localStorage.getItem(RAIL_OPEN_KEY) !== 'false');
-  const [canvasRailOpen, setCanvasRailOpen] = useState(false);
-  const midScreen = useSyncExternalStore(subscribeMidScreen, isMidScreen);
-  const narrowScreen = useSyncExternalStore(subscribeNarrowScreen, isNarrowScreen);
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -159,20 +135,6 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
 
   const chapters: ChapterDto[] = useMemo(() => chaptersData ?? [], [chaptersData]);
 
-  // 4. Tiến độ series
-  const {
-    data: seriesProgress,
-    error: seriesProgressError,
-    refetch: refetchSeriesProgress,
-  } = useQuery({
-    queryKey: ['series-progress', seriesId],
-    queryFn: () => seriesService.getSeriesProgress(seriesId),
-    enabled: Boolean(seriesId),
-    retry: retryUnlessForbidden,
-  });
-  const seriesProgressFailed =
-    Boolean(seriesProgressError) && !isForbiddenError(seriesProgressError);
-
   // 5. Hàng đợi editor
   const { countsByChapter, queue } = useEditorQueue(workspaceId);
 
@@ -191,22 +153,10 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     return { activeChapters: act, publishedChapters: rel };
   }, [chapters]);
 
-  const { pickerInProgress, pickerPublished } = useMemo(() => {
-    const progressById = new Map((seriesProgress?.chapters ?? []).map((p) => [p.chapterId, p]));
-    const toItem = (ch: ChapterDto): ChapterPickerItem => {
-      const phase = resolveChapterPhase(ch.status);
-      return {
-        chapter: ch,
-        phase,
-        prog: computePhaseProgress(phase, progressById.get(ch.id)),
-        targetReleaseDate: ch.targetReleaseDate,
-      };
-    };
-    return {
-      pickerInProgress: activeChapters.map(toItem),
-      pickerPublished: publishedChapters.map(toItem),
-    };
-  }, [activeChapters, publishedChapters, seriesProgress?.chapters]);
+  const switcherChapters = useMemo(
+    () => [...activeChapters, ...publishedChapters],
+    [activeChapters, publishedChapters],
+  );
 
   // Chương mặc định
   const defaultChapter = useMemo(() => {
@@ -270,24 +220,6 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     }
     return defaultTab;
   }, [rawTabParam, defaultTab]);
-
-  // Tab có tranh và bảng việc nhiều cột công đoạn cần chỗ rộng: màn vừa tự đóng danh sách chương;
-  // mở lại chỉ trong phiên.
-  const canvasAutoCollapse =
-    narrowScreen ||
-    (midScreen && (activeTab === 'review' || activeTab === 'translations' || activeTab === 'grid'));
-  const railOpen = canvasAutoCollapse ? canvasRailOpen : railPref;
-  const toggleRail = () => {
-    if (canvasAutoCollapse) {
-      setCanvasRailOpen((open) => !open);
-      return;
-    }
-    setRailPref((open) => {
-      localStorage.setItem(RAIL_OPEN_KEY, String(!open));
-      return !open;
-    });
-  };
-  const totalPending = Object.values(countsByChapter).reduce((sum, n) => sum + n, 0);
 
   // 6. Dữ liệu TaskGrid của chương đang chọn
   const {
@@ -470,27 +402,6 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     );
   };
 
-  // Chọn chương đã phát hành từ dropdown
-  const handleSelectPublished = (chapterId: string) => {
-    const ch = publishedChapters.find(
-      (c) => c.id === chapterId || String(c.chapterNumber) === chapterId,
-    );
-    if (!ch) return;
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set('chapter', ch.id);
-        next.set('page', '1');
-        const curTab = next.get('tab') || 'review';
-        if (curTab === 'script') {
-          next.set('tab', 'review');
-        }
-        return next;
-      },
-      { replace: false },
-    );
-  };
-
   const isEditorRole = ['EDITOR', '4'].includes(String(workspaceRole ?? '').toUpperCase());
 
   const handleTabChange = (tabId: string, stageId?: string) => {
@@ -573,13 +484,13 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   if (isChaptersLoading || isSeriesLoading) {
     return (
       <div className='min-h-0 flex-1 p-6 space-y-4' data-testid='production-view-loading'>
-        <Skeleton className='h-8 w-48 rounded-lg' />
-        <Skeleton className='h-4 w-72 rounded-lg' />
+        <Skeleton className='h-8 w-48' />
+        <Skeleton className='h-4 w-72' />
         <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-2'>
-          <Skeleton className='h-28 rounded-xl' />
-          <Skeleton className='h-28 rounded-xl' />
-          <Skeleton className='h-28 rounded-xl' />
-          <Skeleton className='h-28 rounded-xl' />
+          <Skeleton className='h-28' />
+          <Skeleton className='h-28' />
+          <Skeleton className='h-28' />
+          <Skeleton className='h-28' />
         </div>
       </div>
     );
@@ -627,137 +538,81 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }
 
   return (
-    <div className='min-h-0 flex-1 bg-studio-canvas font-sans text-studio-ink dark:text-stone-100 p-4 sm:p-6 space-y-5 overflow-y-auto'>
-      {/* 1. Page Header */}
-      <PageHeader title={t('production.title', 'Sản xuất chương')} />
+    <div className='min-w-0 space-y-4 px-4 pb-20 pt-3.5 md:px-7 md:pt-[1.125rem]'>
+      <h1 className='sr-only'>{t('production.title', 'Sản xuất chương')}</h1>
 
-      {seriesProgressFailed && (
+      {previewFeedbackQuery.isError && canLoadPreviewFeedback && (
         <Alert
           tone='danger'
-          title={t('production.progressErrorTitle', 'Không tải được tiến độ chương')}
+          title={t('production.previewFeedbackError', 'Không tải được phản hồi xem trước')}
           action={
-            <Button size='sm' variant='secondary' onClick={() => void refetchSeriesProgress()}>
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={() => void previewFeedbackQuery.refetch()}
+            >
               {t('production.retry', 'Thử lại')}
             </Button>
           }
         />
       )}
 
-      {/* ChapterFrame đặt danh sách chương thành cột trượt mở/đóng như màn Producer. */}
+      {/* Cùng đầu trang gọn với màn Producer: chọn chương, tiến độ, lịch sử, tab. */}
       {selectedChapter && (
         <ChapterFrame
           seriesId={seriesId}
           chapter={selectedChapter}
           phase={currentChapterPhase}
-          rail={{
-            id: 'editor-chapter-rail',
-            open: railOpen,
-            content: (
-              <ChapterRail
-                inProgress={pickerInProgress}
-                published={pickerPublished}
-                selectedId={selectedChapter?.id}
-                now={renderTime}
-                pendingCounts={countsByChapter}
-                showProgress={Boolean(seriesProgress)}
-                pendingLabel={(count) =>
-                  t('production.chapterCards.waitingCount', { count }, `Chờ bạn ${count}`)
-                }
-                onSelectInProgress={(id) => {
-                  const ch = activeChapters.find((c) => c.id === id);
-                  if (ch) guardNavigation(() => handleSelectChapter(ch));
-                }}
-                onSelectPublished={(id) => guardNavigation(() => handleSelectPublished(id))}
-                open={railOpen}
-                className='max-lg:max-h-64 max-lg:overflow-y-auto'
-              />
-            ),
-          }}
+          appearance='head'
+          selector={
+            <ChapterSwitcher
+              variant='flat'
+              chapters={switcherChapters}
+              selectedId={selectedChapter.id}
+              countsByChapter={countsByChapter}
+              onSelect={(ch) => guardNavigation(() => handleSelectChapter(ch))}
+            />
+          }
           tabs={tabItems}
           activeTab={activeTab}
           onTabChange={handleTabChange}
-          headerLeading={
-            <button
-              type='button'
-              onClick={toggleRail}
-              aria-expanded={railOpen}
-              aria-controls='editor-chapter-rail'
-              aria-label={t(
-                railOpen
-                  ? 'production.chapterProduction.hideChapters'
-                  : 'production.chapterProduction.showChapters',
-              )}
-              title={t(
-                railOpen
-                  ? 'production.chapterProduction.hideChapters'
-                  : 'production.chapterProduction.showChapters',
-              )}
-              data-testid='chapter-rail-toggle'
-              className='focus-ring relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover'
-            >
-              {railOpen ? (
-                <PanelLeftClose className='size-4' aria-hidden='true' />
-              ) : (
-                <PanelLeftOpen className='size-4' aria-hidden='true' />
-              )}
-              {!railOpen && totalPending > 0 && (
-                <span
-                  className='absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover text-xs leading-4 font-bold'
-                  data-testid='chapter-rail-pending'
-                  aria-hidden='true'
-                >
-                  {totalPending}
-                </span>
-              )}
-            </button>
-          }
           meta={chapterMeta}
           actions={
-            hasPreviewFeedback && (
+            <>
+              {hasPreviewFeedback && (
+                <Button
+                  variant='secondary'
+                  onClick={() => setIsPreviewFeedbackOpen(true)}
+                  data-testid='preview-feedback-button'
+                >
+                  {untriagedFeedbackCount
+                    ? t(
+                        'production.previewFeedbackButtonCount',
+                        { count: untriagedFeedbackCount },
+                        `Phản hồi xem trước (${untriagedFeedbackCount})`,
+                      )
+                    : t('production.previewFeedbackButton', 'Phản hồi xem trước')}
+                </Button>
+              )}
               <Button
                 variant='secondary'
-                size='sm'
-                onClick={() => setIsPreviewFeedbackOpen(true)}
-                data-testid='preview-feedback-button'
+                onClick={() => openChapterHistory()}
+                data-testid='chapter-frame-history'
               >
-                <MessageSquare className='w-3.5 h-3.5 mr-1' aria-hidden='true' />
-                {untriagedFeedbackCount !== undefined
-                  ? t(
-                      'production.previewFeedbackButtonCount',
-                      { count: untriagedFeedbackCount },
-                      `Phản hồi xem trước (${untriagedFeedbackCount})`,
-                    )
-                  : t('production.previewFeedbackButton', 'Phản hồi xem trước')}
+                {t('production.historyButton', 'Lịch sử')}
               </Button>
-            )
+            </>
           }
           stepper={
-            <>
-              {previewFeedbackQuery.isError && canLoadPreviewFeedback && (
-                <Alert
-                  tone='danger'
-                  title={t('production.previewFeedbackError', 'Không tải được phản hồi xem trước')}
-                  action={
-                    <Button
-                      size='sm'
-                      variant='secondary'
-                      onClick={() => void previewFeedbackQuery.refetch()}
-                    >
-                      {t('production.retry', 'Thử lại')}
-                    </Button>
-                  }
-                />
-              )}
-              <ChapterFrameStepper
-                phase={currentChapterPhase}
-                isScriptFrozen={
-                  Boolean(selectedChapter.isScriptFrozen) ||
-                  selectedChapter.scriptStatus === 'Frozen'
-                }
-                pipelineStages={seriesPipeline?.stages ?? []}
-                taskGrid={taskGrid}
-              />
-            </>
+            <ChapterFrameStepper
+              variant='menu'
+              phase={currentChapterPhase}
+              isScriptFrozen={
+                Boolean(selectedChapter.isScriptFrozen) || selectedChapter.scriptStatus === 'Frozen'
+              }
+              pipelineStages={seriesPipeline?.stages ?? []}
+              taskGrid={taskGrid}
+            />
           }
           historyOpen={isChapterHistoryOpen}
           onHistoryOpenChange={(open) => {

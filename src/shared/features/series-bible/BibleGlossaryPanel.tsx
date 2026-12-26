@@ -9,8 +9,7 @@ import {
 } from '@/services/bible.service';
 import { CONTENT_LANGUAGES } from '@/services/payment.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
-import { Alert, Badge, Button, EmptyState, SearchInput, Spinner } from '@/shared/ui';
-import { getCategoryBadgeStyle } from './bibleCategory';
+import { Alert, Button, EmptyState, SearchInput, Spinner } from '@/shared/ui';
 
 const MAX_TERM_LENGTH = 200;
 
@@ -213,7 +212,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
     <section
       aria-label={t('bible.glossary.title')}
       data-testid='bible-glossary-panel'
-      className={compact ? 'space-y-2.5' : 'border-t border-studio-line pt-4 space-y-4'}
+      className={`[&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 [&_input]:rounded-none max-sm:[&_input]:min-h-10 max-sm:[&_select]:min-h-10 ${compact ? 'space-y-2.5' : 'border-t border-studio-line pt-4 space-y-4'}`}
     >
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='flex flex-wrap items-center gap-2'>
@@ -227,7 +226,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
               data-testid='glossary-lang-select'
               value={activeLang}
               onChange={(e) => setSelectedLang(e.target.value)}
-              className='rounded-lg border border-studio-line-soft bg-studio-hover px-2.5 py-1 text-xs font-semibold text-studio-ink focus:border-studio-accent focus:outline-none cursor-pointer'
+              className='rounded-none border border-studio-line-soft bg-studio-hover px-2.5 py-1 text-xs font-semibold text-studio-ink focus:border-studio-accent focus:outline-none cursor-pointer'
             >
               {translationLangs.map((code) => (
                 <option key={code} value={code}>
@@ -236,9 +235,12 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
               ))}
             </select>
           ) : (
-            <Badge tone='brand' data-testid='glossary-lang-badge'>
+            <span
+              className='text-xs font-medium text-studio-ink-muted'
+              data-testid='glossary-lang-badge'
+            >
               {langLabel}
-            </Badge>
+            </span>
           )}
           <span className='text-xs text-studio-ink-subtle' data-testid='glossary-summary-count'>
             {t('bible.glossary.progress', { set: counts.set, total: counts.total })}
@@ -281,7 +283,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
         />
 
         <div
-          className='inline-flex rounded-lg border border-studio-line-soft bg-studio-hover p-0.5 text-xs'
+          className='inline-flex rounded-none border border-studio-line-soft bg-studio-hover p-0.5 text-xs'
           role='group'
           aria-label={t('bible.glossary.filterAria')}
         >
@@ -295,9 +297,9 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                 type='button'
                 onClick={() => setStatusFilter(key)}
                 data-testid={`glossary-filter-${key}`}
-                className={`rounded-md px-2 py-1 text-xs font-medium cursor-pointer transition-colors ${
+                className={`rounded-none px-2 py-1 text-xs font-medium cursor-pointer transition-colors ${
                   active
-                    ? 'bg-white font-semibold text-studio-ink shadow-xs'
+                    ? 'bg-studio-ink font-semibold text-studio-paper-pure'
                     : 'text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
@@ -309,7 +311,11 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
       </div>
 
       {actionError && (
-        <Alert tone='warning' data-testid='glossary-error-banner'>
+        <Alert
+          className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+          tone='warning'
+          data-testid='glossary-error-banner'
+        >
           {actionError}
         </Alert>
       )}
@@ -321,6 +327,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
         </div>
       ) : loadError ? (
         <Alert
+          className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
           tone='danger'
           action={
             <Button size='sm' variant='secondary' onClick={() => void loadGlossary()}>
@@ -332,6 +339,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
         </Alert>
       ) : rows.length === 0 ? (
         <EmptyState
+          className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
           title={t('bible.glossary.emptyTitle')}
           description={t('bible.glossary.emptyDesc')}
         />
@@ -359,15 +367,16 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                     {row.entryName}
                   </span>
                   <div className='flex shrink-0 items-center gap-1'>
-                    <span
-                      className={`rounded-full border px-1.5 py-0.5 text-xs font-medium ${getCategoryBadgeStyle(row.category)}`}
-                    >
+                    <span className='text-xs text-studio-ink-muted'>
                       {categoryLabel(row.category)}
                     </span>
                     {row.term === null && (
-                      <Badge tone='warning' data-testid={`glossary-unset-${row.entryId}`}>
+                      <span
+                        className='text-xs font-medium text-studio-ink-muted'
+                        data-testid={`glossary-unset-${row.entryId}`}
+                      >
                         {t('bible.glossary.unset')}
-                      </Badge>
+                      </span>
                     )}
                   </div>
                 </div>
@@ -397,11 +406,11 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                           clearDraft(row.entryId);
                         }
                       }}
-                      className='min-w-0 flex-1 rounded-lg border border-studio-line-soft bg-white px-2 py-1 text-xs text-studio-ink focus:border-studio-accent focus:outline-none'
+                      className='min-w-0 flex-1 rounded-none border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs text-studio-ink focus:border-studio-accent focus:outline-none'
                     />
                     <Button
                       size='sm'
-                      variant='primary'
+                      variant='secondary'
                       disabled={isBusy || !isDirty}
                       data-testid={`glossary-save-${row.entryId}`}
                       aria-label={t('bible.glossary.saveAria', { name: row.entryName })}
@@ -475,9 +484,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                       )}
                     </td>
                     <td className='px-3 py-2.5'>
-                      <span
-                        className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${getCategoryBadgeStyle(row.category)}`}
-                      >
+                      <span className='text-xs text-studio-ink-muted'>
                         {categoryLabel(row.category)}
                       </span>
                     </td>
@@ -507,20 +514,26 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                                 clearDraft(row.entryId);
                               }
                             }}
-                            className='w-full max-w-sm rounded-lg border border-studio-line-soft bg-white px-2.5 py-1.5 text-xs text-studio-ink focus:border-studio-accent focus:outline-none'
+                            className='w-full max-w-sm rounded-none border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs text-studio-ink focus:border-studio-accent focus:outline-none'
                           />
                           {row.term === null && (
-                            <Badge tone='warning' data-testid={`glossary-unset-${row.entryId}`}>
+                            <span
+                              className='text-xs font-medium text-studio-ink-muted'
+                              data-testid={`glossary-unset-${row.entryId}`}
+                            >
                               {t('bible.glossary.unset')}
-                            </Badge>
+                            </span>
                           )}
                         </div>
                       ) : row.term !== null ? (
                         <span className='font-medium text-studio-ink'>{row.term}</span>
                       ) : (
-                        <Badge tone='warning' data-testid={`glossary-unset-${row.entryId}`}>
+                        <span
+                          className='text-xs font-medium text-studio-ink-muted'
+                          data-testid={`glossary-unset-${row.entryId}`}
+                        >
                           {t('bible.glossary.unset')}
-                        </Badge>
+                        </span>
                       )}
                     </td>
                     {canEdit && (
@@ -528,7 +541,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                         <div className='inline-flex items-center justify-end gap-1'>
                           <Button
                             size='sm'
-                            variant='primary'
+                            variant='secondary'
                             disabled={isBusy || !isDirty}
                             data-testid={`glossary-save-${row.entryId}`}
                             onClick={() => void handleSave(row)}

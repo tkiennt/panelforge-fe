@@ -38,11 +38,11 @@ export const SfxAiSuggest: React.FC<SfxAiSuggestProps> = ({ request, onUse, onKe
     <section
       data-testid='sfx-ai-suggest'
       aria-label={t('production.lettererTranslate.sfxAi.title')}
-      className='space-y-1.5 rounded-md border border-violet-200 bg-violet-50/60 p-2 text-xs text-violet-950'
+      className='space-y-1.5 rounded-none border-t border-studio-line-soft py-3 text-xs text-studio-ink'
     >
       <div className='flex items-center justify-between gap-2'>
         <span className='flex items-center gap-1 font-semibold'>
-          <Sparkles className='h-3.5 w-3.5 text-violet-600' aria-hidden='true' />
+          <Sparkles className='h-3.5 w-3.5 text-studio-ink' aria-hidden='true' />
           {t('production.lettererTranslate.sfxAi.title')}
         </span>
         <Button
@@ -70,7 +70,7 @@ export const SfxAiSuggest: React.FC<SfxAiSuggestProps> = ({ request, onUse, onKe
             <dl className='grid grid-cols-[auto_1fr] gap-x-2'>
               {result.reading && (
                 <>
-                  <dt className='text-violet-700'>
+                  <dt className='text-studio-ink'>
                     {t('production.lettererTranslate.sfxAi.reading')}
                   </dt>
                   <dd>{result.reading}</dd>
@@ -78,7 +78,7 @@ export const SfxAiSuggest: React.FC<SfxAiSuggestProps> = ({ request, onUse, onKe
               )}
               {result.meaning && (
                 <>
-                  <dt className='text-violet-700'>
+                  <dt className='text-studio-ink'>
                     {t('production.lettererTranslate.sfxAi.meaning')}
                   </dt>
                   <dd>{result.meaning}</dd>
@@ -86,7 +86,7 @@ export const SfxAiSuggest: React.FC<SfxAiSuggestProps> = ({ request, onUse, onKe
               )}
             </dl>
           )}
-          <p className='text-violet-700'>{t('production.lettererTranslate.sfxAi.options')}</p>
+          <p className='text-studio-ink'>{t('production.lettererTranslate.sfxAi.options')}</p>
           <ul className='flex flex-wrap gap-1.5'>
             {result.options.map((o) => (
               <li key={o.text}>

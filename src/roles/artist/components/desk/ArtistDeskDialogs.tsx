@@ -60,15 +60,22 @@ export const ArtworkPreviewDialog: React.FC<ArtworkPreviewDialogProps> = ({
         : panels[index].panelNumber || panels[index].readingOrder || index + 1;
     };
 
-    const titleOf = (version: AssetReferenceDto, panelNumber = panelNumberOf(version.panelId)) => {
+    const captionOf = (
+      version: AssetReferenceDto,
+      panelNumber = panelNumberOf(version.panelId),
+    ) => {
       const created = Date.parse(version.createdAt);
-      return [
+      const title = [
         pageNumber != null && t('artworkLightbox.page', { page: pageNumber }),
         stageLabel,
         panelNumber != null
           ? t('artworkVersions.scopePanel', { panelNum: panelNumber })
           : t('artworkVersions.scopePage'),
         `v${version.versionNumber}`,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const description = [
         (version.sourceAiImageDraftId || version.sourceAiSuggestionId) &&
           t('artworkLightbox.aiDrawn'),
         Number.isFinite(created) &&
@@ -81,6 +88,7 @@ export const ArtworkPreviewDialog: React.FC<ArtworkPreviewDialogProps> = ({
       ]
         .filter(Boolean)
         .join(' · ');
+      return { title, description, alt: title };
     };
 
     const cropPanel = panels.find((p) => p.id === preview.cropPanelId);
@@ -100,8 +108,10 @@ export const ArtworkPreviewDialog: React.FC<ArtworkPreviewDialogProps> = ({
             return;
           }
           croppedUrl = url;
-          const title = opened ? titleOf(opened, panelNumber) : preview.title;
-          setGallery({ slides: [{ src: url, title }], index: 0 });
+          const caption = opened
+            ? captionOf(opened, panelNumber)
+            : { title: preview.title, alt: preview.title };
+          setGallery({ slides: [{ src: url, ...caption }], index: 0 });
         },
         () => {
           if (!cancelled) onCropFailed();
@@ -114,7 +124,10 @@ export const ArtworkPreviewDialog: React.FC<ArtworkPreviewDialogProps> = ({
     }
 
     if (!chapterId || !opened) {
-      setGallery({ slides: [{ src: preview.imageUrl, title: preview.title }], index: 0 });
+      setGallery({
+        slides: [{ src: preview.imageUrl, title: preview.title, alt: preview.title }],
+        index: 0,
+      });
       return;
     }
 
@@ -132,13 +145,18 @@ export const ArtworkPreviewDialog: React.FC<ArtworkPreviewDialogProps> = ({
           : version.id === opened.id
             ? preview.imageUrl
             : null;
-        return src ? { id: version.id, src, title: titleOf(version) } : null;
+        return src ? { id: version.id, src, ...captionOf(version) } : null;
       }),
     ).then((items) => {
       if (cancelled) return;
       const loaded = items.filter((item) => item !== null);
       setGallery({
-        slides: loaded.map(({ src, title }) => ({ src, title })),
+        slides: loaded.map(({ src, title, description, alt }) => ({
+          src,
+          title,
+          description,
+          alt,
+        })),
         index: Math.max(
           0,
           loaded.findIndex((item) => item.id === opened.id),

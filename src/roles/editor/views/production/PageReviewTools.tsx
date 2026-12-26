@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { RotateCcw, Sparkles } from 'lucide-react';
 import type { PanelDto, StageTaskDto, TaskGridStageDto } from '@/types';
@@ -6,8 +6,16 @@ import {
   resolveReworkReasonDisplay,
   type ChangeRequestLayer,
   type StageTaskChangeItemRequest,
+  type VisualDeviationDto,
 } from '@/types/pipeline';
 import { assignmentService, extractError } from '@/services/assignment.service';
+import { bibleService } from '@/services/bible.service';
+import { ImageViewerLightbox } from '@/shared/components/image-viewer/ImageViewerLightbox';
+import { VisionFindingImages } from '@/shared/features/visual-consistency/VisionFindingImages';
+import {
+  toDesignSheets,
+  withDesignSheets,
+} from '@/shared/features/visual-consistency/designSheets';
 import type { DraftRegion } from '@/roles/editor/hooks/useStageTaskPageReview';
 import {
   ReopenStageTaskForm,
@@ -207,14 +215,17 @@ export const PageStageList: React.FC<
 /** Chạy kiểm tra kịch bản và nét vẽ của cả chương, kèm số khớp/lệch theo ngưỡng (BR-21). */
 export const ConsistencyChecks: React.FC<{
   chapterId: string;
+  /** Có thì tải Series Bible để hiện character sheet đúng phiên bản Vision đã chấm. */
+  seriesId?: string;
   canRun: boolean;
   onOpenPage?: (pageNumber: number) => void;
   onSuccess: SharedProps['onSuccess'];
   onError: SharedProps['onError'];
-}> = ({ chapterId, canRun, onOpenPage, onSuccess, onError }) => {
+}> = ({ chapterId, seriesId, canRun, onOpenPage, onSuccess, onError }) => {
   const { t } = useTranslation();
   const [threshold, setThreshold] = useState(0.75);
   const [busy, setBusy] = useState<'script' | 'visual' | null>(null);
+  const [preview, setPreview] = useState<{ imageUrl: string; title: string } | null>(null);
 
   const { data: report, isError } = useQuery({
     queryKey: ['visual-consistency', chapterId, threshold],
@@ -222,9 +233,23 @@ export const ConsistencyChecks: React.FC<{
     placeholderData: keepPreviousData,
     staleTime: 30 * 1000,
   });
-  const deviations = (report?.deviations ?? []).filter(
-    (d) => d.isDeviation && [...OPEN_FINDING_STATUSES, 'Stale'].includes(String(d.status)),
+  const openDeviations = useMemo(
+    () =>
+      (report?.deviations ?? []).filter(
+        (d) => d.isDeviation && [...OPEN_FINDING_STATUSES, 'Stale'].includes(String(d.status)),
+      ),
+    [report],
   );
+  const bibleQuery = useQuery({
+    queryKey: ['series', seriesId, 'bible'],
+    queryFn: () => bibleService.getSeriesBible(seriesId!),
+    enabled: Boolean(seriesId) && openDeviations.length > 0,
+    retry: false,
+  });
+  const deviations = useMemo(() => {
+    const designs = toDesignSheets(bibleQuery.data?.entries);
+    return designs.length === 0 ? openDeviations : withDesignSheets(openDeviations, designs);
+  }, [openDeviations, bibleQuery.data?.entries]);
 
   const runScript = async () => {
     setBusy('script');
@@ -324,7 +349,11 @@ export const ConsistencyChecks: React.FC<{
                   })
                 : null;
             return (
-              <li key={d.findingId} className='flex flex-wrap items-center gap-x-2 text-xs'>
+              <li
+                key={d.findingId}
+                className='flex flex-wrap items-center gap-x-2 text-xs'
+                data-testid={`visual-deviation-${d.findingId}`}
+              >
                 {place && onOpenPage ? (
                   <Button size='sm' variant='ghost' onClick={() => onOpenPage(d.pageNumber!)}>
                     {place}
@@ -341,12 +370,48 @@ export const ConsistencyChecks: React.FC<{
                     {t('review.chapterReview.staleVisualBadge')}
                   </Badge>
                 )}
+                <DeviationImages finding={d} onPreview={setPreview} />
               </li>
             );
           })}
         </ul>
       )}
+      <ImageViewerLightbox
+        isOpen={preview !== null}
+        onClose={() => setPreview(null)}
+        showCaptions
+        slides={
+          preview ? [{ src: preview.imageUrl, title: preview.title, alt: preview.title }] : []
+        }
+      />
     </div>
+  );
+};
+
+/** Ảnh character sheet và ảnh đã chấm của một độ lệch; chỉ lấy link ảnh khi mở. */
+const DeviationImages: React.FC<{
+  finding: VisualDeviationDto;
+  onPreview: (preview: { imageUrl: string; title: string }) => void;
+}> = ({ finding, onPreview }) => {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <details
+      open={isOpen}
+      onToggle={(event) => setIsOpen(event.currentTarget.open)}
+      className='basis-full space-y-2'
+    >
+      <summary className='focus-ring w-fit cursor-pointer text-xs font-semibold text-studio-ink-muted hover:text-studio-ink max-md:min-h-10'>
+        {t('production.review.tools.showImages')}
+      </summary>
+      <VisionFindingImages
+        finding={finding}
+        enabled={isOpen}
+        sheetLabel={t('review.artworkReview.checks.sheet')}
+        artworkLabel={t('review.artworkReview.checks.oldArtwork')}
+        onPreview={onPreview}
+      />
+    </details>
   );
 };
 

@@ -1,4 +1,3 @@
-import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { StoryboardLayout } from '@/services/aiAgents.service';
@@ -14,7 +13,7 @@ export const LayoutPreview: React.FC<{
   nameById: Record<string, string>;
 }> = ({ layout, lines, nameById }) => {
   const { t } = useTranslation('features');
-  const colors = useThemeColors();
+
   const [pageIdx, setPageIdx] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
   const page = layout.pages[pageIdx] ?? layout.pages[0];
@@ -30,14 +29,14 @@ export const LayoutPreview: React.FC<{
     <div className='flex flex-col gap-3 md:flex-row'>
       <div className='shrink-0'>
         {layout.pages.length > 1 && (
-          <div className='mb-2 flex gap-1'>
+          <div className='mb-2 flex flex-wrap gap-1 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'>
             {layout.pages.map((p, i) => (
               <button
                 key={p.pageNumber}
                 type='button'
                 onClick={() => setPageIdx(i)}
-                className={`rounded border-[1.5px] border-[#171717] px-2 py-0.5 text-xs font-semibold ${
-                  i === pageIdx ? 'bg-[#171717] text-white' : 'bg-studio-paper-pure'
+                className={`border border-studio-line px-2 py-0.5 text-xs font-semibold ${
+                  i === pageIdx ? 'bg-studio-ink text-studio-paper-pure' : 'bg-studio-paper-pure'
                 }`}
               >
                 {t('aiAgents.layoutPreview.pageLabel', { page: p.pageNumber })}
@@ -47,7 +46,7 @@ export const LayoutPreview: React.FC<{
         )}
         <svg
           viewBox={`0 0 ${viewW} ${viewH}`}
-          className='w-[240px] rounded border-[1.5px] border-[#171717] bg-[#FFFDF8]'
+          className='w-[240px] max-w-full border border-studio-line bg-studio-paper-pure'
           role='img'
           aria-label={t('aiAgents.layoutPreview.pageLayoutAria', { page: page.pageNumber })}
         >
@@ -68,9 +67,9 @@ export const LayoutPreview: React.FC<{
                   y={y}
                   width={w}
                   height={h}
-                  rx={4}
-                  fill={active ? '#FED7AA' : colors.decorativeAccentSoft}
-                  stroke={colors.decorativeInkBlack}
+
+                  fill={active ? 'var(--studio-accent-soft)' : 'var(--studio-hover)'}
+                  stroke='var(--studio-ink)'
                   strokeWidth={3}
                 />
                 <text
@@ -79,12 +78,12 @@ export const LayoutPreview: React.FC<{
                   textAnchor='middle'
                   fontSize={Math.min(w, h) * 0.5}
                   fontWeight={800}
-                  fill={colors.decorativeInkBlack}
+                  fill='var(--studio-ink)'
                   opacity={0.85}
                 >
                   {p.readingOrder}
                 </text>
-                <text x={x + 8} y={y + 20} fontSize={15} fill='#525252'>
+                <text x={x + 8} y={y + 20} fontSize={15} fill='var(--studio-ink-muted)'>
                   {p.camera
                     ? p.camera.length > 22
                       ? `${p.camera.slice(0, 21)}…`
@@ -108,18 +107,18 @@ export const LayoutPreview: React.FC<{
               key={p.panelNumber}
               onMouseEnter={() => setHover(p.readingOrder)}
               onMouseLeave={() => setHover(null)}
-              className={`rounded-lg border-[1.5px] p-2 text-xs ${
+              className={`border p-2 text-xs ${
                 hover === p.readingOrder
                   ? 'border-studio-accent bg-studio-accent-soft'
                   : 'border-studio-line-soft bg-studio-paper-pure'
               }`}
             >
               <div className='flex flex-wrap items-center gap-2'>
-                <span className='flex h-5 w-5 items-center justify-center rounded-full bg-studio-ink text-xs font-bold text-studio-paper-pure'>
+                <span className='flex h-5 w-5 items-center justify-center bg-studio-ink text-xs font-bold text-studio-paper-pure'>
                   {p.readingOrder}
                 </span>
                 <span className='font-semibold'>Panel {p.panelNumber}</span>
-                <span className='rounded bg-[#EAE6DF] px-1.5 py-0.5 text-xs font-semibold'>
+                <span className='bg-studio-hover px-1.5 py-0.5 text-xs font-semibold'>
                   {p.camera}
                 </span>
                 <span className='font-mono text-xs text-studio-ink-subtle'>
@@ -127,13 +126,13 @@ export const LayoutPreview: React.FC<{
                   {p.bbox.h.toFixed(2)}
                 </span>
               </div>
-              <p className='mt-1 text-[#404040]'>{p.description}</p>
+              <p className='mt-1 text-studio-ink-muted'>{p.description}</p>
               <div className='mt-1 flex flex-wrap gap-1'>
                 {(p.sourceScriptLineIds || []).map((id) => (
                   <span
                     key={id}
                     title={lines[id]?.text}
-                    className='rounded border border-studio-accent-border bg-studio-accent-soft px-1 text-xs text-studio-accent-text'
+                    className='border border-studio-accent-border bg-studio-accent-soft px-1 text-xs text-studio-accent-text'
                   >
                     {t('aiAgents.layoutPreview.lineOrder', { order: lines[id]?.order ?? '?' })}
                   </span>
@@ -141,7 +140,7 @@ export const LayoutPreview: React.FC<{
                 {(p.characterIds || []).map((id) => (
                   <span
                     key={id}
-                    className='rounded border border-[#DDD6FE] bg-[#F5F3FF] px-1 text-xs text-[#6D28D9]'
+                    className='border border-studio-line bg-studio-hover px-1 text-xs text-studio-ink-muted'
                   >
                     {nameById[id] ?? t('aiAgents.layoutPreview.characterFallback')}
                   </span>

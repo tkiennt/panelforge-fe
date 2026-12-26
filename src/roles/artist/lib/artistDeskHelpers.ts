@@ -11,6 +11,10 @@ import { mapBibleCategory } from '@/shared/lib/bibleColoring';
 export type PageStage = 'pencil' | 'ink' | 'lettering' | 'completed';
 export { mapBibleCategory };
 
+export {
+  isDeviationOnReplacedArtwork,
+  resolveDefaultArtworkUploadMode,
+} from '@/shared/features/visual-consistency/replacedArtwork';
 export { getDeterministicColor } from '@/shared/features/lettering/deskScript';
 
 export const getArtistChapterBlockKey = (chapter: ChapterDto): string | null => {
@@ -279,75 +283,54 @@ export function resolveArtworkVersionStripSlot(params: {
   return isSidebarDrawerOpen ? 'bottom' : 'inspector';
 }
 
-/**
- * Luật mặc định chọn tab 'page' hay 'panel' khi Artist chưa tự bấm chọn chế độ cho trang.
- * Trang có ảnh cả trang cùng công đoạn với createdAt >= mọi ảnh khung (và không có ảnh khung chờ lưu)
- * mặc định hiện ảnh cả trang để khớp bản Backend chọn khi phát hành.
- */
-export function resolveDefaultArtworkUploadMode(params: {
-  stageArtworks: ReadonlyArray<{ panelId?: string | null; createdAt?: string | null }>;
-  hasPersistedPanels: boolean;
-  hasPendingPanelUpload: boolean;
-}): 'page' | 'panel' {
-  const { stageArtworks, hasPersistedPanels, hasPendingPanelUpload } = params;
-  if (!hasPersistedPanels) return 'page';
-  if (hasPendingPanelUpload || stageArtworks.length === 0) return 'panel';
-
-  let latestPageCreatedAt: number | null = null;
-  let latestPanelCreatedAt: number | null = null;
-
-  for (const art of stageArtworks) {
-    const ts = art.createdAt ? Date.parse(art.createdAt) : Number.NaN;
-    if (!art.panelId) {
-      if (latestPageCreatedAt === null || (!Number.isNaN(ts) && ts > latestPageCreatedAt)) {
-        latestPageCreatedAt = Number.isNaN(ts) ? Number.NEGATIVE_INFINITY : ts;
-      }
-    } else if (latestPanelCreatedAt === null || (!Number.isNaN(ts) && ts > latestPanelCreatedAt)) {
-      latestPanelCreatedAt = Number.isNaN(ts) ? Number.NEGATIVE_INFINITY : ts;
-    }
-  }
-
-  if (latestPageCreatedAt === null) return 'panel';
-  if (latestPanelCreatedAt === null) return 'page';
-  if (!Number.isFinite(latestPageCreatedAt)) return 'panel';
-  if (!Number.isFinite(latestPanelCreatedAt)) return 'page';
-  return latestPageCreatedAt >= latestPanelCreatedAt ? 'page' : 'panel';
-}
-
-interface StageArtworkRef {
+interface VersionScopeRef {
   id: string;
   panelId?: string | null;
   versionNumber: number;
-  createdAt?: string | null;
 }
 
 /**
- * Cảnh báo Vision chấm trên ảnh đã bị thay: trang có ảnh cả trang mới hơn, hoặc khung có phiên bản mới hơn.
- * Backend không tự chuyển các cảnh báo này sang Stale nên FE suy ra từ artwork của công đoạn đang xem.
+ * Phiên bản nào đang hiện trong cột phải: `scoped` là dãy chính (mới nhất trước) của cả trang hoặc của
+ * `scopePanelId`; `replaced` là ảnh riêng của khung đã bị ảnh cả trang thay.
  */
-export function isDeviationOnReplacedArtwork(
-  deviation: { panelId?: string | null; assetReferenceId?: string | null; detectedAt: string },
-  stageArtworks: ReadonlyArray<StageArtworkRef>,
-): boolean {
-  if (!deviation.assetReferenceId) return false;
-  const pageIsCurrent =
-    resolveDefaultArtworkUploadMode({
-      stageArtworks,
-      hasPersistedPanels: true,
-      hasPendingPanelUpload: false,
-    }) === 'page';
-  const scope = pageIsCurrent ? null : (deviation.panelId ?? null);
-  const current = stageArtworks
-    .filter((art) => (art.panelId ?? null) === scope)
-    .reduce<StageArtworkRef | null>(
-      (best, art) => (!best || art.versionNumber > best.versionNumber ? art : best),
-      null,
-    );
-  if (!current || current.id === deviation.assetReferenceId) return false;
-  return (
-    stageArtworks.some((art) => art.id === deviation.assetReferenceId) ||
-    Date.parse(current.createdAt ?? '') > Date.parse(deviation.detectedAt)
-  );
+export function resolveVersionScope<T extends VersionScopeRef>(params: {
+  versions: ReadonlyArray<T>;
+  selectedPanelId: string | null;
+  panels: ReadonlyArray<{ id: string; panelNumber: number; readingOrder?: number }>;
+  pageIsCurrent: boolean;
+}): { scoped: T[]; scopePanelId: string | null; replaced: T[] } {
+  const { versions, selectedPanelId, panels, pageIsCurrent } = params;
+  const newestFirst = (list: T[]) => list.sort((a, b) => b.versionNumber - a.versionNumber);
+  const pageVersions = newestFirst(versions.filter((v) => !v.panelId));
+  const versionsOf = (panelId: string) =>
+    newestFirst(versions.filter((v) => v.panelId === panelId));
+  const orderedPanelIds = [...panels]
+    .sort((a, b) => (a.readingOrder || a.panelNumber) - (b.readingOrder || b.panelNumber))
+    .map((p) => p.id);
+
+  if (selectedPanelId) {
+    const own = versionsOf(selectedPanelId);
+    if (own.length > 0 && !(pageIsCurrent && pageVersions.length > 0)) {
+      return { scoped: own, scopePanelId: selectedPanelId, replaced: [] };
+    }
+    return { scoped: pageVersions, scopePanelId: null, replaced: pageVersions.length ? own : [] };
+  }
+  if (pageVersions.length > 0) {
+    return {
+      scoped: pageVersions,
+      scopePanelId: null,
+      replaced: pageIsCurrent ? orderedPanelIds.flatMap(versionsOf) : [],
+    };
+  }
+  const fallbackId =
+    orderedPanelIds.find((id) => versions.some((v) => v.panelId === id)) ??
+    versions.find((v) => v.panelId)?.panelId ??
+    null;
+  return {
+    scoped: fallbackId ? versionsOf(fallbackId) : [],
+    scopePanelId: fallbackId,
+    replaced: [],
+  };
 }
 
 export const DEFAULT_CANVAS_WIDTH_PX = 1200;

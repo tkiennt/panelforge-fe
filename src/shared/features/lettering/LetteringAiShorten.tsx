@@ -112,10 +112,10 @@ export const LetteringAiShorten: React.FC<LetteringAiShortenProps> = ({
   return (
     <section
       data-testid='lettering-ai-shorten-section'
-      className='space-y-2.5 rounded-xl border border-violet-200 bg-violet-50/40 p-3'
+      className='space-y-2.5 rounded-none border-t border-studio-line-soft py-3'
     >
       <h4 className='text-xs font-semibold text-studio-ink flex items-center gap-1.5'>
-        <Sparkles className='w-3.5 h-3.5 text-violet-600' aria-hidden='true' />{' '}
+        <Sparkles className='w-3.5 h-3.5 text-studio-ink' aria-hidden='true' />{' '}
         {t('letteringProperty.aiShortenTitle')}
       </h4>
       <div className='flex items-end gap-2'>
@@ -141,7 +141,7 @@ export const LetteringAiShorten: React.FC<LetteringAiShortenProps> = ({
                 void handleRunShorten();
               }
             }}
-            className='w-full h-8 px-2.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs font-semibold text-studio-ink focus:outline-none focus:border-violet-500'
+            className='w-full h-8 max-sm:min-h-10 px-2.5 rounded-none border border-studio-line-soft bg-studio-paper-pure text-xs font-semibold text-studio-ink focus:outline-none focus:border-studio-accent'
           />
         </div>
         <button
@@ -149,7 +149,7 @@ export const LetteringAiShorten: React.FC<LetteringAiShortenProps> = ({
           data-testid='lettering-ai-shorten-btn'
           onClick={() => void handleRunShorten()}
           disabled={runningAi || decidingAi || !validMaxChars || !currentBubbleText}
-          className='h-8 px-3 inline-flex items-center gap-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0'
+          className='h-8 max-sm:min-h-10 px-3 inline-flex items-center gap-1.5 rounded-none border border-studio-line-control hover:bg-studio-hover text-studio-ink text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0'
         >
           {runningAi ? (
             <Spinner size='sm' tone='current' />
@@ -163,7 +163,7 @@ export const LetteringAiShorten: React.FC<LetteringAiShortenProps> = ({
       {aiError && (
         <div
           role='alert'
-          className='rounded-lg border border-studio-danger/30 bg-studio-danger-soft px-2.5 py-1.5 text-xs text-studio-danger'
+          className='rounded-none border-l-2 border-studio-line-control px-2.5 py-1.5 text-xs text-studio-danger'
         >
           {aiError}
         </div>

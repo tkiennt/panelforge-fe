@@ -102,7 +102,7 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     expect(within(s2).getByTestId('studio-series-role-s2')).not.toHaveTextContent(
       /Artist|H(ọa|oạ) sĩ/i,
     );
-    expect(within(s1).getByTestId('stage-stack-track')).toBeInTheDocument();
+    expect(within(s1).getByTestId('studio-series-bar-s1')).toBeInTheDocument();
     // Role chips left the header: each series row already names the role held there.
     expect(screen.queryByTestId('studio-my-roles')).toBeNull();
 
@@ -133,10 +133,32 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     expect(screen.queryByTestId('my-todo-states')).toBeNull();
     expect(screen.queryByTestId('studio-upcoming')).toBeNull();
     expect(screen.getByTestId('studio-my-series')).toBeInTheDocument();
-    // Studio band counts this studio's work and opens /my-work scoped to it
-    const band = await screen.findByTestId('studio-band');
-    expect(band).toHaveTextContent('10');
+    // Stats strip removed so total isn't repeated; subtitle omits zero overdue/soon counts
+    expect(screen.queryByTestId('studio-band')).toBeNull();
+    expect(screen.queryByText(/quá hạn|trong 7 ngày/i)).toBeNull();
     expect(screen.getByTestId('studio-next-tasks')).toBeInTheDocument();
+  });
+
+  it('shows overdue and due-in-7-days counts in the subtitle only when above zero', async () => {
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+    const inThreeDays = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([
+      {
+        workspaceId: 'w1',
+        workspaceName: 'Alpha Studio',
+        lots: [
+          { ...lot('late', 'ARTIST', 's1', ['ReworkRequired'], yesterday), isOverdue: true },
+          lot('soon', 'ARTIST', 's1', ['InProgress'], inThreeDays),
+        ],
+        reviewQueue: [],
+      },
+    ] as any);
+    vi.mocked(seriesService.getMySeries).mockResolvedValue([series({})]);
+    renderOverview();
+    expect(
+      await screen.findByText(/2 việc cần bạn.*1 quá hạn.*1 trong 7 ngày/),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('studio-band')).toBeNull();
   });
 
   it('Q3: an Editor in one series gets a "waiting for your review" block to the review queue', async () => {

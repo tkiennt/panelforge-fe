@@ -562,20 +562,20 @@
       "zoomBtn": "Zoom",
       "restoreBtn": "Reuse",
       "suggestOnlyHint": "Series is in Suggest Only mode: AI images are preview-only references and cannot be attached or downloaded in full resolution.",
-      "graphModalTitle": "Version history & AI drafts — {panel}",
+      "graphModalTitle": "Versions and AI drafts · {panel}",
       "graphClose": "Close",
       "graphLoading": "Loading AI version graph…",
       "graphEmpty": "No version history or AI drafts for this panel yet.",
-      "graphManualLane": "Main Track (Manual & Used)",
-      "graphAiLane": "AI Drafts Track",
-      "graphReferencesTitle": "Reference images (stage-independent)",
+      "graphManualLane": "Main versions",
+      "graphAiLane": "AI drafts",
+      "graphReferencesTitle": "Reference images",
       "graphPixelsInFinal": "Pixels in final release",
-      "graphOverlayPriorBtn": "Overlay prior",
+      "graphOverlayPriorBtn": "Overlay on prior stage",
       "graphSourceManual": "Manual upload",
       "graphSourceAiDraft": "From AI draft",
       "graphSourceAiThumbnail": "From AI thumbnail",
       "graphSourceAiDownload": "Based on AI {refs}",
-      "graphCurrentBadge": "Current",
+      "graphCurrentBadge": "In use",
       "graphScopePage": "Full page",
       "graphScopePanel": "Panel #{panelNum}",
       "graphScopeOwnPanel": "Panel",
@@ -584,6 +584,10 @@
       "graphRegeneratedFrom": "Regenerated from parent",
       "graphFromPriorInput": "Based on approved prior stage",
       "graphUsedAsVersion": "Used as official version",
+      "graphPanelPicker": "Choose a panel",
+      "graphClearAiMark": "Clear AI mark",
+      "graphClearingAiMark": "Clearing...",
+      "graphClearAiMarkError": "Could not clear the AI mark on this version.",
       "graphPickA": "Pick A",
       "graphPickB": "Pick B",
       "compareTitle": "Compare versions",
@@ -695,9 +699,9 @@
     "untitledChapter": "Untitled",
     "tabs": {
       "snapshots": "Snapshots",
-      "provenance": "Provenance",
-      "runs": "AI History",
-      "pages": "Page History"
+      "provenance": "Origin",
+      "runs": "AI",
+      "pages": "Pages"
     },
     "snapshots": {
       "loading": "Loading snapshots…",
@@ -708,16 +712,17 @@
       "hashVerified": "Manifest intact: hash matches the exact approval record.",
       "hashMismatch": "Warning: manifest hash mismatch — snapshot may have been altered outside the platform.",
       "versionLabel": "Version",
-      "hashManifestLabel": "Manifest Hash",
-      "scriptRevisionsLabel": "Script Revisions",
+      "hashManifestLabel": "Checksum",
+      "scriptRevisionsLabel": "Script",
       "effectiveBibleLabel": "Effective Bible",
       "lockedItemsCount": "{count} locked entries",
       "colPage": "Page",
       "colArtwork": "Artwork (SHA-256)",
-      "colCanvasVersion": "Canvas Version",
+      "colCanvasVersion": "Canvas",
       "pageNumber": "Page {number}",
       "noFullPageArt": "No full-page artwork",
-      "scriptVersionsCount": "{count} script versions"
+      "scriptVersionsCount": "{count} script versions",
+      "emptyHint": "Created automatically when the Producer approves the chapter."
     },
     "report": {
       "scopeLabel": "Scope:",
@@ -731,7 +736,7 @@
       "stageBannerPart5": "approves / returns work, those revisions will appear here automatically.",
       "loading": "Building Provenance Report…",
       "kpi": {
-        "aiWorkflowRun": "AI Workflow Runs",
+        "aiWorkflowRun": "AI runs",
         "acceptedSuggestions": "Accepted AI Suggestions",
         "modifiedByHuman": "Human-Modified Suggestions",
         "contentRevisions": "Content Revisions",
@@ -744,10 +749,9 @@
         "usedAiImageDrafts": "Used AI Drafts",
         "aiArtworkVersions": "AI Artwork Versions"
       },
-      "traceTitle": "Content lineage trace",
+      "traceTitle": "Origin of each version",
       "selectRevisionAria": "Select revision to trace",
-      "noMatchingRevisions": "No matching revisions",
-      "noRevisionsInScope": "No content revisions in this scope and filter.",
+      "noRevisionsInScope": "No origin recorded yet",
       "originAi": "From AI suggestion",
       "originHuman": "Written/edited by human",
       "originNoAiDetected": "No AI detected",
@@ -755,7 +759,7 @@
       "noAiDetectedNote": "Checked with no AI trace detected on this artwork; not proof of authorship.",
       "unassessedRevisionNote": "This artwork has not been assessed for AI trace.",
       "aiOriginNoDraftNote": "This revision has an AI origin without linked draft details.",
-      "aiGenesisTitle": "AI genesis",
+      "aiGenesisTitle": "What AI did",
       "workflowLabel": "Workflow:",
       "aiModelLabel": "AI Model:",
       "requestedByLabel": "Requested by:",
@@ -844,8 +848,8 @@
       "timesCount": " ({count} times)",
       "reviewStatusLabel": "Review status:",
       "commentLabel": "Comment:",
-      "timelineTitle": "Event timeline",
-      "eventsRecorded": "{count} events recorded",
+      "timelineTitle": "Timeline",
+      "eventsRecorded": "{count} events",
       "noEvents": "No events recorded yet.",
       "collapse": "Collapse",
       "viewDetails": "View details"
@@ -853,7 +857,7 @@
     "runs": {
       "loading": "Loading AI run history…",
       "empty": "No AI runs for this chapter yet.",
-      "listHeader": "List of {total} AI workflow runs in this chapter (newest first):",
+      "listHeader": "{total} AI runs, newest first",
       "noBrief": "No brief provided.",
       "collapse": "Collapse",
       "viewFullContent": "View full content ({count} chars)",
@@ -902,9 +906,7 @@
       "ChapterApproved": "Approved",
       "HandedOffAndPublished": "Handed off & published"
     },
-    "taskEditor": {
-      "historyProvenance": "History & Provenance"
-    }
+    "taskEditor": {}
   },
   "scriptReview": {
     "generalComment": "General comment",

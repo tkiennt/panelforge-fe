@@ -9,18 +9,18 @@ const round = (n: number) => Math.round(n * 10000) / 10000;
 
 // Một màu = một nghĩa (DESIGN_RULES 1.5): cam = nháp, đỏ = đang mở, hổ phách = chờ xác minh, ngọc = đã đạt.
 const REGION_STYLE: Record<CanvasRegion['kind'], string> = {
-  draft: 'border-dashed border-orange-500 bg-orange-500/10',
-  Open: 'border-rose-500 bg-rose-500/10',
-  Resolved: 'border-amber-500 bg-amber-500/10',
-  Verified: 'border-emerald-500 bg-emerald-500/10',
-  Rejected: 'border-stone-400 bg-stone-400/10',
+  draft: 'border-dashed border-studio-accent bg-studio-accent/10',
+  Open: 'border-studio-danger bg-studio-danger/10',
+  Resolved: 'border-studio-accent bg-studio-accent/10',
+  Verified: 'border-studio-ink bg-studio-ink/5',
+  Rejected: 'border-studio-line-control bg-studio-ink/5',
 };
 const LABEL_STYLE: Record<CanvasRegion['kind'], string> = {
-  draft: 'bg-orange-500',
-  Open: 'bg-rose-600',
-  Resolved: 'bg-amber-600',
-  Verified: 'bg-emerald-600',
-  Rejected: 'bg-stone-500',
+  draft: 'bg-studio-accent text-studio-accent-ink',
+  Open: 'bg-studio-danger text-studio-paper-pure',
+  Resolved: 'bg-studio-accent text-studio-accent-ink',
+  Verified: 'bg-studio-ink text-studio-paper-pure',
+  Rejected: 'bg-studio-ink-subtle text-studio-paper-pure',
 };
 
 const Frame: React.FC<{
@@ -188,12 +188,12 @@ export const ArtworkCanvas: React.FC<{
         onClick={() => onSelectRegion(r.id)}
         aria-label={r.label}
         className={`absolute border-2 ${REGION_STYLE[r.kind]} ${
-          activeRegionId === r.id ? 'ring-4 ring-orange-400/50' : ''
+          activeRegionId === r.id ? 'ring-4 ring-studio-accent/40' : ''
         }`}
         style={pct(r.box)}
       >
         <span
-          className={`absolute -left-2.5 -top-2.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 font-mono text-xs font-bold text-white ${LABEL_STYLE[r.kind]}`}
+          className={`absolute -left-2.5 -top-2.5 flex h-5 min-w-5 items-center justify-center px-1 font-mono text-xs font-bold ${LABEL_STYLE[r.kind]}`}
         >
           {r.label}
         </span>
@@ -228,7 +228,7 @@ export const ArtworkCanvas: React.FC<{
         {renderRegions(regions)}
         {drawing && (
           <div
-            className='pointer-events-none absolute border-2 border-orange-500 bg-orange-500/20'
+            className='pointer-events-none absolute border-2 border-studio-accent bg-studio-accent/20'
             style={pct(drawing)}
           />
         )}

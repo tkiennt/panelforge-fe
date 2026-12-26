@@ -57,7 +57,7 @@ export const SfxShapeControls: React.FC<{
                 : { warp, warpAmount: style.warpAmount || 0.5 },
             );
           }}
-          className='w-full h-9 px-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs focus:outline-none focus:border-studio-accent cursor-pointer disabled:opacity-50'
+          className='w-full h-9 max-sm:min-h-10 px-2 rounded-none border border-studio-line-soft bg-studio-paper-pure text-xs focus:outline-none focus:border-studio-accent cursor-pointer disabled:opacity-50'
         >
           {SFX_WARPS.map((w) => (
             <option key={w} value={w}>
@@ -82,13 +82,13 @@ export const SfxShapeControls: React.FC<{
               onPointerUp={() => commit(s.key)}
               onKeyUp={() => commit(s.key)}
               onBlur={() => commit(s.key)}
-              className='accent-studio-accent cursor-pointer'
+              className='max-sm:min-h-10 accent-studio-accent cursor-pointer'
             />
             <span className='text-right tabular-nums text-studio-ink-subtle'>{value(s.key)}</span>
           </label>
         ))}
         <div className='flex items-center gap-2'>
-          <label className='flex flex-1 items-center justify-between gap-1 rounded-lg border border-studio-line-soft px-2 py-1 text-xs text-studio-ink-muted'>
+          <label className='flex flex-1 items-center justify-between gap-1 rounded-none border border-studio-line-soft px-2 py-1 text-xs text-studio-ink-muted'>
             {t('letteringProperty.sfxShape.outerStrokeColor')}
             <input
               type='color'
@@ -103,11 +103,11 @@ export const SfxShapeControls: React.FC<{
                   outerStrokeWidth: style.outerStrokeWidth || 4,
                 })
               }
-              className='w-6 h-6 p-0 border-0 bg-transparent cursor-pointer'
+              className='w-6 h-6 max-sm:size-10 p-0 border-0 bg-transparent cursor-pointer'
             />
           </label>
           <label
-            className='flex items-center gap-1.5 text-xs text-studio-ink-muted'
+            className='flex min-h-10 items-center gap-1.5 text-xs text-studio-ink-muted'
             title={hasStroke ? undefined : t('letteringProperty.sfxShape.hollowNeedsStroke')}
           >
             <input

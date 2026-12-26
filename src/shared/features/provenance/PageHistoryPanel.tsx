@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { GitCompare, History, RotateCcw } from 'lucide-react';
 import {
   pageService,
   type PageDto,
@@ -9,7 +8,7 @@ import {
 } from '@/services/page.service';
 import { canRestorePage, formatDateTime } from './provenanceRules';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { Alert, Spinner } from '@/shared/ui';
+import { Alert, EmptyState, Pressable, Spinner } from '@/shared/ui';
 
 interface PageHistoryPanelProps {
   chapterId: string;
@@ -17,10 +16,10 @@ interface PageHistoryPanelProps {
   initialPageId?: string | null;
 }
 
-const CHANGE_STYLE: Record<string, string> = {
-  Added: 'text-studio-success bg-studio-mint-soft border-studio-success/40',
-  Removed: 'text-studio-danger bg-studio-danger-soft border-studio-danger/30',
-  Modified: 'text-studio-warning bg-studio-warning-soft border-studio-warning-line',
+const CHANGE_DOT: Record<string, string> = {
+  Added: 'bg-studio-ink',
+  Removed: 'bg-studio-danger',
+  Modified: 'bg-studio-accent',
 };
 
 /**
@@ -131,25 +130,20 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
     );
   }
   if (pages.length === 0) {
-    return (
-      <div className='py-12 text-center text-xs text-studio-ink-subtle'>
-        {t('provenance.pageHistory.noPages')}
-      </div>
-    );
+    return <EmptyState size='sm' title={t('provenance.pageHistory.noPages')} />;
   }
 
   return (
     <div className='space-y-3'>
       <div className='flex items-center gap-2 text-xs'>
-        <History className='w-4 h-4 text-studio-accent-text' />
-        <label htmlFor='page-history-select' className='font-semibold text-studio-ink'>
+        <label htmlFor='page-history-select' className='sr-only'>
           {t('provenance.pageHistory.pageLabel')}
         </label>
         <select
           id='page-history-select'
           value={pageId}
           onChange={(e) => setPageId(e.target.value)}
-          className='border border-studio-line-soft rounded-lg px-2 py-1 bg-studio-paper-pure'
+          className='focus-ring h-9 cursor-pointer border border-studio-line-control bg-studio-paper-pure px-3'
         >
           {pages.map((p) => (
             <option key={p.id} value={p.id}>
@@ -198,9 +192,8 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
             <ul className='space-y-1'>
               {compare.elements.map((d) => (
                 <li key={d.elementId} className='flex items-center gap-2'>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full border text-xs font-semibold ${CHANGE_STYLE[d.change]}`}
-                  >
+                  <span className='inline-flex items-center gap-1.5 font-semibold'>
+                    <span aria-hidden='true' className={`size-2 ${CHANGE_DOT[d.change]}`} />
                     {t(`provenance.pageHistory.change.${d.change}`)}
                   </span>
                   <span className='font-mono text-xs'>{d.elementType}</span>
@@ -222,16 +215,14 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
           </div>
         )
       ) : (
-        <ul className='divide-y divide-[#E7E7E7]'>
+        <ul className='divide-y divide-studio-line-soft border-t border-studio-line-soft'>
           {history.items.map((h) => (
             <li
               key={h.version}
-              className='p-2.5 flex items-center gap-3 text-xs'
+              className='py-2.5 flex items-center gap-3 text-xs'
               data-testid={`page-event-${h.version}`}
             >
-              <span className='font-mono font-bold text-studio-ink w-10 shrink-0'>
-                v{h.version}
-              </span>
+              <span className='font-bold text-studio-ink w-8 shrink-0'>v{h.version}</span>
               <div className='flex-1 min-w-0'>
                 <div className='text-studio-ink truncate'>{h.summary}</div>
                 <div className='text-xs text-studio-ink-subtle'>
@@ -240,25 +231,22 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
                 </div>
               </div>
               {h.version < history.currentVersion && (
-                <div className='flex gap-1 shrink-0'>
-                  <button
-                    type='button'
+                <div className='flex shrink-0 gap-4'>
+                  <Pressable
                     disabled={busy}
                     onClick={() => handleCompare(h.version)}
-                    className='px-2 py-1 rounded border border-studio-line-soft text-studio-ink-muted font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50'
+                    className='font-semibold text-studio-ink-muted hover:text-studio-ink hover:underline'
                   >
-                    <GitCompare className='w-3.5 h-3.5' />{' '}
                     {t('provenance.pageHistory.compareWithCurrent')}
-                  </button>
+                  </Pressable>
                   {canRestore && (
-                    <button
-                      type='button'
+                    <Pressable
                       disabled={busy}
                       onClick={() => handleRestore(h.version)}
-                      className='px-2 py-1 rounded border border-studio-accent-border text-studio-accent-text font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50'
+                      className='font-semibold text-studio-accent-text hover:underline'
                     >
-                      <RotateCcw className='w-3.5 h-3.5' /> {t('provenance.pageHistory.restoreBtn')}
-                    </button>
+                      {t('provenance.pageHistory.restoreBtn')}
+                    </Pressable>
                   )}
                 </div>
               )}

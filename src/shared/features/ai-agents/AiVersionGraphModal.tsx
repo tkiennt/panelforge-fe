@@ -4,19 +4,13 @@
  * (cạnh nhau / thanh trượt / lớp chồng bán trong suốt) và chồng lớp nhanh lên bản đã duyệt của bước trước.
  * Nói bằng ngôn ngữ nghề vẽ (KE_HOACH_AI_SINH_ANH mục 7 & mục 12 bậc 7).
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  CheckCircle2,
-  Columns2,
-  GitBranch,
-  Layers,
-  MessageSquareText,
-  MoveHorizontal,
-  SlidersHorizontal,
-  Sparkles,
-} from 'lucide-react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { MoveHorizontal } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, EmptyState, Modal, Spinner, Badge } from '@/shared/ui';
+import { cn } from '@/lib/utils';
+import { Alert, Button, EmptyState, Modal, Spinner } from '@/shared/ui';
+import { FilterChips } from '@/shared/ui/dashboard/FilterChips';
+import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import { assignmentService } from '@/services/assignment.service';
 import {
@@ -180,6 +174,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
   const inflightImageKeysRef = useRef<Set<string>>(new Set());
   // Tăng mỗi lần đóng modal: kết quả về sau khi đóng thì bỏ
   const openGenerationRef = useRef(0);
+  const compareTabsId = useId();
   const sliderFrameRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
 
@@ -198,7 +193,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
         err?.response?.data?.error ||
         err?.data?.message ||
         err?.message ||
-        'Không thể gỡ dấu AI cho bản này.';
+        t('aiAgents.aiImage.graphClearAiMarkError');
       setClearError(msg);
     } finally {
       setClearingVersionId(null);
@@ -414,32 +409,6 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
     seriesId,
   ]);
 
-  // Ảnh thu nhỏ trên thẻ: xem nhanh từng bản để chọn; bấm vào = đưa bản đó vào Bản B
-  const renderThumb = (k: string, label: string) => (
-    <button
-      type='button'
-      data-testid={`graph-thumb-${k}`}
-      onClick={() => setCompareBKey(k)}
-      title={`${label} → ${t('aiAgents.aiImage.graphPickB')}`}
-      className={`block w-full cursor-pointer overflow-hidden rounded border bg-studio-hover ${
-        compareBKey === k ? 'border-violet-500' : 'border-studio-line-soft hover:border-violet-300'
-      }`}
-    >
-      {imageUrls[k] ? (
-        <NodeImage
-          src={imageUrls[k]}
-          alt={label}
-          crop={cropOf(nodeByKey.get(k)?.node)}
-          className='mx-auto h-[110px] w-auto max-w-full object-contain'
-        />
-      ) : (
-        <span className='flex h-[110px] items-center justify-center text-studio-ink-subtle'>
-          <Spinner size='sm' tone='current' />
-        </span>
-      )}
-    </button>
-  );
-
   const nodeA = compareAKey ? nodeByKey.get(compareAKey) : undefined;
   const nodeB = compareBKey ? nodeByKey.get(compareBKey) : undefined;
   const urlA = compareAKey ? imageUrls[compareAKey] : undefined;
@@ -473,6 +442,190 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
     setOverlayOpacity(55);
   };
 
+  /** Ảnh thu nhỏ: xem nhanh từng bản; bấm vào = đưa bản đó vào Bản B. */
+  const renderThumb = (k: string, label: string, sha256?: string | null) => (
+    <button
+      type='button'
+      data-testid={`graph-thumb-${k}`}
+      onClick={() => setCompareBKey(k)}
+      aria-label={`${label} → ${t('aiAgents.aiImage.graphPickB')}`}
+      title={sha256 ? `SHA ${sha256.slice(0, 8)}` : undefined}
+      className='focus-ring block h-14 w-20 shrink-0 cursor-pointer overflow-hidden border border-studio-line bg-studio-paper-pure hover:border-studio-ink'
+    >
+      {imageUrls[k] ? (
+        <NodeImage
+          src={imageUrls[k]}
+          alt={label}
+          crop={cropOf(nodeByKey.get(k)?.node)}
+          className='h-full w-full object-contain'
+        />
+      ) : (
+        <span className='flex h-full items-center justify-center text-studio-ink-subtle'>
+          {loadingImageKeys[k] && <Spinner size='sm' tone='current' />}
+        </span>
+      )}
+    </button>
+  );
+
+  const renderPickers = (k: string, label: string) => (
+    <div className='flex shrink-0' role='group' aria-label={label}>
+      {(
+        [
+          ['A', compareAKey, setCompareAKey, t('aiAgents.aiImage.graphPickA')],
+          ['B', compareBKey, setCompareBKey, t('aiAgents.aiImage.graphPickB')],
+        ] as const
+      ).map(([letter, activeKey, pick, pickLabel]) => (
+        <button
+          key={letter}
+          type='button'
+          aria-label={pickLabel}
+          aria-pressed={activeKey === k}
+          title={pickLabel}
+          onClick={() => pick(k)}
+          className={cn(
+            'focus-ring size-8 cursor-pointer border border-studio-ink text-xs font-bold max-md:size-10',
+            letter === 'B' && '-ml-px',
+            activeKey === k
+              ? 'bg-studio-ink text-studio-paper-pure'
+              : 'bg-studio-paper-pure text-studio-ink hover:bg-studio-hover',
+          )}
+        >
+          {letter}
+        </button>
+      ))}
+    </div>
+  );
+
+  /** Các dòng phụ của một bản, bỏ dòng trống. */
+  const joinFacts = (...facts: Array<string | null | undefined | false>) =>
+    facts.filter(Boolean).join(' · ');
+
+  const renderVersion = (v: AiVersionNodeDto, draftNumbers: Map<string, number>) => {
+    const k = nodeKey('Version', v.id);
+    const label = `${scopeLabel(v)} · v${v.versionNumber ?? '?'}`;
+    const downloadRefs = formatAiDownloadRefs(v.aiDownloadDraftIds, draftNumbers);
+    return (
+      <li key={v.id} data-testid={`graph-version-${v.id}`} className='relative py-2.5 pl-5'>
+        <span
+          aria-hidden='true'
+          className={cn(
+            'absolute top-4 -left-1 size-2',
+            v.isCurrent ? 'bg-studio-accent' : 'bg-studio-ink',
+          )}
+        />
+        <div className='flex items-start gap-3'>
+          {renderThumb(k, label, v.sha256)}
+          <div className='min-w-0 flex-1 space-y-0.5'>
+            <p className='font-semibold text-studio-ink'>{label}</p>
+            {v.isCurrent && (
+              <p className='font-medium text-studio-accent-text'>
+                {t('aiAgents.aiImage.graphCurrentBadge')}
+              </p>
+            )}
+            <p className='text-studio-ink-muted'>
+              {joinFacts(nameById[v.byUserId], formatTime(v.createdAt))}
+            </p>
+            {(v.source === 'AiDraft' || v.source === 'AiThumbnail') && (
+              <p className='text-studio-ink-muted'>
+                {v.source === 'AiDraft'
+                  ? t('aiAgents.aiImage.graphSourceAiDraft')
+                  : t('aiAgents.aiImage.graphSourceAiThumbnail')}
+              </p>
+            )}
+            {v.source === 'AiDownload' && (
+              <p
+                className='text-studio-ink-muted'
+                data-testid={`graph-version-ai-download-${v.id}`}
+              >
+                {downloadRefs
+                  ? t('aiAgents.aiImage.basedOnAiBadge', { refs: downloadRefs })
+                  : t('aiAgents.aiImage.basedOnAiFallback')}
+              </p>
+            )}
+            {hasDeclinedAiDownload(v) && (
+              <p
+                className='text-studio-ink-muted'
+                data-testid={`graph-version-ai-declined-${v.id}`}
+                title={t('aiAgents.aiImage.previouslyDownloadedAiTitle')}
+              >
+                {downloadRefs
+                  ? t('aiAgents.aiImage.previouslyDownloadedAiBadge', { refs: downloadRefs })
+                  : t('aiAgents.aiImage.previouslyDownloadedAiFallback')}
+              </p>
+            )}
+            {canClearAiMarks && v.source === 'AiDownload' && (
+              <Button
+                size='sm'
+                variant='secondary'
+                className='mt-1'
+                data-testid={`graph-clear-ai-mark-${v.id}`}
+                disabled={clearingVersionId !== null}
+                onClick={() => void handleClearAiMark(v.id)}
+              >
+                {clearingVersionId === v.id
+                  ? t('aiAgents.aiImage.graphClearingAiMark')
+                  : t('aiAgents.aiImage.graphClearAiMark')}
+              </Button>
+            )}
+          </div>
+          {renderPickers(k, label)}
+        </div>
+      </li>
+    );
+  };
+
+  const renderDraft = (d: AiVersionNodeDto, draftNumber?: number) => {
+    const k = nodeKey('Draft', d.id);
+    const label = `${scopeLabel(d)} · AI #${draftNumber}`;
+    const canCompare = Boolean(nodeByKey.get(k)?.hasImage);
+    const origin = joinFacts(
+      d.parentDraftId && t('aiAgents.aiImage.graphRegeneratedFrom'),
+      d.inputAssetReferenceId && t('aiAgents.aiImage.graphFromPriorInput'),
+      d.previousPanelAssetReferenceId && t('aiAgents.aiImage.previousPanelBadge'),
+      // "Đã dùng" ở dòng trạng thái đã nói đúng ý này.
+      d.usedAssetReferenceId && d.status !== 'Used' && t('aiAgents.aiImage.graphUsedAsVersion'),
+    );
+    return (
+      <li key={d.id} data-testid={`graph-draft-${d.id}`} className='relative py-2.5 pl-5'>
+        <span
+          aria-hidden='true'
+          className={cn(
+            'absolute top-4 -left-1 size-2',
+            d.status === 'Failed'
+              ? 'bg-studio-danger'
+              : d.status === 'Used'
+                ? 'bg-studio-ink'
+                : 'bg-studio-line-control',
+          )}
+        />
+        <div className='flex items-start gap-3'>
+          {canCompare && renderThumb(k, label, d.sha256)}
+          <div className='min-w-0 flex-1 space-y-0.5'>
+            <p className='font-semibold text-studio-ink'>{label}</p>
+            <p className={d.status === 'Failed' ? 'text-studio-danger' : 'text-studio-ink-muted'}>
+              {statusLabel(d.status)}
+            </p>
+            <p className='text-studio-ink-muted'>
+              {toolLabel(d.tool, t)} ·{' '}
+              <span className='whitespace-nowrap'>{formatTime(d.createdAt)}</span>
+            </p>
+            {origin && <p className='text-studio-ink-muted'>{origin}</p>}
+            {d.instruction && (
+              <p
+                data-testid={`graph-draft-instruction-${d.id}`}
+                title={d.instruction}
+                className='line-clamp-2 break-words text-studio-ink'
+              >
+                “{d.instruction}”
+              </p>
+            )}
+          </div>
+          {canCompare && renderPickers(k, label)}
+        </div>
+      </li>
+    );
+  };
+
   return (
     <Modal
       isOpen={isOpen}
@@ -481,24 +634,14 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
       closeLabel={t('aiAgents.aiImage.graphClose')}
       title={t('aiAgents.aiImage.graphModalTitle', { panel: panelLabel })}
     >
-      <div className='space-y-5 text-xs text-studio-ink' data-testid='ai-version-graph-modal'>
+      <div className='space-y-4 text-xs text-studio-ink' data-testid='ai-version-graph-modal'>
         {panels && panels.length > 1 && onSelectPanel && (
-          <div className='flex flex-wrap items-center gap-1.5'>
-            {panels.map((p) => (
-              <button
-                key={p.id}
-                type='button'
-                onClick={() => onSelectPanel(p.id)}
-                className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  p.id === panelId
-                    ? 'border-violet-600 bg-violet-600 text-white'
-                    : 'border-studio-line-soft bg-white text-studio-ink hover:bg-studio-hover'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
+          <FilterChips
+            options={panels}
+            value={panelId}
+            onChange={onSelectPanel}
+            aria-label={t('aiAgents.aiImage.graphPanelPicker')}
+          />
         )}
         {loading ? (
           <div className='flex items-center justify-center gap-2 py-12 text-studio-ink-subtle'>
@@ -511,627 +654,335 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
           <EmptyState title={t('aiAgents.aiImage.graphEmpty')} />
         ) : (
           <>
-            {/* Đồ thị hai dòng song song qua từng bước */}
             {clearError && (
               <Alert tone='danger' data-testid='graph-clear-ai-mark-error'>
                 {clearError}
               </Alert>
             )}
-            <div className='space-y-3' data-testid='ai-version-graph-stages'>
-              {graph.stages.map((stage) => {
-                const overlayTarget: CompareNodeRef | null = stage.currentVersionId
-                  ? { kind: 'Version', id: stage.currentVersionId }
-                  : (() => {
-                      const readyDraft = [...stage.drafts]
-                        .reverse()
-                        .find((d) => d.sha256 || d.status === 'Ready' || d.status === 'Used');
-                      return readyDraft ? { kind: 'Draft', id: readyDraft.id } : null;
-                    })();
-                return (
-                  <section
-                    key={stage.stageId}
-                    data-testid={`graph-stage-${stage.stageId}`}
-                    className='rounded-xl border border-studio-line-soft bg-[#FAF9F5] p-3.5 space-y-3'
-                  >
-                    <div className='flex flex-wrap items-center justify-between gap-2 border-b border-studio-line-soft pb-2'>
-                      <div className='flex flex-wrap items-center gap-2'>
-                        <span className='inline-flex h-5 w-5 items-center justify-center rounded-full bg-studio-ink font-mono text-xs font-bold text-studio-paper-pure'>
-                          {stage.stageOrder}
-                        </span>
+            <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-[24rem_minmax(0,1fr)]'>
+              {/* Các bản theo từng bước: trục đen là bản chính, nhánh xám là nháp AI */}
+              <div
+                className='min-w-0 divide-y divide-studio-line border-y border-studio-line'
+                data-testid='ai-version-graph-stages'
+              >
+                {graph.stages.map((stage) => {
+                  const draftNumbers = numberDrafts(stage.drafts);
+                  const readyDraft = [...stage.drafts]
+                    .reverse()
+                    .find((d) => d.sha256 || d.status === 'Ready' || d.status === 'Used');
+                  const overlayTarget: CompareNodeRef | null = stage.currentVersionId
+                    ? { kind: 'Version', id: stage.currentVersionId }
+                    : readyDraft
+                      ? { kind: 'Draft', id: readyDraft.id }
+                      : null;
+                  return (
+                    <section
+                      key={stage.stageId}
+                      data-testid={`graph-stage-${stage.stageId}`}
+                      className='py-4'
+                    >
+                      <div className='mb-1 flex min-h-8 flex-wrap items-center gap-x-2'>
                         <h3 className='text-sm font-bold text-studio-ink'>
                           {workStageLabel(stage.name, lang)}
                         </h3>
-                        {stage.aiImageTool !== 'None' && (
-                          <Badge tone='ai' size='sm'>
-                            <Sparkles className='h-3 w-3' aria-hidden='true' />
-                            {toolLabel(stage.aiImageTool, t)}
-                          </Badge>
-                        )}
                         {stage.aiPixelsInFinal && (
-                          <Badge tone='brand' size='sm'>
+                          <span className='text-studio-ink-muted'>
                             {t('aiAgents.aiImage.graphPixelsInFinal')}
-                          </Badge>
-                        )}
-                      </div>
-                      {stage.approvedPriorVersionId && overlayTarget && (
-                        <button
-                          type='button'
-                          data-testid={`graph-overlay-prior-${stage.stageId}`}
-                          onClick={() =>
-                            applyPriorOverlay(stage.approvedPriorVersionId!, overlayTarget)
-                          }
-                          className='inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-violet-300 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-900 hover:bg-violet-100'
-                        >
-                          <Layers className='h-3.5 w-3.5' aria-hidden='true' />
-                          <span>{t('aiAgents.aiImage.graphOverlayPriorBtn')}</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <div className='grid grid-cols-1 gap-3 lg:grid-cols-2'>
-                      {/* Dòng chính (Thủ công & Đã dùng) */}
-                      <div className='space-y-2 rounded-lg border border-studio-line-soft bg-white p-2.5'>
-                        <div className='font-bold text-studio-ink'>
-                          {t('aiAgents.aiImage.graphManualLane')} ({stage.versions.length})
-                        </div>
-                        {stage.versions.length === 0 ? (
-                          <p className='text-studio-ink-subtle italic'>
-                            {t('aiAgents.aiImage.manualEmpty')}
-                          </p>
-                        ) : (
-                          <ol className='flex items-stretch gap-2 overflow-x-auto pb-1'>
-                            {(() => {
-                              const stageDraftIndexById = numberDrafts(stage.drafts);
-                              return stage.versions.map((v) => {
-                                const k = nodeKey('Version', v.id);
-                                const isDirectAi =
-                                  v.source === 'AiDraft' || v.source === 'AiThumbnail';
-                                const isAiDownload = v.source === 'AiDownload';
-                                const isDeclinedDownload = hasDeclinedAiDownload(v);
-                                const downloadRefs = formatAiDownloadRefs(
-                                  v.aiDownloadDraftIds,
-                                  stageDraftIndexById,
-                                );
-                                return (
-                                  <li
-                                    key={v.id}
-                                    data-testid={`graph-version-${v.id}`}
-                                    className={`shrink-0 min-w-[170px] rounded-lg border p-2 space-y-1 ${
-                                      v.isCurrent
-                                        ? 'border-studio-accent-border bg-studio-accent-soft'
-                                        : 'border-studio-line-soft bg-[#FCFBF8]'
-                                    }`}
-                                  >
-                                    <div className='flex flex-wrap items-center justify-between gap-1'>
-                                      <span className='font-bold text-studio-ink'>
-                                        {scopeLabel(v)} ·{' '}
-                                        <span className='font-mono'>v{v.versionNumber ?? '?'}</span>
-                                      </span>
-                                      <div className='flex flex-wrap items-center gap-1'>
-                                        {v.isCurrent && (
-                                          <span className='text-xs font-semibold text-studio-success'>
-                                            {t('aiAgents.aiImage.graphCurrentBadge')}
-                                          </span>
-                                        )}
-                                        {isDirectAi && (
-                                          <Badge tone='ai' size='sm'>
-                                            {v.source === 'AiDraft'
-                                              ? t('aiAgents.aiImage.graphSourceAiDraft')
-                                              : t('aiAgents.aiImage.graphSourceAiThumbnail')}
-                                          </Badge>
-                                        )}
-                                        {isAiDownload && (
-                                          <Badge
-                                            tone='ai'
-                                            size='sm'
-                                            data-testid={`graph-version-ai-download-${v.id}`}
-                                          >
-                                            {downloadRefs
-                                              ? t('aiAgents.aiImage.basedOnAiBadge', {
-                                                  refs: downloadRefs,
-                                                })
-                                              : t('aiAgents.aiImage.basedOnAiFallback')}
-                                          </Badge>
-                                        )}
-                                        {isDeclinedDownload && (
-                                          <Badge
-                                            tone='warning'
-                                            size='sm'
-                                            data-testid={`graph-version-ai-declined-${v.id}`}
-                                            title={t(
-                                              'aiAgents.aiImage.previouslyDownloadedAiTitle',
-                                            )}
-                                          >
-                                            {downloadRefs
-                                              ? t('aiAgents.aiImage.previouslyDownloadedAiBadge', {
-                                                  refs: downloadRefs,
-                                                })
-                                              : t(
-                                                  'aiAgents.aiImage.previouslyDownloadedAiFallback',
-                                                )}
-                                          </Badge>
-                                        )}
-                                      </div>
-                                    </div>
-                                    <div className='text-xs text-studio-ink-muted'>
-                                      {nameById[v.byUserId] || v.byUserId.slice(0, 8)} ·{' '}
-                                      {formatTime(v.createdAt)}
-                                    </div>
-                                    {renderThumb(
-                                      k,
-                                      `${scopeLabel(v)} · v${v.versionNumber ?? '?'}`,
-                                    )}
-                                    {v.sha256 && (
-                                      <div className='font-mono text-xs text-studio-ink-subtle'>
-                                        sha: {v.sha256.slice(0, 8)}
-                                      </div>
-                                    )}
-                                    <div className='flex gap-1 pt-1'>
-                                      <button
-                                        type='button'
-                                        onClick={() => setCompareAKey(k)}
-                                        className={`flex-1 cursor-pointer rounded border px-1.5 py-0.5 text-xs font-semibold ${
-                                          compareAKey === k
-                                            ? 'border-studio-accent bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover'
-                                            : 'border-studio-line-soft bg-white text-studio-ink hover:bg-studio-hover'
-                                        }`}
-                                      >
-                                        {t('aiAgents.aiImage.graphPickA')}
-                                      </button>
-                                      <button
-                                        type='button'
-                                        onClick={() => setCompareBKey(k)}
-                                        className={`flex-1 cursor-pointer rounded border px-1.5 py-0.5 text-xs font-semibold ${
-                                          compareBKey === k
-                                            ? 'border-violet-600 bg-violet-600 text-white'
-                                            : 'border-studio-line-soft bg-white text-studio-ink hover:bg-studio-hover'
-                                        }`}
-                                      >
-                                        {t('aiAgents.aiImage.graphPickB')}
-                                      </button>
-                                    </div>
-                                    {canClearAiMarks && isAiDownload && !isDirectAi && (
-                                      <button
-                                        type='button'
-                                        data-testid={`graph-clear-ai-mark-${v.id}`}
-                                        disabled={clearingVersionId !== null}
-                                        onClick={() => void handleClearAiMark(v.id)}
-                                        className='mt-1 w-full cursor-pointer rounded border border-studio-success/40 bg-studio-mint-soft px-2 py-0.5 text-xs font-semibold text-studio-success hover:bg-studio-mint-soft disabled:opacity-50'
-                                      >
-                                        {clearingVersionId === v.id ? 'Đang gỡ...' : 'Gỡ dấu AI'}
-                                      </button>
-                                    )}
-                                  </li>
-                                );
-                              });
-                            })()}
-                          </ol>
-                        )}
-                      </div>
-
-                      {/* Dòng nháp AI song song */}
-                      <div className='space-y-2 rounded-lg border border-violet-200/80 bg-violet-50/20 p-2.5'>
-                        <div className='flex items-center gap-1.5 font-bold text-violet-900'>
-                          <GitBranch className='h-3.5 w-3.5' aria-hidden='true' />
-                          <span>
-                            {t('aiAgents.aiImage.graphAiLane')} ({stage.drafts.length})
                           </span>
-                        </div>
-                        {stage.drafts.length === 0 ? (
-                          <p className='text-studio-ink-subtle italic'>
-                            {t('aiAgents.aiImage.draftsEmpty')}
-                          </p>
-                        ) : (
-                          <ol className='flex items-stretch gap-2 overflow-x-auto pb-1'>
-                            {stage.drafts.map((d) => {
-                              const k = nodeKey('Draft', d.id);
-                              const draftNumber = numberDrafts(stage.drafts).get(d.id);
-                              const canCompare = Boolean(
-                                d.sha256 || d.status === 'Ready' || d.status === 'Used',
-                              );
-                              return (
-                                <li
-                                  key={d.id}
-                                  data-testid={`graph-draft-${d.id}`}
-                                  className={`shrink-0 min-w-[180px] rounded-lg border p-2 space-y-1 ${
-                                    d.status === 'Discarded'
-                                      ? 'border-dashed border-studio-line-control bg-studio-hover opacity-75'
-                                      : 'border-violet-200 bg-white'
-                                  }`}
-                                >
-                                  <div className='flex items-center justify-between gap-1'>
-                                    <span className='font-bold text-violet-900'>
-                                      {scopeLabel(d)} ·{' '}
-                                      <span className='font-mono'>AI #{draftNumber}</span>
-                                    </span>
-                                    <span className='rounded bg-studio-hover px-1.5 py-0.2 text-xs font-semibold text-studio-ink'>
-                                      {statusLabel(d.status)}
-                                    </span>
-                                  </div>
-                                  <div className='text-xs text-studio-ink-muted'>
-                                    {toolLabel(d.tool, t)} · {formatTime(d.createdAt)}
-                                  </div>
-                                  <div className='flex flex-wrap gap-1'>
-                                    {d.parentDraftId && (
-                                      <span className='rounded bg-studio-info/10 px-1.5 py-0.2 text-xs text-studio-info'>
-                                        {t('aiAgents.aiImage.graphRegeneratedFrom')}
-                                      </span>
-                                    )}
-                                    {d.inputAssetReferenceId && (
-                                      <span className='rounded bg-studio-warning-soft px-1.5 py-0.2 text-xs text-studio-warning'>
-                                        {t('aiAgents.aiImage.graphFromPriorInput')}
-                                      </span>
-                                    )}
-                                    {d.previousPanelAssetReferenceId && (
-                                      <span className='rounded bg-studio-info/10 px-1.5 py-0.2 text-xs text-studio-info'>
-                                        {t('aiAgents.aiImage.previousPanelBadge')}
-                                      </span>
-                                    )}
-                                    {d.usedAssetReferenceId && (
-                                      <span className='rounded bg-studio-mint-soft px-1.5 py-0.2 text-xs font-semibold text-studio-success'>
-                                        {t('aiAgents.aiImage.graphUsedAsVersion')}
-                                      </span>
-                                    )}
-                                  </div>
-                                  {d.instruction && (
-                                    <p
-                                      data-testid={`graph-draft-instruction-${d.id}`}
-                                      title={d.instruction}
-                                      className='flex max-w-[200px] items-start gap-1 rounded bg-violet-50 px-1.5 py-1 text-xs text-violet-900'
-                                    >
-                                      <MessageSquareText
-                                        className='mt-0.5 h-3 w-3 shrink-0'
-                                        aria-hidden='true'
-                                      />
-                                      <span className='line-clamp-3 break-words'>
-                                        “{d.instruction}”
-                                      </span>
-                                    </p>
-                                  )}
-                                  {canCompare &&
-                                    renderThumb(k, `${scopeLabel(d)} · AI #${draftNumber}`)}
-                                  {d.sha256 && (
-                                    <div className='font-mono text-xs text-studio-ink-subtle'>
-                                      sha: {d.sha256.slice(0, 8)}
-                                    </div>
-                                  )}
-                                  {canCompare && (
-                                    <div className='flex gap-1 pt-1'>
-                                      <button
-                                        type='button'
-                                        onClick={() => setCompareAKey(k)}
-                                        className={`flex-1 cursor-pointer rounded border px-1.5 py-0.5 text-xs font-semibold ${
-                                          compareAKey === k
-                                            ? 'border-studio-accent bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover'
-                                            : 'border-studio-line-soft bg-white text-studio-ink hover:bg-studio-hover'
-                                        }`}
-                                      >
-                                        {t('aiAgents.aiImage.graphPickA')}
-                                      </button>
-                                      <button
-                                        type='button'
-                                        onClick={() => setCompareBKey(k)}
-                                        className={`flex-1 cursor-pointer rounded border px-1.5 py-0.5 text-xs font-semibold ${
-                                          compareBKey === k
-                                            ? 'border-violet-600 bg-violet-600 text-white'
-                                            : 'border-studio-line-soft bg-white text-studio-ink hover:bg-studio-hover'
-                                        }`}
-                                      >
-                                        {t('aiAgents.aiImage.graphPickB')}
-                                      </button>
-                                    </div>
-                                  )}
-                                </li>
-                              );
-                            })}
-                          </ol>
+                        )}
+                        {stage.approvedPriorVersionId && overlayTarget && (
+                          <Button
+                            size='sm'
+                            variant='secondary'
+                            className='ml-auto'
+                            data-testid={`graph-overlay-prior-${stage.stageId}`}
+                            onClick={() =>
+                              applyPriorOverlay(stage.approvedPriorVersionId!, overlayTarget)
+                            }
+                          >
+                            {t('aiAgents.aiImage.graphOverlayPriorBtn')}
+                          </Button>
                         )}
                       </div>
-                    </div>
-                  </section>
-                );
-              })}
-
-              {/* Ảnh tham khảo độc lập */}
-              {graph.references.length > 0 && (
-                <section className='rounded-xl border border-dashed border-studio-line-control bg-white p-3 space-y-2'>
-                  <h4 className='font-bold text-studio-ink'>
-                    {t('aiAgents.aiImage.graphReferencesTitle')} ({graph.references.length})
-                  </h4>
-                  <div className='flex flex-wrap gap-2'>
-                    {graph.references.map((r, i) => {
-                      const k = nodeKey('Draft', r.id);
-                      const canCompare = Boolean(r.sha256 || r.status === 'Ready');
-                      return (
-                        <div
-                          key={r.id}
-                          className='rounded-lg border border-studio-line-soft bg-[#FAF9F5] px-2.5 py-1.5 space-y-1'
+                      {stage.versions.length === 0 ? (
+                        <p className='text-studio-ink-muted'>{t('aiAgents.aiImage.manualEmpty')}</p>
+                      ) : (
+                        <ol
+                          aria-label={t('aiAgents.aiImage.graphManualLane')}
+                          className='ml-1 border-l border-studio-ink'
                         >
-                          <div className='font-semibold text-studio-ink'>
-                            {t('aiAgents.aiImage.purposeReference')} #{i + 1} ·{' '}
-                            {statusLabel(r.status)}
-                          </div>
-                          {canCompare &&
-                            renderThumb(k, `${t('aiAgents.aiImage.purposeReference')} #${i + 1}`)}
-                          {canCompare && (
-                            <div className='flex gap-1'>
-                              <button
-                                type='button'
-                                onClick={() => setCompareAKey(k)}
-                                className='cursor-pointer rounded border border-studio-line-soft bg-white px-2 py-0.5 text-xs font-semibold hover:bg-studio-hover'
-                              >
-                                {t('aiAgents.aiImage.graphPickA')}
-                              </button>
-                              <button
-                                type='button'
-                                onClick={() => setCompareBKey(k)}
-                                className='cursor-pointer rounded border border-studio-line-soft bg-white px-2 py-0.5 text-xs font-semibold hover:bg-studio-hover'
-                              >
-                                {t('aiAgents.aiImage.graphPickB')}
-                              </button>
-                            </div>
-                          )}
+                          {stage.versions.map((v) => renderVersion(v, draftNumbers))}
+                        </ol>
+                      )}
+                      {stage.drafts.length > 0 && (
+                        <div className='mt-2 ml-6'>
+                          <h4 className='font-semibold text-studio-ink-muted'>
+                            {t('aiAgents.aiImage.graphAiLane')}
+                          </h4>
+                          <ol className='ml-1 border-l border-studio-line-control'>
+                            {stage.drafts.map((d) => renderDraft(d, draftNumbers.get(d.id)))}
+                          </ol>
                         </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              )}
-            </div>
+                      )}
+                    </section>
+                  );
+                })}
 
-            {/* Khung so sánh hai bản bất kỳ + Lớp chồng */}
-            {comparableNodes.length > 0 && (
-              <section
-                data-testid='ai-compare-panel'
-                className='space-y-3 rounded-xl border border-studio-line-soft bg-white p-4'
-              >
-                <div className='flex flex-wrap items-end justify-between gap-3 border-b border-studio-line-soft pb-3'>
-                  <div className='flex flex-wrap items-end gap-3'>
-                    <label className='flex flex-col gap-1 font-semibold text-studio-ink'>
-                      <span>{t('aiAgents.aiImage.compareLabelA')}</span>
-                      <select
-                        data-testid='ai-compare-select-a'
-                        value={compareAKey}
-                        onChange={(e) => setCompareAKey(e.target.value)}
-                        className='rounded-lg border border-studio-line-control bg-white px-2.5 py-1.5 text-xs font-medium'
-                      >
-                        {comparableNodes.map((n) => (
-                          <option key={n.key} value={n.key}>
-                            {n.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className='flex flex-col gap-1 font-semibold text-studio-ink'>
-                      <span>{t('aiAgents.aiImage.compareLabelB')}</span>
-                      <select
-                        data-testid='ai-compare-select-b'
-                        value={compareBKey}
-                        onChange={(e) => setCompareBKey(e.target.value)}
-                        className='rounded-lg border border-studio-line-control bg-white px-2.5 py-1.5 text-xs font-medium'
-                      >
-                        {comparableNodes.map((n) => (
-                          <option key={n.key} value={n.key}>
-                            {n.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                {graph.references.length > 0 && (
+                  <section className='py-4'>
+                    <h3 className='text-sm font-bold text-studio-ink'>
+                      {t('aiAgents.aiImage.graphReferencesTitle')}
+                    </h3>
+                    <ul className='divide-y divide-studio-line-soft'>
+                      {graph.references.map((r, i) => {
+                        const k = nodeKey('Draft', r.id);
+                        const canCompare = Boolean(nodeByKey.get(k)?.hasImage);
+                        const label = `${t('aiAgents.aiImage.purposeReference')} #${i + 1}`;
+                        return (
+                          <li key={r.id} className='flex items-start gap-3 py-2.5'>
+                            {canCompare && renderThumb(k, label, r.sha256)}
+                            <div className='min-w-0 flex-1 space-y-0.5'>
+                              <p className='font-semibold'>{label}</p>
+                              <p className='text-studio-ink-muted'>{statusLabel(r.status)}</p>
+                            </div>
+                            {canCompare && renderPickers(k, label)}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                )}
+              </div>
+
+              {/* So sánh hai bản: trên máy tính luôn nằm trong tầm mắt khi cuộn danh sách */}
+              {comparableNodes.length > 0 && (
+                <section
+                  data-testid='ai-compare-panel'
+                  aria-label={t('aiAgents.aiImage.compareTitle')}
+                  className='min-w-0 space-y-4 max-lg:order-first lg:sticky lg:top-0'
+                >
+                  <div className='flex flex-wrap items-center justify-between gap-3'>
+                    <SegTabs
+                      idPrefix={compareTabsId}
+                      aria-label={t('aiAgents.aiImage.compareTitle')}
+                      value={compareMode}
+                      onChange={(id) => setCompareMode(id as AiCompareMode)}
+                      items={[
+                        {
+                          id: 'side-by-side',
+                          label: t('aiAgents.aiImage.compareModeSideBySide'),
+                          testId: 'ai-compare-mode-side-by-side',
+                        },
+                        {
+                          id: 'slider',
+                          label: t('aiAgents.aiImage.compareModeSlider'),
+                          testId: 'ai-compare-mode-slider',
+                        },
+                        {
+                          id: 'overlay',
+                          label: t('aiAgents.aiImage.compareModeOverlay'),
+                          testId: 'ai-compare-mode-overlay',
+                        },
+                      ]}
+                    />
                     {isSameSha256 && (
                       <span
                         data-testid='compare-same-sha256'
-                        className='inline-flex items-center gap-1 rounded-full border border-studio-success/40 bg-studio-mint-soft px-2.5 py-1 text-xs font-semibold text-studio-success'
+                        className='inline-flex items-center gap-1.5 font-medium text-studio-ink-muted'
                       >
-                        <CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />
+                        <span aria-hidden='true' className='size-2 bg-studio-ink' />
                         {t('aiAgents.aiImage.compareSameSha256')}
                       </span>
                     )}
                   </div>
 
-                  <div
-                    role='tablist'
-                    className='inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-hover p-1'
-                  >
+                  <div className='grid grid-cols-1 gap-x-4 gap-y-2 md:grid-cols-2'>
                     {(
                       [
-                        {
-                          mode: 'side-by-side' as const,
-                          icon: Columns2,
-                          label: t('aiAgents.aiImage.compareModeSideBySide'),
-                        },
-                        {
-                          mode: 'slider' as const,
-                          icon: SlidersHorizontal,
-                          label: t('aiAgents.aiImage.compareModeSlider'),
-                        },
-                        {
-                          mode: 'overlay' as const,
-                          icon: Layers,
-                          label: t('aiAgents.aiImage.compareModeOverlay'),
-                        },
+                        ['A', 'a', compareAKey, setCompareAKey, 'compareLabelA'],
+                        ['B', 'b', compareBKey, setCompareBKey, 'compareLabelB'],
                       ] as const
-                    ).map(({ mode, icon: Icon, label }) => (
-                      <button
-                        key={mode}
-                        type='button'
-                        role='tab'
-                        data-testid={`ai-compare-mode-${mode}`}
-                        aria-selected={compareMode === mode}
-                        onClick={() => setCompareMode(mode)}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                          compareMode === mode
-                            ? 'bg-violet-600 text-white'
-                            : 'text-studio-ink hover:bg-studio-track'
-                        }`}
-                      >
-                        <Icon className='h-3.5 w-3.5' aria-hidden='true' />
-                        <span>{label}</span>
-                      </button>
+                    ).map(([letter, id, value, pick, labelKey]) => (
+                      <label key={id} className='flex min-w-0 items-center'>
+                        <span
+                          aria-hidden='true'
+                          className='grid size-10 shrink-0 place-items-center bg-studio-ink text-sm font-bold text-studio-paper-pure'
+                        >
+                          {letter}
+                        </span>
+                        <select
+                          data-testid={`ai-compare-select-${id}`}
+                          aria-label={t(`aiAgents.aiImage.${labelKey}`)}
+                          value={value}
+                          onChange={(e) => pick(e.target.value)}
+                          className='focus-ring h-10 min-w-0 flex-1 truncate border border-studio-ink bg-studio-paper-pure px-2.5 text-xs font-medium text-studio-ink'
+                        >
+                          {comparableNodes.map((n) => (
+                            <option key={n.key} value={n.key}>
+                              {n.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                     ))}
                   </div>
-                </div>
 
-                {compareMode === 'side-by-side' ? (
                   <div
-                    data-testid='ai-compare-side-by-side'
-                    className='grid grid-cols-1 gap-4 rounded-xl bg-studio-hover p-4 md:grid-cols-2'
+                    role='tabpanel'
+                    id={`${compareTabsId}-panel-${compareMode}`}
+                    aria-labelledby={`${compareTabsId}-segtab-${compareMode}`}
                   >
-                    {[
-                      {
-                        key: 'a',
-                        node: nodeA,
-                        url: urlA,
-                        loadingImg: loadingImageKeys[compareAKey],
-                      },
-                      {
-                        key: 'b',
-                        node: nodeB,
-                        url: urlB,
-                        loadingImg: loadingImageKeys[compareBKey],
-                      },
-                    ].map((side) => (
-                      <figure key={side.key} className='flex flex-col items-center gap-2'>
-                        <figcaption className='rounded-full border border-studio-line-soft bg-white px-3 py-0.5 text-xs font-semibold text-studio-ink'>
-                          {side.node?.label ?? '—'}
-                        </figcaption>
-                        <div className='flex min-h-[240px] w-full items-center justify-center rounded-lg border border-studio-line-soft bg-white p-2'>
-                          {side.url ? (
+                    {compareMode === 'side-by-side' ? (
+                      <div
+                        data-testid='ai-compare-side-by-side'
+                        className='grid grid-cols-1 gap-4 md:grid-cols-2'
+                      >
+                        {[
+                          { key: 'a', node: nodeA, url: urlA, busy: loadingImageKeys[compareAKey] },
+                          { key: 'b', node: nodeB, url: urlB, busy: loadingImageKeys[compareBKey] },
+                        ].map((side) => (
+                          <div
+                            key={side.key}
+                            className='flex min-h-[240px] items-center justify-center border border-studio-line bg-studio-paper-pure p-2'
+                          >
+                            {side.url ? (
+                              <NodeImage
+                                src={side.url}
+                                alt={side.node?.label ?? ''}
+                                crop={cropOf(side.node?.node)}
+                                className='h-auto max-h-[58vh] w-auto max-w-full object-contain'
+                              />
+                            ) : side.busy ? (
+                              <span className='inline-flex items-center gap-1.5 text-studio-ink-subtle'>
+                                <Spinner size='sm' tone='current' />
+                                {t('aiAgents.aiImage.compareLoadingImage')}
+                              </span>
+                            ) : (
+                              <span className='text-studio-ink-subtle'>
+                                {t('aiAgents.aiImage.compareNoImage')}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : compareMode === 'slider' ? (
+                      <div
+                        data-testid='ai-compare-slider'
+                        className='flex flex-col items-center gap-3'
+                      >
+                        <div
+                          ref={sliderFrameRef}
+                          onPointerDown={(e) => {
+                            draggingRef.current = true;
+                            e.currentTarget.setPointerCapture?.(e.pointerId);
+                            updateSplitFromClientX(e.clientX);
+                          }}
+                          onPointerMove={(e) => {
+                            if (draggingRef.current) updateSplitFromClientX(e.clientX);
+                          }}
+                          onPointerUp={() => {
+                            draggingRef.current = false;
+                          }}
+                          onPointerCancel={() => {
+                            draggingRef.current = false;
+                          }}
+                          className='relative inline-block cursor-ew-resize touch-pan-y select-none overflow-hidden border border-studio-line bg-studio-paper-pure'
+                        >
+                          {urlB ? (
                             <NodeImage
-                              src={side.url}
-                              alt={side.node?.label ?? ''}
-                              crop={cropOf(side.node?.node)}
-                              className='h-auto max-h-[52vh] w-auto max-w-full object-contain'
+                              src={urlB}
+                              alt={nodeB?.label ?? ''}
+                              crop={cropOf(nodeB?.node)}
+                              className='block h-auto max-h-[58vh] w-auto max-w-full object-contain'
                             />
-                          ) : side.loadingImg ? (
-                            <span className='inline-flex items-center gap-1.5 text-studio-ink-subtle'>
-                              <Spinner size='sm' tone='current' />
-                              {t('aiAgents.aiImage.compareLoadingImage')}
-                            </span>
                           ) : (
-                            <span className='text-studio-ink-subtle'>
+                            <div className='flex h-[40vh] w-[320px] max-w-full items-center justify-center text-studio-ink-subtle'>
                               {t('aiAgents.aiImage.compareNoImage')}
+                            </div>
+                          )}
+                          {urlA && (
+                            <div
+                              style={{ clipPath: `inset(0 ${100 - splitPercent}% 0 0)` }}
+                              className='pointer-events-none absolute inset-0 bg-studio-paper-pure'
+                            >
+                              <NodeImage
+                                src={urlA}
+                                alt={nodeA?.label ?? ''}
+                                crop={cropOf(nodeA?.node)}
+                                className='h-full w-full object-contain'
+                              />
+                            </div>
+                          )}
+                          <div
+                            aria-hidden='true'
+                            style={{ left: `${splitPercent}%` }}
+                            className='pointer-events-none absolute inset-y-0 -ml-px w-0.5 bg-studio-accent'
+                          >
+                            <span className='absolute top-1/2 left-1/2 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center bg-studio-action text-studio-accent-ink'>
+                              <MoveHorizontal className='size-3.5' />
                             </span>
+                          </div>
+                        </div>
+                        <input
+                          type='range'
+                          min={0}
+                          max={100}
+                          value={splitPercent}
+                          onChange={(e) => setSplitPercent(Number(e.target.value))}
+                          aria-label={t('aiAgents.aiImage.compareSliderAria')}
+                          data-testid='ai-compare-slider-input'
+                          className='w-full max-w-md accent-studio-accent'
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        data-testid='ai-compare-overlay'
+                        className='flex flex-col items-center gap-3'
+                      >
+                        <div className='relative inline-block overflow-hidden border border-studio-line bg-studio-paper-pure'>
+                          {urlA ? (
+                            <NodeImage
+                              src={urlA}
+                              alt={nodeA?.label ?? ''}
+                              crop={cropOf(nodeA?.node)}
+                              className='block h-auto max-h-[58vh] w-auto max-w-full object-contain'
+                            />
+                          ) : (
+                            <div className='flex h-[40vh] w-[320px] max-w-full items-center justify-center text-studio-ink-subtle'>
+                              {t('aiAgents.aiImage.compareNoImage')}
+                            </div>
+                          )}
+                          {urlB && (
+                            <NodeImage
+                              src={urlB}
+                              alt={nodeB?.label ?? ''}
+                              crop={cropOf(nodeB?.node)}
+                              testId='ai-compare-overlay-img'
+                              style={{ opacity: overlayOpacity / 100 }}
+                              className='pointer-events-none absolute inset-0 h-full w-full object-contain'
+                            />
                           )}
                         </div>
-                      </figure>
-                    ))}
-                  </div>
-                ) : compareMode === 'slider' ? (
-                  <div
-                    data-testid='ai-compare-slider'
-                    className='flex flex-col items-center gap-3 rounded-xl bg-studio-hover p-4'
-                  >
-                    <div
-                      ref={sliderFrameRef}
-                      onPointerDown={(e) => {
-                        draggingRef.current = true;
-                        e.currentTarget.setPointerCapture?.(e.pointerId);
-                        updateSplitFromClientX(e.clientX);
-                      }}
-                      onPointerMove={(e) => {
-                        if (draggingRef.current) updateSplitFromClientX(e.clientX);
-                      }}
-                      onPointerUp={() => {
-                        draggingRef.current = false;
-                      }}
-                      onPointerCancel={() => {
-                        draggingRef.current = false;
-                      }}
-                      className='relative inline-block cursor-ew-resize select-none overflow-hidden rounded-lg border border-studio-line-soft bg-white'
-                    >
-                      {urlB ? (
-                        <NodeImage
-                          src={urlB}
-                          alt={nodeB?.label ?? ''}
-                          crop={cropOf(nodeB?.node)}
-                          className='block h-auto max-h-[55vh] w-auto max-w-full object-contain'
-                        />
-                      ) : (
-                        <div className='flex h-[40vh] w-[320px] items-center justify-center text-studio-ink-subtle'>
-                          {t('aiAgents.aiImage.compareNoImage')}
-                        </div>
-                      )}
-                      {urlA && (
-                        <div
-                          style={{ clipPath: `inset(0 ${100 - splitPercent}% 0 0)` }}
-                          className='pointer-events-none absolute inset-0'
-                        >
-                          <NodeImage
-                            src={urlA}
-                            alt={nodeA?.label ?? ''}
-                            crop={cropOf(nodeA?.node)}
-                            className='h-full w-full object-contain'
+                        <label className='flex w-full max-w-md items-center gap-3 font-medium text-studio-ink'>
+                          <span className='shrink-0 tabular-nums'>
+                            {t('aiAgents.aiImage.compareOverlayOpacity', { pct: overlayOpacity })}
+                          </span>
+                          <input
+                            type='range'
+                            min={0}
+                            max={100}
+                            value={overlayOpacity}
+                            onChange={(e) => setOverlayOpacity(Number(e.target.value))}
+                            data-testid='ai-compare-overlay-opacity'
+                            className='min-w-0 flex-1 accent-studio-accent'
                           />
-                        </div>
-                      )}
-                      <div
-                        aria-hidden='true'
-                        style={{ left: `${splitPercent}%` }}
-                        className='pointer-events-none absolute inset-y-0 -ml-px w-0.5 bg-violet-600'
-                      >
-                        <span className='absolute left-1/2 top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-violet-600 text-white shadow'>
-                          <MoveHorizontal className='h-3.5 w-3.5' />
-                        </span>
+                        </label>
                       </div>
-                    </div>
-                    <input
-                      type='range'
-                      min={0}
-                      max={100}
-                      value={splitPercent}
-                      onChange={(e) => setSplitPercent(Number(e.target.value))}
-                      aria-label={t('aiAgents.aiImage.compareSliderAria')}
-                      data-testid='ai-compare-slider-input'
-                      className='w-full max-w-md accent-violet-600'
-                    />
+                    )}
                   </div>
-                ) : (
-                  <div
-                    data-testid='ai-compare-overlay'
-                    className='flex flex-col items-center gap-3 rounded-xl bg-studio-hover p-4'
-                  >
-                    <div className='relative inline-block overflow-hidden rounded-lg border border-studio-line-soft bg-white'>
-                      {urlA ? (
-                        <NodeImage
-                          src={urlA}
-                          alt={nodeA?.label ?? ''}
-                          crop={cropOf(nodeA?.node)}
-                          className='block h-auto max-h-[55vh] w-auto max-w-full object-contain'
-                        />
-                      ) : (
-                        <div className='flex h-[40vh] w-[320px] items-center justify-center text-studio-ink-subtle'>
-                          {t('aiAgents.aiImage.compareNoImage')}
-                        </div>
-                      )}
-                      {urlB && (
-                        <NodeImage
-                          src={urlB}
-                          alt={nodeB?.label ?? ''}
-                          crop={cropOf(nodeB?.node)}
-                          testId='ai-compare-overlay-img'
-                          style={{ opacity: overlayOpacity / 100 }}
-                          className='pointer-events-none absolute inset-0 h-full w-full object-contain'
-                        />
-                      )}
-                    </div>
-                    <label className='flex w-full max-w-md items-center gap-3 font-semibold text-studio-ink'>
-                      <span className='shrink-0'>
-                        {t('aiAgents.aiImage.compareOverlayOpacity', { pct: overlayOpacity })}
-                      </span>
-                      <input
-                        type='range'
-                        min={0}
-                        max={100}
-                        value={overlayOpacity}
-                        onChange={(e) => setOverlayOpacity(Number(e.target.value))}
-                        data-testid='ai-compare-overlay-opacity'
-                        className='flex-1 accent-violet-600'
-                      />
-                    </label>
-                  </div>
-                )}
-              </section>
-            )}
+                </section>
+              )}
+            </div>
           </>
         )}
       </div>

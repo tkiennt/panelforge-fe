@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ChapterDto } from '@/services/chapter.service';
@@ -11,14 +11,26 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { StatusText, type StatusTextTone } from '@/shared/ui/dashboard/StatusText';
+import { Panel } from '@/shared/ui/dashboard/Panel';
+import { PageLayoutThumb } from '@/shared/components/PageLayoutThumb';
+import { isBalloonType, pageLetteringProgress } from '@/shared/features/lettering/letteringScript';
+import { buildChapterScriptLines } from '@/shared/features/lettering/deskScript';
+import {
+  memberScriptKey,
+  readMemberScriptLines,
+} from '@/shared/features/script-review/readMemberScript';
+import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
+import { lettererDeskKeys } from '@/roles/letterer/hooks/useLettererDeskData';
+import type { PageDto } from '@/services/page.service';
+import { elementService } from '@/services/element.service';
+import type { PanelDto } from '@/types';
 import { workStageLabel } from '@/shared/lib/workDisplay';
 import { LettererChangeRequestList } from '@/roles/letterer/components/LettererChangeRequestList';
 import { useLettererChangeRequests } from '@/roles/letterer/hooks/useLettererChangeRequests';
 import {
   classifyLetterTask,
   LETTER_STATE_ORDER as STATE_ORDER,
-  LETTER_STATE_TONE as STATE_TONE,
   type LetterPageState,
 } from '@/roles/letterer/lib/letterPageState';
 
@@ -64,6 +76,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
 }) => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
+  const client = useQueryClient();
   const isProduction = phase === 'production';
 
   const letterTasks = useMemo(
@@ -107,6 +120,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
         }
       }
       return {
+        id: page.id,
         pageNumber: page.pageNumber,
         state,
         isMine: Boolean(mine),
@@ -136,6 +150,32 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
     pagesByState.get('doing')?.[0] ??
     pagesByState.get('ready')?.[0];
 
+  // The task grid has no balloon data. Share the script tab's snapshots for openable pages.
+  const { data: scriptLines = [] } = useQuery({
+    queryKey: [...lettererDeskKeys.script(chapter.id), ...memberScriptKey(chapter)],
+    queryFn: async () => buildChapterScriptLines(await readMemberScriptLines(chapter)),
+    enabled:
+      isProduction &&
+      !isMeError &&
+      !isMeLoading &&
+      !taskGridError &&
+      pageStates.some((page) => page.isMine && !!page.state && page.state !== 'locked'),
+  });
+  const snapshots = useQueries({
+    queries: pageStates.map((page) => ({
+      queryKey: ['page-snapshot', page.id],
+      queryFn: () => elementService.fetchPageSnapshot(page.id),
+      enabled:
+        isProduction &&
+        !isMeError &&
+        !isMeLoading &&
+        !taskGridError &&
+        page.isMine &&
+        !!page.state &&
+        page.state !== 'locked',
+      retry: false,
+    })),
+  });
   const deskUrl = (page?: number | null) =>
     buildLettererDeskUrl(workspaceId, seriesId, { chapterId: chapter.id, page });
 
@@ -152,6 +192,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
   if (phase === 'preProduction') {
     return (
       <EmptyState
+        className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
         title={t(
           'production.pipelineTab.notStarted',
           { n: chapter.chapterNumber },
@@ -169,6 +210,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
   if (!isProduction) {
     return (
       <EmptyState
+        className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
         title={t(
           'production.lettererLetter.notLetteringPhase',
           { n: chapter.chapterNumber },
@@ -186,8 +228,8 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
   if (isTaskGridLoading || isMeLoading) {
     return (
       <div className='grid grid-cols-1 gap-4 min-[1101px]:grid-cols-[1fr_320px]'>
-        <Skeleton className='h-56 w-full rounded-xl' />
-        <Skeleton className='h-56 w-full rounded-xl' />
+        <Skeleton className='h-56 w-full rounded-none' />
+        <Skeleton className='h-56 w-full rounded-none' />
       </div>
     );
   }
@@ -195,6 +237,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
   if (taskGridError || isMeError) {
     return (
       <Alert
+        className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
         tone='danger'
         title={
           taskGridError
@@ -219,6 +262,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
   if (!taskGrid || taskGrid.pages.length === 0) {
     return (
       <EmptyState
+        className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
         title={t(
           'production.pipelineTab.notStarted',
           { n: chapter.chapterNumber },
@@ -245,143 +289,34 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
 
   const hasRequestsPanel = crQuery.isLoading || crQuery.isError || changeRequests.items.length > 0;
 
+  const tones: Record<LetterPageState, StatusTextTone> = {
+    doing: 'todo',
+    ready: 'todo',
+    fix: 'rework',
+    locked: 'waiting',
+    review: 'waiting',
+    done: 'done',
+  };
+  // Prefer the desk layout when cached, otherwise preview the placed balloons.
+  const layout = client.getQueryData<{
+    pages: PageDto[];
+    panelsByPageId: Record<string, PanelDto[]>;
+  }>(lettererDeskKeys.pages(chapter.id));
   return (
-    <div
-      className={cn(
-        'grid items-start gap-4',
-        hasRequestsPanel && 'min-[1200px]:grid-cols-[minmax(0,1fr)_300px]',
-      )}
-    >
-      <section className='min-w-0 space-y-4'>
-        <div className='flex flex-wrap items-center justify-between gap-3'>
-          <div>
-            <h3 className='text-sm font-bold text-studio-ink'>
-              {t('production.lettererLetter.pageList', 'Trang đặt chữ')}
-            </h3>
-          </div>
-          {firstPage != null && (
-            <Button
-              variant='primary'
-              trailingIcon={<ArrowRight aria-hidden='true' />}
-              onClick={() => navigate(deskUrl(firstPage))}
-            >
-              {t('production.lettererLetter.openDesk', { page: firstPage })}
-            </Button>
-          )}
-        </div>
-
-        {myTasks.length === 0 ? (
-          <p className='text-sm text-studio-ink-muted'>
-            {t(
-              'production.lettererLetter.noPagesAssigned',
-              'Bạn chưa được giao trang nào ở chương này.',
-            )}
-          </p>
-        ) : (
-          <ul className='flex flex-wrap gap-2'>
-            {STATE_ORDER.map((state) => {
-              const count = pagesByState.get(state)?.length ?? 0;
-              if (count === 0) return null;
-              const tone = toneTokens[STATE_TONE[state]];
-              return (
-                <li
-                  key={state}
-                  className={cn(
-                    'inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium',
-                    tone.chip,
-                  )}
-                >
-                  <span className={cn('size-2 rounded-full', tone.dot)} aria-hidden='true' />
-                  <span>{stateLabel[state]}</span>
-                  <strong className='tabular-nums'>{count}</strong>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <div className='grid grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] gap-2'>
-          {pageStates.map((page) => {
-            const label =
-              page.isMine && page.state
-                ? page.state === 'locked' && page.waitingStageName
-                  ? t('production.lettererLetter.waitingStage', {
-                      stage: page.waitingStageName,
-                    })
-                  : stateLabel[page.state]
-                : t('production.lettererLetter.notAssigned', 'Chưa giao cho bạn');
-            const canOpen = page.isMine && page.state !== null && page.state !== 'locked';
-            const recommended = canOpen && page.pageNumber === firstPage;
-            const wasOpened = page.pageNumber === lastOpenedPage;
-            const tone =
-              page.isMine && page.state ? toneTokens[STATE_TONE[page.state]] : toneTokens.todo;
-            const title = t('production.lettererLetter.pageTitle', {
-              page: page.pageNumber,
-              state: label,
-            });
-            return (
-              <button
-                key={page.pageNumber}
-                type='button'
-                disabled={!canOpen}
-                title={
-                  page.isMine && page.state === 'locked'
-                    ? page.waitingStageName
-                      ? label
-                      : lockedTitle
-                    : title
-                }
-                aria-label={title}
-                aria-current={wasOpened ? 'location' : undefined}
-                onClick={() => navigate(deskUrl(page.pageNumber))}
-                className={cn(
-                  'flex min-h-16 flex-col items-start justify-center gap-1 rounded-lg border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent',
-                  canOpen
-                    ? 'cursor-pointer bg-studio-paper-pure hover:border-studio-accent-border'
-                    : 'bg-studio-hover',
-                  recommended || wasOpened
-                    ? 'border-studio-accent-border bg-studio-accent-soft/40'
-                    : 'border-studio-line-soft',
-                  wasOpened && 'ring-1 ring-studio-accent',
-                )}
-              >
-                <span className='text-sm font-bold text-studio-ink'>
-                  {t('production.lettererLetter.page', { page: page.pageNumber })}
-                </span>
-                <span className={cn('flex items-center gap-1.5 text-xs font-medium', tone.text)}>
-                  <span
-                    className={cn('size-2 shrink-0 rounded-full', tone.dot)}
-                    aria-hidden='true'
-                  />
-                  {label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {!hasRequestsPanel && (
-          <p className='flex items-center gap-2 border-t border-studio-line-soft pt-3 text-xs text-studio-ink-muted'>
-            <CheckCircle2 className='size-4 text-studio-success' aria-hidden='true' />
-            {pagesByState.get('fix')?.length
-              ? t('production.lettererLetter.noReworkNotes', 'Chưa có ghi chú sửa từ Editor.')
-              : t('production.lettererCr.empty', 'Không có yêu cầu sửa.')}
-          </p>
-        )}
-      </section>
-
+    <div className='space-y-4 [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'>
       {hasRequestsPanel && (
-        <section className='border-t border-studio-line pt-4 space-y-3'>
+        <section className='space-y-3'>
           <h3 className='text-sm font-bold text-studio-ink'>
             {t('production.lettererLetter.crTitle', 'Yêu cầu sửa cho bạn')}
           </h3>
           {crQuery.isLoading ? (
             <div className='space-y-2'>
-              <Skeleton className='h-16 w-full rounded-lg' />
-              <Skeleton className='h-16 w-full rounded-lg' />
+              <Skeleton className='h-16 w-full rounded-none' />
+              <Skeleton className='h-16 w-full rounded-none' />
             </div>
           ) : crQuery.isError ? (
             <Alert
+              className='rounded-none [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
               tone='danger'
               title={t('production.lettererLetter.crError', 'Không tải được yêu cầu sửa')}
               action={
@@ -401,6 +336,108 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
           )}
         </section>
       )}
+
+      {!hasRequestsPanel && !!pagesByState.get('fix')?.length && (
+        <p className='text-sm text-studio-ink-muted'>
+          {t('production.lettererLetter.noReworkNotes')}
+        </p>
+      )}
+      <Panel
+        emphasis='frame'
+        flush
+        title={t('production.lettererLetter.pageList')}
+        headerClassName='flex-wrap'
+        actions={
+          firstPage != null && (
+            <Button
+              variant='primary'
+              trailingIcon={<ArrowRight aria-hidden='true' />}
+              onClick={() => navigate(deskUrl(firstPage))}
+            >
+              {t('production.lettererLetter.openDesk', { page: firstPage })}
+            </Button>
+          )
+        }
+      >
+        {myTasks.length === 0 && (
+          <p className='px-5 py-3 text-sm text-studio-ink-muted'>
+            {t('production.lettererLetter.noPagesAssigned')}
+          </p>
+        )}
+        <ul className='divide-y divide-studio-line-soft'>
+          {pageStates.map((page, index) => {
+            const label =
+              page.isMine && page.state
+                ? page.state === 'locked' && page.waitingStageName
+                  ? t('production.lettererLetter.waitingStage', {
+                      stage: page.waitingStageName,
+                    })
+                  : stateLabel[page.state]
+                : t('production.lettererLetter.notAssigned', 'Chưa giao cho bạn');
+            const canOpen = page.isMine && page.state !== null && page.state !== 'locked';
+            const recommended = canOpen && page.pageNumber === firstPage;
+            const wasOpened = page.pageNumber === lastOpenedPage;
+            const preview = layout?.pages.find((p) => p.id === page.id);
+            const balloons =
+              (canOpen ? snapshots[index].data?.elements : undefined)?.filter(
+                (el) => !el.isRemoved && isBalloonType(el.elementType),
+              ) ?? [];
+            const { placed } = pageLetteringProgress(page, scriptLines, balloons);
+            const panels =
+              layout?.panelsByPageId[page.id] ??
+              balloons.map(({ elementId, x, y, width, height }) => ({
+                id: elementId,
+                boundingBox: JSON.stringify({ unit: 'px', x, y, width, height }),
+              }));
+            const title = t('production.lettererLetter.pageTitle', {
+              page: page.pageNumber,
+              state: label,
+            });
+            return (
+              <li key={page.id}>
+                <button
+                  type='button'
+                  disabled={!canOpen}
+                  title={
+                    page.isMine && page.state === 'locked'
+                      ? page.waitingStageName
+                        ? label
+                        : lockedTitle
+                      : title
+                  }
+                  aria-label={title}
+                  aria-current={wasOpened ? 'location' : undefined}
+                  onClick={() => navigate(deskUrl(page.pageNumber))}
+                  className={cn(
+                    'focus-ring grid min-h-16 w-full grid-cols-[auto_1fr_auto] items-center gap-x-3 px-3 py-2 text-left sm:grid-cols-[auto_1fr_1fr_1fr] sm:px-5',
+                    canOpen && 'cursor-pointer hover:bg-studio-hover',
+                    recommended && 'bg-studio-accent-soft',
+                    wasOpened && 'inset-ring-1 inset-ring-studio-accent',
+                  )}
+                >
+                  <PageLayoutThumb
+                    className={cn('rounded-none', placed > 0 && 'max-sm:row-span-2')}
+                    panels={panels}
+                    pageWidth={preview?.widthPx}
+                    pageHeight={preview?.heightPx}
+                  />
+                  <span className='text-sm font-bold text-studio-ink'>
+                    {t('production.lettererLetter.page', { page: page.pageNumber })}
+                  </span>
+                  <StatusText tone={page.isMine && page.state ? tones[page.state] : 'waiting'}>
+                    {label}
+                  </StatusText>
+                  {placed ? (
+                    <span className='text-xs text-studio-ink-muted max-sm:col-span-2 max-sm:col-start-2 sm:text-right'>
+                      {t('production.lettererLetter.placedCount', { n: placed })}
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
     </div>
   );
 };
