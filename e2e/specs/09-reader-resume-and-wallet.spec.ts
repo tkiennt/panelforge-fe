@@ -261,5 +261,7 @@ test('Ô chọn thể loại nằm trên lưới truyện và header một hàng
   });
   await filter.selectOption('Fantasy');
   await expect(filter).toHaveValue('Fantasy');
-  await expect(page.getByRole('main').getByRole('heading', { name: 'Fantasy' })).toBeVisible();
+  await expect(
+    page.getByRole('main').getByRole('heading', { name: 'Kỳ ảo', level: 1 }),
+  ).toBeVisible();
 });

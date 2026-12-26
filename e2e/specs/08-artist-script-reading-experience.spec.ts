@@ -414,8 +414,12 @@ test.describe('E2E: Bàn Vẽ Artist & Trải Nghiệm Đọc Kịch Bản (Arti
     await expect(page.getByTestId('artist-desk')).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId('artist-desk-sidebar')).toBeVisible();
 
-    // Mở tab Kịch bản trong dock và xác nhận dòng kịch bản hiển thị
-    await page.getByTestId('canva-tab-script').click();
+    // Mở Kịch bản trong menu "Công cụ khác" và xác nhận dòng kịch bản hiển thị
+    const openScript = async () => {
+      await page.getByTestId('canva-more-tools').click();
+      await page.getByTestId('canva-tab-script').click();
+    };
+    await openScript();
     await expect(page.getByTestId('canva-drawer-script')).toBeVisible();
     await expect(page.getByTestId('script-line-line-01')).toBeVisible();
     await expect(page.getByTestId('script-line-line-02')).toBeVisible();
@@ -447,13 +451,12 @@ test.describe('E2E: Bàn Vẽ Artist & Trải Nghiệm Đọc Kịch Bản (Arti
     await fontControls.first().click();
 
     // 6. Kiểm tra đồng bộ Kịch bản theo Trang khi chuyển sang Trang 2
-    await page.getByTestId('canva-tab-pages').click();
-    const page2Card = page.getByTestId('canva-drawer-pages').getByTestId('canva-page-card-2');
+    const page2Card = page.getByTestId('canva-page-card-2');
     await expect(page2Card).toBeVisible();
     await page2Card.click();
 
     // Chuyển lại tab Kịch bản và bật chế độ "Trang này"
-    await page.getByTestId('canva-tab-script').click();
+    await openScript();
     await page.getByTestId('canva-script-mode-current-page').click();
     await expect(page.getByTestId('canva-script-mode-current-page')).toHaveAttribute(
       'aria-pressed',

@@ -241,13 +241,16 @@ test.describe('E2E: Kịch Bản Phân Cảnh & Trải Nghiệm Soạn Thảo (S
     await page.keyboard.type('Đêm đã về khuya, những ngọn đèn neon le lói.');
     await page.keyboard.press('Enter');
 
-    // 4. KIỂM TRA ĐIỀU KIỆN 1: Sau khi Lời dẫn Enter xuống dòng, dòng mới là khối action bình thường không in nghiêng
+    // 4. KIỂM TRA ĐIỀU KIỆN 1: Sau khi Lời dẫn Enter xuống dòng, dòng mới vẫn là khối lời dẫn, cùng kiểu chữ với dòng trước
     const actionBlocks = editor.locator('[data-el="action"]');
     await expect(actionBlocks.first()).toContainText('Đêm đã về khuya');
     const nextAction = actionBlocks.last();
     await expect(nextAction).toBeVisible();
-    const fontStyle = await nextAction.evaluate((el) => getComputedStyle(el).fontStyle);
-    expect(fontStyle).not.toBe('italic');
+    const fontStyle = (el: Element) => getComputedStyle(el).fontStyle;
+    await expect(actionBlocks).toHaveCount(2);
+    expect(await nextAction.evaluate(fontStyle)).toBe(
+      await actionBlocks.first().evaluate(fontStyle),
+    );
 
     await page.keyboard.type('Gió lạnh thổi qua từng con hẻm vắng.');
     // Tab từ dòng có chữ -> chèn dòng Nhân vật, gõ tên -> Enter -> dòng Thoại

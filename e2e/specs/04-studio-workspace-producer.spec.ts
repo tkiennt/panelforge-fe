@@ -69,11 +69,7 @@ test.describe('E2E: Studio Workspace & Producer Hub (CF1, BR-07, BR-22)', () => 
   }) => {
     // 1. Kiểm tra tiêu đề trang Workspace
     await expect(
-      page
-        .locator(
-          'text=/Studio của bạn|Your Studio Workspaces|Your Workspaces|Không gian Studio của bạn/i',
-        )
-        .first(),
+      page.getByRole('heading', { level: 1, name: /Không gian làm việc|Workspaces/ }),
     ).toBeVisible({
       timeout: 10000,
     });
