@@ -118,8 +118,15 @@ interface Props {
   userId?: string;
   studioPath: string;
   onLogout: () => void;
+  onStartWriting?: () => Promise<void>;
 }
-export default function HomePage({ signedIn, userId, studioPath, onLogout }: Props) {
+export default function HomePage({
+  signedIn,
+  userId,
+  studioPath,
+  onLogout,
+  onStartWriting,
+}: Props) {
   const { t, lang } = useTranslation('landing');
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -176,6 +183,7 @@ export default function HomePage({ signedIn, userId, studioPath, onLogout }: Pro
         signedIn={signedIn}
         studioPath={studioPath}
         onLogout={onLogout}
+        onStartWriting={onStartWriting}
         search={<ComicSearch series={series} />}
       />
       <main>

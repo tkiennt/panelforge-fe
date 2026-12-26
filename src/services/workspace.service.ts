@@ -1,6 +1,7 @@
 // src/services/workspace.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import { isPersonalWorkspace } from '@/types/workspace';
 import type { MemberWorkReassignment } from './memberWork.service';
 
 export interface CreateWorkspaceRequest {
@@ -269,6 +270,18 @@ export const workspaceService = {
       ) as Error & { code?: string };
       err.code = (getErrorResponse(error)?.data as { code?: string } | undefined)?.code;
       throw err;
+    }
+  },
+
+  /** Tạo không gian viết riêng; đã có (409 `PERSONAL_WORKSPACE_EXISTS`) thì trả không gian cũ. */
+  openPersonalWorkspace: async (): Promise<WorkspaceDto> => {
+    try {
+      return await workspaceService.createPersonalWorkspace();
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'PERSONAL_WORKSPACE_EXISTS') throw error;
+      const existing = (await workspaceService.getMyWorkspaces()).find(isPersonalWorkspace);
+      if (!existing) throw error;
+      return existing;
     }
   },
 

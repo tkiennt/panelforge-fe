@@ -31,6 +31,7 @@ import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { authService } from './services/auth.service';
 import { disconnectRealtimeHubs } from './services/disconnectRealtimeHubs';
 import { useReaderAccount } from './app/readerAccount';
+import { useStartWriting } from './app/useStartWriting';
 import { userService } from './services/user.service';
 import { refreshAccessToken } from './api/axiosClient';
 import { startSessionKeepAlive } from './api/sessionKeepAlive';
@@ -977,6 +978,9 @@ function AppContent() {
     handleApiLoginSuccess(authResponse, customRedirect);
   };
 
+  // Plan 40 A+: Độc giả bấm *Bàn viết* (thanh đầu trang, trang Gói). Giai đoạn 2 (màn chọn khởi đầu) dùng lại.
+  const startWriting = useStartWriting(readerAccount.markStudioMember);
+
   // Q44: Publisher is verified at studio scope and has no series membership role.
   const verifiedPublisherStudio =
     Boolean(workspaceIdInPath) &&
@@ -1047,6 +1051,7 @@ function AppContent() {
             // D12: vào sảnh và mở ngay hộp tạo Studio đầu tiên
             navigate('/workspaces?create=1');
           }}
+          onStartWriting={startWriting}
         />
       </SignedOutByUserContext.Provider>
 

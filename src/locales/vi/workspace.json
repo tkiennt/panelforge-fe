@@ -1986,6 +1986,9 @@
     "subtitleSoon": "{count} trong 7 ngày"
   },
   "personal": {
+    "desk": "Bàn viết",
+    "openFailed": "Chưa mở được Bàn viết",
+    "freeNote": "Chỉ viết kịch bản thì miễn phí. Bàn viết không cần mua gói.",
     "create": "Viết riêng",
     "newSeries": "Tạo Series",
     "createSeries": {
@@ -2093,7 +2096,7 @@
     "noPersonal": "Mở không gian viết riêng để viết Series của bạn.",
     "clearSearch": "Xoá từ khoá tìm",
     "title": "Tổng quan",
-    "work": "Việc viết cần làm tiếp",
+    "work": "Việc cần làm",
     "workEmpty": "Bạn không có việc viết nào đang mở.",
     "showAllWork": "Xem tất cả {count} việc"
   },

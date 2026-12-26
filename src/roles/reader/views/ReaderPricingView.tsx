@@ -20,6 +20,8 @@ interface ReaderPricingViewProps {
   canCreateStudio: boolean;
   /** Lần mua đầu (hoặc bấm "Tạo Studio"): cập nhật tài khoản rồi sang màn tạo Studio. */
   onStudioUnlocked: () => Promise<void> | void;
+  /** Mở Bàn viết (plan 40 A+); khách chưa đăng nhập thì không có, nút mời đăng nhập. */
+  onStartWriting?: () => Promise<void>;
 }
 
 const STEPS = ['stepTopup', 'stepBuy', 'stepCreate'] as const;
@@ -40,6 +42,7 @@ const FAQ_KEYS = [
 export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
   canCreateStudio,
   onStudioUnlocked,
+  onStartWriting,
 }) => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
@@ -249,6 +252,17 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                 </button>
               </span>
             )}
+            {/* Q67: Viết riêng không cần gói */}
+            <span data-testid='pricing-free-writing'>
+              {t('workspace.personal.freeNote')}
+              <button
+                type='button'
+                onClick={() => (onStartWriting ? void onStartWriting() : requestLogin())}
+              >
+                {t('workspace.personal.desk')}
+                <ArrowRight size={16} aria-hidden='true' />
+              </button>
+            </span>
           </div>
         </div>
         <img src={art} alt='' width={1200} height={1200} />

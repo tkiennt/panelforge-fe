@@ -1,8 +1,13 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Briefcase, ChevronDown, Plus, Check, Grid, Building2, Users } from 'lucide-react';
+import { Briefcase, ChevronDown, Plus, Check, Grid, Building2, Users, PenLine } from 'lucide-react';
 import { workspaceService } from '@/services/workspace.service';
-import { WorkspaceDto, isPersonalWorkspace, normalizeWorkspaceRole } from '@/types';
+import {
+  WorkspaceDto,
+  isPersonalWorkspace,
+  isWriterSomewhere,
+  normalizeWorkspaceRole,
+} from '@/types';
 import { useTranslation } from '@/lib/i18n';
 import { Spinner } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
@@ -37,6 +42,8 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [workspaces, setWorkspaces] = useState<WorkspaceDto[]>([]);
   const [loading, setLoading] = useState(false);
+  // Plan 40 A+: Writer (có không gian riêng hoặc vai Writer ở Studio) đi sang Bàn viết từ đây.
+  const [writes, setWrites] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown on click outside or Escape
@@ -66,6 +73,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
     try {
       setLoading(true);
       const list = await workspaceService.getMyWorkspaces();
+      setWrites(isWriterSomewhere(list || []));
       const mapped: WorkspaceDto[] = (list || [])
         .filter((ws) => !isPersonalWorkspace(ws))
         .map((ws) => ({
@@ -323,6 +331,20 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
               <Briefcase className='w-4 h-4 text-studio-ink-subtle' />
               <span>{t('workspace.myWorkHub.openMyWork')}</span>
             </button>
+            {writes && (
+              <button
+                type='button'
+                data-testid='studio-switcher-writing-desk-btn'
+                onClick={() => {
+                  setIsOpen(false);
+                  navigate('/writer');
+                }}
+                className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink font-medium rounded-lg cursor-pointer transition-colors'
+              >
+                <PenLine className='w-4 h-4 text-studio-ink-subtle' />
+                <span>{t('workspace.personal.desk')}</span>
+              </button>
+            )}
           </div>
         </div>
       )}
