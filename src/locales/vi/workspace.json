@@ -568,14 +568,12 @@
       "afterAccept": "Sau khi nhận, tài khoản của bạn thành thành viên Studio. Bạn vẫn đọc truyện, giữ Ví và Thư viện như cũ."
     },
     "welcome": {
-      "eyebrow": "Đã nhận lời mời",
       "title": "Chào mừng bạn đến {studio}",
       "subtitle": "Bạn tham gia Studio với vai trò {role}.",
       "subtitleWithOwner": "{owner} đã thêm bạn vào Studio với vai trò {role}.",
       "stepsTitle": "Bắt đầu từ đây",
       "genericStep": "Mở Studio để xem các việc được giao cho bạn.",
       "enterStudio": "Vào Studio",
-      "stillReaderTitle": "Tài khoản Độc giả",
       "stillReaderDesc": "Ví, Thư viện và các chương đã mở khoá vẫn giữ nguyên. Bạn quay lại trang đọc truyện bất cứ lúc nào.",
       "backToCatalog": "Về trang đọc truyện"
     },

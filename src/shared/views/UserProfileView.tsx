@@ -748,14 +748,14 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
         <button
           type='button'
           onClick={() => setOpenDialog('wallet')}
-          className='flex w-full items-center justify-between gap-3 rounded-lg p-2 text-left hover:bg-studio-hover'
+          className='flex w-full items-center justify-between gap-3 py-1 text-left hover:bg-studio-hover'
           data-testid='profile-wallet'
         >
           <span>
             <span className='block text-xs text-studio-ink-subtle'>
               {t('workspace.reader.wallet.balance')}
             </span>
-            <span className='font-mono text-xl font-semibold tabular-nums text-studio-ink'>
+            <span className='text-xl font-bold tabular-nums text-studio-ink'>
               {wallet.data ? money.format(wallet.data.balanceVnd) : wallet.isError ? '—' : '…'}
             </span>
           </span>

@@ -301,10 +301,7 @@
   .profile-heading {
     min-height: 0;
   }
-  .profile-heading::before,
-  .profile-heading-icon,
-  .profile-settings > :first-child::after,
-  .member-profile-role-panel::after {
+  .profile-heading-icon {
     display: none;
   }
   h1.font-serif,
@@ -554,26 +551,58 @@
   }
 
   /* Màn chào Studio */
-  > p + h1 {
-    margin-top: 14px;
+  .pf-welcome {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 24px;
+    border: 3px solid var(--pen);
+  }
+  .pf-welcome > img {
+    width: 100%;
+    height: 100%;
+    max-height: 460px;
+    padding: 16px;
+    border-right: 3px solid var(--pen);
+    background: white;
+    object-fit: contain;
+  }
+  .pf-welcome > section {
+    align-self: center;
+    padding: 28px clamp(20px, 3vw, 44px);
+  }
+  .pf-welcome > aside {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding: 14px 20px;
+    border-top: 3px solid var(--pen);
+    background: var(--tint);
   }
   .pf-welcome-steps {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-    gap: 18px clamp(20px, 3vw, 44px);
-    margin: 16px 0 28px;
+    margin: 14px 0 24px;
   }
   .pf-welcome-steps li {
-    padding-top: 10px;
-    border-top: 2px solid var(--pen);
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+    padding-block: 12px;
+  }
+  .pf-welcome-steps li + li {
+    border-top: 1px solid var(--edge);
   }
   .pf-welcome-steps b {
-    display: block;
-    font:
-      400 40px/1.2 Bangers,
-      Impact,
-      sans-serif;
-    color: var(--action);
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    background: var(--action);
+    color: white;
+    font-size: 18px;
+    font-weight: 800;
   }
   @media (max-width: 1180px) {
     .pf-library-grid {
@@ -648,6 +677,14 @@
     }
     .pf-library-empty {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-welcome {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-welcome > img {
+      max-height: 240px;
+      border-right: 0;
+      border-bottom: 3px solid var(--pen);
     }
     .pf-library-empty img {
       height: 240px;

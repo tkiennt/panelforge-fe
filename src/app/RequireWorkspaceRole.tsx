@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
-import { Alert } from '@/shared/ui';
+import { ButtonLink } from '@/shared/ui';
+import { LostPageNotice } from '@/shared/components/LostPageNotice';
 import { WorkspaceRole, SystemRole } from '@/types';
 import { resolveCurrentWorkspaceRole, isRoleAllowed, isAdminRole } from './workspaceRoleGuard';
 import { useTranslation } from '@/lib/i18n';
@@ -36,14 +37,24 @@ export const RequireWorkspaceRole: React.FC<RequireWorkspaceRoleProps> = ({
       return <Navigate to='/admin' replace />;
     }
     return (
-      <div className='p-6 max-w-2xl mx-auto py-12' data-testid='workspace-role-forbidden'>
-        <Alert tone='danger' title={t('navigation.guard.forbiddenTitle')}>
-          <p className='text-sm text-studio-ink-muted mt-1'>
-            {t('navigation.guard.forbiddenDesc', {
-              role: workRoleLabel(effectiveRole ?? '', lang),
-            })}
-          </p>
-        </Alert>
+      <div
+        className='flex justify-center px-4 py-10 md:px-7'
+        data-testid='workspace-role-forbidden'
+      >
+        <LostPageNotice
+          title={t('navigation.guard.forbiddenTitle')}
+          description={
+            <p>
+              {!effectiveRole || effectiveRole === 'USER'
+                ? t('navigation.guard.forbiddenNoRole')
+                : t('navigation.guard.forbiddenDesc', { role: workRoleLabel(effectiveRole, lang) })}
+            </p>
+          }
+        >
+          <ButtonLink to='/workspaces' variant='primary'>
+            {t('navigation.guard.backToStudios')}
+          </ButtonLink>
+        </LostPageNotice>
       </div>
     );
   }

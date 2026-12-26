@@ -568,14 +568,12 @@
       "afterAccept": "After accepting, your account becomes a Studio member. You keep reading, along with your Wallet and Library."
     },
     "welcome": {
-      "eyebrow": "Invitation accepted",
       "title": "Welcome to {studio}",
       "subtitle": "You joined the Studio as {role}.",
       "subtitleWithOwner": "{owner} added you to the Studio as {role}.",
       "stepsTitle": "Start here",
       "genericStep": "Open the Studio to see the work assigned to you.",
       "enterStudio": "Enter Studio",
-      "stillReaderTitle": "Still a reader",
       "stillReaderDesc": "Your Wallet, Library and unlocked chapters stay the same. Return to reading anytime.",
       "backToCatalog": "Back to reading"
     },
