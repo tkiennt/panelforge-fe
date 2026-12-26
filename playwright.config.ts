@@ -18,6 +18,7 @@ export default defineConfig({
           '**/12-col-flow1-personal.spec.ts',
           '**/13-col-flow2-collab.spec.ts',
           '**/14-writer-v3-flow.spec.ts',
+          '**/15-p40-writer-entry.spec.ts',
           '**/audit/**',
           '**/visual/**',
         ]
