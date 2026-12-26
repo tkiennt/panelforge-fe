@@ -208,6 +208,23 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
     );
   });
 
+  it('COL-19: a personal series header shows no reading direction', async () => {
+    vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([
+      { id: 'ws-1', kind: 'Personal' } as never,
+    ]);
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 'ser-1',
+      title: 'Kiếm Sĩ Mưa',
+      readerLayout: 'Paged',
+      readingDirection: 'RightToLeft',
+      chaptersCount: 3,
+    } as never);
+    renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview');
+
+    expect(await screen.findByText('3 chương')).toBeInTheDocument();
+    expect(screen.queryByText(/Đọc phải sang trái/)).not.toBeInTheDocument();
+  });
+
   it('keeps the Series eyebrow on a personal series header', async () => {
     vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([
       { id: 'ws-1', kind: 'Personal' } as never,

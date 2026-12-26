@@ -110,7 +110,8 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
     if (series.genre) {
       metaItems.push({ key: 'genre', text: series.genre, node: series.genre });
     }
-    if (series.readerLayout) {
+    // COL-19: hướng đọc chỉ chọn khi Studio nhận hợp tác, không gian viết riêng chưa có.
+    if (series.readerLayout && !isPersonal) {
       const readingText = t(
         `navigation.seriesHeader.reading.${
           isVerticalScroll(series.readerLayout)
