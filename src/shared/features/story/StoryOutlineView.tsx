@@ -33,6 +33,7 @@ import {
   SectionHeader,
   SegTabs,
 } from '@/shared/ui';
+import { ArcThreads } from './ArcThreads';
 import { ChapterChips } from './ChapterChips';
 import { DueThreadsDialog } from './DueThreadsDialog';
 import { LinkBoard } from './LinkBoard';
@@ -279,8 +280,8 @@ function Outline({
           {arcs.map((arc, index) => (
             <section key={arc.id} aria-label={arc.title}>
               <Card padding='md' className='min-w-0 space-y-3'>
-                <div className='flex items-start justify-between gap-4'>
-                  <div className='min-w-0 space-y-1'>
+                <div className='flex flex-wrap items-start justify-between gap-x-4 gap-y-2'>
+                  <div className='min-w-48 flex-1 space-y-1'>
                     <div className='flex flex-wrap items-center gap-2'>
                       <h4 className='text-base font-bold text-studio-ink'>{arc.title}</h4>
                       <Badge tone={arc.status === 'Active' ? 'info' : 'neutral'}>
@@ -358,6 +359,18 @@ function Outline({
                     {...chapterActions}
                   />
                 </div>
+                {threads.data && (
+                  <ArcThreads
+                    arc={arc}
+                    chapters={chapterById}
+                    threads={threads.data}
+                    onOpen={(thread) => {
+                      mutation.reset();
+                      setWarnings([]);
+                      setOpenThreadId(thread.id);
+                    }}
+                  />
+                )}
               </Card>
             </section>
           ))}

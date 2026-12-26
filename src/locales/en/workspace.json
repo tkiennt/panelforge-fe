@@ -1075,7 +1075,8 @@
         "chapter": "Chapter",
         "waiting": "Waiting on",
         "due": "Due",
-        "action": "Action"
+        "action": "Action",
+        "arc": "Arc"
       }
     },
     "waiting": {

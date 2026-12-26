@@ -9,6 +9,7 @@ import {
   type ChapterDto,
   type CreateChapterRequest,
 } from '@/services/chapter.service';
+import { storyService } from '@/services/story.service';
 import { useToast } from '@/shared/context/ToastContext';
 import { CreateChapterModal } from '@/shared/features/script-list/CreateChapterModal';
 import { RenumberChapterModal } from '@/shared/features/script-list/RenumberChapterModal';
@@ -111,6 +112,21 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     queryFn: () => chapterService.getChaptersBySeries(seriesId, chapterPage, CHAPTER_PAGE_SIZE),
     enabled: Boolean(seriesId),
   });
+  // Writer xem chương thuộc arc nào và trạng thái kịch bản, đọc chung bộ nhớ đệm với trang Cốt truyện.
+  const outlineQuery = useQuery({
+    queryKey: ['story-outline', seriesId],
+    queryFn: () => storyService.outline(seriesId),
+    enabled: Boolean(seriesId) && role === 'WRITER',
+  });
+  const storyChapters = new Map(outlineQuery.data?.chapters.map((c) => [c.id, c]));
+  const arcTitles = new Map(outlineQuery.data?.arcs.map((arc) => [arc.id, arc.title]));
+  const showArc = Boolean(outlineQuery.data?.arcs.length);
+  const scriptCounts = (['Draft', 'InReview', 'Frozen'] as const)
+    .map((status) => ({
+      status,
+      count: outlineQuery.data?.chapters.filter((c) => c.scriptStatus === status).length ?? 0,
+    }))
+    .filter(({ count }) => count > 0);
   // X1 (spec V3 §5.1): Writer của Series tạo chương ở đây rồi vào thẳng trình soạn.
   const canCreateChapter = role === 'WRITER';
   const toast = useToast();
@@ -323,6 +339,17 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
           flush
           title={t('contributorSeries.chapters.title')}
           actions={createChapterButton || undefined}
+          note={
+            scriptCounts.length > 0 && (
+              <span data-testid='chapter-script-counts'>
+                {scriptCounts
+                  .map(
+                    ({ status, count }) => `${t(`writer.scriptEditor.status.${status}`)} ${count}`,
+                  )
+                  .join(' · ')}
+              </span>
+            )
+          }
           data-testid='panel-chapters'
         >
           {chaptersQuery.isPending ? (
@@ -413,6 +440,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                     <thead>
                       <tr>
                         <th scope='col'>{t('contributorSeries.chapters.col.chapter')}</th>
+                        {showArc && <th scope='col'>{t('contributorSeries.chapters.col.arc')}</th>}
                         <th scope='col'>{t('contributorSeries.chapters.col.waiting')}</th>
                         {hasDue && <th scope='col'>{t('contributorSeries.chapters.col.due')}</th>}
                         <th scope='col'>
@@ -429,6 +457,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                           `contributorSeries.chapters.actions.${row.action.kind}`,
                         );
                         const mine = row.waiting.kind === 'mine';
+                        const story = storyChapters.get(row.chapterId);
                         return (
                           <tr
                             key={row.chapterId}
@@ -452,6 +481,11 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                               </Link>
                               <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-studio-ink-muted'>
                                 <PhasePill chapterStatus={row.status} variant='short' />
+                                {story && (
+                                  <span>
+                                    {t(`writer.scriptEditor.status.${story.scriptStatus}`)}
+                                  </span>
+                                )}
                                 {row.pageCount > 0 && (
                                   <span>
                                     {t('contributorSeries.chapters.pages', { n: row.pageCount })}
@@ -472,6 +506,14 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                                   )}
                               </div>
                             </td>
+                            {showArc && (
+                              <td className='px-3 text-studio-ink-muted'>
+                                {story?.arcIds
+                                  .map((id) => arcTitles.get(id))
+                                  .filter(Boolean)
+                                  .join(', ') || '—'}
+                              </td>
+                            )}
                             <td
                               className='px-3 text-studio-ink-muted'
                               data-testid={`chapter-waiting-${row.chapterId}`}

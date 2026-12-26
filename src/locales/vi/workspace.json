@@ -1075,7 +1075,8 @@
         "chapter": "Chương",
         "waiting": "Đang chờ",
         "due": "Hạn",
-        "action": "Thao tác"
+        "action": "Thao tác",
+        "arc": "Arc"
       }
     },
     "waiting": {

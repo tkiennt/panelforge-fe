@@ -171,7 +171,8 @@
       "noEntries": "Chưa nối mục Bible nào",
       "beats": "Dấu mốc",
       "legend": "Chú giải dấu mốc",
-      "notAttached": "Chưa gắn"
+      "notAttached": "Chưa gắn",
+      "inArc": "Tuyến truyện trong arc"
     },
     "due": {
       "title": "Đóng {title}?",
