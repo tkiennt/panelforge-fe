@@ -1,17 +1,18 @@
 import fs from 'fs';
-import { execFileSync } from 'child_process';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
   SHOTS,
   STUDIO,
   api,
   call,
+  createFirstSeries,
   login,
   open,
-  personalWorkspace,
   saveScript,
   scriptLines,
   shot,
+  signUp,
+  sql,
   versions,
   type Role,
 } from '../fixtures/col';
@@ -47,52 +48,6 @@ const seriesPath = (tab: string) => `/workspaces/${STUDIO}/series/${ids.series}/
 const editorUrl = () => `${seriesPath('script/editor')}?chapterId=${ids.ch1}`;
 const shotN = (page: Page, name: string) => shot(page, `flow2-${name}`);
 
-// ---------- Postgres (rollback check) ----------
-const PSQL = 'C:/Program Files/PostgreSQL/18/bin/psql.exe';
-const conn = (() => {
-  const cfg = JSON.parse(
-    fs.readFileSync(
-      'D:/FPT-STUDY/10_FALL-2026/SEP490/PanelForge_FA26SE251/src/PanelForge.API/appsettings.Development.json',
-      'utf8',
-    ),
-  );
-  const parts = Object.fromEntries(
-    String(cfg.ConnectionStrings.PostgreSQL)
-      .split(';')
-      .filter(Boolean)
-      .map((kv: string) => {
-        const i = kv.indexOf('=');
-        return [kv.slice(0, i).trim().toLowerCase(), kv.slice(i + 1).trim()];
-      }),
-  );
-  // Spec này tạo trigger thật: chỉ chạy trên database thử, không bao giờ trên database dev trong cấu hình.
-  const database = process.env.E2E_DATABASE;
-  if (!database || database === parts.database)
-    throw new Error(
-      'Đặt E2E_DATABASE là tên database thử mà API :5045 đang dùng (khác database dev).',
-    );
-  return { ...parts, database } as Record<string, string>;
-})();
-function sql(query: string) {
-  return execFileSync(
-    PSQL,
-    [
-      '-h',
-      conn.host ?? 'localhost',
-      '-p',
-      conn.port ?? '5432',
-      '-U',
-      conn.username ?? conn['user id'] ?? 'postgres',
-      '-d',
-      conn.database,
-      '-v',
-      'ON_ERROR_STOP=1',
-      '-Atc',
-      query,
-    ],
-    { env: { ...process.env, PGPASSWORD: conn.password }, encoding: 'utf8' },
-  ).trim();
-}
 const TRIGGER = 'e2e_col_fail_import';
 
 // ---------- setup helpers (API, not under test) ----------
@@ -147,12 +102,19 @@ async function propose(page: Page, sourceId: string, sampleIds: string[]) {
   return ((await res.json()) as { id: string }).id;
 }
 
-test('0. Setup: Writer has Personal series with Bible text entries and two saved chapters', async ({
+test('0. A new Writer signs up, picks "Viết truyện ngay", creates the first Series on /writer', async ({
   page,
 }) => {
-  await login(page, 'writer');
-  ids.personal = await personalWorkspace(page);
-  ids.sources.main = await newSeries(page, `COL2 Bến Sông ${RUN}`);
+  // Plan 40 P2-7: the Writer is a fresh account with no Studio, so the path to writing is the UI one (A+).
+  await signUp(page, `Tác giả COL2 ${RUN}`, 'writer');
+  await page.getByRole('button', { name: 'Viết truyện ngay' }).click();
+  ({ personal: ids.personal, series: ids.sources.main } = await createFirstSeries(
+    page,
+    `COL2 Bến Sông ${RUN}`,
+  ));
+  await shotN(page, '00-writer-first-series');
+
+  // Setup below is API, not under test.
   for (const name of NAMED)
     await api(page, 'post', `/series/${ids.sources.main}/bible/entries`, {
       category: 'Character',
