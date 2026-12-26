@@ -13,6 +13,12 @@ const PASSWORD = process.env.E2E_SEED_PASSWORD ?? 'Bnt123#';
 const WS = 'b1000000-0000-0000-0000-000000000001'; // KomaForge Studio: producer, writer, editor, artist are members
 const SHOTS = 'D:/FPT-STUDY/10_FALL-2026/SEP490/_scratch/e2e-p0/2026-12-17';
 const XHR = { 'X-Requested-With': 'XMLHttpRequest' };
+// User ids from the BE DevUserSeeder.
+const SEED = {
+  writer: '44444444-4444-4444-4444-444444444444',
+  artist: '55555555-5555-5555-5555-555555555555',
+  editor: '77777777-7777-7777-7777-777777777777',
+} as const;
 const soft = expect.configure({ soft: true });
 
 const RUN = Date.now().toString(36);
@@ -90,7 +96,7 @@ async function api<T = unknown>(
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-test('1. Producer creates a Series and adds Writer and Editor via the Ê-kíp popup', async ({
+test('1. Producer creates a Series and gives Writer, Editor and Artist their work slots', async ({
   page,
 }) => {
   await login(page, 'producer');
@@ -111,34 +117,35 @@ test('1. Producer creates a Series and adds Writer and Editor via the Ê-kíp po
 
   await open(page, seriesPath('overview'));
   await page.getByTestId('series-header-work-slots').click();
-  // ponytail: plan 41 replaced the crew popup with work slots; the steps below still add people the old way and need rewriting against the slots dialog.
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: 'Thêm người' }).click();
-  for (const [email, role] of [
-    ['writer@panelforge.com', 'Writer'],
-    ['editor@panelforge.com', 'Editor'],
-    // Artist joins too so Gate 1 has no crew-gap warning and the character entry can be designed.
-    ['artist@panelforge.com', 'Artist'],
+  const slots = page.getByTestId('series-work-slots-dialog');
+  await expect(slots).toBeVisible();
+  // Plan 41: rights inside a Series come from work slots. Artist takes Artwork too, so Gate 1 has no
+  // crew-gap warning and the character entry can be designed.
+  for (const [workType, name, userId] of [
+    ['Script', 'Brian Writer', SEED.writer],
+    ['Review', 'Emma Editor', SEED.editor],
+    ['Artwork', 'Chloe Artist', SEED.artist],
   ] as const) {
-    const card = page
-      .getByTestId('crew-candidates')
-      .getByRole('listitem')
-      .filter({ hasText: email });
-    await card.locator('select').selectOption(role);
-    const before = await page.locator('select[data-testid^="member-role-select-"]').count();
-    await card.getByRole('button').click();
-    await expect(page.locator('select[data-testid^="member-role-select-"]')).toHaveCount(
-      before + 1,
+    const saved = page.waitForResponse(
+      (r) => r.request().method() === 'PUT' && r.url().endsWith(`/work-slots/${workType}`),
     );
+    await slots.getByTestId(`work-slot-${workType}-add`).fill(name);
+    await page.getByRole('option', { name: new RegExp(`^${name}`) }).click();
+    expect((await saved).ok()).toBeTruthy();
+    await expect(slots.getByTestId(`work-slot-${workType}-remove-${userId}`)).toBeVisible();
   }
-  await shot(page, '02-producer-crew-added');
-  const members = await api<Array<{ email?: string; role?: string }>>(
+  await shot(page, '02-producer-work-slots');
+
+  const held = await api<Array<{ workType: string; holders: Array<{ userId: string }> }>>(
     page,
     'get',
-    `/series/${ids.series}/members`,
+    `/series/${ids.series}/work-slots`,
   );
-  soft(JSON.stringify(members)).toContain('writer@panelforge.com');
-  soft(JSON.stringify(members)).toContain('editor@panelforge.com');
+  const holdersOf = (workType: string) =>
+    held.find((slot) => slot.workType === workType)?.holders.map((h) => h.userId) ?? [];
+  soft(holdersOf('Script')).toContain(SEED.writer);
+  soft(holdersOf('Review')).toContain(SEED.editor);
+  soft(holdersOf('Artwork')).toContain(SEED.artist);
 });
 
 test('2. Writer creates arc "Phần 1" and chapters 6, 7 attached to it', async ({ page }) => {
