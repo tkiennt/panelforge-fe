@@ -25,6 +25,7 @@ import {
 } from '@/roles/reader/components/catalogSections';
 import { catalogReadPath, catalogSeriesPath } from '@/roles/reader/readerPaths';
 import { HeroLine } from './HeroLine';
+import { InkThread, InkThreadPart } from './InkThread';
 import { HomeStory } from './HomeStory';
 import { BrushButton, InkFrame, InkSearchInput } from './Ink';
 import { WetInkButton } from './WetInkButton';
@@ -268,8 +269,10 @@ export default function HomePage({ signedIn, userId, studioPath, onLogout }: Pro
         search={<ComicSearch series={series} />}
       />
       <main>
+        <InkThread ready={series.length} />
         <section className='hero' data-act='pin'>
           <div className='hero-stage'>
+            <InkThreadPart part='tail' />
             <div className='hero-frame'>
               <img className='distant' src={flight} alt='' />
               <HeroLine />
@@ -306,14 +309,6 @@ export default function HomePage({ signedIn, userId, studioPath, onLogout }: Pro
         <section className='wrap shelf'>
           <div className='toolbar'>
             <h2>
-              <svg
-                className='shelf-flow'
-                viewBox='0 0 430 172'
-                preserveAspectRatio='none'
-                aria-hidden='true'
-              >
-                <path d='M392 34C402 62 432 128 392 152C330 172 150 160 4 168' />
-              </svg>
               <span>{t('home.latest')}</span>
             </h2>
             <div className='filters'>

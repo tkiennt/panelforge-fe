@@ -84,10 +84,7 @@ describe('HomePage', () => {
       'href',
       '/catalog/read/last',
     );
-    const date = new Intl.DateTimeFormat('vi', { day: '2-digit', month: '2-digit' }).format(
-      new Date('2026-12-07T12:00:00Z'),
-    );
-    expect(screen.getByText(date + ' · Miễn phí')).toBeInTheDocument();
+    expect(screen.getByText('07/12 · Miễn phí')).toBeInTheDocument();
     expect(screen.getByText(/5\.000\s*₫/)).toBeInTheDocument();
     expect(screen.getByText('Đã mở khoá')).toBeInTheDocument();
     expect(screen.getByText('Chương 2')).toBeInTheDocument();

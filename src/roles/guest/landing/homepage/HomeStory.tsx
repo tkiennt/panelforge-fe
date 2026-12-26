@@ -12,6 +12,7 @@ import {
   Star,
   Wifi,
 } from 'lucide-react';
+import { InkThreadPart } from './InkThread';
 import { BrushButton, InkBrush, InkFrame } from './Ink';
 import { useTranslation } from '@/lib/i18n';
 import bible from './art/bible-character.webp';
@@ -115,6 +116,7 @@ function Forge() {
   return (
     <section className='forge' data-act='pin' ref={act}>
       <div className='forge-stage'>
+        <InkThreadPart part='forge' />
         <div className='wrap forge-grid'>
           <div className='forge-copy'>
             <h2>{t('home.studioTitle')}</h2>
