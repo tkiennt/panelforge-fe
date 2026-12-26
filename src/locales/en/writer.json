@@ -239,6 +239,7 @@
     "loadFailed": "Could not load the script by panel.",
     "empty": "The script has no pages yet.",
     "unsavedHint": "By panel shows the saved script. Save to see your latest edits.",
+    "unsavedEmpty": "The saved script has no pages yet. Save the script to see the panels you just wrote.",
     "versionShown": "Submitted version v{number}",
     "pageOf": "Page {page}/{total}",
     "prevPage": "Previous page",

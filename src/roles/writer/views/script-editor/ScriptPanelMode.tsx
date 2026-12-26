@@ -183,14 +183,20 @@ function Board({
     <div className='flex min-h-0 min-w-0 flex-1'>
       <div className='min-w-0 flex-1 overflow-y-auto bg-studio-canvas px-6 py-6'>
         <div className='mx-auto max-w-[680px] space-y-4'>
-          {hasUnsavedText && <Alert tone='info'>{t('writer.panelMode.unsavedHint')}</Alert>}
+          {hasUnsavedText && (
+            <Alert tone='info'>
+              {t(page ? 'writer.panelMode.unsavedHint' : 'writer.panelMode.unsavedEmpty')}
+            </Alert>
+          )}
           {data.chapter.versionShown && (
             <p className='text-xs text-studio-ink-muted'>
               {t('writer.panelMode.versionShown', { number: data.chapter.versionShown.number })}
             </p>
           )}
           {!page ? (
-            <p className='text-sm text-studio-ink-subtle'>{t('writer.panelMode.empty')}</p>
+            !hasUnsavedText && (
+              <p className='text-sm text-studio-ink-subtle'>{t('writer.panelMode.empty')}</p>
+            )
           ) : (
             <>
               <div className='flex items-center gap-4'>

@@ -239,6 +239,7 @@
     "loadFailed": "Không tải được kịch bản theo khung.",
     "empty": "Kịch bản chưa có trang nào.",
     "unsavedHint": "Theo khung hiện bản đã lưu. Lưu kịch bản để thấy chữ vừa sửa.",
+    "unsavedEmpty": "Bản đã lưu chưa có trang nào. Lưu kịch bản để xem các khung vừa soạn.",
     "versionShown": "Bản đã gửi v{number}",
     "pageOf": "Trang {page}/{total}",
     "prevPage": "Trang trước",
