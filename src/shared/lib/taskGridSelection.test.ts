@@ -2,68 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
 import {
   defaultAssignee,
-  eligibleAssignees,
   isAssignConflict,
   planTaskAssignment,
-  seriesAssignableMembers,
   startedHolders,
 } from './taskGridSelection';
-
-const ws = (userId: string, role: string, status = 'Active') => ({ userId, role, status });
-
-describe('seriesAssignableMembers', () => {
-  it('lấy vai theo series; chỉ Producer của Studio được nhận khi chưa có vai trong series', () => {
-    const members = seriesAssignableMembers(
-      [
-        ws('producer', 'Producer'),
-        ws('letterer', 'Member'),
-        ws('legacy-artist', 'Artist'),
-        ws('member', 'Member'),
-      ],
-      [
-        { userId: 'letterer', seriesRole: 'Letterer' },
-        { userId: 'left', seriesRole: 'Artist', status: 'Rejected' },
-      ],
-    );
-
-    expect(members.map((m) => [m.userId, m.role])).toEqual([
-      ['producer', 'Producer'],
-      ['letterer', 'Letterer'],
-    ]);
-  });
-
-  it('người có vai Artist cũ ở Workspace nhưng không ở series không được giao Pencil', () => {
-    const members = seriesAssignableMembers([ws('legacy-artist', 'Artist')], []);
-    const stages = [{ id: 'pencil', allowedRole: 'Artist' }];
-
-    expect(eligibleAssignees(['pencil'], stages, members)).toEqual([]);
-  });
-});
-
-describe('eligibleAssignees nhiều công đoạn', () => {
-  it('chọn cột Pencil và Letter: chỉ người giữ được cả hai (Artist), không lấy Letterer', () => {
-    const members = seriesAssignableMembers(
-      [ws('artist', 'Member'), ws('letterer', 'Member'), ws('editor', 'Member')],
-      [
-        { userId: 'artist', seriesRole: 'Artist' },
-        { userId: 'letterer', seriesRole: 'Letterer' },
-        { userId: 'editor', seriesRole: 'Editor' },
-      ],
-    );
-    const stages = [
-      { id: 'pencil', allowedRole: 'Artist' },
-      { id: 'letter', allowedRole: 'Letterer' },
-    ];
-
-    expect(eligibleAssignees(['pencil', 'letter'], stages, members).map((m) => m.userId)).toEqual([
-      'artist',
-    ]);
-    expect(eligibleAssignees(['letter'], stages, members).map((m) => m.userId)).toEqual([
-      'artist',
-      'letterer',
-    ]);
-  });
-});
 
 describe('startedHolders', () => {
   it('chỉ người đang làm hoặc đang sửa, không trùng', () => {

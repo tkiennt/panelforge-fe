@@ -89,7 +89,7 @@
     "roleLabel": "Vai trò cốt lõi (Base Role)",
     "roles": {
       "memberTitle": "Thành viên",
-      "memberDesc": "Tham gia Studio; vai trò Writer, Artist, Letterer hoặc Editor gán khi thêm vào từng Series",
+      "memberDesc": "Tham gia Studio; Producer giao Kịch bản, Vẽ, Chữ, Dịch hoặc Duyệt trong từng Series",
       "publisherTitle": "Publisher",
       "publisherDesc": "Đặt giá, phát hành ấn bản và xem doanh thu của Studio; không tham gia sản xuất"
     },
@@ -207,8 +207,6 @@
   "memberWork": {
     "removeStudioTitle": "Gỡ {name} khỏi Studio?",
     "removeStudioDesc": "{name} mất quyền vào Studio ngay. Bài đã nộp vẫn giữ.",
-    "removeSeriesTitle": "Gỡ {name} khỏi Series?",
-    "removeSeriesDesc": "{name} mất quyền vào Series {series} ngay. Bài đã nộp vẫn giữ.",
     "reassignTitle": "Giao việc của {name}",
     "keep": "Giữ lại",
     "back": "Quay lại",

@@ -203,7 +203,7 @@ test('8. Studio-only items are absent in the Personal space', async ({ page }) =
   await login(page, 'writer');
   await open(page, seriesPath('overview'));
   await expect(page.getByTestId('series-propose')).toBeVisible();
-  await expect(page.getByTestId('series-header-crew')).toHaveCount(0);
+  await expect(page.getByTestId('series-header-work-slots')).toHaveCount(0);
   await expect(page.getByText('Ê-kíp', { exact: true })).toHaveCount(0);
   await expect(page.getByTestId('series-header-tab-script-pool')).toHaveCount(0);
   await expect(page.getByText('Kho kịch bản')).toHaveCount(0);

@@ -40,14 +40,5 @@ export const buildTranslationDeskUrl = (
   lang: string,
 ) => `/workspaces/${workspaceId}/series/${seriesId}/chapters/${chapterId}/translate/${lang}`;
 
-/**
- * Quyết định 11: chỉ Letterer của Series được giao làm bản dịch.
- * Series bật ảnh AI (Plan 19 §6.7): Editor dịch trước khi nộp chương, nên Editor cũng được giao.
- */
-export const isTranslationAssigneeRole = (role?: string | null, aiSeries = false) => {
-  const r = (role ?? '').toLowerCase();
-  return r === 'letterer' || (aiSeries && r === 'editor');
-};
-
 export const editionPagesKey = (chapterId: string, lang: string) =>
   ['edition-pages', chapterId, lang] as const;

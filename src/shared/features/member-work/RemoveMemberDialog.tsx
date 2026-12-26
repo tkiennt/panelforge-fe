@@ -7,7 +7,13 @@ import {
   type MemberWorkItemDto,
   type MemberWorkResultDto,
 } from '@/services/memberWork.service';
-import { seriesService, type SeriesMemberDto } from '@/services/series.service';
+import {
+  seriesWorkService,
+  workTypeOfRole,
+  type AssignableMemberDto,
+  type WorkType,
+} from '@/services/seriesWork.service';
+import { toMemberOptions } from '@/shared/features/series-work/assignableMembers';
 import { workspaceService } from '@/services/workspace.service';
 import { useToast } from '@/shared/context/ToastContext';
 import {
@@ -26,7 +32,7 @@ export interface MemberWorkTarget {
 }
 
 /**
- * remove: gỡ khỏi Studio (seriesId trống) hoặc khỏi một Series, giao việc dở trong cùng lệnh.
+ * remove: gỡ khỏi Studio, giao việc dở trong cùng lệnh. Gỡ khỏi một Series là bỏ người khỏi khe ở hộp Phân việc.
  * reassign: giao việc còn lại của người đã rời (thẻ "Việc chưa giao", nút Giao việc của toast).
  */
 export type MemberWorkMode = 'remove' | 'reassign';
@@ -42,56 +48,72 @@ export const unassignedWorkQueryKey = (workspaceId: string) => [
   'unassigned-work',
 ];
 
-/** Thành viên đang hoạt động của từng Series có việc, trừ người đang rời; mỗi người kèm các vai của họ. */
-function useSeriesReceivers(seriesIds: string[], excludeUserId: string) {
-  const [members, setMembers] = useState<Record<string, SeriesMemberDto[]>>({});
-  const idsKey = seriesIds.join(',');
+const workTypesOf = (item: MemberWorkItemDto): WorkType[] => {
+  const types = item.receiverRoles.flatMap((r) => workTypeOfRole(r) ?? []);
+  // Không giới hạn vai: lấy danh sách Kịch bản, loại việc không bao giờ bị chặn (SWS-D6).
+  return types.length > 0 ? types : ['Script'];
+};
+
+/**
+ * Người nhận được từng việc dở (plan 41): danh sách `assignable-members` của Series theo loại việc, trừ người đang
+ * rời. Người bị luật xung đột chặn vẫn hiện, mờ và kèm lý do.
+ */
+function useSeriesReceivers(items: MemberWorkItemDto[], excludeUserId: string) {
+  const [lists, setLists] = useState<Record<string, AssignableMemberDto[]>>({});
+  const pairsKey = [
+    ...new Set(items.flatMap((i) => workTypesOf(i).map((w) => `${i.seriesId}|${w}`))),
+  ]
+    .sort()
+    .join(',');
   useEffect(() => {
-    if (!idsKey) return;
+    if (!pairsKey) return;
     let active = true;
     Promise.all(
-      idsKey
-        .split(',')
-        .map(async (id) => [id, await seriesService.getSeriesMembers('', id)] as const),
+      pairsKey.split(',').map(async (pair) => {
+        const [seriesId, workType] = pair.split('|');
+        return [
+          pair,
+          await seriesWorkService.getAssignableMembers(seriesId, workType as WorkType),
+        ] as const;
+      }),
     )
       .then((pairs) => {
-        if (active) setMembers(Object.fromEntries(pairs));
+        if (active) setLists(Object.fromEntries(pairs));
       })
       .catch(() => {
-        if (active) setMembers({});
+        if (active) setLists({});
       });
     return () => {
       active = false;
     };
-  }, [idsKey]);
+  }, [pairsKey]);
 
   return useCallback(
-    (item: MemberWorkItemDto) => {
-      const roles = item.receiverRoles.map((r) => r.toUpperCase());
-      const byUser = new Map<string, { fullName: string; roles: string[] }>();
-      for (const m of members[item.seriesId] ?? []) {
-        if (m.userId === excludeUserId || (m.status && m.status !== 'Active')) continue;
-        const role = String(m.seriesRole).toUpperCase();
-        if (roles.length > 0 && !roles.includes(role)) continue;
-        const entry = byUser.get(m.userId) ?? { fullName: m.fullName, roles: [] };
-        entry.roles.push(role);
-        byUser.set(m.userId, entry);
-      }
-      return [...byUser].map(([userId, v]) => ({ userId, fullName: v.fullName, roles: v.roles }));
+    (item: MemberWorkItemDto): AssignableMemberDto[] => {
+      const [first = [], ...rest] = workTypesOf(item).map(
+        (w) => lists[`${item.seriesId}|${w}`] ?? [],
+      );
+      return first.flatMap((member) => {
+        if (member.userId === excludeUserId) return [];
+        const all = [member, ...rest.map((l) => l.find((m) => m.userId === member.userId))];
+        if (all.some((m) => !m)) return [];
+        const blocked = all.find((m) => !m!.isEligible);
+        return [
+          blocked ? { ...member, isEligible: false, blockedReason: blocked.blockedReason } : member,
+        ];
+      });
     },
-    [members, excludeUserId],
+    [lists, excludeUserId],
   );
 }
 
 const RemoveMemberDialog: React.FC<{
   workspaceId: string;
-  seriesId?: string;
-  seriesTitle?: string;
   target: MemberWorkTarget;
   mode: MemberWorkMode;
   onClose: () => void;
   onDone: (result: MemberWorkResultDto, mode: MemberWorkMode) => void;
-}> = ({ workspaceId, seriesId, seriesTitle, target, mode, onClose, onDone }) => {
+}> = ({ workspaceId, target, mode, onClose, onDone }) => {
   const { t } = useTranslation();
   const keepRef = useRef<HTMLButtonElement>(null);
   const bulkId = useId();
@@ -105,13 +127,13 @@ const RemoveMemberDialog: React.FC<{
   useEffect(() => {
     let active = true;
     memberWorkService
-      .getOpenWork(workspaceId, target.userId, seriesId)
+      .getOpenWork(workspaceId, target.userId)
       .then((res) => active && setWork(res))
       .catch((err: Error) => active && setLoadError(err.message));
     return () => {
       active = false;
     };
-  }, [workspaceId, target.userId, seriesId]);
+  }, [workspaceId, target.userId]);
 
   // Ô Đã nộp, Đang duyệt và việc của chương đã khoá giữ nguyên (spec V3 §12.1), không liệt kê.
   const groups = useMemo(
@@ -123,23 +145,14 @@ const RemoveMemberDialog: React.FC<{
     [work],
   );
   const allItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
-  const seriesIds = useMemo(() => [...new Set(allItems.map((i) => i.seriesId))].sort(), [allItems]);
-  const receiversOf = useSeriesReceivers(seriesIds, target.userId);
-
-  const roleLabel = (role: string) =>
-    t(`workspace.producerStudioOverview.dashboard.roles.${role}`, role);
-  const toOptions = (list: ReturnType<typeof receiversOf>): MemberOption[] =>
-    list.map((r) => ({
-      userId: r.userId,
-      fullName: r.fullName,
-      role: r.roles.map(roleLabel).join(', '),
-    }));
+  const receiversOf = useSeriesReceivers(allItems, target.userId);
 
   const bulkOptions = useMemo(() => {
     const seen = new Map<string, MemberOption>();
     for (const item of allItems)
       for (const r of receiversOf(item))
-        if (!seen.has(r.userId)) seen.set(r.userId, { userId: r.userId, fullName: r.fullName });
+        if (r.isEligible && !seen.has(r.userId))
+          seen.set(r.userId, { userId: r.userId, fullName: r.displayName });
     return [...seen.values()];
   }, [allItems, receiversOf]);
 
@@ -149,14 +162,15 @@ const RemoveMemberDialog: React.FC<{
     setPicked((prev) => {
       const next = { ...prev };
       for (const item of allItems)
-        if (receiversOf(item).some((r) => r.userId === userId)) next[itemKey(item)] = userId;
+        if (receiversOf(item).some((r) => r.userId === userId && r.isEligible))
+          next[itemKey(item)] = userId;
       return next;
     });
   };
 
   const itemLabel = (item: MemberWorkItemDto) =>
     [
-      seriesId ? null : item.seriesTitle,
+      item.seriesTitle,
       item.chapterNumber != null
         ? t('members.memberWork.chapter', { number: item.chapterNumber })
         : null,
@@ -179,13 +193,6 @@ const RemoveMemberDialog: React.FC<{
       let result: MemberWorkResultDto;
       if (mode === 'reassign') {
         result = await memberWorkService.reassign(workspaceId, target.userId, reassignments);
-      } else if (seriesId) {
-        result = (await seriesService.removeSeriesMember(
-          workspaceId,
-          seriesId,
-          target.userId,
-          reassignments,
-        )) ?? { reassignedCount: 0, unassignedCount: 0 };
       } else {
         const res = await workspaceService.removeMember(workspaceId, target.userId, reassignments);
         result = {
@@ -203,14 +210,10 @@ const RemoveMemberDialog: React.FC<{
 
   const isRemove = mode === 'remove';
   const title = isRemove
-    ? seriesId
-      ? t('members.memberWork.removeSeriesTitle', { name: target.name })
-      : t('members.memberWork.removeStudioTitle', { name: target.name })
+    ? t('members.memberWork.removeStudioTitle', { name: target.name })
     : t('members.memberWork.reassignTitle', { name: target.name });
   const description = isRemove
-    ? seriesId
-      ? t('members.memberWork.removeSeriesDesc', { name: target.name, series: seriesTitle ?? '' })
-      : t('members.memberWork.removeStudioDesc', { name: target.name })
+    ? t('members.memberWork.removeStudioDesc', { name: target.name })
     : undefined;
 
   return (
@@ -290,7 +293,7 @@ const RemoveMemberDialog: React.FC<{
                         <MemberSelect
                           size='sm'
                           className='w-52'
-                          members={toOptions(receiversOf(item))}
+                          members={toMemberOptions(receiversOf(item))}
                           value={picked[itemKey(item)] ?? ''}
                           onChange={(userId) =>
                             setPicked((prev) => ({ ...prev, [itemKey(item)]: userId }))
@@ -319,13 +322,9 @@ const RemoveMemberDialog: React.FC<{
  */
 export function useRemoveMemberDialog({
   workspaceId,
-  seriesId,
-  seriesTitle,
   onDone,
 }: {
   workspaceId: string;
-  seriesId?: string;
-  seriesTitle?: string;
   onDone?: (mode: MemberWorkMode, target: MemberWorkTarget) => void;
 }) {
   const { t } = useTranslation();
@@ -374,8 +373,6 @@ export function useRemoveMemberDialog({
     <RemoveMemberDialog
       key={`${state.target.userId}:${state.mode}`}
       workspaceId={workspaceId}
-      seriesId={state.mode === 'reassign' ? undefined : seriesId}
-      seriesTitle={seriesTitle}
       target={state.target}
       mode={state.mode}
       onClose={() => setState(null)}

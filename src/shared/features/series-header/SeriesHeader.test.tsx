@@ -5,7 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { I18nProvider } from '@/lib/i18n';
-import { seriesService, type SeriesMemberDto } from '@/services/series.service';
+import { seriesService } from '@/services/series.service';
+import { seriesWorkService } from '@/services/seriesWork.service';
 import { workspaceService } from '@/services/workspace.service';
 import { SeriesHeader, seriesHeaderTabs } from './SeriesHeader';
 
@@ -13,7 +14,7 @@ vi.mock('@/services/series.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/series.service')>();
   return {
     ...actual,
-    seriesService: { getSeriesById: vi.fn(), getSeriesMembers: vi.fn() },
+    seriesService: { getSeriesById: vi.fn() },
   };
 });
 
@@ -22,20 +23,15 @@ vi.mock('@/services/workspace.service', async (importOriginal) => {
   return { ...actual, workspaceService: { getMyWorkspaces: vi.fn(), fetchMyWorkspaces: vi.fn() } };
 });
 
-vi.mock('@/roles/producer/modals/SeriesMembersModal', () => ({
-  SeriesMembersModal: ({ isOpen }: { isOpen: boolean }) =>
-    isOpen ? <div data-testid='producer-members-modal' /> : null,
+vi.mock('@/services/seriesWork.service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/seriesWork.service')>()),
+  seriesWorkService: { getWorkSlots: vi.fn(), getAssignableMembers: vi.fn() },
 }));
 
-const member = (userId: string, fullName: string, seriesRole: string): SeriesMemberDto => ({
-  id: `m-${userId}`,
-  seriesId: 'ser-1',
+const holder = (userId: string, displayName: string) => ({
   userId,
-  fullName,
-  email: `${userId}@studio.test`,
-  seriesRole,
-  joinedAt: '2026-10-01T00:00:00Z',
-  status: 'Active',
+  displayName,
+  startedAt: '2026-12-01T00:00:00Z',
 });
 
 const LocationProbe = () => {
@@ -75,10 +71,11 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
     } as never);
     vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([]);
     vi.mocked(workspaceService.fetchMyWorkspaces).mockResolvedValue([]);
-    vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([
-      member('u0', 'Lan Producer', 'Producer'),
-      member('u1', 'Minh Anh', 'Writer'),
+    vi.mocked(seriesWorkService.getWorkSlots).mockResolvedValue([
+      { workType: 'Script', holders: [holder('u1', 'Minh Anh')] },
+      { workType: 'Artwork', holders: [holder('u1', 'Minh Anh'), holder('u2', 'Hùng')] },
     ]);
+    vi.mocked(seriesWorkService.getAssignableMembers).mockResolvedValue([]);
   });
 
   it('gives the script pool tab only to Producer, Writer and Editor', () => {
@@ -108,23 +105,24 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
     expect(screen.getByTestId('story-body')).toBeInTheDocument();
   });
 
-  it('shows the member count on the crew button and opens the manager popup for the Producer', async () => {
+  it('plan 41: Producer sees how many people hold a slot and opens Assign work', async () => {
     const user = userEvent.setup();
     renderHeader('PRODUCER', '/workspaces/ws-1/series/ser-1/overview');
 
-    expect(await screen.findByTestId('series-header-crew-count')).toHaveTextContent('2');
-    await user.click(screen.getByTestId('series-header-crew'));
+    expect(await screen.findByTestId('series-header-work-slots-count')).toHaveTextContent('2');
+    await user.click(screen.getByTestId('series-header-work-slots'));
 
-    expect(screen.getByTestId('producer-members-modal')).toBeInTheDocument();
+    expect(await screen.findByTestId('series-work-slots-dialog')).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent('?crew=1');
   });
 
-  it('opens the read-only crew popup from ?crew=1 for other roles', async () => {
+  it('plan 41: only the Producer gets Assign work, even from ?crew=1', async () => {
     renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview?crew=1');
 
-    expect(await screen.findByTestId('series-crew-dialog')).toBeInTheDocument();
-    expect(screen.queryByTestId('producer-members-modal')).not.toBeInTheDocument();
-    expect(await screen.findAllByText('Minh Anh')).not.toHaveLength(0);
+    expect(await screen.findByRole('heading', { name: 'Kiếm Sĩ Mưa' })).toBeInTheDocument();
+    expect(screen.queryByTestId('series-header-work-slots')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('series-work-slots-dialog')).not.toBeInTheDocument();
+    expect(seriesWorkService.getWorkSlots).not.toHaveBeenCalled();
   });
 
   it('COL-16: a Writer edits title, synopsis and cover only when canEditBasics is true', async () => {
@@ -155,14 +153,14 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
     expect(screen.queryByTestId('series-header-edit-basics')).not.toBeInTheDocument();
   });
 
-  it('COL-01: a personal series has no crew and no tabs; the sidebar holds its sections', async () => {
+  it('COL-01: a personal series has no Assign work and no tabs; the sidebar holds its sections', async () => {
     vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([
       { id: 'ws-1', kind: 'Personal' } as never,
     ]);
     renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview');
 
-    await waitFor(() => expect(screen.queryByTestId('series-header-crew')).not.toBeInTheDocument());
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('tablist')).not.toBeInTheDocument());
+    expect(screen.queryByTestId('series-header-work-slots')).not.toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Kiếm Sĩ Mưa' })).toBeInTheDocument();
   });
 
@@ -234,6 +232,6 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Kiếm Sĩ Mưa' })).toBeVisible();
     expect(within(screen.getByTestId('series-header')).getByText('Series')).toBeInTheDocument();
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('series-header-crew')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('series-header-work-slots')).not.toBeInTheDocument();
   });
 });

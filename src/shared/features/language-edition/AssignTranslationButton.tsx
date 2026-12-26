@@ -5,11 +5,14 @@ import { useTranslation } from '@/lib/i18n';
 import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { Button, MemberSelect, Modal } from '@/shared/ui';
 import { chapterEditionService, OpenEditionsError } from '@/services/chapter-edition.service';
-import { seriesService } from '@/services/series.service';
 import type { ChapterDto } from '@/services/chapter.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { dueInputToIso, localDate } from '@/shared/lib/taskGridSelection';
-import { canOpenEditionFor, isTranslationAssigneeRole } from './editionFlow';
+import {
+  toMemberOptions,
+  useAssignableMembers,
+} from '@/shared/features/series-work/assignableMembers';
+import { canOpenEditionFor } from './editionFlow';
 
 export interface AssignTranslationButtonProps {
   workspaceId: string;
@@ -30,6 +33,8 @@ interface LanguageRow {
  * BR-34, TASK-56.3 (Q49b): Producer mở cùng lúc nhiều ấn bản dịch trên cột Translate của bảng việc,
  * mỗi ngôn ngữ có người dịch và hạn riêng. Chỉ hiện khi chương mở được ấn bản và còn ngôn ngữ chưa mở.
  */
+const TRANSLATION = ['Translation'] as const;
+
 export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = ({
   workspaceId,
   seriesId,
@@ -62,15 +67,8 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
   );
   const unopened = targets.filter((l) => !opened.has(l));
 
-  const membersQuery = useQuery({
-    queryKey: ['workspace', workspaceId, 'series', seriesId, 'members'],
-    queryFn: () => seriesService.getSeriesMembers(workspaceId, seriesId),
-    enabled: open,
-    staleTime: 60 * 1000,
-  });
-  const letterers = (membersQuery.data ?? []).filter(
-    (m) => isTranslationAssigneeRole(m.seriesRole) && m.status !== 'Pending',
-  );
+  const { members: translators } = useAssignableMembers(open ? seriesId : '', TRANSLATION);
+  const letterers = toMemberOptions(translators);
 
   if (!canOpen || !editionsQuery.isSuccess || unopened.length === 0) return null;
 

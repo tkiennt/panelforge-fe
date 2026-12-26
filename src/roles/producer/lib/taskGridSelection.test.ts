@@ -5,7 +5,6 @@ import {
   toggleRow,
   formatPageRanges,
   isLayoutGateBlocked,
-  eligibleAssignees,
   buildCellKey,
   parseCellKey,
 } from './taskGridSelection';
@@ -123,55 +122,6 @@ describe('taskGridSelection pure functions', () => {
       expect(isLayoutGateBlocked(mockGrid, 'p-2', 's-letter')).toBe(true);
       // Non-existent page
       expect(isLayoutGateBlocked(mockGrid, 'p-99', 's-ink')).toBe(true);
-    });
-  });
-
-  describe('eligibleAssignees', () => {
-    const stages = [
-      { id: 's-sketch', name: 'Phác thảo', stageOrder: 1, allowedRole: 'Artist' },
-      { id: 's-ink', name: 'Đi nét', stageOrder: 2, allowedRole: 'Artist' },
-      { id: 's-letter', name: 'Chữ', stageOrder: 3, allowedRole: 'Letterer' },
-      { id: 's-script', name: 'Kịch bản', stageOrder: 0, allowedRole: 'Writer' },
-    ];
-
-    const members = [
-      { userId: 'u-artist', fullName: 'Artist One', role: 'Artist', status: 'Active' },
-      { userId: 'u-letterer', fullName: 'Letterer One', role: 'Letterer', status: 'Active' },
-      { userId: 'u-writer', fullName: 'Writer One', role: 'Writer', status: 'Active' },
-      { userId: 'u-inactive', fullName: 'Artist Inactive', role: 'Artist', status: 'Inactive' },
-      { userId: 'u-invited', fullName: 'Artist Invited', role: 'Artist', status: 'Invited' },
-    ];
-
-    it('returns only active Artist for drawing stages', () => {
-      const selection = new Set(['p-1:s-sketch', 'p-2:s-ink']);
-      const candidates = eligibleAssignees(selection, stages, members);
-      expect(candidates.map((c) => c.userId)).toEqual(['u-artist']);
-    });
-
-    it('returns Artist when both drawing and lettering stages are selected (since Artist can hold Letterer)', () => {
-      const selection = new Set(['s-sketch', 's-letter']);
-      const candidates = eligibleAssignees(selection, stages, members);
-      // Artist can hold Artist and Letterer; Letterer cannot hold Artist
-      expect(candidates.map((c) => c.userId)).toEqual(['u-artist']);
-    });
-
-    it('returns Letterer and Artist when only lettering stage is selected', () => {
-      const selection = new Set(['p-1:s-letter']);
-      const candidates = eligibleAssignees(selection, stages, members);
-      expect(candidates.map((c) => c.userId).sort()).toEqual(['u-artist', 'u-letterer'].sort());
-    });
-
-    it('returns empty list when incompatible stages are selected (e.g. Artist + Writer)', () => {
-      const selection = new Set(['p-1:s-sketch', 'p-1:s-script']);
-      const candidates = eligibleAssignees(selection, stages, members);
-      expect(candidates).toEqual([]);
-    });
-
-    it('ignores inactive and invited members', () => {
-      const selection = new Set(['s-sketch']);
-      const candidates = eligibleAssignees(selection, stages, members);
-      expect(candidates.some((c) => c.userId === 'u-inactive')).toBe(false);
-      expect(candidates.some((c) => c.userId === 'u-invited')).toBe(false);
     });
   });
 });

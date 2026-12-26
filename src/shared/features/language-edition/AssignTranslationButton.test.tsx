@@ -21,15 +21,25 @@ vi.mock('@/services/chapter-edition.service', () => ({
     openEditions: vi.fn(async () => []),
   },
 }));
-vi.mock('@/services/series.service', () => ({
-  seriesService: {
-    getSeriesMembers: vi.fn(async () => [
-      { userId: 'u-l', fullName: 'David Letterer', seriesRole: 'Letterer', status: 'Active' },
-      { userId: 'u-l2', fullName: 'Yuki Letterer', seriesRole: 'Letterer', status: 'Active' },
-      { userId: 'u-a', fullName: 'Ann Artist', seriesRole: 'Artist', status: 'Active' },
-    ]),
-  },
-}));
+vi.mock('@/services/seriesWork.service', async (importOriginal) => {
+  const m = (userId: string, displayName: string) => ({
+    userId,
+    displayName,
+    heldWorkTypes: [],
+    openTaskCount: 0,
+    isEligible: true,
+    blockedReason: null,
+  });
+  return {
+    ...(await importOriginal<typeof import('@/services/seriesWork.service')>()),
+    seriesWorkService: {
+      getAssignableMembers: vi.fn(async () => [
+        m('u-l', 'David Letterer'),
+        m('u-l2', 'Yuki Letterer'),
+      ]),
+    },
+  };
+});
 
 const chapter = { id: 'c-1', chapterNumber: 3, status: 'InProduction' } as ChapterDto;
 
@@ -60,7 +70,7 @@ describe('AssignTranslationButton (BR-34)', () => {
   const names: Record<string, string> = { 'u-l': 'David Letterer', 'u-l2': 'Yuki Letterer' };
   const pickAssignee = async (lang: string, userId: string) => {
     const input = await screen.findByTestId(`assign-translation-assignee-${lang}`);
-    // Chỉ Letterer được mời dịch: Ann Artist không có trong danh sách.
+    // BE chọn người nhận được việc Dịch (plan 41); FE hiện đúng danh sách đó.
     await waitFor(async () => expect(await openComboboxOptions(input)).toHaveLength(2));
     await pickComboboxOption(input, names[userId]);
   };

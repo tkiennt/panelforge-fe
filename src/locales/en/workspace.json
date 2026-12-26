@@ -887,7 +887,7 @@
       "statusInProd": "In Production",
       "statusPreProd": "Pre-Production",
       "statusCompleted": "Completed",
-      "menuCrew": "Series Crew",
+      "menuCrew": "Assign work",
       "menuChangeCover": "Change cover",
       "menuAddCover": "Add cover",
       "menuClearCover": "Remove cover",

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { workspaceService } from '@/services/workspace.service';
 import { seriesService } from '@/services/series.service';
+import { seriesWorkService } from '@/services/seriesWork.service';
 import { assignmentService } from '@/services/assignment.service';
 import { TaskBoard } from './TaskBoard';
 import type { BoardTask } from './taskBoardModel';
@@ -61,7 +62,7 @@ function renderWork(query = '', extraStage = false) {
     ],
   } as never);
   vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([]);
-  vi.spyOn(seriesService, 'getSeriesMembers').mockResolvedValue([]);
+  vi.spyOn(seriesWorkService, 'getAssignableMembers').mockResolvedValue([]);
   vi.spyOn(seriesService, 'getSeriesProgress').mockResolvedValue({ workload: [] } as never);
   render(
     <QueryClientProvider

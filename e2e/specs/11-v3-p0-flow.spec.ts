@@ -110,8 +110,8 @@ test('1. Producer creates a Series and adds Writer and Editor via the Ê-kíp po
   await shot(page, '01-producer-series-created');
 
   await open(page, seriesPath('overview'));
-  await page.getByTestId('series-header-crew').click();
-  // Producer gets the managing popup (SeriesMembersModal); other roles get read-only series-crew-dialog.
+  await page.getByTestId('series-header-work-slots').click();
+  // ponytail: plan 41 replaced the crew popup with work slots; the steps below still add people the old way and need rewriting against the slots dialog.
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Thêm người' }).click();
   for (const [email, role] of [
