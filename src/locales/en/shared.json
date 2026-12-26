@@ -47,7 +47,7 @@
       },
       "CANON_LOCKED_CANNOT_MODIFY": {
         "title": "Design is Canon locked",
-        "description": "Cannot edit a Canon-locked design. Use \"Supersede\" instead."
+        "description": "A locked version can no longer be edited. To change it, the Writer creates a new era."
       }
     }
   },

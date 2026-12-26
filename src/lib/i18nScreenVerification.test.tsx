@@ -56,7 +56,7 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
         'This chapter is approved or published, content is read-only.',
       );
       expect(translate('errors.AI_QUOTA_EXCEEDED', undefined, 'en')).toBe(
-        'AI usage quota exceeded.',
+        'This studio is out of AI tokens. The Producer can add more, or you can work manually.',
       );
     });
 
@@ -78,12 +78,11 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
         response: {
           data: {
             code: 'FORBIDDEN',
-            message: 'Default Vietnamese backend message',
           },
         },
       };
 
-      // In default VI mode, candidateKey errors.FORBIDDEN gives Vietnamese
+      // Không có câu cụ thể của Backend: dùng câu dịch của mã
       const msgVi = getApiErrorMessage(errorObj);
       expect(msgVi).toBe('Bạn không có quyền thực hiện thao tác này.');
     });

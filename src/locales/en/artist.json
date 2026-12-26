@@ -769,7 +769,7 @@
     },
     "messages": {
       "triesExhausted": "Page {page} ({stage}) has used all {used}/{limit} AI tries. Upload hand-drawn artwork instead, or ask Producer to raise the series limit.",
-      "insufficientTokens": "Studio lacks tokens to reserve this try (needs ~{reserved} tokens, {remaining} left). No page try was used.",
+      "insufficientTokens": "This studio does not have enough AI tokens for this try (needs about {reserved}, {remaining} left). The Producer can add more, or you can draw by hand. No page try was used.",
       "queueFullFallback": "The AI generation queue is full. Wait for active drafts to finish and try again.",
       "sheetMissing": "{target} is not canon-locked by Editor or lacks a concept image. AI was not called and no token was charged. Ask Editor to update the model sheet or draw manually.",
       "sheetMissingFallbackTarget": "A page Bible variant",

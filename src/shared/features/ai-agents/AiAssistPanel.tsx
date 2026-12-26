@@ -29,6 +29,7 @@ import {
 import { SCRIPT_WORKING_COPY_CHANGED_EVENT } from '@/services/scriptLine.service';
 import type { AiWorkflowType } from '@/services/aiAgents.service';
 import { translate, useTranslation } from '@/lib/i18n';
+import { getAiQuotaError } from '@/lib/api-error';
 import { StepOutputView } from './StepOutputView';
 import { SuggestionCard } from './SuggestionCard';
 import { collectLines, formatMs, toAiReadingDirection } from './aiViewUtils';
@@ -182,6 +183,17 @@ interface UiError {
   lockAi: boolean;
   /** 409 do Series Bible đổi sau khi AI chạy → hiện nút Chạy lại AI (TASK-397). */
   canRerunAi?: boolean;
+  /** Hết token AI: chủ Studio thấy nút Mua token. */
+  outOfTokens?: boolean;
+}
+
+/** Chỉ chủ Studio mua được token cho kho chung. */
+function ownsActiveWorkspace(): boolean {
+  try {
+    return JSON.parse(localStorage.getItem('activeWorkspace') || 'null')?.isOwner === true;
+  } catch {
+    return false;
+  }
 }
 
 function extractServerMessage(e: unknown): string {
@@ -244,10 +256,7 @@ function toUiError(e: unknown, fallback: string): UiError {
     case 'FORBIDDEN':
       return { message: msg, lockAi: false };
     case 'AI_QUOTA_EXCEEDED':
-      return {
-        message: translate('features.aiAgents.assist.errors.quotaExceeded'),
-        lockAi: false,
-      };
+      return { ...getAiQuotaError(serverMsg), lockAi: false };
     case 'CONFLICT':
     case 'PAGE_APPROVED':
       return { message: msg, lockAi: false };
@@ -1007,8 +1016,20 @@ export const AiAssistPanel: React.FC<Props> = ({
             data-testid='ai-error'
             action={
               (pollFailed && run && isActiveRun(run.status)) ||
+              (error.outOfTokens && ownsActiveWorkspace()) ||
               (error.canRerunAi && !loadingAvail && canRun && !aiLocked && rerunConflictBrief) ? (
                 <div className='flex flex-wrap gap-2'>
+                  {error.outOfTokens && ownsActiveWorkspace() && (
+                    <a
+                      href='/workspaces/resources?buy=1'
+                      target='_blank'
+                      rel='noreferrer'
+                      data-testid='ai-buy-tokens-link'
+                      className='inline-flex min-h-9 items-center border border-studio-ink px-3 text-xs font-semibold text-studio-ink hover:bg-studio-hover'
+                    >
+                      {translate('features.aiAgents.assist.buyTokens')}
+                    </a>
+                  )}
                   {pollFailed && run && isActiveRun(run.status) && (
                     <Button
                       size='sm'

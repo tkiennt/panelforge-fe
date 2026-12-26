@@ -570,9 +570,10 @@ describe('AiAssistPanel (Writer · Script)', () => {
     expect(screen.getByTestId('ai-run-btn')).toBeDisabled();
   });
 
-  it('429 AI_QUOTA_EXCEEDED: báo hết hạn mức, không khoá hẳn', async () => {
+  it('429 AI_QUOTA_EXCEEDED: báo hết token, chủ Studio có nút Mua token, không khoá hẳn', async () => {
+    localStorage.setItem('activeWorkspace', JSON.stringify({ id: 'w1', isOwner: true }));
     vi.spyOn(aiAgentsService, 'runWorkflow').mockRejectedValue(
-      new AiApiError('quota', 'AI_QUOTA_EXCEEDED', 429),
+      new AiApiError('Studio đã hết token AI.', 'AI_QUOTA_EXCEEDED', 429),
     );
     renderPanel();
     await screen.findByLabelText('Brief');
@@ -581,8 +582,13 @@ describe('AiAssistPanel (Writer · Script)', () => {
 
     fireEvent.click(screen.getByTestId('ai-run-btn'));
 
-    expect(await screen.findByText(/hết hạn mức/)).toBeInTheDocument();
+    expect(await screen.findByText(/hết token AI/)).toBeInTheDocument();
+    expect(screen.getByTestId('ai-buy-tokens-link')).toHaveAttribute(
+      'href',
+      '/workspaces/resources?buy=1',
+    );
     expect(screen.getByTestId('ai-run-btn')).toBeEnabled();
+    localStorage.removeItem('activeWorkspace');
   });
 
   it('409 CONFLICT: hiển thị đúng câu lỗi của Backend, tải lại dữ liệu, KHÔNG tự gửi lại', async () => {

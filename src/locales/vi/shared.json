@@ -47,7 +47,7 @@
       },
       "CANON_LOCKED_CANNOT_MODIFY": {
         "title": "Thiết kế đã khoá chuẩn (Canon)",
-        "description": "Không thể sửa thiết kế đã khoá chuẩn. Dùng lệnh \"Thay thế bản khoá (Supersede)\"."
+        "description": "Bản đã khoá không sửa được nữa. Muốn đổi, Writer tạo thời kỳ mới."
       }
     }
   },

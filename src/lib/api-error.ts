@@ -8,8 +8,34 @@ interface ApiErrorResponse {
   details?: unknown;
 }
 
+/** Mã theo loại lỗi, không nói được lý do: câu cụ thể của Backend phải thắng câu chung của mã. */
+const GENERIC_CODES = new Set(['CONFLICT', 'FORBIDDEN', 'NOT_FOUND', 'VALIDATION_FAILED']);
+const RAW_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+/** Câu của Backend đọc được cho người dùng; câu chứa mã ID thì bỏ để dùng câu chung. */
+function readableServerMessage(data: ApiErrorResponse): string | undefined {
+  return [data.error, data.message].find(
+    (text): text is string =>
+      typeof text === 'string' && Boolean(text.trim()) && !RAW_ID.test(text),
+  );
+}
+
+/**
+ * AI_QUOTA_EXCEEDED gồm cả hết token, gọi quá nhanh, hết lượt tháng và hàng đợi đầy. Chỉ hết token dùng câu chung;
+ * ba trường hợp còn lại giữ câu Backend vì mua token không giải quyết được.
+ */
+export function getAiQuotaError(serverMessage?: string | null): {
+  message: string;
+  outOfTokens: boolean;
+} {
+  const text = serverMessage?.trim() ?? '';
+  const outOfTokens = !text || /token/i.test(text);
+  return { message: outOfTokens ? translate('errors.AI_QUOTA_EXCEEDED') : text, outOfTokens };
+}
+
 /**
  * Trích xuất và bản địa hóa thông báo lỗi từ API response hoặc generic error.
+ * 0. Mã chung (CONFLICT, FORBIDDEN…) kèm câu cụ thể của Backend: hiện đúng câu đó.
  * 1. Nếu có `code` từ Backend, ưu tiên tra cứu theo key `errors.${code}` hoặc biến thể `ERR_`.
  * 2. Nếu không có mã hoặc key chưa dịch, fallback về `error.response?.data?.error` hoặc `message`.
  * 3. Cuối cùng fallback về `translate(fallbackKey)`.
@@ -35,18 +61,15 @@ export function getApiErrorMessage(error: unknown, fallbackKey = 'common.errors.
     // 1. Kiểm tra mã lỗi máy đọc được (ví dụ ERR_SERIES_NOT_FOUND, NOT_FOUND, CONFLICT)
     if (data.code && typeof data.code === 'string') {
       const code = data.code.trim();
+      const backendMessage = readableServerMessage(data);
+      if (code === 'AI_QUOTA_EXCEEDED') return getAiQuotaError(backendMessage).message;
+      if (backendMessage && GENERIC_CODES.has(code.replace(/^ERR_/, ''))) return backendMessage;
+
       const candidateKeys = [
         `errors.${code}`,
         `errors.ERR_${code}`,
         `errors.${code.replace(/^ERR_/, '')}`,
       ];
-
-      const backendMessage =
-        typeof data.error === 'string' && data.error.trim()
-          ? data.error
-          : typeof data.message === 'string' && data.message.trim()
-            ? data.message
-            : undefined;
 
       for (const k of candidateKeys) {
         const translated = translate(k);
@@ -61,12 +84,8 @@ export function getApiErrorMessage(error: unknown, fallbackKey = 'common.errors.
     }
 
     // 2. Không có code hoặc code chưa đăng ký: lấy message trực tiếp từ backend nếu có
-    if (typeof data.error === 'string' && data.error.trim()) {
-      return data.error;
-    }
-    if (typeof data.message === 'string' && data.message.trim()) {
-      return data.message;
-    }
+    const serverMessage = readableServerMessage(data);
+    if (serverMessage) return serverMessage;
   }
   // Phản hồi không kèm mã hay lời nhắn: nói theo mã HTTP thay vì "Request failed with status code …".
   if (axios.isAxiosError(error) && error.response) {
