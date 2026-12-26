@@ -14,6 +14,7 @@ import { quotaService, type AdminResourceOverviewDto } from '@/services/quota.se
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { SummaryBand, Button } from '@/shared/ui';
+import { AiCallsCard } from './components/AiCallsCard';
 import { SalesInflowCard } from './components/SalesCharts';
 import { BulletBar, DashboardErrorState } from '@/shared/ui/dashboard';
 
@@ -46,7 +47,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
   const [storage, setStorage] = useState<StorageUsageDto | null>(null);
   const [resources, setResources] = useState<AdminResourceOverviewDto | null>(null);
   const [forecasts, setForecasts] = useState<
-    { workspaceId: string; name: string; daysRemaining: number }[]
+    { workspaceId: string; name: string; daysLeft: number }[]
   >([]);
   const [aiMonth, setAiMonth] = useState({ calls: 0, tokens: 0, costUsd: 0 });
   const [recentTx, setRecentTx] = useState<PaymentTransactionDto[]>([]);
@@ -72,7 +73,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
       used: s.storage.used,
       quota: s.storage.quota,
       percent: s.storage.percentUsed ?? 0,
-      daysRemaining: forecasts.find((f) => f.workspaceId === s.workspaceId)?.daysRemaining ?? null,
+      daysRemaining: forecasts.find((f) => f.workspaceId === s.workspaceId)?.daysLeft ?? null,
     }))
     .sort((a, b) => b.percent - a.percent);
 
@@ -288,7 +289,9 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           }
           flush
         >
-          {nearStudios.length === 0 ? (
+          {loading && !health ? (
+            <p className='px-5 py-4 text-sm text-studio-ink-subtle'>{t('admin.details.loading')}</p>
+          ) : nearStudios.length === 0 ? (
             <p className='px-5 py-4 text-sm text-studio-ink-subtle'>{t('admin.home.nearEmpty')}</p>
           ) : (
             <ul className='divide-y divide-studio-line/70'>
@@ -336,53 +339,53 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
         </Panel>
       </div>
 
-      <SummaryBand
-        className='admin-metrics'
-        title={
-          currentMonth
-            ? t('admin.home.monthTitle', { month: currentMonth.month.slice(5) })
-            : t('admin.home.thisMonth')
-        }
-        items={[
-          {
-            visible: Boolean(currentMonth?.topupsVnd),
-            label: t('admin.home.topups'),
-            value: vnd(currentMonth?.topupsVnd ?? 0),
-          },
-          {
-            visible: Boolean(currentMonth?.packagesVnd),
-            label: t('admin.home.packages'),
-            value: vnd(currentMonth?.packagesVnd ?? 0),
-          },
-          {
-            visible: Boolean(aiMonth.calls || aiMonth.tokens || aiMonth.costUsd),
-            label: t('admin.home.ai'),
-            value: t('admin.home.aiCalls', { count: num(aiMonth.calls) }),
-            hint: t('admin.home.aiHint', {
-              tokens: num(aiMonth.tokens),
-              cost: aiMonth.costUsd.toFixed(2),
-            }),
-          },
-          {
-            visible: Boolean(storage?.totalBytes || !storage),
-            label: t('admin.home.r2'),
-            value: storage ? formatBytes(storage.totalBytes) : t('admin.home.notMeasured'),
-            hint: storage?.measuredAtUtc
-              ? t('admin.home.measuredAt', {
-                  time: new Date(storage.measuredAtUtc).toLocaleTimeString(lang, {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  }),
-                })
-              : undefined,
-          },
-        ].filter((item) => item.visible)}
-      />
+      {health && (
+        <SummaryBand
+          className='admin-metrics'
+          title={
+            currentMonth
+              ? t('admin.home.monthTitle', { month: currentMonth.month.slice(5) })
+              : t('admin.home.thisMonth')
+          }
+          items={[
+            {
+              visible: Boolean(currentMonth?.topupsVnd),
+              label: t('admin.home.topups'),
+              value: vnd(currentMonth?.topupsVnd ?? 0),
+            },
+            {
+              visible: Boolean(currentMonth?.packagesVnd),
+              label: t('admin.home.packages'),
+              value: vnd(currentMonth?.packagesVnd ?? 0),
+            },
+            {
+              visible: Boolean(aiMonth.calls || aiMonth.tokens || aiMonth.costUsd),
+              label: t('admin.home.ai'),
+              value: t('admin.home.aiCalls', { count: num(aiMonth.calls) }),
+              hint: t('admin.home.aiHint', {
+                tokens: num(aiMonth.tokens),
+                cost: aiMonth.costUsd.toFixed(2),
+              }),
+            },
+            {
+              visible: Boolean(storage?.totalBytes || !storage),
+              label: t('admin.home.r2'),
+              value: storage ? formatBytes(storage.totalBytes) : t('admin.home.notMeasured'),
+              hint: storage?.measuredAtUtc
+                ? t('admin.home.measuredAt', {
+                    time: new Date(storage.measuredAtUtc).toLocaleTimeString(lang, {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }),
+                  })
+                : undefined,
+            },
+          ].filter((item) => item.visible)}
+        />
+      )}
 
       <div className='grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]'>
-        <div className='min-w-0'>
-          <SalesInflowCard className='h-full' />
-        </div>
+        <AiCallsCard />
 
         <Panel
           emphasis='frame'
@@ -399,7 +402,9 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           }
           className='h-full'
         >
-          {recentTx.length === 0 ? (
+          {loading && !health ? (
+            <p className='text-sm text-studio-ink-subtle'>{t('admin.details.loading')}</p>
+          ) : recentTx.length === 0 ? (
             <p className='text-sm text-studio-ink-subtle'>{t('admin.home.txEmpty')}</p>
           ) : (
             <ul className='divide-y divide-studio-line/60'>
@@ -442,6 +447,8 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           )}
         </Panel>
       </div>
+
+      <SalesInflowCard />
     </div>
   );
 };

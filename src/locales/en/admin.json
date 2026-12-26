@@ -1331,6 +1331,13 @@
     "measuredAt": "Measured at {time}",
     "txTitle": "Recent transactions",
     "ledger": "Transaction ledger",
-    "txEmpty": "No transactions yet."
+    "txEmpty": "No transactions yet.",
+    "aiChart": {
+      "title": "AI calls",
+      "summary": "{calls} calls · {failed} unsuccessful",
+      "period": "12 weeks to today, 7 days per bar",
+      "empty": "No AI calls in the last 12 weeks.",
+      "error": "Could not load AI calls."
+    }
   }
 }

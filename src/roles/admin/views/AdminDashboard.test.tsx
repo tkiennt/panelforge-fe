@@ -136,6 +136,25 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
     expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument();
   });
 
+  it('biểu đồ lượt gọi AI cộng đúng số từ API', async () => {
+    const week = {
+      users: 0,
+      studios: 0,
+      retainedBytes: 0,
+      tokens: 0,
+      emailsSent: 0,
+      emailsFailed: 0,
+    };
+    vi.mocked(adminService.fetchSystemStats).mockResolvedValueOnce({
+      weeks: [
+        { ...week, start: '2026-12-13', aiCalls: 5, aiUnsuccessful: 2 },
+        { ...week, start: '2026-12-20', aiCalls: 3, aiUnsuccessful: 0 },
+      ],
+    } as never);
+    renderAt('/admin');
+    expect(await screen.findByText('8 lượt · 2 lượt lỗi')).toBeInTheDocument();
+  });
+
   it('gộp việc chờ và sự cố 24 giờ vào một danh sách Cần xử lý', async () => {
     renderAt('/admin');
     expect(await screen.findByRole('heading', { name: 'Cần xử lý' })).toBeInTheDocument();

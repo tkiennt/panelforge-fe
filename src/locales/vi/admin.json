@@ -1331,6 +1331,13 @@
     "measuredAt": "Đo lúc {time}",
     "txTitle": "Giao dịch gần đây",
     "ledger": "Sổ giao dịch",
-    "txEmpty": "Chưa có giao dịch."
+    "txEmpty": "Chưa có giao dịch.",
+    "aiChart": {
+      "title": "Lượt gọi AI",
+      "summary": "{calls} lượt · {failed} lượt lỗi",
+      "period": "12 tuần đến hôm nay, mỗi cột 7 ngày",
+      "empty": "Chưa có lượt gọi AI trong 12 tuần qua.",
+      "error": "Không tải được số lượt gọi AI."
+    }
   }
 }
