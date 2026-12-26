@@ -158,12 +158,7 @@
       "getProgressFailed": "Không thể lấy thông tin tiến độ Series.",
       "createFailed": "Không thể tạo Series mới.",
       "updateFailed": "Không thể cập nhật Series.",
-      "deleteFailed": "Không thể xoá Series.",
-      "getMembersFailed": "Không thể tải danh sách thành viên Series",
-      "addMemberFailed": "Không thể thêm thành viên vào Series",
-      "updateMemberFailed": "Không thể cập nhật vai trò thành viên",
-      "removeMemberFailed": "Không thể xoá thành viên khỏi Series",
-      "getCandidatesFailed": "Không thể tải danh sách ứng viên từ Workspace"
+      "deleteFailed": "Không thể xoá Series."
     },
     "aiAgents": {
       "busy": "Trợ lý AI đang bận hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút, bạn vẫn có thể làm thủ công.",
@@ -425,7 +420,14 @@
       "openWorkFailed": "Không tải được việc dở của thành viên.",
       "unassignedFailed": "Không tải được việc chưa giao.",
       "reassignFailed": "Không giao được việc."
+    },
+    "seriesWork": {
+      "assignableFailed": "Không tải được danh sách người nhận việc.",
+      "slotsFailed": "Không tải được phân việc của Series.",
+      "setSlotFailed": "Không lưu được phân việc."
     }
   },
-  "FILE_TOO_LARGE": "File vượt giới hạn kích thước do Quản trị viên đặt. Chọn file nhỏ hơn rồi thử lại."
+  "FILE_TOO_LARGE": "File vượt giới hạn kích thước do Quản trị viên đặt. Chọn file nhỏ hơn rồi thử lại.",
+  "WORK_CONFLICT_HOLDS_PRODUCTION_WORK": "Người này đang giữ việc Vẽ, Chữ hoặc Dịch ở Series này nên chưa nhận việc Duyệt được.",
+  "WORK_CONFLICT_REVIEWER_LOCKED": "Người này đã nhận việc Duyệt ở Series này nên không nhận việc Vẽ, Chữ hoặc Dịch được nữa."
 }

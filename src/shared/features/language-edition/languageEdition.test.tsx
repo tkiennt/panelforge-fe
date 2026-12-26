@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ChapterLanguageEditions } from './ChapterLanguageEditions';
 import { TranslationDeskView } from './TranslationDeskView';
 import { chapterEditionService } from '@/services/chapter-edition.service';
-import { seriesService } from '@/services/series.service';
+import { seriesWorkService } from '@/services/seriesWork.service';
 import { bibleService } from '@/services/bible.service';
 
 vi.mock('@/services/bible.service', async (importOriginal) => {
@@ -36,7 +36,9 @@ vi.mock('@/services/chapter-edition.service', () => ({
     handOverEdition: vi.fn(),
   },
 }));
-vi.mock('@/services/series.service', () => ({ seriesService: { getSeriesMembers: vi.fn() } }));
+vi.mock('@/services/seriesWork.service', () => ({
+  seriesWorkService: { getAssignableMembers: vi.fn() },
+}));
 vi.mock('@/services/translation.service', () => ({
   isAutoTranslateSupportedPair: () => true,
   translateText: vi.fn(),
@@ -88,15 +90,21 @@ describe('ChapterLanguageEditions (BR-34)', () => {
         edition(),
       ]);
       svc.openEdition.mockResolvedValue(edition({ isOpened: true }));
-      vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([
-        { userId: 'u-letter', fullName: 'Linh', seriesRole: 'Letterer', status: 'Active' },
-        { userId: 'u-editor', fullName: 'Emma', seriesRole: 'Editor', status: 'Active' },
-      ] as any);
+      vi.mocked(seriesWorkService.getAssignableMembers).mockResolvedValue([
+        {
+          userId: 'u-letter',
+          displayName: 'Linh',
+          heldWorkTypes: [],
+          openTaskCount: 0,
+          isEligible: true,
+          blockedReason: null,
+        },
+      ]);
       renderTabs(status);
 
       fireEvent.click(await screen.findByTestId('edition-open-btn'));
       const input = await screen.findByTestId('edition-assignee-select');
-      await waitFor(async () => expect(await openComboboxOptions(input)).toHaveLength(1)); // chỉ Linh
+      await waitFor(async () => expect(await openComboboxOptions(input)).toHaveLength(1));
       await pickComboboxOption(input, 'Linh');
       fireEvent.click(screen.getByTestId('edition-assign-confirm'));
 
@@ -112,9 +120,16 @@ describe('ChapterLanguageEditions (BR-34)', () => {
       edition(),
     ]);
     svc.openEdition.mockResolvedValue(edition({ isOpened: true }));
-    vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([
-      { userId: 'u-letter', fullName: 'Linh', seriesRole: 'Letterer', status: 'Active' },
-    ] as any);
+    vi.mocked(seriesWorkService.getAssignableMembers).mockResolvedValue([
+      {
+        userId: 'u-letter',
+        displayName: 'Linh',
+        heldWorkTypes: [],
+        openTaskCount: 0,
+        isEligible: true,
+        blockedReason: null,
+      },
+    ]);
     renderTabs('ChapterApproved');
 
     fireEvent.click(await screen.findByTestId('edition-open-btn'));

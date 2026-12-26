@@ -4,6 +4,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { EditorSeriesBibleView } from './EditorSeriesBibleView';
 import { authService } from '@/services/auth.service';
 import { seriesService, type SeriesDetailDto } from '@/services/series.service';
+import { seriesWorkService } from '@/services/seriesWork.service';
 import {
   bibleService,
   type BibleDesignQueueItemDto,
@@ -17,7 +18,10 @@ vi.mock('@/services/auth.service', () => ({
   authService: { getMe: vi.fn() },
 }));
 vi.mock('@/services/series.service', () => ({
-  seriesService: { getSeriesById: vi.fn(), getSeriesMembers: vi.fn().mockResolvedValue([]) },
+  seriesService: { getSeriesById: vi.fn() },
+}));
+vi.mock('@/services/seriesWork.service', () => ({
+  seriesWorkService: { getAssignableMembers: vi.fn().mockResolvedValue([]), getWorkSlots: vi.fn() },
 }));
 vi.mock('@/services/bible.service', () => ({
   bibleService: {
@@ -109,9 +113,16 @@ const renderView = (url = '/workspaces/ws-1/series/ser-ksg/bible') =>
 
 describe('E05 · EditorSeriesBibleView', () => {
   it('shows work alongside locked Canon and saves an era assignment from the table', async () => {
-    vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([
-      { userId: 'artist-2', fullName: 'Artist B', seriesRole: 'Artist', status: 'Active' },
-    ] as Awaited<ReturnType<typeof seriesService.getSeriesMembers>>);
+    vi.mocked(seriesWorkService.getAssignableMembers).mockResolvedValue([
+      {
+        userId: 'artist-2',
+        displayName: 'Artist B',
+        heldWorkTypes: ['Artwork'],
+        openTaskCount: 0,
+        isEligible: true,
+        blockedReason: null,
+      },
+    ]);
     vi.mocked(bibleService.assignDesign).mockResolvedValue([]);
     vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([
       {
@@ -163,7 +174,7 @@ describe('E05 · EditorSeriesBibleView', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([]);
+    vi.mocked(seriesWorkService.getAssignableMembers).mockResolvedValue([]);
     vi.mocked(authService.getMe).mockResolvedValue({
       id: 'editor-1',
       email: 'editor@studio.test',

@@ -7,12 +7,14 @@ import {
   chapterEditionService,
   type PageTranslationStatusDto,
 } from '@/services/chapter-edition.service';
-import { seriesService, type SeriesMemberDto } from '@/services/series.service';
+import { seriesWorkService, type AssignableMemberDto } from '@/services/seriesWork.service';
 
 vi.mock('@/services/chapter-edition.service', () => ({
   chapterEditionService: { getEditionPages: vi.fn(), assignEditionPages: vi.fn() },
 }));
-vi.mock('@/services/series.service', () => ({ seriesService: { getSeriesMembers: vi.fn() } }));
+vi.mock('@/services/seriesWork.service', () => ({
+  seriesWorkService: { getAssignableMembers: vi.fn() },
+}));
 
 const page = (
   pageNumber: number,
@@ -32,15 +34,13 @@ const page = (
   ...over,
 });
 
-const member = (userId: string, fullName: string, seriesRole: string): SeriesMemberDto => ({
-  id: `m-${userId}`,
-  seriesId: 's1',
+const member = (userId: string, displayName: string, blocked = false): AssignableMemberDto => ({
   userId,
-  fullName,
-  email: `${userId}@test.com`,
-  seriesRole,
-  joinedAt: '2026-11-01T00:00:00Z',
-  status: 'Active',
+  displayName,
+  heldWorkTypes: [],
+  openTaskCount: 0,
+  isEligible: !blocked,
+  blockedReason: blocked ? 'REVIEWER_LOCKED' : null,
 });
 
 const renderPanel = (canAssign = true) =>
@@ -62,15 +62,15 @@ const renderPanel = (canAssign = true) =>
 describe('EditionPageAssignment', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([
-      member('u-lead', 'Linh', 'Letterer'),
-      member('u-minh', 'Minh', 'Letterer'),
-      member('u-artist', 'An', 'Artist'),
+    vi.mocked(seriesWorkService.getAssignableMembers).mockResolvedValue([
+      member('u-lead', 'Linh'),
+      member('u-minh', 'Minh'),
+      member('u-editor', 'An', true),
     ]);
     vi.mocked(chapterEditionService.assignEditionPages).mockResolvedValue(undefined);
   });
 
-  it('chọn dải trang bằng Shift rồi giao cho một Letterer khác; chỉ Letterer có trong danh sách', async () => {
+  it('chọn dải trang bằng Shift rồi giao cho người dịch khác; người bị chặn hiện mờ', async () => {
     vi.mocked(chapterEditionService.getEditionPages).mockResolvedValue([
       page(1),
       page(2),
@@ -84,12 +84,16 @@ describe('EditionPageAssignment', () => {
     expect(screen.getByTestId('edition-page-tile-4')).toBeDisabled();
 
     const input = await screen.findByTestId('edition-page-assignee-select');
-    await waitFor(async () =>
-      expect((await openComboboxOptions(input)).map((o) => o.textContent)).toEqual([
-        'Linh',
-        'Minh',
-      ]),
-    );
+    await waitFor(async () => {
+      const options = await openComboboxOptions(input);
+      expect(options.map((o) => o.textContent)).toEqual([
+        expect.stringMatching(/^Linh/),
+        expect.stringMatching(/^Minh/),
+        expect.stringMatching(/^An/),
+      ]);
+      expect(options[2]).toHaveAttribute('aria-disabled', 'true');
+    });
+    expect(seriesWorkService.getAssignableMembers).toHaveBeenCalledWith('s1', 'Translation');
     await pickComboboxOption(input, 'Minh');
     fireEvent.click(screen.getByTestId('edition-page-assign-confirm'));
 
@@ -126,6 +130,6 @@ describe('EditionPageAssignment', () => {
     renderPanel(false);
 
     expect(await screen.findByTestId('edition-page-tile-1')).toBeDisabled();
-    expect(seriesService.getSeriesMembers).not.toHaveBeenCalled();
+    expect(seriesWorkService.getAssignableMembers).not.toHaveBeenCalled();
   });
 });

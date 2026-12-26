@@ -7,7 +7,7 @@ import { useEscapeKey } from '@/shared/ui';
 import { BibleEntityDetailModal } from './BibleEntityDetailModal';
 import { BibleEntity } from '@/types';
 import { BibleEntryDto, BibleEntryRevisionDto, bibleService } from '@/services/bible.service';
-import { seriesService } from '@/services/series.service';
+import { seriesWorkService } from '@/services/seriesWork.service';
 import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
 
 vi.mock('@/shared/components/AuthenticatedImage', () => ({
@@ -1512,33 +1512,22 @@ describe('BibleEntityDetailModal UX/UI', () => {
       assignmentDueDate: '2026-12-20',
     };
     vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([rework]);
-    vi.spyOn(seriesService, 'getSeriesMembers').mockResolvedValue([
+    vi.spyOn(seriesWorkService, 'getAssignableMembers').mockResolvedValue([
       {
-        id: 'm1',
-        seriesId: 'ser-1',
         userId: 'artist-a',
-        fullName: 'Họa sĩ A',
-        email: '',
-        seriesRole: 'Artist',
-        joinedAt: '',
+        displayName: 'Họa sĩ A',
+        heldWorkTypes: ['Artwork'],
+        openTaskCount: 0,
+        isEligible: true,
+        blockedReason: null,
       },
       {
-        id: 'm2',
-        seriesId: 'ser-1',
         userId: 'artist-b',
-        fullName: 'Họa sĩ B',
-        email: '',
-        seriesRole: 'Artist',
-        joinedAt: '',
-      },
-      {
-        id: 'm3',
-        seriesId: 'ser-1',
-        userId: 'writer-1',
-        fullName: 'Writer',
-        email: '',
-        seriesRole: 'Writer',
-        joinedAt: '',
+        displayName: 'Họa sĩ B',
+        heldWorkTypes: ['Artwork'],
+        openTaskCount: 0,
+        isEligible: true,
+        blockedReason: null,
       },
     ]);
     const assign = vi.spyOn(bibleService, 'assignDesign').mockResolvedValue([
@@ -1801,8 +1790,15 @@ describe('BibleEntityDetailModal UX/UI', () => {
     });
 
     it('khoá nút kèm lý do bằng chữ khi đã khoá Canon hoặc giao cho Artist khác', async () => {
-      vi.spyOn(seriesService, 'getSeriesMembers').mockResolvedValue([
-        { userId: 'artist-other', userName: 'Hoạ sĩ B', role: 'Artist' } as any,
+      vi.spyOn(seriesWorkService, 'getAssignableMembers').mockResolvedValue([
+        {
+          userId: 'artist-other',
+          displayName: 'Hoạ sĩ B',
+          heldWorkTypes: ['Artwork'],
+          openTaskCount: 0,
+          isEligible: true,
+          blockedReason: null,
+        },
       ]);
 
       const { rerender } = render(

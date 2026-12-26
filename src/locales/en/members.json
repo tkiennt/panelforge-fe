@@ -89,7 +89,7 @@
     "roleLabel": "Core Role (Base Role)",
     "roles": {
       "memberTitle": "Member",
-      "memberDesc": "Joins the studio; Writer, Artist, Letterer or Editor is assigned per series",
+      "memberDesc": "Joins the studio; the Producer assigns script, art, lettering, translation or review in each series",
       "publisherTitle": "Publisher",
       "publisherDesc": "Sets prices, releases editions and sees studio revenue; no production work"
     },
@@ -207,8 +207,6 @@
   "memberWork": {
     "removeStudioTitle": "Remove {name} from the studio?",
     "removeStudioDesc": "{name} loses studio access now. Submitted work stays.",
-    "removeSeriesTitle": "Remove {name} from the series?",
-    "removeSeriesDesc": "{name} loses access to {series} now. Submitted work stays.",
     "reassignTitle": "Reassign {name}'s work",
     "keep": "Keep",
     "back": "Back",

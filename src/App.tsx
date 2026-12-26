@@ -35,7 +35,8 @@ import { useStartWriting } from './app/useStartWriting';
 import { userService } from './services/user.service';
 import { refreshAccessToken } from './api/axiosClient';
 import { startSessionKeepAlive } from './api/sessionKeepAlive';
-import { isForbiddenError, seriesService } from './services/series.service';
+import { isForbiddenError, seriesService, type SeriesDetailDto } from './services/series.service';
+import { seriesRolesOf } from './services/seriesWork.service';
 import { SERIES_QUERY_KEYS } from './hooks/queries/useSeries';
 import { workspaceService } from './services/workspace.service';
 import { offlineQueueService } from './services/offlineQueue.service';
@@ -649,15 +650,19 @@ function AppContent() {
       return;
     }
     let cancelled = false;
-    const cachedSeries = queryClient.getQueryData<{ currentUserRole?: string | number | null }>(
+    const cachedSeries = queryClient.getQueryData<SeriesDetailDto>(
       SERIES_QUERY_KEYS.detail(seriesIdInPath),
     );
     if (cachedSeries) {
-      const cachedRole = normalizeWorkspaceRole(cachedSeries.currentUserRole);
+      const cached = seriesRolesOf(
+        normalizeWorkspaceRole(cachedSeries.currentUserRole),
+        cachedSeries.currentUserWorkTypes,
+      );
+      const cachedRole = normalizeWorkspaceRole(cached.role);
       setCheckedSeries({ id: seriesIdInPath, role: cachedRole });
       seriesRoleAppliedForRef.current = seriesIdInPath;
       setCurrentWorkspaceRole(cachedRole);
-      setActiveProjectRoles(cachedRole ? [cachedRole] : []);
+      setActiveProjectRoles(cached.roles);
     } else {
       setCheckedSeries(null);
       seriesRoleAppliedForRef.current = null;
@@ -670,11 +675,16 @@ function AppContent() {
       })
       .then((detail) => {
         if (cancelled) return;
-        const seriesRole = normalizeWorkspaceRole(detail?.currentUserRole);
+        // Plan 41: vai chính cộng một vai cho mỗi loại việc đang giữ (người kiêm nhiều việc).
+        const work = seriesRolesOf(
+          normalizeWorkspaceRole(detail?.currentUserRole),
+          detail?.currentUserWorkTypes,
+        );
+        const seriesRole = normalizeWorkspaceRole(work.role);
         setCheckedSeries({ id: seriesIdInPath, role: seriesRole });
         seriesRoleAppliedForRef.current = seriesIdInPath;
         setCurrentWorkspaceRole(seriesRole);
-        setActiveProjectRoles(seriesRole ? [seriesRole] : []);
+        setActiveProjectRoles(work.roles);
         try {
           if (seriesRole) localStorage.setItem('workspaceRole', seriesRole);
           else localStorage.removeItem('workspaceRole');

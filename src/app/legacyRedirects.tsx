@@ -1,6 +1,8 @@
 import React from 'react';
 import { Navigate, Outlet, useParams, useSearchParams } from 'react-router-dom';
 import { RouteFallback } from '@/shared/components/RouteFallback';
+import { useTranslation } from '@/lib/i18n';
+import { Tabs } from '@/shared/ui';
 import {
   hasLegacyBibleParams,
   isSystemAdmin,
@@ -50,11 +52,55 @@ export const CanonicalBibleParams: React.FC<RouteRoleProps & { children: React.R
   return <>{children}</>;
 };
 
-/** Chọn màn theo vai hiệu lực; vai không có trong `cases` dùng `fallback`. */
+/** Vai có bàn làm việc riêng; Producer, Publisher không chuyển bàn. */
+const DESK_ROLES = ['WRITER', 'ARTIST', 'LETTERER', 'EDITOR'];
+
+/**
+ * Chọn màn theo vai hiệu lực; vai không có trong `cases` dùng `fallback`. Plan 41: người giữ nhiều loại việc
+ * trong Series (Kịch bản và Vẽ…) có một dải chuyển bàn; `?desk=` giữ bàn đang chọn.
+ */
 export const ByRole: React.FC<
   RouteRoleProps & { cases: Partial<Record<string, React.ReactNode>>; fallback: React.ReactNode }
 > = ({ cases, fallback, ...roleProps }) => {
-  const role = useEffectiveRole(roleProps);
+  const { t } = useTranslation();
+  const primary = useEffectiveRole(roleProps);
+  const [search, setSearch] = useSearchParams();
   if (roleProps.roleResolved === false) return <RouteFallback />;
-  return <>{role in cases ? cases[role] : fallback}</>;
+  const desks =
+    primary === 'PRODUCER' || primary === 'PUBLISHER'
+      ? []
+      : [
+          ...new Set(
+            [primary, ...(roleProps.activeProjectRoles ?? [])].map((r) => String(r).toUpperCase()),
+          ),
+        ].filter((r) => DESK_ROLES.includes(r) && r in cases);
+  const asked = search.get('desk')?.toUpperCase();
+  const role = asked && desks.includes(asked) ? asked : primary;
+  const screen = role in cases ? cases[role] : fallback;
+  if (desks.length < 2) return <>{screen}</>;
+  return (
+    <>
+      <Tabs
+        className='px-7 pt-3 max-md:px-4'
+        aria-label={t('production.seriesWork.deskSwitchLabel')}
+        value={role}
+        onChange={(desk) =>
+          setSearch(
+            (prev) => {
+              const next = new URLSearchParams(prev);
+              next.set('desk', desk.toLowerCase());
+              return next;
+            },
+            { replace: true },
+          )
+        }
+        items={desks.map((desk) => ({
+          id: desk,
+          label: t(`production.seriesWork.desks.${desk}`),
+          testId: `desk-switch-${desk.toLowerCase()}`,
+        }))}
+      />
+      {screen}
+    </>
+  );
 };

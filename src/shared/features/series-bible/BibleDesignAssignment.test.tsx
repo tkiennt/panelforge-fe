@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { openComboboxOptions, pickComboboxOption } from '@/test/combobox';
 import { bibleService, type BibleDesignQueueItemDto } from '@/services/bible.service';
-import { seriesService } from '@/services/series.service';
+import { seriesWorkService } from '@/services/seriesWork.service';
 import { formatDate } from '@/lib/format';
 import { translate } from '@/lib/i18n';
 import { BibleAssignDesignModal, BibleAssigneeRow } from './BibleDesignAssignment';
@@ -104,24 +104,14 @@ describe('BibleAssignDesignModal', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
-    vi.spyOn(seriesService, 'getSeriesMembers').mockResolvedValue([
+    vi.spyOn(seriesWorkService, 'getAssignableMembers').mockResolvedValue([
       {
-        id: 'm1',
-        seriesId: 's1',
         userId: 'art-1',
-        fullName: 'Họa sĩ A',
-        email: '',
-        seriesRole: 'Artist',
-        joinedAt: '',
-      },
-      {
-        id: 'm2',
-        seriesId: 's1',
-        userId: 'ed-1',
-        fullName: 'Editor',
-        email: '',
-        seriesRole: 'Editor',
-        joinedAt: '',
+        displayName: 'Họa sĩ A',
+        heldWorkTypes: ['Artwork'],
+        openTaskCount: 0,
+        isEligible: true,
+        blockedReason: null,
       },
     ]);
   });

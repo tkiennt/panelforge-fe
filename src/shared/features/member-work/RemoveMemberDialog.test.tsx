@@ -3,15 +3,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { pickComboboxOption, openComboboxOptions } from '@/test/combobox';
 import { memberWorkService, type MemberWorkItemDto } from '@/services/memberWork.service';
-import { seriesService } from '@/services/series.service';
+import { seriesWorkService } from '@/services/seriesWork.service';
 import { workspaceService } from '@/services/workspace.service';
 import { useRemoveMemberDialog } from './RemoveMemberDialog';
 
 vi.mock('@/services/memberWork.service', () => ({
   memberWorkService: { getOpenWork: vi.fn(), reassign: vi.fn() },
 }));
-vi.mock('@/services/series.service', () => ({
-  seriesService: { getSeriesMembers: vi.fn(), removeSeriesMember: vi.fn() },
+vi.mock('@/services/seriesWork.service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/seriesWork.service')>()),
+  seriesWorkService: { getAssignableMembers: vi.fn() },
 }));
 vi.mock('@/services/workspace.service', () => ({
   workspaceService: { removeMember: vi.fn() },
@@ -56,9 +57,9 @@ const openWork = (stageTasks: MemberWorkItemDto[], changeRequests: MemberWorkIte
   bibleDesigns: [],
 });
 
-/** Chờ danh sách thành viên Series (nguồn người nhận) về xong. */
+/** Chờ danh sách người nhận việc (assignable-members) về xong. */
 const receiversLoaded = async () => {
-  await waitFor(() => expect(seriesService.getSeriesMembers).toHaveBeenCalled());
+  await waitFor(() => expect(seriesWorkService.getAssignableMembers).toHaveBeenCalled());
   await act(async () => {});
 };
 
@@ -80,35 +81,27 @@ const Harness: React.FC<{ mode?: 'remove' | 'reassign' }> = ({ mode = 'remove' }
 describe('RemoveMemberDialog (UHC-07)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([
-      {
-        id: '1',
-        seriesId: 's1',
-        userId: 'u-left',
-        fullName: 'Minh Anh',
-        email: '',
-        seriesRole: 'Artist',
-        joinedAt: '',
-      },
-      {
-        id: '2',
-        seriesId: 's1',
-        userId: 'u-artist',
-        fullName: 'Hùng Trần',
-        email: '',
-        seriesRole: 'Artist',
-        joinedAt: '',
-      },
-      {
-        id: '3',
-        seriesId: 's1',
-        userId: 'u-editor',
-        fullName: 'Lan Phạm',
-        email: '',
-        seriesRole: 'Editor',
-        joinedAt: '',
-      },
-    ]);
+    const m = (userId: string, displayName: string, blockedReason: string | null = null) => ({
+      userId,
+      displayName,
+      heldWorkTypes: [],
+      openTaskCount: 0,
+      isEligible: !blockedReason,
+      blockedReason,
+    });
+    vi.mocked(seriesWorkService.getAssignableMembers).mockImplementation(async (_s, workType) =>
+      workType === 'Review'
+        ? ([
+            m('u-left', 'Minh Anh', 'HOLDS_PRODUCTION_WORK'),
+            m('u-artist', 'Hùng Trần', 'HOLDS_PRODUCTION_WORK'),
+            m('u-editor', 'Lan Phạm'),
+          ] as never)
+        : ([
+            m('u-left', 'Minh Anh'),
+            m('u-artist', 'Hùng Trần'),
+            m('u-editor', 'Lan Phạm', workType === 'Artwork' ? 'REVIEWER_LOCKED' : null),
+          ] as never),
+    );
   });
 
   it('lists only reassignable work, offers receivers of the right role, and removes in one call', async () => {
@@ -130,10 +123,15 @@ describe('RemoveMemberDialog (UHC-07)', () => {
     expect(screen.queryByTestId('member-work-receiver-t-review')).toBeNull();
     expect(screen.getByTestId('remove-member-submit')).toHaveTextContent('Gỡ thành viên');
 
-    // Ô Tô mực chỉ nhận Artist; người đang rời không có trong danh sách
+    // Ô Tô mực là việc Vẽ: người đang rời không có; người đã Duyệt hiện mờ (plan 41)
     await receiversLoaded();
+    expect(seriesWorkService.getAssignableMembers).toHaveBeenCalledWith('s1', 'Artwork');
     const options = await openComboboxOptions(taskSelect);
-    expect(options.map((o) => o.textContent)).toEqual([expect.stringMatching(/^Hùng Trần/)]);
+    expect(options.map((o) => o.textContent)).toEqual([
+      expect.stringMatching(/^Hùng Trần/),
+      expect.stringMatching(/^Lan Phạm/),
+    ]);
+    expect(options[1]).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(options[0]);
 
     expect(screen.getByTestId('remove-member-submit')).toHaveTextContent('Giao việc và gỡ');

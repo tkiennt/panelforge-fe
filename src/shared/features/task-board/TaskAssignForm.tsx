@@ -8,21 +8,24 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { assignmentService, type AssignStageTaskLotsRequest } from '@/services/assignment.service';
-import { workspaceService } from '@/services/workspace.service';
 import { seriesService } from '@/services/series.service';
 import {
   formatPageRanges,
   defaultAssignee,
-  eligibleAssignees,
   initialDueDate,
   isAssignConflict,
   planTaskAssignment,
-  seriesAssignableMembers,
   startedHolders,
 } from '@/shared/lib/taskGridSelection';
 import { handoverInfo } from '@/shared/lib/handover';
 import type { HandoverReason, HandoverTakeover, StageTaskDto, TaskGridDto } from '@/types/pipeline';
-import { taskGridQueryKey, workspaceMembersQueryKey } from './useChapterBoardTasks';
+import { workConflictReason, workTypeOfRole, type WorkType } from '@/services/seriesWork.service';
+import {
+  blockedReasonLabel,
+  useAssignableMembers,
+  useRefreshAssignableMembers,
+} from '@/shared/features/series-work/assignableMembers';
+import { taskGridQueryKey } from './useChapterBoardTasks';
 
 export interface TaskAssignFormProps {
   workspaceId: string;
@@ -41,7 +44,6 @@ const inputClass =
 
 /** Giao một hoặc nhiều ô của lưới công đoạn cho một người, gom theo công đoạn thành lô. */
 export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
-  workspaceId,
   seriesId,
   grid,
   tasks,
@@ -67,20 +69,15 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
     [assignable],
   );
 
-  const { data: workspaceMembers = [], isSuccess: workspaceMembersLoaded } = useQuery({
-    queryKey: workspaceMembersQueryKey(workspaceId),
-    queryFn: () => workspaceService.getMembers(workspaceId),
-    enabled: Boolean(workspaceId),
-  });
-  const { data: seriesMembers = [], isSuccess: seriesMembersLoaded } = useQuery({
-    queryKey: ['series', seriesId, 'members'],
-    queryFn: () => seriesService.getSeriesMembers(workspaceId, seriesId),
-    enabled: Boolean(workspaceId && seriesId),
-  });
-  const members = useMemo(
-    () => seriesAssignableMembers(workspaceMembers, seriesMembers),
-    [workspaceMembers, seriesMembers],
-  );
+  // Plan 41: người nhận phải nhận được mọi loại việc của các công đoạn đã chọn; BE gắn cờ chặn.
+  const workTypes = useMemo(() => {
+    const types = grid.stages
+      .filter((stage) => stageIds.includes(stage.id))
+      .flatMap((stage) => workTypeOfRole(stage.allowedRole) ?? []);
+    return types.length > 0 ? types : (['Script'] as WorkType[]);
+  }, [grid.stages, stageIds]);
+  const { members, isSuccess: membersLoaded } = useAssignableMembers(seriesId, workTypes);
+  const refreshMembers = useRefreshAssignableMembers();
   const { data: progress } = useQuery({
     queryKey: ['series', seriesId, 'progress'],
     queryFn: () => seriesService.getSeriesProgress(seriesId),
@@ -90,10 +87,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
     () => new Map((progress?.workload ?? []).map((w) => [w.userId, w])),
     [progress?.workload],
   );
-  const candidates = useMemo(
-    () => eligibleAssignees(stageIds, grid.stages, members),
-    [stageIds, grid.stages, members],
-  );
+  const candidates = useMemo(() => members.filter((m) => m.isEligible), [members]);
 
   const assignees = new Set(assignable.map((task) => task.assigneeUserId ?? ''));
   const current = assignees.size === 1 ? [...assignees][0] : '';
@@ -119,8 +113,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
   const handoverIncomplete = isHandover && (!reason || (reason === 'Other' && !note.trim()));
 
   const nameOf = (userId: string) => {
-    const member = members.find((m) => m.userId === userId);
-    return member?.fullName || member?.email?.split('@')[0] || userId;
+    return members.find((m) => m.userId === userId)?.displayName || userId;
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -182,7 +175,10 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
       onAssigned?.();
     } catch (err: unknown) {
       const error = err as { status?: number; code?: string; message?: string } | null;
-      if (isAssignConflict(error)) {
+      if (workConflictReason(err)) {
+        await refreshMembers(seriesId);
+        toast.warning(t('production.gridTab.assignFailedTitle'), error?.message);
+      } else if (isAssignConflict(error)) {
         await queryClient.invalidateQueries({ queryKey: taskGridQueryKey(grid.chapterId) });
         toast.warning(
           t('production.gridTab.conflictTitle'),
@@ -248,7 +244,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
         >
           {t('production.gridTab.assignToLabel')}
         </label>
-        {candidates.length === 0 && workspaceMembersLoaded && seriesMembersLoaded ? (
+        {candidates.length === 0 && membersLoaded ? (
           <p className='text-xs font-medium text-studio-danger'>
             {t('production.gridTab.noEligibleAssignee', { count: stageIds.length })}
           </p>
@@ -261,17 +257,22 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
             data-testid='task-assign-assignee'
           >
             <option value=''>{t('production.gridTab.selectAssigneePlaceholder')}</option>
-            {candidates.map((m) => {
+            {members.map((m) => {
               const load = workload.get(m.userId);
-              return (
+              // Người bị luật xung đột chặn vẫn hiện, mờ và kèm lý do (SWS-D4, SWS-D5).
+              return m.isEligible ? (
                 <option key={m.userId} value={m.userId}>
                   {t('production.chapterProduction.assigneeOption', {
-                    name: m.fullName || m.email?.split('@')[0],
-                    open: load?.open ?? 0,
+                    name: m.displayName,
+                    open: load?.open ?? m.openTaskCount,
                   })}
                   {load?.overdue
                     ? ` · ${t('production.chapterProduction.assigneeOverdue', { count: load.overdue })}`
                     : ''}
+                </option>
+              ) : (
+                <option key={m.userId} value={m.userId} disabled>
+                  {`${m.displayName} · ${blockedReasonLabel(m.blockedReason)}`}
                 </option>
               );
             })}

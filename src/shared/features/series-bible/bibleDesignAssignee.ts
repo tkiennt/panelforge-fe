@@ -1,19 +1,38 @@
 import { useEffect, useMemo, useState } from 'react';
 import { bibleService, type BibleDesignQueueItemDto } from '@/services/bible.service';
-import { seriesService, type SeriesMemberDto } from '@/services/series.service';
+import {
+  seriesWorkService,
+  type AssignableMemberDto,
+  type WorkSlotDto,
+} from '@/services/seriesWork.service';
 import type { MemberOption } from '@/shared/ui';
+import { toMemberOptions } from '@/shared/features/series-work/assignableMembers';
 
-/** Artist của Series (chỉ người này mới được giao; BE trả 400 nếu không phải Artist). */
+/**
+ * Người nhận vẽ thiết kế Bible (việc Artwork, plan 41). Producer có danh sách `assignable-members` kèm cờ chặn;
+ * Editor không gọi được API đó (chỉ Producer) nên dùng người đang giữ khe Vẽ. BE vẫn chặn 409 khi giao sai.
+ */
 export function useSeriesArtists(seriesId?: string | null, enabled = true) {
   // Không dùng React Query: modal chi tiết Bible còn được render ngoài QueryClientProvider.
-  const [members, setMembers] = useState<SeriesMemberDto[]>([]);
+  const [members, setMembers] = useState<AssignableMemberDto[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   useEffect(() => {
     if (!seriesId || !enabled) return;
     let active = true;
     setIsLoading(true);
-    Promise.resolve()
-      .then(() => seriesService.getSeriesMembers('', seriesId))
+    const fromSlots = (slots: WorkSlotDto[]): AssignableMemberDto[] =>
+      (slots.find((s) => s.workType === 'Artwork')?.holders ?? []).map((h) => ({
+        userId: h.userId,
+        displayName: h.displayName,
+        avatarUrl: h.avatarUrl,
+        heldWorkTypes: ['Artwork'],
+        openTaskCount: 0,
+        isEligible: true,
+        blockedReason: null,
+      }));
+    seriesWorkService
+      .getAssignableMembers(seriesId, 'Artwork')
+      .catch(() => seriesWorkService.getWorkSlots(seriesId).then(fromSlots))
       .then((list) => {
         if (active) setMembers(list ?? []);
       })
@@ -27,18 +46,9 @@ export function useSeriesArtists(seriesId?: string | null, enabled = true) {
       active = false;
     };
   }, [seriesId, enabled]);
-  const artists = useMemo<MemberOption[]>(
-    () =>
-      members
-        .filter(
-          (m) =>
-            String(m.seriesRole).toUpperCase() === 'ARTIST' && (!m.status || m.status === 'Active'),
-        )
-        .map((m) => ({ userId: m.userId, fullName: m.fullName })),
-    [members],
-  );
+  const artists = useMemo<MemberOption[]>(() => toMemberOptions(members), [members]);
   const nameOf = (userId?: string | null) =>
-    userId ? members.find((m) => m.userId === userId)?.fullName : undefined;
+    userId ? members.find((m) => m.userId === userId)?.displayName : undefined;
   return { artists, nameOf, isLoading };
 }
 

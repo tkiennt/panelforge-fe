@@ -32,9 +32,11 @@ vi.mock('@/shared/views/StudioOverviewView', () => ({
 vi.mock('@/shared/features/task-board/TaskBoard', () => ({
   default: () => <div data-testid='task-board' />,
 }));
-vi.mock('@/shared/features/series-crew/SeriesCrewDialog', () => ({
-  SeriesCrewDialog: ({ isOpen }: { isOpen: boolean }) =>
-    isOpen ? <div data-testid='series-crew-dialog' /> : null,
+vi.mock('@/shared/features/series-work/SeriesWorkSlotsDialog', () => ({
+  SeriesWorkSlotsDialog: ({ isOpen }: { isOpen: boolean }) =>
+    isOpen ? <div data-testid='series-work-slots-dialog' /> : null,
+  useWorkSlots: () => ({ data: [] }),
+  countSlotHolders: () => 0,
 }));
 vi.mock('@/shared/features/production/ContributorChapterFrame', () => ({
   ContributorChapterFrame: ({ role }: { role: string }) => (
@@ -67,7 +69,6 @@ vi.mock('@/services/series.service', () => ({
     getSeriesList: vi.fn().mockResolvedValue([]),
     getMySeries: vi.fn().mockResolvedValue([]),
     getSeriesById: vi.fn().mockResolvedValue({ id: 'ser-1', title: 'Series 1' }),
-    getSeriesMembers: vi.fn().mockResolvedValue([]),
     getSeriesProgress: vi.fn().mockResolvedValue({ chapters: [] }),
   },
 }));
@@ -232,9 +233,10 @@ describe('Route 4 cấp của Writer / Artist / Letterer (TASK-42.6)', () => {
       await expectOneHopTo(`${S}/work`, `${S}/production?tab=grid`);
     });
 
-    it('route crew cũ mở Tổng quan series kèm popup Ê-kíp (RDS-V02)', async () => {
+    it('route crew cũ mở Tổng quan series; chỉ Producer có Phân việc (plan 41)', async () => {
       renderAs(role, `${S}/crew`);
-      expect(await screen.findByTestId('series-crew-dialog')).toBeInTheDocument();
+      await screen.findByTestId('contributor-series-overview');
+      expect(screen.queryByTestId('series-work-slots-dialog')).not.toBeInTheDocument();
       await expectLanded(`${S}/crew`, `${S}/overview?crew=1`);
     });
 
@@ -268,11 +270,7 @@ type PickerCase = {
   role: WorkspaceRole;
   from: string;
   expected: string;
-  testId:
-    | 'contributor-chapter-frame'
-    | 'series-crew-dialog'
-    | 'contributor-series-overview'
-    | 'focus-workspace-layout';
+  testId: 'contributor-chapter-frame' | 'contributor-series-overview' | 'focus-workspace-layout';
 };
 
 const PICKER_CASES: PickerCase[] = [
@@ -334,7 +332,7 @@ const PICKER_CASES: PickerCase[] = [
     role,
     from: '/workspace?tab=crew',
     expected: '/overview?crew=1',
-    testId: 'series-crew-dialog' as const,
+    testId: 'contributor-series-overview' as const,
   })),
   ...DESK_ROLES.map((role) => ({
     role,

@@ -4,12 +4,23 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
 import { assignmentService } from '@/services/assignment.service';
-import { workspaceService } from '@/services/workspace.service';
 import { seriesService } from '@/services/series.service';
+import { seriesWorkService, type AssignableMemberDto } from '@/services/seriesWork.service';
 import { TaskAssignForm } from './TaskAssignForm';
 
-const member = (userId: string, fullName: string) =>
-  ({ userId, fullName, email: `${userId}@x.vn`, role: 'Member', status: 'Active' }) as never;
+const member = (
+  userId: string,
+  displayName: string,
+  over: Partial<AssignableMemberDto> = {},
+): AssignableMemberDto => ({
+  userId,
+  displayName,
+  heldWorkTypes: [],
+  openTaskCount: 0,
+  isEligible: true,
+  blockedReason: null,
+  ...over,
+});
 
 const cell: StageTaskDto = {
   id: 'cell-1',
@@ -31,15 +42,8 @@ const grid = {
   lots: [{ id: 'lot-an', pipelineStageId: 'pencil', assigneeUserId: 'an', dueDate: null }],
 } as unknown as TaskGridDto;
 
-const renderForm = () => {
-  vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([
-    member('an', 'An'),
-    member('binh', 'Bình'),
-  ]);
-  vi.spyOn(seriesService, 'getSeriesMembers').mockResolvedValue([
-    { userId: 'an', seriesRole: 'Artist', status: 'Active' },
-    { userId: 'binh', seriesRole: 'Artist', status: 'Active' },
-  ] as never);
+const renderForm = (members = [member('an', 'An'), member('binh', 'Bình')]) => {
+  vi.spyOn(seriesWorkService, 'getAssignableMembers').mockResolvedValue(members);
   vi.spyOn(seriesService, 'getSeriesProgress').mockResolvedValue({ workload: [] } as never);
   const assign = vi.spyOn(assignmentService, 'assignTaskGridLots').mockResolvedValue({} as never);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -130,10 +134,7 @@ describe('TaskAssignForm đổi người cho việc đang làm', () => {
   });
 
   it('ASG-11: bỏ ô đã nộp khỏi việc giao và báo số ô bỏ qua', async () => {
-    vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([member('binh', 'Bình')]);
-    vi.spyOn(seriesService, 'getSeriesMembers').mockResolvedValue([
-      { userId: 'binh', seriesRole: 'Artist', status: 'Active' },
-    ] as never);
+    vi.spyOn(seriesWorkService, 'getAssignableMembers').mockResolvedValue([member('binh', 'Bình')]);
     vi.spyOn(seriesService, 'getSeriesProgress').mockResolvedValue({ workload: [] } as never);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -149,5 +150,41 @@ describe('TaskAssignForm đổi người cho việc đang làm', () => {
 
     expect((await screen.findByTestId('task-assign-skipped')).textContent).toMatch(/1/);
     expect(screen.getByTestId('task-assign-submit')).toBeDisabled();
+  });
+});
+
+describe('TaskAssignForm luật xung đột việc (plan 41)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('hỏi danh sách theo loại việc của công đoạn; người bị chặn hiện mờ kèm lý do', async () => {
+    renderForm([
+      member('an', 'An'),
+      member('binh', 'Bình', { isEligible: false, blockedReason: 'REVIEWER_LOCKED' }),
+    ]);
+    const select = await screen.findByTestId('task-assign-assignee');
+    await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(3));
+
+    expect(seriesWorkService.getAssignableMembers).toHaveBeenCalledWith('s-1', 'Artwork');
+    const blocked = select.querySelector<HTMLOptionElement>('option[value="binh"]')!;
+    expect(blocked.disabled).toBe(true);
+    expect(blocked.textContent).toMatch(/Duyệt|reviews/);
+  });
+
+  it('409 WORK_CONFLICT: báo lỗi và tải lại danh sách người nhận', async () => {
+    const assign = renderForm([member('an', 'An'), member('binh', 'Bình')]);
+    assign.mockRejectedValue(
+      Object.assign(new Error('blocked'), {
+        status: 409,
+        code: 'WORK_CONFLICT',
+        data: { code: 'WORK_CONFLICT', errorDetails: { blockedReason: 'REVIEWER_LOCKED' } },
+      }),
+    );
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    await pickBinhAndSubmit();
+    fireEvent.change(screen.getByTestId('task-assign-reason'), { target: { value: 'Absent' } });
+    fireEvent.submit(screen.getByTestId('task-assign-form'));
+
+    await waitFor(() => expect(seriesWorkService.getAssignableMembers).toHaveBeenCalledTimes(2));
   });
 });

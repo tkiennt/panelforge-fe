@@ -1,5 +1,4 @@
 import type { StageTaskDto, StageTaskLotRequest, TaskGridDto } from '@/types/pipeline';
-import { canHoldStageRole } from '@/shared/features/pipeline-board/productionBoard.utils';
 import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
 
 /**
@@ -173,60 +172,6 @@ export function isLayoutGateBlocked(
 
   if (!stage1Task) return true;
   return mapGridTaskStatus(stage1Task.status) !== 'done';
-}
-
-export interface AssignableStage {
-  id: string;
-  allowedRole?: string | number | null;
-}
-
-export interface AssignableMember {
-  userId: string;
-  role?: string | number | null;
-  status?: string | null;
-}
-
-const toStageId = (key: string): string => parseCellKey(key)?.stageId ?? key;
-
-/**
- * Members who can take every stage in the selection. Keys may be cell keys
- * (`${pageId}:${stageId}`) or bare stage ids. Only active members qualify:
- * pending/rejected/inactive invitations cannot receive work.
- */
-export function eligibleAssignees<TMember extends AssignableMember>(
-  selection: Iterable<string>,
-  stages: AssignableStage[],
-  members: TMember[],
-): TMember[] {
-  const stageIds = new Set(Array.from(selection, toStageId));
-  const matchedStages = stages.filter((s) => stageIds.has(s.id));
-  const activeMembers = members.filter((m) => !m.status || m.status.toLowerCase() === 'active');
-  if (matchedStages.length === 0) return activeMembers;
-  return activeMembers.filter((member) =>
-    matchedStages.every((stage) => canHoldStageRole(stage.allowedRole, member.role)),
-  );
-}
-
-const isActive = (status?: string | null) => !status || status.toLowerCase() === 'active';
-
-/**
- * Người nhận việc được của một series, khớp với backend: vai trò lấy theo series; người chưa có vai
- * trong series chỉ nhận được nếu là Producer của Studio. Vai trò Workspace khác (Member, vai cũ)
- * không đủ, backend sẽ từ chối.
- */
-export function seriesAssignableMembers<TMember extends AssignableMember & { userId: string }>(
-  workspaceMembers: TMember[],
-  seriesMembers: { userId: string; seriesRole: string; status?: string | null }[],
-): TMember[] {
-  const seriesRole = new Map(
-    seriesMembers.filter((m) => isActive(m.status)).map((m) => [m.userId, m.seriesRole]),
-  );
-  return workspaceMembers.flatMap((member) => {
-    const role =
-      seriesRole.get(member.userId) ??
-      (String(member.role ?? '').toUpperCase() === 'PRODUCER' ? member.role : null);
-    return role ? [{ ...member, role }] : [];
-  });
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

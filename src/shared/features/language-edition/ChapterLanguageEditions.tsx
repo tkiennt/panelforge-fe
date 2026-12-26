@@ -28,7 +28,8 @@ import {
 import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { chapterEditionService, type ChapterEditionDto } from '@/services/chapter-edition.service';
-import { seriesService, type SeriesMemberDto } from '@/services/series.service';
+import { seriesWorkService, type AssignableMemberDto } from '@/services/seriesWork.service';
+import { toMemberOptions } from '@/shared/features/series-work/assignableMembers';
 import type { ChapterDto } from '@/services/chapter.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import {
@@ -36,7 +37,6 @@ import {
   buildTranslationDeskUrl,
   canOpenEditionFor,
   editionStep,
-  isTranslationAssigneeRole,
 } from './editionFlow';
 import { dueInputToIso, localDate } from '@/shared/lib/taskGridSelection';
 import { EditionPageAssignment } from './EditionPageAssignment';
@@ -53,8 +53,6 @@ export interface ChapterLanguageEditionsProps {
   onSelectLang: (lang: string | null) => void;
   isProducer: boolean;
   hideHandover?: boolean;
-  /** Series bật ảnh AI: Editor cũng được giao dịch (Plan 19 §6.7). */
-  aiSeries?: boolean;
   onNavigateTab?: (tab: string) => void;
   onShowToast?: (title: string, desc: string, options?: { tone?: AlertTone }) => void;
 }
@@ -72,7 +70,6 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
   onSelectLang,
   isProducer,
   hideHandover = false,
-  aiSeries = false,
   onNavigateTab,
   onShowToast,
 }) => {
@@ -81,7 +78,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
   const [editions, setEditions] = useState<ChapterEditionDto[]>([]);
   const [busy, setBusy] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
-  const [members, setMembers] = useState<SeriesMemberDto[]>([]);
+  const [members, setMembers] = useState<AssignableMemberDto[]>([]);
   const [assigneeId, setAssigneeId] = useState('');
   const [due, setDue] = useState('');
   const [reopenOpen, setReopenOpen] = useState(false);
@@ -127,12 +124,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
   const loadMembers = async () => {
     setMembersError(null);
     try {
-      const all = await seriesService.getSeriesMembers(workspaceId, seriesId);
-      setMembers(
-        all.filter(
-          (m) => isTranslationAssigneeRole(m.seriesRole, aiSeries) && m.status !== 'Pending',
-        ),
-      );
+      setMembers(await seriesWorkService.getAssignableMembers(seriesId, 'Translation'));
     } catch (err: any) {
       setMembersError(err?.message || t('translationEdition.membersLoadErrorDesc'));
     }
@@ -532,7 +524,6 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                   chapterId={chapter.id}
                   lang={selectedLang}
                   leadName={edition?.assigneeName}
-                  aiSeries={aiSeries}
                   canAssign={isProducer && (step === 'Draft' || step === 'InReview')}
                   onShowToast={onShowToast}
                 />
@@ -601,11 +592,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
               data-testid='edition-assignee-select'
               value={assigneeId}
               onChange={setAssigneeId}
-              members={members.map((m) => ({
-                userId: m.userId,
-                fullName: m.fullName,
-                role: m.seriesRole,
-              }))}
+              members={toMemberOptions(members)}
               placeholder={t('translationEdition.assigneePlaceholder')}
             />
             <label className='block font-semibold' htmlFor='edition-due'>

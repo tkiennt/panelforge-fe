@@ -1,8 +1,8 @@
 // src/services/series.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
-import type { MemberWorkReassignment, MemberWorkResultDto } from './memberWork.service';
 import type { ChapterStatus } from './chapter.service';
+import type { WorkType } from './seriesWork.service';
 
 // axiosClient mặc định Content-Type JSON → axios 1.x đổi FormData thành JSON (415). Upload file phải ghi rõ multipart (axios tự thêm boundary).
 const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
@@ -59,6 +59,8 @@ export interface SeriesDto {
   canEditBasics?: boolean;
   /** Caller role supplied by the access-filtered workspace series list. */
   currentUserRole?: string | number | null;
+  /** Plan 41: loại việc người gọi từng giữ ở Series (chi tiết Series); quyết định các bàn làm việc mở được. */
+  currentUserWorkTypes?: WorkType[] | null;
   title: string;
   synopsis?: string | null;
   storyArc?: string | null;
@@ -256,39 +258,6 @@ export interface SeriesProgressDto {
   burndown: BurndownPointDto[];
 }
 
-// Series Members (UC-04 / RBAC)
-export interface SeriesMemberDto {
-  id: string;
-  seriesId: string;
-  userId: string;
-  fullName: string;
-  email: string;
-  avatarUrl?: string | null;
-  studioRole?: string;
-  seriesRole: string;
-  joinedAt: string;
-  status?: 'Active' | 'Pending' | 'Rejected' | string;
-}
-
-export interface SeriesCandidateDto {
-  userId: string;
-  fullName: string;
-  email: string;
-  avatarUrl?: string | null;
-  workspaceRole: string;
-  isAlreadyMember: boolean;
-  currentSeriesRole?: string | null;
-}
-
-export interface AddSeriesMemberRequest {
-  userId: string;
-  seriesRole: string;
-}
-
-export interface UpdateSeriesMemberRequest {
-  seriesRole: string;
-}
-
 function extractError(err: any, defaultMsg: string): string {
   return err.response?.data?.error || err.response?.data?.message || defaultMsg;
 }
@@ -458,115 +427,6 @@ export const seriesService = {
       await axiosClient.delete(`/series/${seriesId}`);
     } catch (err: any) {
       throw new Error(extractError(err, translate('errors.services.series.deleteFailed')));
-    }
-  },
-
-  // Series Members APIs (UC-04 / RBAC)
-  async getSeriesMembers(_workspaceId: string, seriesId: string): Promise<SeriesMemberDto[]> {
-    if (!seriesId) return [];
-    try {
-      const res = await axiosClient.get(`/series/${seriesId}/members`);
-      const list = res.data || [];
-      return list.map((item: any) => {
-        const rawRole = item.seriesRole ?? item.role ?? item.studioRole ?? 'Artist';
-        const roleStr =
-          typeof rawRole === 'number'
-            ? ['Producer', 'Writer', 'Artist', 'Letterer', 'Editor', 'Publisher'][rawRole] ||
-              'Artist'
-            : String(rawRole || 'Artist');
-        return {
-          ...item,
-          seriesRole: roleStr,
-          role: roleStr,
-          joinedAt: item.joinedAt || item.assignedAt || new Date().toISOString(),
-        };
-      });
-    } catch (err: any) {
-      if (err.response?.status === 404) return [];
-      throw new Error(extractError(err, translate('errors.services.series.getMembersFailed')));
-    }
-  },
-
-  async addSeriesMember(
-    _workspaceId: string,
-    seriesId: string,
-    req: AddSeriesMemberRequest,
-  ): Promise<SeriesMemberDto> {
-    try {
-      const res = await axiosClient.post(`/series/${seriesId}/members`, {
-        userId: req.userId,
-        role: req.seriesRole,
-      });
-      const item = res.data || {};
-      const rawRole = item.seriesRole ?? item.role ?? req.seriesRole ?? 'Artist';
-      const roleStr =
-        typeof rawRole === 'number'
-          ? ['Producer', 'Writer', 'Artist', 'Letterer', 'Editor', 'Publisher'][rawRole] || 'Artist'
-          : String(rawRole || 'Artist');
-      return {
-        ...item,
-        seriesRole: roleStr,
-        role: roleStr,
-        joinedAt: item.joinedAt || item.assignedAt || new Date().toISOString(),
-      };
-    } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.series.addMemberFailed')));
-    }
-  },
-
-  async updateSeriesMember(
-    _workspaceId: string,
-    seriesId: string,
-    userId: string,
-    req: UpdateSeriesMemberRequest,
-  ): Promise<SeriesMemberDto> {
-    try {
-      const res = await axiosClient.put(`/series/${seriesId}/members/${userId}`, {
-        role: req.seriesRole,
-      });
-      const item = res.data || {};
-      const rawRole = item.seriesRole ?? item.role ?? req.seriesRole ?? 'Artist';
-      const roleStr =
-        typeof rawRole === 'number'
-          ? ['Producer', 'Writer', 'Artist', 'Letterer', 'Editor', 'Publisher'][rawRole] || 'Artist'
-          : String(rawRole || 'Artist');
-      return {
-        ...item,
-        seriesRole: roleStr,
-        role: roleStr,
-        joinedAt: item.joinedAt || item.assignedAt || new Date().toISOString(),
-      };
-    } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.series.updateMemberFailed')));
-    }
-  },
-
-  /** UHC-07: reassignments giao việc dở trong cùng transaction; dòng không gửi về Chưa giao. */
-  async removeSeriesMember(
-    _workspaceId: string,
-    seriesId: string,
-    userId: string,
-    reassignments?: MemberWorkReassignment[],
-  ): Promise<MemberWorkResultDto | undefined> {
-    try {
-      const res = await axiosClient.delete(
-        `/series/${seriesId}/members/${userId}`,
-        reassignments?.length ? { data: { reassignments } } : undefined,
-      );
-      return res?.data || undefined;
-    } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.series.removeMemberFailed')));
-    }
-  },
-
-  async getSeriesCandidates(seriesId: string): Promise<SeriesCandidateDto[]> {
-    if (!seriesId) return [];
-    try {
-      const res = await axiosClient.get(`/series/${seriesId}/members/candidates`);
-      return res.data || [];
-    } catch (err: any) {
-      if (err.response?.status === 404) return [];
-      throw new Error(extractError(err, translate('errors.services.series.getCandidatesFailed')));
     }
   },
 };

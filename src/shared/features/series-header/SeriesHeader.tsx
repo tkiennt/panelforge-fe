@@ -1,6 +1,6 @@
 import React from 'react';
 import { Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { PenLine, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -12,7 +12,11 @@ import {
 } from '@/shared/features/chapter-reader/readingDirection';
 import { buildSeriesPath } from '@/app/routePaths';
 import { Badge, Button, PageHeader, Tabs } from '@/shared/ui';
-import { SeriesCrewDialog } from '@/shared/features/series-crew/SeriesCrewDialog';
+import {
+  SeriesWorkSlotsDialog,
+  countSlotHolders,
+  useWorkSlots,
+} from '@/shared/features/series-work/SeriesWorkSlotsDialog';
 import { useAccountWorkspaces, useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
 import { EditSeriesBasicsDialog } from './EditSeriesBasicsDialog';
 
@@ -31,8 +35,8 @@ const TAB_LABEL_KEY: Record<SeriesHeaderTab, string> = {
 };
 
 /**
- * Thanh tiêu đề Series cấp 3 (RDS-V01, RDS-V02): tên Series, dải tab là route con, nút Ê-kíp mở popup.
- * Dùng làm route layout bọc ba tab; `?crew=1` (đích chuyển hướng của route `crew` cũ) mở sẵn popup.
+ * Thanh tiêu đề Series cấp 3 (RDS-V01, RDS-V02): tên Series, dải tab là route con, nút Phân việc (plan 41)
+ * mở hộp khe việc cho Producer. `?crew=1` (đích chuyển hướng của route `crew` cũ) mở sẵn hộp.
  */
 export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
   const { t } = useTranslation();
@@ -42,7 +46,6 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
   }>();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [search, setSearch] = useSearchParams();
   const crewOpen = search.get('crew') === '1';
   const isPersonal = useIsPersonalWorkspace(workspaceId);
@@ -53,11 +56,8 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
     queryFn: () => seriesService.getSeriesById(seriesId),
     enabled: Boolean(seriesId),
   });
-  const { data: members } = useQuery({
-    queryKey: ['series-members', seriesId],
-    queryFn: () => seriesService.getSeriesMembers(workspaceId, seriesId),
-    enabled: Boolean(seriesId) && !isPersonal,
-  });
+  const canAssignWork = role === 'PRODUCER' && !isPersonal;
+  const { data: slots } = useWorkSlots(seriesId, canAssignWork);
 
   // Spec V3 §13: Writer không đi qua Studio nên tên Studio hiện thành nhãn của series.
   const { data: workspaces } = useAccountWorkspaces();
@@ -134,7 +134,7 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
     </React.Fragment>
   ));
 
-  const memberCount = members?.length ?? 0;
+  const holderCount = countSlotHolders(slots);
 
   const actionButtons = (
     <>
@@ -149,19 +149,19 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
           {t('navigation.seriesHeader.editBasics.button')}
         </Button>
       )}
-      {!isPersonal && (
+      {canAssignWork && (
         <Button
           variant='secondary'
           size='sm'
           onClick={() => setCrewOpen(true)}
           leadingIcon={<Users className='w-4 h-4' aria-hidden='true' />}
-          aria-label={t('navigation.seriesHeader.crewButtonLabel', { count: memberCount })}
-          data-testid='series-header-crew'
+          aria-label={t('navigation.seriesHeader.workSlotsButtonLabel', { count: holderCount })}
+          data-testid='series-header-work-slots'
         >
-          {t('navigation.seriesHeader.crew')}
-          {members && (
-            <Badge size='sm' data-testid='series-header-crew-count'>
-              {memberCount}
+          {t('navigation.seriesHeader.workSlots')}
+          {slots && (
+            <Badge size='sm' data-testid='series-header-work-slots-count'>
+              {holderCount}
             </Badge>
           )}
         </Button>
@@ -236,16 +236,10 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
           onClose={() => setEditOpen(false)}
         />
       )}
-      <SeriesCrewDialog
-        isOpen={crewOpen && !isPersonal}
+      <SeriesWorkSlotsDialog
+        isOpen={crewOpen && canAssignWork}
         onClose={() => setCrewOpen(false)}
-        workspaceId={workspaceId}
         seriesId={seriesId}
-        seriesTitle={series?.title ?? ''}
-        canManage={role === 'PRODUCER'}
-        onMembersChanged={() =>
-          void queryClient.invalidateQueries({ queryKey: ['series-members', seriesId] })
-        }
       />
     </>
   );

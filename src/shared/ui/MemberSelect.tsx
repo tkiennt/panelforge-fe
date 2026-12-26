@@ -6,6 +6,8 @@ export interface MemberOption {
   fullName: string;
   /** Nhãn vai trò đã dịch, hiện dưới tên và cũng được tìm theo. */
   role?: string;
+  /** Không chọn được (hiện mờ); `role` nên nói lý do. */
+  disabled?: boolean;
 }
 
 export interface MemberSelectProps {
@@ -32,7 +34,13 @@ export const MemberSelect = forwardRef<HTMLInputElement, MemberSelectProps>(func
   ref,
 ) {
   const options = useMemo(
-    () => members.map((m) => ({ value: m.userId, label: m.fullName, description: m.role })),
+    () =>
+      members.map((m) => ({
+        value: m.userId,
+        label: m.fullName,
+        description: m.role,
+        disabled: m.disabled,
+      })),
     [members],
   );
   return (

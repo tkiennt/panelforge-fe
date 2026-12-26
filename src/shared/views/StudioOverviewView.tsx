@@ -20,7 +20,7 @@ import {
   type SeriesColorMode,
 } from '@/services/series.service';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
-import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
+import { SeriesWorkSlotsDialog } from '@/shared/features/series-work/SeriesWorkSlotsDialog';
 import { InviteMemberModal } from '@/roles/producer/modals/InviteMemberModal';
 import { systemImageToFile } from '@/shared/utils/systemImages';
 import { buildSeriesPath } from '@/app/routePaths';
@@ -93,9 +93,11 @@ export const StudioOverviewView: React.FC = () => {
   const [loadedOnce, setLoadedOnce] = useState(false);
 
   // Selected series for UC-03 Modals
+  // Plan 41: hộp Phân việc; `afterCreate` là bước cuối của tạo Series (bỏ qua được).
   const [selectedMembersSeries, setSelectedMembersSeries] = useState<{
     id: string;
     title: string;
+    afterCreate?: boolean;
   } | null>(null);
 
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
@@ -436,6 +438,7 @@ export const StudioOverviewView: React.FC = () => {
 
       setSeriesList((prev) => [created, ...prev]);
       setCreateSeriesModalOpen(false);
+      if (isProducer) setSelectedMembersSeries({ ...created, afterCreate: true });
       void queryClient?.invalidateQueries({
         queryKey: SERIES_QUERY_KEYS.all(activeWorkspace.id),
       });
@@ -892,7 +895,7 @@ export const StudioOverviewView: React.FC = () => {
                   viewsBySeries={viewsBySeries}
                   canCreateSeries={isProducerOrAdmin}
                   onCreateSeries={() => setCreateSeriesModalOpen(true)}
-                  onOpenMembers={(ser) => setSelectedMembersSeries(ser)}
+                  onOpenMembers={isProducer ? (ser) => setSelectedMembersSeries(ser) : undefined}
                   onPickCover={(ser) => setCoverPickerSeries(ser)}
                   onClearCover={(sId) => void handleClearCover(sId)}
                   onEditSeries={handleOpenEditSeries}
@@ -980,13 +983,11 @@ export const StudioOverviewView: React.FC = () => {
         {/* UC-03: Create Series Modal */}
         {createSeriesModal}
 
-        {/* UC-04 / RBAC: Series Members Management Modal */}
-        {selectedMembersSeries && activeWorkspace && (
-          <SeriesMembersModal
-            isOpen={!!selectedMembersSeries}
-            workspaceId={activeWorkspace.id}
+        {selectedMembersSeries && (
+          <SeriesWorkSlotsDialog
+            isOpen
             seriesId={selectedMembersSeries.id}
-            seriesTitle={selectedMembersSeries.title}
+            closeLabel={selectedMembersSeries.afterCreate ? t('common.actions.done') : undefined}
             onClose={() => setSelectedMembersSeries(null)}
           />
         )}

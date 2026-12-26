@@ -29,7 +29,7 @@ Giám đốc Sản xuất (Producer) chịu trách nhiệm vận hành Studio Wo
 
 - `CreateWorkspaceModal.tsx`: Tạo Studio Workspace mới.
 - `InviteMemberModal.tsx` & `InviteResultModal.tsx`: Mời nhân sự vào Studio qua Email và phân vai trò.
-- `SeriesMembersModal.tsx`: Quản lý nhân sự và phân quyền thực hiện theo từng Series.
+- Phân việc theo Series (plan 41): `shared/features/series-work/SeriesWorkSlotsDialog.tsx`, mở từ nút Phân việc ở header Series và bước cuối khi tạo Series.
 - `SeriesPipelineModal.tsx`: Cấu hình các giai đoạn sản xuất (stages), cổng kiểm duyệt (approval gates) và luồng chuyển tiếp.
 - `SeriesPresetsModal.tsx`: Thiết lập quy chuẩn font chữ (Typography Presets) và thông số kỹ thuật.
 - `ChapterAssignmentsModal.tsx`: Quản lý và phân bổ nhiệm vụ thực hiện theo từng chương.

@@ -42,7 +42,6 @@ import { PageNotesSection } from '@/shared/features/page-comments/PageNotesSecti
 import { ChapterHistoryDrawer } from './chapter-production/ChapterHistoryDrawer';
 import { PostProductionTab } from './chapter-production/PostProductionTab';
 import { LanguagesTab } from './chapter-production/LanguagesTab';
-import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 
 export interface ChapterProductionViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -711,7 +710,6 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
             workspaceId={workspaceId}
             seriesId={seriesId}
             originalLanguage={seriesDetail?.originalLanguage || 'vi'}
-            aiSeries={isAiImageSeries(seriesDetail?.aiImageLevel)}
             isSeriesLoading={isSeriesLoading}
             isSeriesError={isSeriesError}
             onRetrySeries={() => void refetchSeries()}

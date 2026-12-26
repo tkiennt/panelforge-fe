@@ -241,7 +241,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     expect(optionsMenu).toHaveAttribute('popover', 'auto');
     fireEvent.click(optionsBtn);
     expect(optionsMenu).not.toHaveTextContent('Cấu hình Pipeline');
-    expect(optionsMenu).toHaveTextContent('Đội ngũ Series');
+    expect(optionsMenu).toHaveTextContent('Phân việc');
     expect(optionsMenu).toHaveTextContent('Chỉnh sửa thông tin');
     expect(optionsMenu).toHaveTextContent('Xoá Series');
 

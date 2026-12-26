@@ -10,9 +10,12 @@ import {
   type PageTranslationStatus,
   type PageTranslationStatusDto,
 } from '@/services/chapter-edition.service';
-import { seriesService } from '@/services/series.service';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
-import { editionPagesKey, isTranslationAssigneeRole } from './editionFlow';
+import {
+  toMemberOptions,
+  useAssignableMembers,
+} from '@/shared/features/series-work/assignableMembers';
+import { editionPagesKey } from './editionFlow';
 
 const STATE_TONE: Record<PageTranslationStatus, StatusTextTone> = {
   NotStarted: 'waiting',
@@ -34,8 +37,6 @@ export interface EditionPageAssignmentProps {
   leadName?: string | null;
   /** Producer và ấn bản đang Draft / chờ duyệt: chọn trang và đổi người được. */
   canAssign: boolean;
-  /** Series bật ảnh AI: Editor cũng được chia trang dịch. */
-  aiSeries?: boolean;
   onShowToast?: (title: string, desc: string) => void;
 }
 
@@ -43,14 +44,14 @@ export interface EditionPageAssignmentProps {
  * Producer chia trang của một ấn bản dịch cho nhiều Letterer. Mỗi trang một người dịch; trang chưa chia thuộc
  * người phụ trách chính. Trang đang chờ duyệt / đã duyệt bị khoá vì bản nộp thuộc người đã làm.
  */
+const TRANSLATION = ['Translation'] as const;
+
 export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
-  workspaceId,
   seriesId,
   chapterId,
   lang,
   leadName,
   canAssign,
-  aiSeries = false,
   onShowToast,
 }) => {
   const { t } = useTranslation('production');
@@ -64,18 +65,12 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
     queryFn: () => chapterEditionService.getEditionPages(chapterId, lang),
     refetchInterval: 15_000,
   });
-  const membersQuery = useQuery({
-    queryKey: ['series-members', workspaceId, seriesId],
-    queryFn: () => seriesService.getSeriesMembers(workspaceId, seriesId),
-    enabled: canAssign,
-  });
-  const letterers = useMemo(
-    () =>
-      (membersQuery.data ?? []).filter(
-        (m) => isTranslationAssigneeRole(m.seriesRole, aiSeries) && m.status !== 'Pending',
-      ),
-    [membersQuery.data, aiSeries],
-  );
+  const {
+    members: translators,
+    isLoading: membersLoading,
+    error: membersError,
+  } = useAssignableMembers(canAssign ? seriesId : '', TRANSLATION);
+  const letterers = useMemo(() => toMemberOptions(translators), [translators]);
 
   const pages = useMemo(() => pagesQuery.data ?? [], [pagesQuery.data]);
 
@@ -310,7 +305,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
             value={assigneeId}
             onChange={setAssigneeId}
             members={letterers}
-            loading={membersQuery.isLoading}
+            loading={membersLoading}
             loadingLabel={t('translationEdition.loading')}
             placeholder={t('translationEdition.assigneePlaceholder')}
           />
@@ -338,7 +333,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
           </Button>
         </div>
       )}
-      {membersQuery.isError && canAssign && (
+      {membersError && canAssign && (
         <p className='text-xs text-studio-danger'>{t('translationEdition.pages.membersError')}</p>
       )}
     </section>

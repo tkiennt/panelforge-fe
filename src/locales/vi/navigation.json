@@ -6,10 +6,6 @@
       "scriptPool": "Kho kịch bản",
       "story": "Cốt truyện"
     },
-    "crew": "Ê-kíp",
-    "crewButtonLabel": "Mở Ê-kíp Series, {count} người",
-    "crewDialogTitle": "Ê-kíp Series",
-    "crewReadOnly": "Chỉ xem.",
     "scriptPoolEmpty": "Kho kịch bản sẽ liệt kê các kịch bản đã gửi duyệt và đã khoá của Series này.",
     "storyEmpty": "Cốt truyện sẽ hiện arc, tuyến truyện và bảng Liên kết của Series này.",
     "originAuthor": "Nguyên tác: {name}",
@@ -26,7 +22,9 @@
       "RightToLeft": "Đọc phải sang trái",
       "LeftToRight": "Đọc trái sang phải",
       "VerticalScroll": "Đọc dọc"
-    }
+    },
+    "workSlots": "Phân việc",
+    "workSlotsButtonLabel": "Mở Phân việc, {count} người"
   },
   "roles": {
     "producer": "Producer",

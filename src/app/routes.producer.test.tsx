@@ -64,7 +64,6 @@ vi.mock('@/services/series.service', () => ({
   seriesService: {
     getSeriesList: vi.fn().mockResolvedValue([]),
     getSeriesById: vi.fn().mockResolvedValue({ id: 'ser-1', title: 'Series 1' }),
-    getSeriesMembers: vi.fn().mockResolvedValue([]),
     getSeriesProgress: vi.fn().mockResolvedValue({ chapters: [] }),
   },
 }));
@@ -91,9 +90,11 @@ vi.mock('@/roles/producer/views/StudioMembersView', () => ({
   default: () => <div data-testid='studio-members-view'>Studio Members</div>,
 }));
 
-vi.mock('@/shared/features/series-crew/SeriesCrewDialog', () => ({
-  SeriesCrewDialog: ({ isOpen }: { isOpen: boolean }) =>
-    isOpen ? <div data-testid='series-crew-dialog' /> : null,
+vi.mock('@/shared/features/series-work/SeriesWorkSlotsDialog', () => ({
+  SeriesWorkSlotsDialog: ({ isOpen }: { isOpen: boolean }) =>
+    isOpen ? <div data-testid='series-work-slots-dialog' /> : null,
+  useWorkSlots: () => ({ data: [] }),
+  countSlotHolders: () => 0,
 }));
 
 vi.mock('@/roles/producer/views/SeriesOverviewView', () => ({
@@ -508,9 +509,9 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(screen.queryByTestId('studio-members-view')).not.toBeInTheDocument();
   });
 
-  it('opens the series overview with the crew popup on the old crew route (RDS-V02)', async () => {
+  it('opens the series overview with Assign work on the old crew route (RDS-V02)', async () => {
     renderRoutes('/workspaces/ws-1/series/ser-1/crew');
-    expect(await screen.findByTestId('series-crew-dialog')).toBeInTheDocument();
+    expect(await screen.findByTestId('series-work-slots-dialog')).toBeInTheDocument();
     expect(screen.getByTestId('series-overview-view')).toBeInTheDocument();
     expect(screen.getByTestId('series-header')).toBeInTheDocument();
   });

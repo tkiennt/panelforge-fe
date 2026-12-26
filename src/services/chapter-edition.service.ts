@@ -1,7 +1,7 @@
 // src/services/chapter-edition.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
-import { getAiQuotaError } from '@/lib/api-error';
+import { getAiQuotaError, workConflictText } from '@/lib/api-error';
 
 export interface OpenEditionItem {
   languageCode: string;
@@ -317,6 +317,8 @@ export class EditionApiError extends Error {
 // Lỗi AI dùng mã chung: báo người dịch bằng i18n thay cho chuỗi BE
 function extractError(err: any, defaultMsg: string): string {
   const code = err.response?.data?.code;
+  const workConflict = workConflictText(err.response?.data);
+  if (workConflict) return workConflict;
   if (code === 'AI_QUOTA_EXCEEDED')
     return getAiQuotaError(err.response?.data?.error || err.response?.data?.message).message;
   if (code === 'AI_DISABLED') return translate('production.lettererTranslate.aiDisabled');
