@@ -614,6 +614,7 @@
     "queueHeading": "Hàng đợi Concept ({count})",
     "queueSubheading": "Phối hợp thiết kế",
     "queueWaitingChapters": "Chương đang chờ: Ch.{chapters}",
+    "queueBlocksChapter": "Chặn Ch.{chapter}",
     "artistOverview": {
       "summaryAria": "Tổng quan công việc Series Bible của Artist",
       "overviewTitle": "Tổng quan Artist",

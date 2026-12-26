@@ -25,6 +25,11 @@ import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, Button } from '@/shared/ui';
 import { BibleAssignDesignModal, formatDueDate } from './BibleDesignAssignment';
+import {
+  compareDesignQueueItems,
+  formatChapterNumber,
+  lowestBlockedChapter,
+} from './designQueueOrder';
 
 interface ArtistBibleOverviewProps {
   role?: 'artist' | 'writer' | 'editor';
@@ -94,14 +99,9 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
       groups.set(item.entryId, current);
     });
 
-    return Array.from(groups.entries()).map(([entryId, items]) => ({
-      entryId,
-      items: [...items].sort((a, b) => {
-        const aUrgent = a.isPriorityRework || a.reviewStatus === 'ReworkRequired' ? 1 : 0;
-        const bUrgent = b.isPriorityRework || b.reviewStatus === 'ReworkRequired' ? 1 : 0;
-        return bUrgent - aUrgent;
-      }),
-    }));
+    return Array.from(groups.entries())
+      .map(([entryId, items]) => ({ entryId, items: [...items].sort(compareDesignQueueItems) }))
+      .sort((a, b) => compareDesignQueueItems(a.items[0], b.items[0]));
   }, [designQueue]);
 
   const statusLabel = (status?: BibleReviewStatus | null) => {
@@ -180,6 +180,7 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
             ) : (
               groupedQueue.map(({ entryId, items }) => {
                 const primaryItem = items[0];
+                const blockedChapter = lowestBlockedChapter(primaryItem);
                 const entity = entities.find((candidate) => candidate.id === entryId);
                 const needsRework = items.some(
                   (item) => item.isPriorityRework || item.reviewStatus === 'ReworkRequired',
@@ -242,10 +243,14 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                             )}
                           </Badge>
                         ))}
-                        {primaryItem.waitingChapterNumbers?.length ? (
-                          <Badge tone='warning' size='sm'>
-                            {t('bible.view.queueWaitingChapters', {
-                              chapters: primaryItem.waitingChapterNumbers.join(', '),
+                        {blockedChapter !== null ? (
+                          <Badge
+                            tone='warning'
+                            size='sm'
+                            data-testid={`queue-blocks-chapter-${entryId}`}
+                          >
+                            {t('bible.view.queueBlocksChapter', {
+                              chapter: formatChapterNumber(blockedChapter),
                             })}
                           </Badge>
                         ) : null}
