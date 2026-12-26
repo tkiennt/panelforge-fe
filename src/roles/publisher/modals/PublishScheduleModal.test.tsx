@@ -60,7 +60,7 @@ describe('PublishScheduleModal – giá ấn bản gốc (D4)', () => {
     (monetizationService.setEditionMonetization as any).mockResolvedValue(manage(true));
   });
 
-  it('chưa đặt giá: phải chọn Free/Trả phí, lưu giá rồi mới phát hành chương', async () => {
+  it('chưa đặt giá: phải chọn Miễn phí/Trả phí, lưu giá rồi mới phát hành chương', async () => {
     (monetizationService.getChapterManage as any).mockResolvedValue(manage(false));
     renderModal();
 
@@ -97,7 +97,7 @@ describe('PublishScheduleModal – giá ấn bản gốc (D4)', () => {
     (monetizationService.getChapterManage as any).mockResolvedValue(manage(true));
     renderModal();
 
-    expect(await screen.findByTestId('publish-pricing-summary')).toHaveTextContent('Free');
+    expect(await screen.findByTestId('publish-pricing-summary')).toHaveTextContent('Miễn phí');
     fireEvent.click(screen.getByTestId('publish-submit'));
 
     await waitFor(() => expect(chapterService.publishChapter).toHaveBeenCalled());

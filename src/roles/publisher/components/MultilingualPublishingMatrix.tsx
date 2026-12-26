@@ -1,14 +1,6 @@
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React, { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  BarChart3,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  Languages,
-  Send,
-  Tag,
-} from 'lucide-react';
+import { ArrowRight, BarChart3, ChevronRight, Send } from 'lucide-react';
 import type { PublisherManagedChapterDto } from '@/services/publisher.service';
 import type {
   ChapterLanguageStatusDto,
@@ -21,7 +13,6 @@ import {
   getEditionStatusDisplay,
 } from '@/shared/lib/multilingual';
 import {
-  Badge,
   Button,
   DataTable,
   EmptyState,
@@ -49,6 +40,7 @@ interface MultilingualPublishingMatrixProps {
   onSelectLanguageFilter: (lang: string) => void;
   onOpenEditionDetail: (chapterId: string, lang: ContentLanguage) => void;
   onOpenSeriesInsights: (lang?: ContentLanguage) => void;
+  publishModalOpen: boolean;
   onOpenPublishModal?: (chapter: PublisherManagedChapterDto) => void;
   onSwitchToMatrix?: (lang: ContentLanguage) => void;
 }
@@ -65,6 +57,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
   onSelectLanguageFilter,
   onOpenEditionDetail,
   onOpenSeriesInsights,
+  publishModalOpen,
   onOpenPublishModal,
   onSwitchToMatrix,
 }) => {
@@ -188,27 +181,23 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                     </span>
                   )}
                 </h3>
-                <p className='text-xs text-studio-ink-muted tabular-nums'>
-                  {t('matrix.publishedProgress', {
-                    done: card.published,
-                    total: card.totalChapters,
-                  })}
+                <p className='flex flex-wrap gap-3 text-xs text-studio-ink-muted tabular-nums'>
+                  {card.published > 0 &&
+                    t('matrix.publishedProgress', {
+                      done: card.published,
+                      total: card.totalChapters,
+                    })}
                   {extras.map((part) => (
-                    <React.Fragment key={part.key}>
-                      {' · '}
-                      <span
-                        className={part.attention ? 'font-medium text-studio-warning' : undefined}
-                      >
-                        {part.text}
-                      </span>
-                    </React.Fragment>
+                    <StatusText key={part.key} tone={part.attention ? 'todo' : 'waiting'}>
+                      {part.text}
+                    </StatusText>
                   ))}
                 </p>
               </div>
-              <div className='flex shrink-0 flex-wrap items-center gap-2'>
+              <div className='flex flex-wrap gap-2'>
                 <Button
                   size='sm'
-                  variant='ghost'
+
                   onClick={() => onOpenSeriesInsights(card.langCode)}
                   leadingIcon={<BarChart3 />}
                 >
@@ -229,7 +218,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
     );
   }
 
-  // ── SHARED FILTER BAR FOR PUBLISHING MATRIX & PRICING MATRIX ──
+  const firstPending = chapterPage.pageItems.find((c) => c.status === 'ChapterApproved');
   const renderCell = (
     chap: PublisherManagedChapterDto,
     langCode: ContentLanguage,
@@ -239,17 +228,49 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
     const statusInfo = getEditionStatusDisplay(ed, uiLang);
     const priceInfo = formatEditionPricingLabel(ed, uiLang);
     const isOrig = langCode === originalLanguage;
-
-    // Ấn bản chưa chuẩn bị là trạng thái mặc định của đa số ô: chỉ ghi "—" để không lặp chữ khắp bảng.
-    if (statusInfo.key === 'missing') {
+    const openEditionLabel = [
+      t('matrix.openEdition'),
+      t('matrix.chapterNumber', { number: chap.chapterNumber }),
+      formatContentLanguageName(langCode, uiLang),
+    ].join(', ');
+    const returned = !ed?.isHandedOver && ed?.sendBackReason;
+    const blockers = ed?.publishBlockers ?? [];
+    const status = (
+      <StatusText
+        tone={
+          returned
+            ? 'rework'
+            : statusInfo.key === 'published'
+              ? 'done'
+              : statusInfo.key === 'approved'
+                ? 'todo'
+                : 'waiting'
+        }
+      >
+        {returned
+          ? t('payments.edition.sendBack.sentNote', { reason: returned })
+          : statusInfo.label}
+      </StatusText>
+    );
+    const warnings = blockers.map((reason) => (
+      <span key={reason} className='block text-xs text-studio-danger'>
+        {t(`payments.edition.publishBlockers.${reason}`)}
+      </span>
+    ));
+    if (
+      statusInfo.key === 'missing' &&
+      !returned &&
+      !blockers.length &&
+      !ed?.isMonetizationConfigured
+    ) {
       return (
         <button
           type='button'
           onClick={() => onOpenEditionDetail(chap.chapterId, langCode)}
           data-testid={`${mode === 'pricing' ? 'pricing' : 'matrix'}-cell-${chap.chapterId}-${langCode}`}
-          aria-label={`${t('matrix.openEdition')}: ${formatContentLanguageName(langCode, uiLang)}, ${statusInfo.label}`}
+          aria-label={`${openEditionLabel}, ${statusInfo.label}`}
           title={statusInfo.label}
-          className='focus-ring flex min-h-9 w-full cursor-pointer items-center rounded-lg px-1 text-left text-studio-ink-subtle hover:bg-studio-hover'
+          className='focus-ring flex min-h-9 w-full cursor-pointer items-center rounded-none px-1 text-left text-studio-ink-subtle hover:bg-studio-hover'
         >
           —
         </button>
@@ -262,29 +283,19 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
           type='button'
           onClick={() => onOpenEditionDetail(chap.chapterId, langCode)}
           data-testid={`pricing-cell-${chap.chapterId}-${langCode}`}
-          className='w-full text-left rounded-xl border border-studio-line-soft/90 hover:border-studio-accent bg-studio-paper-card hover:bg-[#FFF9F3] p-2.5 transition-all cursor-pointer space-y-1'
+          className='focus-ring w-full text-left hover:bg-studio-hover p-1 cursor-pointer space-y-1'
         >
-          <div className='flex items-center justify-between gap-1.5'>
-            <span
-              className={`text-xs font-bold ${
-                priceInfo.tone === 'paid'
-                  ? 'text-studio-accent-text'
-                  : priceInfo.tone === 'free'
-                    ? 'text-studio-success'
-                    : 'text-studio-warning'
-              }`}
-            >
-              {priceInfo.label}
-            </span>
-            <Tag className='w-3 h-3 text-studio-ink-subtle shrink-0' />
-          </div>
-          <div className='text-xs text-studio-ink-subtle flex items-center justify-between gap-1'>
+          <span className='sr-only'>{openEditionLabel}</span>
+          <strong className='block text-sm tabular-nums'>{priceInfo.label}</strong>
+          <div className='text-xs text-studio-ink-muted'>
             <span>
               {ed?.isPaid && ed.isMonetizationConfigured
                 ? t('matrix.freePreviewPages', { count: ed.freePreviewPages })
-                : statusInfo.label}
+                : status}
             </span>
           </div>
+          {ed?.isPaid && ed.isMonetizationConfigured && returned && status}
+          {warnings}
         </button>
       );
     }
@@ -292,55 +303,25 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
     // Publishing Matrix Cell
     return (
       <div data-testid={`matrix-cell-${chap.chapterId}-${langCode}`} className='space-y-2'>
-        <div className='flex items-center justify-between gap-1.5 flex-wrap'>
-          {/* Chỉ ô chờ Publisher phát hành mới là badge; các trạng thái khác là chấm màu + chữ. */}
-          {statusInfo.key === 'approved' ? (
-            <Badge
-              size='sm'
-              dot={statusInfo.dotClass}
-              className={`gap-1 font-semibold ${statusInfo.badgeClass}`}
-            >
-              <span>{statusInfo.label}</span>
-            </Badge>
-          ) : (
-            <span className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted'>
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusInfo.dotClass}`}
-                aria-hidden='true'
-              />
-              {statusInfo.label}
-            </span>
-          )}
-          <span
-            className={`text-xs font-semibold ${
-              priceInfo.tone === 'paid'
-                ? 'text-studio-accent-text'
-                : priceInfo.tone === 'free'
-                  ? 'text-studio-success'
-                  : 'text-studio-warning'
-            }`}
-          >
-            {priceInfo.label}
-          </span>
+        <div className='flex flex-wrap gap-2 items-center justify-between'>
+          {status}
+          <strong className='text-xs tabular-nums'>{priceInfo.label}</strong>
         </div>
+        {warnings}
 
-        <div className='flex items-center justify-between gap-2 text-xs text-studio-ink-subtle'>
+        <div className='flex flex-wrap items-center justify-between gap-2 text-xs text-studio-ink-muted'>
           <span>
             {ed && totalPages > 0 && !isOrig
               ? t('matrix.translatedPages', { done: ed.translatedPages, total: totalPages })
-              : isOrig && chap.publishAt && new Date(chap.publishAt) > new Date()
-                ? t('matrix.scheduledDate', {
-                    date: new Intl.DateTimeFormat(lang).format(new Date(chap.publishAt)),
-                  })
-                : null}
+              : null}
           </span>
 
-          <div className='flex items-center gap-1.5'>
+          <div className='flex flex-wrap items-center gap-1'>
             {isOrig && chap.status === 'ChapterApproved' && onOpenPublishModal && (
               <Button
                 size='sm'
-                variant='primary'
-                className='min-h-6 px-2 py-0.5 [&_svg]:size-3'
+                variant={chap === firstPending && !publishModalOpen ? 'primary' : 'secondary'}
+                className='px-2'
                 onClick={(e) => {
                   e.stopPropagation();
                   onOpenPublishModal(chap);
@@ -353,9 +334,9 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
             <button
               type='button'
               onClick={() => onOpenEditionDetail(chap.chapterId, langCode)}
-              aria-label={t('matrix.openEdition')}
+              aria-label={openEditionLabel}
               title={t('matrix.openEdition')}
-              className='focus-ring cursor-pointer rounded-md p-1 text-studio-ink-subtle hover:text-studio-accent-text hover:bg-studio-hover'
+              className='focus-ring inline-flex size-8 items-center justify-center border border-studio-line-control hover:bg-studio-hover'
             >
               <ChevronRight className='w-4 h-4' aria-hidden='true' />
             </button>
@@ -372,37 +353,35 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
         <div className='flex flex-wrap items-center gap-2 flex-1'>
           <SearchInput
             type='text'
+            aria-label={t('matrix.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('matrix.searchPlaceholder')}
             clearLabel={tCommon('clear')}
-            className='min-w-[180px] flex-1 max-w-xs'
+            className='min-w-[180px] flex-1'
           />
 
-          <div className='flex items-center gap-1.5'>
-            <Languages className='w-3.5 h-3.5 text-studio-accent-text' />
-            <select
-              aria-label={t('matrix.filterByLanguage')}
-              value={selectedLanguageFilter}
-              onChange={(e) => onSelectLanguageFilter(e.target.value)}
-              className='px-2.5 py-1.5 rounded-xl border border-studio-line bg-studio-paper-pure text-xs font-medium text-studio-ink cursor-pointer'
-            >
-              <option value='all'>{t('matrix.allLanguages')}</option>
-              {releaseLanguages.map((l) => (
-                <option key={l} value={l}>
-                  {formatContentLanguageName(l, uiLang)}
-                  {l === originalLanguage ? t('matrix.sourceSuffix') : ''}
-                </option>
-              ))}
-            </select>
-          </div>
+          <select
+            aria-label={t('matrix.filterByLanguage')}
+            value={selectedLanguageFilter}
+            onChange={(e) => onSelectLanguageFilter(e.target.value)}
+            className='px-2.5 py-1.5 rounded-none border border-studio-line bg-studio-paper-pure text-xs font-medium text-studio-ink cursor-pointer'
+          >
+            <option value='all'>{t('matrix.allLanguages')}</option>
+            {releaseLanguages.map((l) => (
+              <option key={l} value={l}>
+                {formatContentLanguageName(l, uiLang)}
+                {l === originalLanguage ? t('matrix.sourceSuffix') : ''}
+              </option>
+            ))}
+          </select>
 
           {mode === 'matrix' && (
             <select
               aria-label={t('matrix.filterByStatus')}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className='px-2.5 py-1.5 rounded-xl border border-studio-line bg-studio-paper-pure text-xs font-medium text-studio-ink cursor-pointer'
+              className='px-2.5 py-1.5 rounded-none border border-studio-line bg-studio-paper-pure text-xs font-medium text-studio-ink cursor-pointer'
             >
               <option value='all'>{t('matrix.allStatuses')}</option>
               <option value='published'>{t('matrix.statusPublished')}</option>
@@ -414,34 +393,33 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
           )}
         </div>
 
-        <div className='text-xs text-studio-ink-subtle flex items-center gap-2'>
-          <span>
-            {t('matrix.countsSummary', {
-              chapters: sortedChapters.length,
-              editions: visibleLanguages.length,
-            })}
-          </span>
-        </div>
+        {sortedChapters.length > 0 &&
+          (sortedChapters.length !== chapters.length ||
+            visibleLanguages.length !== releaseLanguages.length) && (
+            <div className='text-xs text-studio-ink-muted'>
+              <span>
+                {t('matrix.countsSummary', {
+                  chapters: sortedChapters.length,
+                  editions: visibleLanguages.length,
+                })}
+              </span>
+            </div>
+          )}
       </div>
-
-      {mode === 'pricing' && (
-        <div className='px-3.5 py-2 rounded-xl bg-studio-warning-soft border border-studio-warning-line text-xs text-studio-warning flex items-center justify-between gap-2 flex-wrap'>
-          <span>{t('matrix.pricingNotice')}</span>
-        </div>
-      )}
 
       {/* Matrix Table */}
       {sortedChapters.length === 0 ? (
         <EmptyState title={t('matrix.emptyFiltered')} />
       ) : (
-        <DataTable minWidth={640} density='compact'>
+        <DataTable
+          className='max-md:block max-md:[&_thead]:sr-only max-md:[&_tbody]:block max-md:[&_tr]:grid max-md:[&_td]:block max-md:[&_td]:min-w-0'
+          density='compact'
+        >
           <thead className='sticky top-0 z-10'>
             <tr>
-              <th className='text-left font-bold text-studio-ink-muted sticky left-0 bg-studio-hover z-20 border-r border-studio-line-soft min-w-[200px]'>
-                {t('matrix.sourceChapterColumn')}
-              </th>
+              <th className='text-left md:min-w-40'>{t('matrix.sourceChapterColumn')}</th>
               {visibleLanguages.map((langCode) => (
-                <th key={langCode} className='text-left font-bold text-studio-ink min-w-[230px]'>
+                <th key={langCode} className='text-left md:min-w-44'>
                   {formatContentLanguageName(langCode, uiLang)}
                   {langCode === originalLanguage && (
                     <span className='font-normal text-studio-ink-subtle'>
@@ -458,28 +436,41 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
               const totalPages = manage?.pages?.length ?? chap.pageCount ?? 0;
               return (
                 <tr key={chap.chapterId} className='hover:bg-studio-paper-card/80'>
-                  <td className='px-4 py-3 sticky left-0 bg-studio-paper-pure z-10 border-r border-studio-line align-top'>
+                  <td className='max-md:bg-studio-hover md:border-r md:border-studio-line-soft'>
                     <div className='font-bold text-studio-ink'>
                       {t('matrix.chapterNumber', { number: chap.chapterNumber })}
                     </div>
                     {chap.title && (
-                      <div className='text-xs text-studio-ink-subtle truncate max-w-[200px] mt-0.5'>
+                      <div className='text-xs text-studio-ink-muted mt-0.5 [overflow-wrap:anywhere]'>
                         {chap.title}
                       </div>
                     )}
                     <div className='text-xs text-studio-ink-subtle mt-1 flex items-center gap-1.5'>
-                      {chap.status === 'HandedOffAndPublished' ? (
-                        <CheckCircle2 className='w-3 h-3 text-studio-success' />
-                      ) : (
-                        <Clock className='w-3 h-3 text-studio-warning' />
-                      )}
                       <span>{t('matrix.pageCount', { count: totalPages })}</span>
                     </div>
+                    {chap.publishAt && new Date(chap.publishAt) > new Date() && (
+                      <StatusText tone='waiting'>
+                        {' '}
+                        {t('matrix.scheduledDate', {
+                          date: new Intl.DateTimeFormat(lang).format(new Date(chap.publishAt)),
+                        })}
+                      </StatusText>
+                    )}
+                    {!manage && !loadingEditions && (
+                      <StatusText tone='rework'>{t('matrix.editionsError')}</StatusText>
+                    )}
                   </td>
                   {visibleLanguages.map((langCode) => {
                     const ed = manage?.languages?.find((l) => l.language === langCode);
                     return (
-                      <td key={langCode} className='px-3 py-2.5 align-top'>
+                      <td
+                        key={langCode}
+                        className='align-top max-md:border-t max-md:border-studio-line-soft'
+                      >
+                        <div className='md:hidden font-semibold mb-1'>
+                          {formatContentLanguageName(langCode, uiLang)}
+                          {langCode === originalLanguage && t('matrix.sourceSuffix')}
+                        </div>
                         {renderCell(chap, langCode, ed, totalPages)}
                       </td>
                     );

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Send, Calendar, Clock, CheckCircle2 } from 'lucide-react';
+import { Send } from 'lucide-react';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { chapterService } from '@/services/chapter.service';
 import {
   monetizationService,
@@ -8,7 +9,7 @@ import {
   type ContentLanguage,
 } from '@/services/payment.service';
 import { seriesService } from '@/services/series.service';
-import { Button, Modal, Spinner } from '@/shared/ui';
+import { Button, Modal, Tabs } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 
@@ -210,6 +211,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
 
   return (
     <Modal
+      className='rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_input:not([type=checkbox])]:min-h-10'
       isOpen={isOpen}
       onClose={onClose}
       size='md'
@@ -222,252 +224,231 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
     >
       <form onSubmit={handleSubmit} className='space-y-4'>
         {error && (
-          <div className='p-3 bg-studio-danger-soft border border-studio-danger/30 text-studio-danger text-xs rounded-xl'>
+          <div role='alert' className='text-sm text-studio-danger'>
             {error}
           </div>
         )}
 
-        <div className='space-y-2'>
-          <label className='block text-xs font-bold text-studio-ink'>
-            {t('scheduleModal.releaseModeLabel')}
-          </label>
-          <div className='grid grid-cols-2 gap-2.5'>
-            <button
-              type='button'
-              onClick={() => setPublishMode('now')}
-              className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer ${
-                publishMode === 'now'
-                  ? 'border-studio-accent bg-studio-accent-soft ring-1 ring-studio-accent'
-                  : 'border-studio-line hover:border-studio-accent/60 bg-studio-paper-card'
-              }`}
-            >
-              <div className='flex items-center gap-1.5 font-bold text-xs text-studio-ink'>
-                <CheckCircle2 className='w-3.5 h-3.5 text-studio-accent-text' />
-                <span>{t('scheduleModal.publishNow')}</span>
-              </div>
-              <span className='text-xs text-studio-ink-muted leading-relaxed'>
-                {t('scheduleModal.publishNowDesc')}
-              </span>
-            </button>
-
-            <button
-              type='button'
-              onClick={() => setPublishMode('schedule')}
-              className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer ${
-                publishMode === 'schedule'
-                  ? 'border-studio-accent bg-studio-accent-soft ring-1 ring-studio-accent'
-                  : 'border-studio-line hover:border-studio-accent/60 bg-studio-paper-card'
-              }`}
-            >
-              <div className='flex items-center gap-1.5 font-bold text-xs text-studio-ink'>
-                <Calendar className='w-3.5 h-3.5 text-studio-accent-text' />
-                <span>{t('scheduleModal.scheduleRelease')}</span>
-              </div>
-              <span className='text-xs text-studio-ink-muted leading-relaxed'>
-                {t('scheduleModal.scheduleReleaseDesc')}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {publishMode === 'schedule' && (
-          <div className='space-y-1.5 p-3.5 bg-studio-hover border border-studio-line rounded-xl animate-in fade-in duration-150'>
-            <label className='block text-xs font-semibold text-studio-ink flex items-center gap-1.5'>
-              <Clock className='w-3.5 h-3.5 text-studio-accent' />
-              <span>{t('scheduleModal.selectDateTime')}</span>
-            </label>
-            <input
-              type='datetime-local'
-              required
-              value={scheduleDate}
-              onChange={(e) => setScheduleDate(e.target.value)}
-              className='w-full px-3 py-2 bg-studio-paper-card border border-studio-line rounded-lg text-xs font-mono text-studio-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent focus:border-studio-accent'
-            />
-            <p className='text-xs text-studio-ink-muted mt-1'>{t('scheduleModal.utcNotice')}</p>
-          </div>
-        )}
-
-        {manage && (
-          <div className='space-y-2' data-testid='publish-editions-section'>
-            <span className='block text-xs font-bold text-studio-ink'>
-              {t('scheduleModal.editionsLabel')}
-            </span>
-            <ul className='space-y-1.5'>
-              <li className='flex items-center gap-2 p-2.5 rounded-xl border border-studio-accent bg-studio-accent-soft text-xs'>
-                <CheckCircle2 className='w-3.5 h-3.5 text-studio-accent-text shrink-0' />
-                <span className='font-bold text-studio-ink'>{langName(originalLanguage)}</span>
-                <span className='text-studio-ink-muted'>{t('scheduleModal.editionOriginal')}</span>
-              </li>
-              {translations.map((edition) => {
-                const state = translationState(edition);
-                const selectable = state === 'selectable' && publishMode === 'now';
-                const checked = selectable && selectedTranslations.includes(edition.language);
-                const hint =
-                  state === 'published'
-                    ? t('scheduleModal.editionPublished')
-                    : state === 'notApproved'
-                      ? t('scheduleModal.editionNotApproved')
-                      : state === 'needsPricing'
-                        ? t('scheduleModal.editionNeedsPricing')
-                        : publishMode === 'schedule'
-                          ? t('scheduleModal.editionScheduleNote')
-                          : null;
-                return (
-                  <li key={edition.language}>
-                    <label
-                      className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs ${
-                        selectable
-                          ? 'border-studio-line bg-studio-paper-card cursor-pointer hover:border-studio-accent/60'
-                          : 'border-studio-line bg-studio-hover opacity-70 cursor-not-allowed'
-                      }`}
-                    >
-                      <input
-                        type='checkbox'
-                        data-testid={`publish-edition-${edition.language}`}
-                        checked={checked}
-                        disabled={!selectable}
-                        onChange={() => toggleTranslation(edition.language)}
-                        className='accent-studio-accent'
-                      />
-                      <span className='font-bold text-studio-ink'>
-                        {langName(edition.language)}
-                      </span>
-                      {edition.isMonetizationConfigured && (
-                        <span className='text-studio-ink-muted whitespace-nowrap shrink-0'>
-                          {edition.isPaid
-                            ? t('scheduleModal.summaryPrice', {
-                                price: new Intl.NumberFormat(lang).format(edition.priceVnd),
-                              })
-                            : t('scheduleModal.pricingFree')}
-                        </span>
-                      )}
-                      {hint && (
-                        <span className='ml-auto text-xs text-studio-ink-subtle'>{hint}</span>
-                      )}
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
-
-        {manage && (
-          <div className='space-y-2' data-testid='publish-pricing-section'>
-            <label className='block text-xs font-bold text-studio-ink'>
-              {t('scheduleModal.pricingLabel', { lang: originalLanguage.toUpperCase() })}
-            </label>
-            {!needsPricing && originalEdition ? (
-              <p className='text-xs text-studio-ink-muted' data-testid='publish-pricing-summary'>
-                {originalEdition.isPaid
-                  ? t('scheduleModal.pricingPaidSummary', {
-                      price: new Intl.NumberFormat(lang).format(originalEdition.priceVnd),
-                      preview: originalEdition.freePreviewPages,
-                    })
-                  : t('scheduleModal.pricingFreeSummary')}
-              </p>
-            ) : (
-              <>
-                <div className='grid grid-cols-2 gap-2.5'>
-                  {(['free', 'paid'] as const).map((type) => (
-                    <button
-                      key={type}
-                      type='button'
-                      data-testid={`publish-pricing-${type}`}
-                      aria-pressed={priceType === type}
-                      disabled={type === 'paid' && pageCount < 2}
-                      onClick={() => setPriceType(type)}
-                      className={`p-2.5 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                        priceType === type
-                          ? 'border-studio-accent bg-studio-accent-soft ring-1 ring-studio-accent'
-                          : 'border-studio-line hover:border-studio-accent/60 bg-studio-paper-card'
-                      }`}
-                    >
-                      {type === 'free'
-                        ? t('scheduleModal.pricingFree')
-                        : t('scheduleModal.pricingPaid')}
-                    </button>
-                  ))}
-                </div>
-                {priceType === 'paid' && (
-                  <div className='grid grid-cols-2 gap-2.5'>
-                    <label className='flex flex-col gap-1 text-xs text-studio-ink-muted'>
-                      {t('scheduleModal.priceLabel')}
-                      <input
-                        type='number'
-                        inputMode='numeric'
-                        data-testid='publish-pricing-price'
-                        min={manage.minPriceVnd}
-                        max={manage.maxPriceVnd}
-                        value={price}
-                        onChange={(e) => setPrice(e.target.value)}
-                        className='px-2.5 py-1.5 rounded-lg border border-studio-line bg-studio-paper-card text-xs font-mono'
-                      />
-                    </label>
-                    <label className='flex flex-col gap-1 text-xs text-studio-ink-muted'>
-                      {t('scheduleModal.previewLabel', { total: pageCount })}
-                      <input
-                        type='number'
-                        inputMode='numeric'
-                        data-testid='publish-pricing-preview'
-                        min={0}
-                        max={Math.max(0, pageCount - 1)}
-                        value={previewPages}
-                        onChange={(e) => setPreviewPages(Number(e.target.value))}
-                        className='px-2.5 py-1.5 rounded-lg border border-studio-line bg-studio-paper-card text-xs font-mono'
-                      />
-                    </label>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        )}
-
-        {/* Explicit Release Confirmation Summary */}
+        <Tabs
+          idPrefix='release'
+          aria-label={t('scheduleModal.releaseModeLabel')}
+          value={publishMode}
+          onChange={(id) => setPublishMode(id as typeof publishMode)}
+          items={[
+            { id: 'now', label: t('scheduleModal.publishNow') },
+            { id: 'schedule', label: t('scheduleModal.scheduleRelease') },
+          ]}
+        />
         <div
-          data-testid='publish-confirmation-summary'
-          className='p-3 rounded-xl bg-studio-hover border border-studio-line text-xs text-studio-ink space-y-1'
+          role='tabpanel'
+          id={`release-panel-${publishMode}`}
+          aria-labelledby={`release-tab-${publishMode}`}
+          className='space-y-4'
         >
-          <div className='font-bold'>
-            {t(
-              publishMode === 'now'
-                ? 'scheduleModal.summaryPublishNow'
-                : 'scheduleModal.summarySchedule',
-              {
-                chapterNumber,
-                language: langName(originalLanguage),
-                code: originalLanguage.toUpperCase(),
-              },
-            )}
-            {' — '}
-            <span className='font-mono text-studio-accent-text'>
-              {needsPricing
-                ? priceType === 'paid' && price
-                  ? t('scheduleModal.summaryPrice', {
-                      price: new Intl.NumberFormat(lang).format(Number(price)),
-                    })
-                  : priceType === 'free'
-                    ? t('scheduleModal.summaryFree')
-                    : t('scheduleModal.summaryNoPrice')
-                : originalEdition?.isPaid
-                  ? t('scheduleModal.summaryPrice', {
-                      price: new Intl.NumberFormat(lang).format(originalEdition.priceVnd),
-                    })
-                  : t('scheduleModal.summaryFree')}
-            </span>
-          </div>
-          {translationsToPublish.length > 0 && (
-            <div className='text-xs text-studio-ink-muted'>
-              {t('scheduleModal.summaryAlsoTranslations')}{' '}
-              <strong>
-                {translationsToPublish.map((c) => `${langName(c)} (${c.toUpperCase()})`).join(', ')}
-              </strong>
+          {publishMode === 'schedule' && (
+            <div className='space-y-2'>
+              <label htmlFor='publish-time' className='block text-sm font-semibold'>
+                <span>{t('scheduleModal.selectDateTime')}</span>
+              </label>
+              <input
+                id='publish-time'
+                type='datetime-local'
+                required
+                value={scheduleDate}
+                onChange={(e) => setScheduleDate(e.target.value)}
+                className='w-full px-3 py-2 min-w-0 bg-studio-paper-pure border border-studio-line rounded-none text-xs font-mono text-studio-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent focus:border-studio-accent'
+              />
+              <p className='text-xs text-studio-ink-muted mt-1'>{t('scheduleModal.utcNotice')}</p>
             </div>
           )}
+
+          {manage && (
+            <div className='space-y-2' data-testid='publish-editions-section'>
+              <span className='block text-xs font-bold text-studio-ink'>
+                {t('scheduleModal.editionsLabel')}
+              </span>
+              <ul className='divide-y divide-studio-line-soft'>
+                <li className='flex flex-wrap items-center gap-2 py-2 text-xs'>
+                  <span className='font-bold text-studio-ink'>{langName(originalLanguage)}</span>
+                  <span className='text-studio-ink-muted'>
+                    {t('scheduleModal.editionOriginal')}
+                  </span>
+                </li>
+                {translations.map((edition) => {
+                  const state = translationState(edition);
+                  const selectable = state === 'selectable' && publishMode === 'now';
+                  const checked = selectable && selectedTranslations.includes(edition.language);
+                  const hint =
+                    state === 'published'
+                      ? t('scheduleModal.editionPublished')
+                      : state === 'notApproved'
+                        ? t('scheduleModal.editionNotApproved')
+                        : state === 'needsPricing'
+                          ? t('scheduleModal.editionNeedsPricing')
+                          : publishMode === 'schedule'
+                            ? t('scheduleModal.editionScheduleNote')
+                            : null;
+                  return (
+                    <li key={edition.language}>
+                      <label
+                        className={`flex min-h-10 flex-wrap items-center gap-2 py-2 text-xs ${selectable ? 'cursor-pointer hover:bg-studio-hover' : 'cursor-not-allowed'}`}
+                      >
+                        <input
+                          type='checkbox'
+                          data-testid={`publish-edition-${edition.language}`}
+                          checked={checked}
+                          disabled={!selectable}
+                          onChange={() => toggleTranslation(edition.language)}
+                          className='accent-studio-accent'
+                        />
+                        <span className='font-bold text-studio-ink'>
+                          {langName(edition.language)}
+                        </span>
+                        {edition.isMonetizationConfigured && (
+                          <span className='text-studio-ink-muted whitespace-nowrap shrink-0'>
+                            {edition.isPaid
+                              ? t('scheduleModal.summaryPrice', {
+                                  price: new Intl.NumberFormat(lang).format(edition.priceVnd),
+                                })
+                              : t('scheduleModal.pricingFree')}
+                          </span>
+                        )}
+                        {!edition.isHandedOver && edition.sendBackReason && (
+                          <StatusText tone='rework'>
+                            {tPay('edition.sendBack.sentNote', { reason: edition.sendBackReason })}
+                          </StatusText>
+                        )}
+                        {edition.publishBlockers?.length
+                          ? edition.publishBlockers.map((reason) => (
+                              <StatusText tone='waiting' key={reason}>
+                                {tPay(`edition.publishBlockers.${reason}`)}
+                              </StatusText>
+                            ))
+                          : hint && (
+                              <StatusText tone={state === 'published' ? 'done' : 'waiting'}>
+                                {hint}
+                              </StatusText>
+                            )}
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {manage && (
+            <div className='space-y-2' data-testid='publish-pricing-section'>
+              <h3 className='block text-xs font-bold text-studio-ink'>
+                {t('scheduleModal.pricingLabel', { lang: originalLanguage.toUpperCase() })}
+              </h3>
+              {!needsPricing && originalEdition ? (
+                <p className='text-xs text-studio-ink-muted' data-testid='publish-pricing-summary'>
+                  {originalEdition.isPaid
+                    ? t('scheduleModal.pricingPaidSummary', {
+                        price: new Intl.NumberFormat(lang).format(originalEdition.priceVnd),
+                        preview: originalEdition.freePreviewPages,
+                      })
+                    : t('scheduleModal.pricingFreeSummary')}
+                </p>
+              ) : (
+                <>
+                  <div className='grid grid-cols-2 gap-2.5'>
+                    {(['free', 'paid'] as const).map((type) => (
+                      <button
+                        key={type}
+                        type='button'
+                        data-testid={`publish-pricing-${type}`}
+                        aria-pressed={priceType === type}
+                        disabled={type === 'paid' && pageCount < 2}
+                        onClick={() => setPriceType(type)}
+                        className={`focus-ring min-h-10 border p-2 text-sm disabled:opacity-40 ${priceType === type ? 'border-studio-ink font-bold' : 'border-studio-line-control'}`}
+                      >
+                        {type === 'free'
+                          ? t('scheduleModal.pricingFree')
+                          : t('scheduleModal.pricingPaid')}
+                      </button>
+                    ))}
+                  </div>
+                  {priceType === 'paid' && (
+                    <div className='grid grid-cols-2 gap-2.5'>
+                      <label className='flex flex-col gap-1 text-xs text-studio-ink-muted'>
+                        {t('scheduleModal.priceLabel')}
+                        <input
+                          type='number'
+                          inputMode='numeric'
+                          data-testid='publish-pricing-price'
+                          min={manage.minPriceVnd}
+                          max={manage.maxPriceVnd}
+                          value={price}
+                          onChange={(e) => setPrice(e.target.value)}
+                          className='px-2.5 py-1.5 rounded-none border border-studio-line min-w-0 bg-studio-paper-pure text-xs font-mono'
+                        />
+                      </label>
+                      <label className='flex flex-col gap-1 text-xs text-studio-ink-muted'>
+                        {t('scheduleModal.previewLabel', { total: pageCount })}
+                        <input
+                          type='number'
+                          inputMode='numeric'
+                          data-testid='publish-pricing-preview'
+                          min={0}
+                          max={Math.max(0, pageCount - 1)}
+                          value={previewPages}
+                          onChange={(e) => setPreviewPages(Number(e.target.value))}
+                          className='px-2.5 py-1.5 rounded-none border border-studio-line min-w-0 bg-studio-paper-pure text-xs font-mono'
+                        />
+                      </label>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Explicit Release Confirmation Summary */}
+          <div
+            data-testid='publish-confirmation-summary'
+            className='border-t border-studio-line pt-3 text-sm text-studio-ink space-y-1'
+          >
+            <div className='font-bold'>
+              {t(
+                publishMode === 'now'
+                  ? 'scheduleModal.summaryPublishNow'
+                  : 'scheduleModal.summarySchedule',
+                {
+                  chapterNumber,
+                  language: langName(originalLanguage),
+                  code: originalLanguage.toUpperCase(),
+                },
+              )}
+              {needsPricing && (
+                <span className='font-mono'>
+                  {' '}
+                  —
+                  {priceType === 'paid' && price
+                    ? t('scheduleModal.summaryPrice', {
+                        price: new Intl.NumberFormat(lang).format(Number(price)),
+                      })
+                    : priceType === 'free'
+                      ? t('scheduleModal.summaryFree')
+                      : t('scheduleModal.summaryNoPrice')}
+                </span>
+              )}
+            </div>
+            {translationsToPublish.length > 0 && (
+              <div className='text-xs text-studio-ink-muted'>
+                {t('scheduleModal.summaryAlsoTranslations')}{' '}
+                <strong>
+                  {translationsToPublish
+                    .map((c) => `${langName(c)} (${c.toUpperCase()})`)
+                    .join(', ')}
+                </strong>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className='p-3 bg-studio-warning-soft border border-studio-warning-line rounded-xl text-xs text-studio-warning leading-relaxed'>
+        <div className='text-xs text-studio-ink-muted leading-relaxed'>
           <strong>{t('scheduleModal.importantNoteLabel')}</strong>{' '}
           {t('scheduleModal.importantNoteBefore')}{' '}
           <strong>{t('scheduleModal.publishedLabel')}</strong>{' '}
@@ -475,7 +456,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
         </div>
 
         {/* Action buttons */}
-        <div className='flex items-center justify-end gap-2 pt-2 border-t border-studio-line'>
+        <div className='flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-studio-line'>
           <Button size='sm' onClick={onClose} disabled={loading}>
             {t('common.actions.cancel')}
           </Button>

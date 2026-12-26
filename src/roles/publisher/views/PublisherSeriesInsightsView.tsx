@@ -1,7 +1,8 @@
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { publisherPaths } from '../lib/publisherPaths';
-import { ArrowLeft, Eye, ChevronRight, Grid3X3 } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Grid3X3 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 import {
@@ -13,17 +14,7 @@ import {
 import { LanguageFilter, StatCards } from '../components/MonetizationWidgets';
 import { useMoney } from '../components/useMoney';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
-import {
-  Alert,
-  Badge,
-  ButtonLink,
-  Card,
-  CardBody,
-  CardHeader,
-  DataTable,
-  PageHeader,
-  Spinner,
-} from '@/shared/ui';
+import { Alert, Panel, ButtonLink, DataTable, Spinner } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue } from '@/shared/ui/charts/chartData';
 import { calculateRpm } from '../lib/rpm';
@@ -36,12 +27,9 @@ const ChartCard: React.FC<{
   variant?: 'ranked' | 'sequence';
   ariaLabel: string;
 }> = ({ title, ...chart }) => (
-  <Card>
-    <CardHeader title={title} />
-    <CardBody>
-      <StatBarChart {...chart} />
-    </CardBody>
-  </Card>
+  <Panel emphasis='frame' title={title}>
+    <StatBarChart {...chart} />
+  </Panel>
 );
 
 /**
@@ -96,270 +84,280 @@ export const PublisherSeriesInsightsView: React.FC = () => {
     }`;
 
   return (
-    <div className='w-full space-y-6 px-8 py-8'>
-      <PageHeader
-        eyebrow={
-          <Link
-            to={publisherPaths.revenue(workspaceId)}
-            className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink normal-case tracking-normal font-normal'
+    <div className='min-w-0 space-y-4 px-4 py-4 md:px-7 md:pt-5 md:pb-10 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_a]:min-h-10 max-sm:[&_input:not([type=checkbox]):not([type=radio])]:min-h-10 max-sm:[&_select]:min-h-10'>
+      <header className='flex flex-wrap justify-between items-center gap-2'>
+        <h1 className='sr-only'>{data?.title ?? '…'}</h1>
+        <Link
+          to={publisherPaths.revenue(workspaceId)}
+          className='focus-ring inline-flex items-center gap-1 text-sm text-studio-ink-muted hover:underline'
+        >
+          <ArrowLeft className='w-3.5 h-3.5' />
+          {t('insights.back')}
+        </Link>
+
+        <div className='flex flex-wrap items-center gap-2'>
+          <ButtonLink
+            to={publisherPaths.series(workspaceId, seriesId)}
+            size='sm'
+            leadingIcon={<Grid3X3 />}
           >
-            <ArrowLeft className='w-3.5 h-3.5' />
-            {t('insights.back')}
-          </Link>
-        }
-        title={data?.title ?? '…'}
-        description={data?.workspaceName}
-        actions={
-          <div className='flex flex-wrap items-center gap-2'>
-            <LanguageFilter value={language} onChange={handleLanguageChange} />
+            {t('insights.publishingMatrix')}
+          </ButtonLink>
+          {data && (
             <ButtonLink
-              to={publisherPaths.series(workspaceId, seriesId)}
+              to={`${publisherPaths.payments(workspaceId)}?seriesId=${data.seriesId}`}
               size='sm'
-              leadingIcon={<Grid3X3 />}
+              variant='primary'
             >
-              {t('insights.publishingMatrix')}
+              {t('insights.transactions')}
             </ButtonLink>
-            {data && (
-              <ButtonLink
-                to={`${publisherPaths.payments(workspaceId)}?seriesId=${data.seriesId}`}
-                size='sm'
-              >
-                {t('insights.transactions')}
-              </ButtonLink>
-            )}
-          </div>
-        }
-      />
-
-      {error && <Alert tone='danger'>{error}</Alert>}
-
-      {loading && !data ? (
-        <div className='flex justify-center py-16 text-studio-ink-subtle'>
-          <Spinner size='md' tone='muted' label={t('common.loading')} />
+          )}
         </div>
-      ) : (
-        data && (
-          <>
-            <StatCards stats={data.totals} />
+      </header>
+      <LanguageFilter value={language} onChange={handleLanguageChange} />
+      <div
+        className='space-y-4'
+        role='tabpanel'
+        id={`language-panel-${language || 'all'}`}
+        aria-labelledby={`language-tab-${language || 'all'}`}
+      >
+        {error && <Alert tone='danger'>{error}</Alert>}
 
-            {(() => {
-              const chapters = [...data.chapters].sort((a, b) => a.chapterNumber - b.chapterNumber);
-              const tick = (n: number) => t('charts.chapterTick', { number: n });
-              const views = chapters.map((c) => ({
-                key: c.chapterId,
-                label: tick(c.chapterNumber),
-                value: c.stats.views,
-              }));
-              const revenue = chapters.map((c) => ({
-                key: c.chapterId,
-                label: tick(c.chapterNumber),
-                value: c.stats.revenueVnd,
-              }));
-              const rpm = chapters.map((c) => ({
-                key: c.chapterId,
-                label: tick(c.chapterNumber),
-                value: calculateRpm(c.stats.revenueVnd, c.stats.views),
-              }));
-              const byLanguage = data.byLanguage.map((l) => ({
-                key: l.language,
-                label: formatContentLanguageName(l.language, uiLang),
-                value: l.stats.views,
-              }));
-              const languageRevenue = data.byLanguage.map((l) => ({
-                key: l.language,
-                label: formatContentLanguageName(l.language, uiLang),
-                value: l.stats.revenueVnd,
-              }));
-              const languageTitle = t('insights.revenueByLanguage');
-              const showLanguageRevenue =
-                !language && languageRevenue.length > 1 && hasAnyValue(languageRevenue);
-              const aria = (title: string) => t('charts.ariaLabel', { title });
-              const showViews = hasAnyValue(views);
-              const showRevenue = hasAnyValue(revenue);
-              const showRpm = hasAnyValue(rpm);
-              const showLanguages = !language && byLanguage.length > 1 && hasAnyValue(byLanguage);
-              if (!showViews && !showRevenue && !showRpm && !showLanguages && !showLanguageRevenue)
-                return null;
-              return (
-                <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
-                  {showViews && (
-                    <ChartCard
-                      title={t('charts.viewsByChapter')}
-                      data={views}
-                      valueLabel={t('insights.views')}
-                      formatValue={num}
-                      ariaLabel={aria(t('charts.viewsByChapter'))}
-                    />
-                  )}
-                  {showRevenue && (
-                    <ChartCard
-                      title={t('charts.revenueByChapter')}
-                      data={revenue}
-                      valueLabel={t('insights.revenue')}
-                      formatValue={num}
-                      ariaLabel={aria(t('charts.revenueByChapter'))}
-                    />
-                  )}
-                  {showRpm && (
-                    <ChartCard
-                      title={t('charts.rpmByChapter')}
-                      data={rpm}
-                      variant='sequence'
-                      valueLabel={t('charts.rpmByChapter')}
-                      formatValue={num}
-                      ariaLabel={aria(t('charts.rpmByChapter'))}
-                    />
-                  )}
-                  {showLanguageRevenue && (
-                    <ChartCard
-                      title={languageTitle}
-                      data={languageRevenue}
-                      variant='ranked'
-                      valueLabel={languageTitle}
-                      formatValue={vnd}
-                      ariaLabel={aria(languageTitle)}
-                    />
-                  )}
-                  {showLanguages && (
-                    <ChartCard
-                      title={t('charts.viewsByLanguage')}
-                      data={byLanguage}
-                      variant='ranked'
-                      valueLabel={t('insights.views')}
-                      formatValue={num}
-                      ariaLabel={aria(t('charts.viewsByLanguage'))}
-                    />
-                  )}
-                </div>
-              );
-            })()}
+        {loading && !data ? (
+          <div className='flex justify-center py-16 text-studio-ink-subtle'>
+            <Spinner size='md' tone='muted' label={t('common.loading')} />
+          </div>
+        ) : (
+          data && (
+            <>
+              <StatCards stats={data.totals} />
 
-            {!language && (
-              <section>
-                <h2 className='mb-3 text-base font-semibold text-studio-ink'>
-                  {t('insights.byLanguage')}
-                </h2>
-                <DataTable minWidth={560} density='compact'>
-                  <thead className='text-xs text-studio-ink-subtle'>
-                    <tr>
-                      <th className='text-left font-medium'>{t('insights.filterLabel')}</th>
-                      <th className='text-right font-medium'>{t('insights.views')}</th>
-                      <th className='text-right font-medium'>{t('insights.purchases')}</th>
-                      <th className='text-right font-medium'>{t('insights.rating')}</th>
-                      <th className='text-right font-medium'>{t('insights.revenue')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.byLanguage.map((l) => (
-                      <tr key={l.language}>
-                        <td className='font-medium'>
-                          {formatContentLanguageName(l.language, uiLang)}
-                        </td>
-                        <td className='text-right tabular-nums'>{num(l.stats.views)}</td>
-                        <td className='text-right tabular-nums'>{num(l.stats.purchases)}</td>
-                        <td className='text-right tabular-nums'>
-                          {l.stats.ratingCount
-                            ? `${l.stats.ratingAverage.toFixed(1)} (${l.stats.ratingCount})`
-                            : '—'}
-                        </td>
-                        <td className='text-right tabular-nums font-medium'>
-                          {vnd(l.stats.revenueVnd)}
-                        </td>
+              {(() => {
+                const chapters = [...data.chapters].sort(
+                  (a, b) => a.chapterNumber - b.chapterNumber,
+                );
+                const tick = (n: number) => t('charts.chapterTick', { number: n });
+                const views = chapters.map((c) => ({
+                  key: c.chapterId,
+                  label: tick(c.chapterNumber),
+                  value: c.stats.views,
+                }));
+                const revenue = chapters.map((c) => ({
+                  key: c.chapterId,
+                  label: tick(c.chapterNumber),
+                  value: c.stats.revenueVnd,
+                }));
+                const rpm = chapters.map((c) => ({
+                  key: c.chapterId,
+                  label: tick(c.chapterNumber),
+                  value: calculateRpm(c.stats.revenueVnd, c.stats.views),
+                }));
+                const byLanguage = data.byLanguage.map((l) => ({
+                  key: l.language,
+                  label: formatContentLanguageName(l.language, uiLang),
+                  value: l.stats.views,
+                }));
+                const languageRevenue = data.byLanguage.map((l) => ({
+                  key: l.language,
+                  label: formatContentLanguageName(l.language, uiLang),
+                  value: l.stats.revenueVnd,
+                }));
+                const languageTitle = t('insights.revenueByLanguage');
+                const showLanguageRevenue =
+                  !language && languageRevenue.length > 1 && hasAnyValue(languageRevenue);
+                const aria = (title: string) => t('charts.ariaLabel', { title });
+                const showViews = hasAnyValue(views);
+                const showRevenue = hasAnyValue(revenue);
+                const showRpm = hasAnyValue(rpm);
+                const showLanguages = !language && byLanguage.length > 1 && hasAnyValue(byLanguage);
+                if (
+                  !showViews &&
+                  !showRevenue &&
+                  !showRpm &&
+                  !showLanguages &&
+                  !showLanguageRevenue
+                )
+                  return null;
+                return (
+                  <div className='grid grid-cols-1 xl:grid-cols-2 gap-4 xl:[&>*:last-child:nth-child(odd)]:col-span-2'>
+                    {showViews && (
+                      <ChartCard
+                        title={t('charts.viewsByChapter')}
+                        data={views}
+                        valueLabel={t('insights.views')}
+                        formatValue={num}
+                        ariaLabel={aria(t('charts.viewsByChapter'))}
+                      />
+                    )}
+                    {showRevenue && (
+                      <ChartCard
+                        title={t('charts.revenueByChapter')}
+                        data={revenue}
+                        valueLabel={t('insights.revenue')}
+                        formatValue={num}
+                        ariaLabel={aria(t('charts.revenueByChapter'))}
+                      />
+                    )}
+                    {showRpm && (
+                      <ChartCard
+                        title={t('charts.rpmByChapter')}
+                        data={rpm}
+                        variant='sequence'
+                        valueLabel={t('charts.rpmByChapter')}
+                        formatValue={num}
+                        ariaLabel={aria(t('charts.rpmByChapter'))}
+                      />
+                    )}
+                    {showLanguageRevenue && (
+                      <ChartCard
+                        title={languageTitle}
+                        data={languageRevenue}
+                        variant='ranked'
+                        valueLabel={languageTitle}
+                        formatValue={vnd}
+                        ariaLabel={aria(languageTitle)}
+                      />
+                    )}
+                    {showLanguages && (
+                      <ChartCard
+                        title={t('charts.viewsByLanguage')}
+                        data={byLanguage}
+                        variant='ranked'
+                        valueLabel={t('insights.views')}
+                        formatValue={num}
+                        ariaLabel={aria(t('charts.viewsByLanguage'))}
+                      />
+                    )}
+                  </div>
+                );
+              })()}
+
+              {!language &&
+                data.byLanguage.some(
+                  (l) =>
+                    l.stats.views || l.stats.purchases || l.stats.ratingCount || l.stats.revenueVnd,
+                ) && (
+                  <Panel emphasis='frame' flush title={t('insights.byLanguage')}>
+                    <DataTable minWidth={560} density='compact'>
+                      <thead className='text-xs text-studio-ink-subtle'>
+                        <tr>
+                          <th className='text-left font-medium'>{t('insights.filterLabel')}</th>
+                          <th className='text-right font-medium'>{t('insights.views')}</th>
+                          <th className='text-right font-medium'>{t('insights.purchases')}</th>
+                          <th className='text-right font-medium'>{t('insights.rating')}</th>
+                          <th className='text-right font-medium'>{t('insights.revenue')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.byLanguage.map((l) => (
+                          <tr key={l.language}>
+                            <td className='font-medium'>
+                              {formatContentLanguageName(l.language, uiLang)}
+                            </td>
+                            <td className='text-right tabular-nums'>{num(l.stats.views)}</td>
+                            <td className='text-right tabular-nums'>{num(l.stats.purchases)}</td>
+                            <td className='text-right tabular-nums'>
+                              {l.stats.ratingCount
+                                ? `${l.stats.ratingAverage.toFixed(1)} (${l.stats.ratingCount})`
+                                : '—'}
+                            </td>
+                            <td className='text-right tabular-nums font-medium'>
+                              {vnd(l.stats.revenueVnd)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </DataTable>
+                  </Panel>
+                )}
+
+              <Panel emphasis='frame' flush title={t('insights.chapterList')}>
+                {data.chapters.length === 0 ? (
+                  <p className='text-center text-sm text-studio-ink-subtle py-10'>
+                    {t('insights.empty')}
+                  </p>
+                ) : (
+                  <DataTable minWidth={820} density='compact'>
+                    <thead className='text-xs text-studio-ink-subtle'>
+                      <tr>
+                        <th className='text-left font-medium'>{t('insights.chapter')}</th>
+                        <th className='text-left font-medium'>{t('insights.languages')}</th>
+                        <th className='text-right font-medium'>{t('insights.previewPages')}</th>
+                        <th className='text-right font-medium'>{t('insights.views')}</th>
+                        <th className='text-right font-medium'>{t('insights.purchases')}</th>
+                        <th className='text-right font-medium'>{t('insights.revenue')}</th>
+                        <th />
                       </tr>
-                    ))}
-                  </tbody>
-                </DataTable>
-              </section>
-            )}
-
-            <section>
-              <h2 className='mb-3 text-base font-semibold text-studio-ink'>
-                {t('insights.chapterList')}
-              </h2>
-              {data.chapters.length === 0 ? (
-                <p className='text-center text-sm text-studio-ink-subtle py-10'>
-                  {t('insights.empty')}
-                </p>
-              ) : (
-                <DataTable minWidth={820} density='compact'>
-                  <thead className='text-xs text-studio-ink-subtle'>
-                    <tr>
-                      <th className='text-left font-medium'>{t('insights.chapter')}</th>
-                      <th className='text-left font-medium'>{t('insights.languages')}</th>
-                      <th className='text-right font-medium'>{t('insights.previewPages')}</th>
-                      <th className='text-right font-medium'>{t('insights.views')}</th>
-                      <th className='text-right font-medium'>{t('insights.purchases')}</th>
-                      <th className='text-right font-medium'>{t('insights.revenue')}</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.chapters.map((c) => (
-                      <tr
-                        key={c.chapterId}
-                        className='cursor-pointer'
-                        onClick={() => navigate(chapterUrl(c.chapterId))}
-                      >
-                        <td className='px-4 py-2.5'>
-                          <Link
-                            to={chapterUrl(c.chapterId)}
-                            onClick={(e) => e.stopPropagation()}
-                            className='focus-ring rounded-sm font-semibold text-studio-ink'
-                          >
-                            {t('insights.chapterLabel', { number: c.chapterNumber })}
-                            {c.title && (
-                              <span className='font-normal text-studio-ink-muted'>
-                                {' '}
-                                · {c.title}
+                    </thead>
+                    <tbody>
+                      {data.chapters.map((c) => (
+                        <tr
+                          key={c.chapterId}
+                          className='cursor-pointer'
+                          onClick={() => navigate(chapterUrl(c.chapterId))}
+                        >
+                          <td className='px-4 py-2.5'>
+                            <Link
+                              to={chapterUrl(c.chapterId)}
+                              onClick={(e) => e.stopPropagation()}
+                              className='focus-ring inline-block font-semibold text-studio-ink hover:underline'
+                            >
+                              {t('insights.chapterLabel', { number: c.chapterNumber })}
+                              {c.title && (
+                                <span className='font-normal text-studio-ink-muted'>
+                                  {' '}
+                                  · {c.title}
+                                </span>
+                              )}
+                            </Link>
+                            <div className='flex flex-wrap gap-2 text-xs'>
+                              {c.isLocked && (
+                                <span className='tabular-nums'>
+                                  {`${t('insights.paid')} · ${vnd(c.priceVnd)}`}
+                                </span>
+                              )}
+                              {!c.isPublished && (
+                                <StatusText tone='waiting'>{t('insights.unpublished')}</StatusText>
+                              )}
+                            </div>
+                          </td>
+                          <td className='px-4 py-2.5 text-xs uppercase tracking-wide text-studio-ink-muted'>
+                            {c.availableLanguages.join(' · ')}
+                          </td>
+                          <td className='px-4 py-2.5 text-right tabular-nums'>
+                            {c.isLocked ? (
+                              <span className='inline-flex items-center gap-1'>
+                                {c.previewPages}/{c.pageCount}
                               </span>
+                            ) : (
+                              '—'
                             )}
-                          </Link>
-                          <div className='flex gap-1.5 mt-0.5 text-xs'>
-                            {c.isLocked && (
-                              <Badge size='sm' tone='brand'>
-                                {`${t('insights.paid')} · ${vnd(c.priceVnd)}`}
-                              </Badge>
-                            )}
-                            {!c.isPublished && <Badge size='sm'>{t('insights.unpublished')}</Badge>}
-                          </div>
-                        </td>
-                        <td className='px-4 py-2.5 text-xs uppercase tracking-wide text-studio-ink-muted'>
-                          {c.availableLanguages.join(' · ')}
-                        </td>
-                        <td className='px-4 py-2.5 text-right tabular-nums'>
-                          {c.isLocked ? (
-                            <span className='inline-flex items-center gap-1'>
-                              <Eye className='w-3 h-3 text-studio-success' />
-                              {c.previewPages}/{c.pageCount}
-                            </span>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                        <td className='px-4 py-2.5 text-right tabular-nums'>
-                          {num(c.stats.views)}
-                        </td>
-                        <td className='px-4 py-2.5 text-right tabular-nums'>
-                          {num(c.stats.purchases)}
-                        </td>
-                        <td className='px-4 py-2.5 text-right tabular-nums font-semibold'>
-                          {vnd(c.stats.revenueVnd)}
-                        </td>
-                        <td className='px-4 py-2.5 text-right'>
-                          <ChevronRight
-                            className='ml-auto size-4 text-studio-accent-text'
-                            aria-hidden='true'
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </DataTable>
-              )}
-            </section>
-          </>
-        )
-      )}
+                          </td>
+                          <td className='px-4 py-2.5 text-right tabular-nums'>
+                            {num(c.stats.views)}
+                          </td>
+                          <td className='px-4 py-2.5 text-right tabular-nums'>
+                            {num(c.stats.purchases)}
+                          </td>
+                          <td className='px-4 py-2.5 text-right tabular-nums font-semibold'>
+                            {vnd(c.stats.revenueVnd)}
+                          </td>
+                          <td className='px-4 py-2.5 text-right'>
+                            <ChevronRight
+                              className='ml-auto size-4 text-studio-ink-muted'
+                              aria-hidden='true'
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </DataTable>
+                )}
+              </Panel>
+            </>
+          )
+        )}
+      </div>
     </div>
   );
 };

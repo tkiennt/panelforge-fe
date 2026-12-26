@@ -24,9 +24,9 @@
     "tableTitleApproved": "Awaiting release",
     "tableTitlePublished": "Published and scheduled",
     "tableTitleAll": "All Handed-off Chapters",
-    "tabPending": "Pending ({count})",
-    "tabPublished": "Published ({count})",
-    "tabAll": "All ({count})",
+    "tabPending": "Pending",
+    "tabPublished": "Published",
+    "tabAll": "All",
     "emptyApprovedTitle": "No chapters awaiting release",
     "emptyOtherTitle": "No chapters in this category yet",
     "emptyApprovedDesc": "Approved chapters appear here for review and release.",
@@ -47,9 +47,9 @@
     "scheduledLine": "Scheduled: {date}"
   },
   "detail": {
-    "tabChapters": "Chapter List ({count})",
+    "tabChapters": "Chapters",
     "tabPricing": "Pricing",
-    "tabEditions": "Language Editions",
+    "tabEditions": "Languages",
     "tabMatrix": "Release",
     "workspaceTabs": "Publishing workspace",
     "performance": "Performance & Analytics",
@@ -61,8 +61,8 @@
     "genres": "Genres",
     "synopsis": "Publishing Synopsis",
     "allChapters": "All Chapters",
-    "waitingApproval": "Awaiting Approval",
-    "publishedAndScheduled": "Published & Scheduled",
+    "waitingApproval": "Pending",
+    "publishedAndScheduled": "Published and scheduled",
     "readPreview": "Preview",
     "viewManifest": "Manifest",
     "reviewHistory": "History",
@@ -110,6 +110,10 @@
   "shared": {
     "refresh": "Refresh",
     "clearFilter": "Clear filters"
+  },
+  "edition": {
+    "sentBack": "Sent back to the Producer",
+    "mustChoose": "Choose Free or Paid before publishing. An unpriced edition cannot be published or sold."
   },
   "scheduleModal": {
     "title": "Publish & schedule release",
@@ -184,7 +188,8 @@
     "manageAndReview": "Manage & Review Chapters",
     "publishedLine": "{count} chapters published",
     "latestLine": "Latest: #{number} {title}",
-    "seriesUnit": "series"
+    "seriesUnit": "series",
+    "sort": "Sort series"
   },
   "matrix": {
     "loadingEditions": "Loading language editions...",
@@ -216,6 +221,9 @@
     "lineReady": "{count} ready to publish",
     "lineInProgress": "{count} in translation/review",
     "lineNoPrice": "{count} without a price",
-    "chapterUnit": "chapters"
-  }
+    "chapterUnit": "chapters",
+    "editionsError": "Could not load editions"
+  },
+  "noActivity": "No reads or purchases yet.",
+  "insightsError": "Could not load chapter statistics."
 }

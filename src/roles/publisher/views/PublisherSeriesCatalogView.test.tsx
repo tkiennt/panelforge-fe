@@ -9,7 +9,7 @@ vi.mock('@/services/publisher.service', () => ({
   publisherService: { getChapters: vi.fn(), getSeries: vi.fn() },
 }));
 
-it('keeps the studio release count available when the catalog fails and retries only the catalog', async () => {
+it('keeps the studio empty release state available when the catalog fails and retries only the catalog', async () => {
   vi.mocked(publisherService.getChapters).mockResolvedValue({
     items: [],
     totalCount: 0,
@@ -36,7 +36,10 @@ it('keeps the studio release count available when the catalog fails and retries 
   const error = await screen.findByTestId('publisher-catalog-error');
   expect(screen.queryByTestId('publisher-catalog-empty')).not.toBeInTheDocument();
   const queue = screen.getByTestId('publisher-studio-release-queue');
-  expect(await within(queue).findByTestId('panel-count')).toHaveTextContent('0');
+  expect(
+    await within(queue).findByText(/Không có chương chờ phát hành|No chapters awaiting release/),
+  ).toBeInTheDocument();
+  expect(within(queue).queryByTestId('panel-count')).not.toBeInTheDocument();
 
   fireEvent.click(within(error).getByRole('button', { name: /Thử lại|Retry/ }));
   expect(await screen.findByTestId('publisher-catalog-empty')).toBeInTheDocument();
