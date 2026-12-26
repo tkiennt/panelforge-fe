@@ -289,7 +289,7 @@
         "bookmark": "Lưu {series} vào Đọc sau",
         "removeBookmark": "Bỏ {series} khỏi Đọc sau",
         "emptyPeriod": "Kỳ này chưa có chương công khai phù hợp với bộ lọc.",
-        "dayCount": "{count} chương trong kết quả"
+        "dayCount": "{count} chương"
       },
       "tabRanking": "Xếp hạng",
       "tabBrowse": "Tất cả truyện",
@@ -1705,12 +1705,10 @@
   },
   "resources": {
     "back": "Danh sách Studio",
-    "eyebrow": "Kho tài nguyên",
     "title": "Tài nguyên Studio",
-    "subtitle": "Token mua một lần, dùng hết thì mua thêm.",
     "buyMore": "Mua thêm",
     "legacyTitle": "Chưa có kho tài nguyên",
-    "legacyDesc": "Admin đang đặt hạn mức. Mua thêm để tự chia.",
+    "legacyDesc": "Admin đang đặt dung lượng cho từng Studio. Mua một gói bên dưới để có kho riêng và tự chia.",
     "storageTitle": "Dung lượng lưu trữ",
     "tokensTitle": "Token AI",
     "remaining": "Còn lại để chia",
@@ -1718,8 +1716,6 @@
     "allocated": "Đã chia cho Studio",
     "studiosTitle": "Chia dung lượng cho từng Studio",
     "noStudios": "Chưa có Studio. Bạn chia tài nguyên khi tạo.",
-    "usedLine": "Đang dùng {storage} · {tokens}",
-    "unlimited": "Chưa đặt giới hạn dung lượng",
     "maxHint": "Tối đa {value}",
     "save": "Lưu dung lượng",
     "gb": "{value} GB",
@@ -1737,17 +1733,8 @@
       "upgradePlan": "Xem gói mở Studio"
     },
     "buy": {
-      "title": "Mua thêm tài nguyên",
-      "notOnSale": "Administrator chưa mở bán tài nguyên. Liên hệ Administrator để mua thêm.",
-      "storage": "Dung lượng (GB)",
-      "tokens": "Token AI (triệu token)",
-      "unitPriceGb": "{price} mỗi GB",
-      "unitPriceTokens": "{price} mỗi 1 triệu token",
-      "total": "Thành tiền",
-      "balance": "Số dư Ví",
       "topup": "Nạp thêm {amount}",
-      "submit": "Mua bằng Ví",
-      "done": "Đã mua, trừ {total} từ Ví. Kho đã được cộng thêm."
+      "balance": "Số dư Ví"
     },
     "studioLimit": "Đã tạo {used}/{max} Studio theo gói",
     "topUpPlans": {
@@ -1760,7 +1747,14 @@
       "done": "Đã mua {name} ({total}), kho đã được cộng."
     },
     "tokensRemaining": "Còn lại",
-    "tokensUsed": "Đã dùng"
+    "tokensUsed": "Đã dùng",
+    "breadcrumb": "Đường dẫn",
+    "colStudio": "Studio",
+    "colUsed": "Dung lượng đang dùng",
+    "colTokens": "Token AI đã dùng",
+    "colQuota": "Dung lượng được chia",
+    "noLimit": "Không giới hạn",
+    "usedOf": "{used} / {total}"
   },
   "letterer": {
     "todos": {

@@ -1,0 +1,8 @@
+/* Khung này hiện ở cả trang độc giả lẫn Studio, nên tự mang kiểu nút khung tranh thay vì chờ data-panel-ui. */
+.pf-lost-page a[data-variant] {
+  border: 2px solid var(--studio-ink);
+  border-radius: 0;
+}
+.pf-lost-page a[data-variant='primary'] {
+  box-shadow: 4px 4px 0 var(--studio-ink);
+}

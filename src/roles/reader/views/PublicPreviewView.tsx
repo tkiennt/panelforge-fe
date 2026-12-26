@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import {
   PreviewChapterDto,
   PreviewPageDto,
@@ -11,7 +11,6 @@ import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 import {
   ChevronLeft,
   ChevronRight,
-  ShieldAlert,
   MessageSquare,
   Send,
   CheckCircle2,
@@ -23,7 +22,8 @@ import {
   Rows3,
   FileImage,
 } from 'lucide-react';
-import { Spinner, Pressable } from '@/shared/ui';
+import { ButtonLink, Spinner, Pressable } from '@/shared/ui';
+import { LostPageNotice } from '@/shared/components/LostPageNotice';
 import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { ReviewHandoffModal } from '@/shared/modals/ReviewHandoffModal';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
@@ -348,7 +348,7 @@ export const PublicPreviewView: React.FC = () => {
         className='min-h-dvh bg-studio-canvas text-studio-ink flex flex-col items-center justify-center p-4 sm:p-6'
         data-testid='preview-loading-screen'
       >
-        <div className='max-w-sm w-full border border-studio-ink bg-studio-paper-pure p-6 sm:p-8 flex flex-col items-center text-center gap-3 rounded-none'>
+        <div className='max-w-sm w-full border-3 border-studio-ink bg-studio-paper-pure p-6 sm:p-8 flex flex-col items-center text-center gap-3 rounded-none'>
           <Spinner size='lg' tone='brand' />
           <h1 className='text-sm font-semibold text-studio-ink'>
             {t('workspace.reader.preview.loadingTitle')}
@@ -388,27 +388,20 @@ export const PublicPreviewView: React.FC = () => {
         className='min-h-dvh bg-studio-canvas text-studio-ink flex flex-col items-center justify-center p-4 sm:p-6'
         data-testid='preview-error-screen'
       >
-        <div className='max-w-md w-full border border-studio-ink bg-studio-paper-pure p-6 sm:p-8 space-y-4 rounded-none'>
-          <div className='space-y-2'>
-            <div className='flex items-center gap-2.5'>
-              <ShieldAlert className='size-5 text-studio-danger shrink-0' aria-hidden='true' />
-              <h1 className='text-lg font-bold text-studio-ink'>{heading}</h1>
-            </div>
-            {detailText && <p className='text-sm text-studio-danger'>{detailText}</p>}
-            <p className='text-xs text-studio-ink-muted'>
-              {t('workspace.reader.preview.errorDesc')}
-            </p>
-          </div>
-          <div className='flex flex-wrap items-center justify-between gap-3 border-t border-studio-line-soft pt-4'>
-            <Link
-              to='/'
-              className='min-h-10 min-w-10 px-4 border border-studio-ink bg-studio-paper-pure hover:bg-studio-hover text-studio-ink text-xs font-semibold inline-flex items-center justify-center rounded-none focus-ring'
-            >
-              {t('workspace.reader.preview.backHome')}
-            </Link>
-            <LanguageSwitcher className='max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10' />
-          </div>
-        </div>
+        <LostPageNotice
+          title={heading}
+          description={
+            <>
+              {detailText && <p className='text-studio-danger'>{detailText}</p>}
+              <p>{t('workspace.reader.preview.errorDesc')}</p>
+            </>
+          }
+        >
+          <ButtonLink to='/' variant='primary'>
+            {t('workspace.reader.preview.backHome')}
+          </ButtonLink>
+          <LanguageSwitcher className='max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10' />
+        </LostPageNotice>
       </div>
     );
   }

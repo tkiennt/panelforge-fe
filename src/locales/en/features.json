@@ -1158,6 +1158,8 @@
       "WaitingBible": "Waiting for Editor to lock Canon",
       "NeedsWriter": "Waiting for Writer to resubmit"
     },
-    "reminderUnit": "days"
+    "reminderUnit": "days",
+    "listTitle": "Submitted chapters",
+    "emptyHint": "When a Writer submits a script, its chapter appears here, waiting for production to start."
   }
 }

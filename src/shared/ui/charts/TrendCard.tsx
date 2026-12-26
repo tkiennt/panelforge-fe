@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Card, CardBody, CardHeader, Tabs } from '@/shared/ui';
+import { Alert, Tabs } from '@/shared/ui';
+import { Panel } from '@/shared/ui/dashboard';
 import type { TimeseriesGranularity } from '@/services/workspace.service';
 import { StatLineChart, type StatLinePoint } from './StatLineChart';
 import { TIMESERIES_PRESETS, type TimeseriesPreset } from './timeseriesRange';
@@ -34,28 +35,23 @@ export const TrendCard: React.FC<{
   const { t, lang } = useTranslation('payments');
   const hasData = points.some((p) => p.value > 0);
   return (
-    <Card>
-      <CardHeader title={title} />
-      <CardBody>
-        {loading ? (
-          <div className='h-60 rounded-lg bg-studio-track animate-pulse' />
-        ) : error ? (
-          <Alert tone='danger'>{error}</Alert>
-        ) : hasData ? (
-          <StatLineChart
-            data={points}
-            granularity={granularity}
-            locale={lang}
-            valueLabel={valueLabel}
-            formatValue={formatValue}
-            ariaLabel={t('charts.lineAriaLabel', { title })}
-          />
-        ) : (
-          <p className='py-10 text-center text-sm text-studio-ink-subtle'>
-            {t('charts.trendEmpty')}
-          </p>
-        )}
-      </CardBody>
-    </Card>
+    <Panel emphasis='frame' title={title}>
+      {loading ? (
+        <div className='h-60 bg-studio-track animate-pulse' />
+      ) : error ? (
+        <Alert tone='danger'>{error}</Alert>
+      ) : hasData ? (
+        <StatLineChart
+          data={points}
+          granularity={granularity}
+          locale={lang}
+          valueLabel={valueLabel}
+          formatValue={formatValue}
+          ariaLabel={t('charts.lineAriaLabel', { title })}
+        />
+      ) : (
+        <p className='py-10 text-center text-sm text-studio-ink-subtle'>{t('charts.trendEmpty')}</p>
+      )}
+    </Panel>
   );
 };

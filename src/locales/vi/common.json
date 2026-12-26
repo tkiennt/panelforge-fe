@@ -501,5 +501,12 @@
     "noMatch": "Không có mục nào khớp",
     "toggle": "Mở danh sách",
     "clear": "Bỏ chọn"
+  },
+  "notFound": {
+    "title": "Không tìm thấy trang",
+    "description": "Địa chỉ này không có hoặc đã được đổi. Bạn kiểm tra lại đường dẫn, hoặc đi tiếp từ đây.",
+    "studio": "Về Studio",
+    "catalog": "Xem truyện",
+    "home": "Trang chủ"
   }
 }

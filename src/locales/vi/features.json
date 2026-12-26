@@ -1158,6 +1158,8 @@
       "WaitingBible": "Chờ Editor khoá Canon",
       "NeedsWriter": "Chờ Writer gửi lại"
     },
-    "reminderUnit": "ngày"
+    "reminderUnit": "ngày",
+    "listTitle": "Chương đã gửi duyệt",
+    "emptyHint": "Khi Writer gửi duyệt kịch bản, chương sẽ hiện ở đây để chờ bắt đầu sản xuất."
   }
 }

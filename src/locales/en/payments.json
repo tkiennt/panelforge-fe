@@ -78,7 +78,7 @@
     "notConfigured": "Not priced"
   },
   "readerStats": {
-    "title": "Readers & revenue (360°)",
+    "title": "Reader insights",
     "totalViews": "Total reads",
     "uniqueReaders": "Readers",
     "series": "Series",
@@ -108,7 +108,12 @@
     "byLanguage": "By language edition",
     "language": "Language",
     "viewShare": "Share of views",
-    "ratingNote": "Ratings are all-time, not filtered by period."
+    "ratingNote": "Ratings are all-time, not filtered by period.",
+    "backToRevenue": "Back to revenue",
+    "qualityBySeries": "Reading quality by series",
+    "qualityByChapter": "Reading quality by chapter",
+    "metricLabel": "Reading metric",
+    "detail": "Details by series"
   },
   "revenue": {
     "title": "Revenue by series",

@@ -289,7 +289,7 @@
         "bookmark": "Save {series} to Read Later",
         "removeBookmark": "Remove {series} from Read Later",
         "emptyPeriod": "No public chapters in this period for the selected genre.",
-        "dayCount": "Chapters in this selection · {count}"
+        "dayCount": "Chapters: {count}"
       },
       "tabRanking": "Ranking",
       "tabBrowse": "All series",
@@ -1705,12 +1705,10 @@
   },
   "resources": {
     "back": "Studios",
-    "eyebrow": "Resource pool",
     "title": "Studio resources",
-    "subtitle": "Tokens are a one-time purchase.",
     "buyMore": "Buy more",
     "legacyTitle": "No resource pool yet",
-    "legacyDesc": "Admin sets your quotas. Buy more to allocate them yourself.",
+    "legacyDesc": "Admin sets the storage of each Studio. Buy a plan below to get your own pool and split it yourself.",
     "storageTitle": "Storage",
     "tokensTitle": "AI tokens",
     "remaining": "Left to allocate",
@@ -1718,8 +1716,6 @@
     "allocated": "Allocated to studios",
     "studiosTitle": "Split storage per studio",
     "noStudios": "No Studios yet. You allocate resources when creating one.",
-    "usedLine": "Using {storage} · {tokens}",
-    "unlimited": "No storage limit set",
     "maxHint": "Up to {value}",
     "save": "Save storage",
     "gb": "{value} GB",
@@ -1737,17 +1733,8 @@
       "upgradePlan": "See open Studio plans"
     },
     "buy": {
-      "title": "Buy more resources",
-      "notOnSale": "The administrator hasn't put resources on sale yet. Contact the administrator to buy more.",
-      "storage": "Storage (GB)",
-      "tokens": "AI tokens (millions)",
-      "unitPriceGb": "{price} per GB",
-      "unitPriceTokens": "{price} per 1M tokens",
-      "total": "Total",
-      "balance": "Wallet balance",
       "topup": "Top up {amount}",
-      "submit": "Pay from wallet",
-      "done": "Purchased: {total} taken from your wallet and added to your pool."
+      "balance": "Wallet balance"
     },
     "studioLimit": "{used}/{max} Studios created under your plan",
     "topUpPlans": {
@@ -1760,7 +1747,14 @@
       "done": "Bought {name} ({total}); your pool has been topped up."
     },
     "tokensRemaining": "Left",
-    "tokensUsed": "Used"
+    "tokensUsed": "Used",
+    "breadcrumb": "Breadcrumb",
+    "colStudio": "Studio",
+    "colUsed": "Storage in use",
+    "colTokens": "AI tokens used",
+    "colQuota": "Allocated storage",
+    "noLimit": "No limit",
+    "usedOf": "{used} / {total}"
   },
   "letterer": {
     "todos": {

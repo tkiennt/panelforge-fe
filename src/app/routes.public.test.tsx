@@ -115,6 +115,17 @@ describe('Đường dẫn công khai cho khách', () => {
     },
   );
 
+  it.each(['/khong-co', '/catalog/khong-co', '/workspaces/ws-1/khong-co'])(
+    '%s không có trong hệ thống thì báo rõ, giữ nguyên địa chỉ',
+    async (url) => {
+      renderGuestAt(url);
+      expect(
+        await screen.findByRole('heading', { name: /Không tìm thấy trang|Page not found/ }),
+      ).toBeInTheDocument();
+      expect(current).toBe(url);
+    },
+  );
+
   it('đã đăng nhập mà mở /login?redirect=… thì đi tiếp tới trang đó, bỏ qua đích ra ngoài', async () => {
     renderGuestAt('/login?redirect=%2Fcatalog%2Fseries%2Fse-1', { isAuthenticated: true });
     await waitFor(() => expect(current).toBe('/catalog/series/se-1'));

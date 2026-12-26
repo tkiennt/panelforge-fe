@@ -238,7 +238,9 @@ export function AppShell({
   // vai và không gắn studio đang chọn. Admin giữ khung riêng.
   const isAccountLevel =
     !params.workspaceId &&
-    /^\/(workspaces|writer|my-work|notifications|profile)\/?$/.test(location.pathname) &&
+    /^\/(workspaces(\/resources)?|writer|my-work|notifications|profile)\/?$/.test(
+      location.pathname,
+    ) &&
     !(
       (currentUser.role === 'ADMINISTRATOR' ||
         currentUser.activeRoles?.includes('ADMINISTRATOR')) &&
@@ -724,6 +726,7 @@ export function AppShell({
   };
 
   const isDirectory = location.pathname === '/workspaces' || location.pathname === '/workspaces/';
+  const isResources = /^\/workspaces\/resources\/?$/.test(location.pathname);
   const studioHome = isProducer && isStudioHome;
   const [sidebarTheme, handleChangeSidebarTheme] = useSidebarTheme(
     studioHome ? 'paper' : undefined,
@@ -970,6 +973,24 @@ export function AppShell({
                   </span>
                   <span className='truncate font-bold text-studio-accent-text' aria-current='page'>
                     {myWorkStudio.name}
+                  </span>
+                </nav>
+              ) : isResources ? (
+                <nav
+                  className='flex min-w-0 items-center gap-3 text-sm'
+                  aria-label={t('workspace.resources.breadcrumb')}
+                >
+                  <Link
+                    to='/workspaces'
+                    className='focus-ring font-medium text-studio-ink hover:text-studio-accent-text'
+                  >
+                    {t('workspace.resources.back')}
+                  </Link>
+                  <span className='text-studio-ink-subtle' aria-hidden='true'>
+                    /
+                  </span>
+                  <span className='truncate font-bold text-studio-accent-text' aria-current='page'>
+                    {t('workspace.resources.title')}
                   </span>
                 </nav>
               ) : (

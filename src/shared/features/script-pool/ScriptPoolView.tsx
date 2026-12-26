@@ -27,6 +27,7 @@ import {
   EmptyState,
   Input,
 } from '@/shared/ui';
+import { Panel } from '@/shared/ui/dashboard';
 import { cn } from '@/lib/utils';
 import { chapterList } from './chapterList';
 
@@ -90,11 +91,23 @@ function Pool({
   );
   if (pool.isError)
     return (
-      <Alert tone='danger' action={refresh}>
-        {errorText(pool.error) || t('features.scriptPool.loadFailed')}
-      </Alert>
+      <div className='px-4 py-5 md:px-7'>
+        <Alert tone='danger' action={refresh}>
+          {errorText(pool.error) || t('features.scriptPool.loadFailed')}
+        </Alert>
+      </div>
     );
-  if (!pool.data) return <Alert announce>{t('common.loading')}</Alert>;
+  if (!pool.data)
+    return (
+      <div className='px-4 py-5 md:px-7'>
+        <Panel
+          emphasis='frame'
+          title={t('features.scriptPool.listTitle')}
+          loading
+          skeletonRows={5}
+        />
+      </div>
+    );
   const data = pool.data;
   const actions: RowActions = {
     role,
@@ -106,14 +119,25 @@ function Pool({
   };
   return (
     <div className='min-w-0 space-y-4 px-4 py-5 text-studio-ink [overflow-wrap:anywhere] md:px-7'>
-      <Reminder seriesId={seriesId} data={data} editable={role === 'PRODUCER'} />
       {recall.error && (
         <Alert tone='danger'>{recall.error.message || t('features.scriptPool.failed')}</Alert>
       )}
-      {!data.chapters.length ? (
-        <EmptyState icon={<FileText />} title={t('features.scriptPool.empty')} />
-      ) : (
-        <Card className='overflow-hidden p-0'>
+      <Panel
+        emphasis='frame'
+        flush
+        title={t('features.scriptPool.listTitle')}
+        count={data.chapters.length || undefined}
+        headerClassName='flex-wrap'
+        actions={<Reminder seriesId={seriesId} data={data} editable={role === 'PRODUCER'} />}
+      >
+        {!data.chapters.length ? (
+          <EmptyState
+            className='py-16'
+            icon={<FileText />}
+            title={t('features.scriptPool.empty')}
+            description={t('features.scriptPool.emptyHint')}
+          />
+        ) : (
           <DataTable minWidth={860} aria-label={t('navigation.seriesHeader.tabs.scriptPool')}>
             <thead>
               <tr>
@@ -143,8 +167,8 @@ function Pool({
               );
             })}
           </DataTable>
-        </Card>
-      )}
+        )}
+      </Panel>
       {role === 'WRITER' && data.outsidePool && (
         <OutsidePool workspaceId={workspaceId} seriesId={seriesId} rows={data.outsidePool} />
       )}
@@ -235,7 +259,7 @@ function Reminder({
           setDays(e.target.value);
           save.reset();
         }}
-        className='w-20 text-center font-mono'
+        className='w-20 text-center tabular-nums'
       />
       <span>{t('features.scriptPool.reminderUnit')}</span>
       {(value !== data.reminderDays || !valid) && !save.isSuccess && (
@@ -335,7 +359,7 @@ function PoolRow({
         ))}
       </td>
       <td className='tabular-nums'>{row.openCommentCount}</td>
-      <td className='whitespace-nowrap font-mono text-xs tabular-nums'>
+      <td className='whitespace-nowrap tabular-nums'>
         {row.targetPageCount != null
           ? t('features.scriptPool.pagesOfTarget', {
               pages: row.pageCount,
@@ -397,9 +421,9 @@ function OutsidePool({
 }) {
   const { t } = useTranslation();
   return (
-    <Card className='overflow-hidden p-0'>
+    <Card className='overflow-hidden border border-studio-ink bg-studio-paper-pure p-0'>
       <details className='group' data-testid='script-pool-outside'>
-        <summary className='focus-ring flex cursor-pointer list-none items-center gap-2 bg-studio-zone px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden'>
+        <summary className='focus-ring flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden'>
           <ChevronRight
             className='size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none'
             aria-hidden='true'
