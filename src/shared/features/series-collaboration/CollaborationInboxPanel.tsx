@@ -233,7 +233,7 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
             className='flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0'
             data-testid={`collaboration-${c.id}`}
           >
-            <div className='flex min-w-0 flex-1 items-start gap-3'>
+            <div className='flex min-w-0 grow basis-64 items-start gap-3'>
               <AvatarInitials id={c.proposedByUserId} name={c.proposedByName} size={36} />
               <div className='min-w-0'>
                 <p className='text-sm text-studio-ink'>
