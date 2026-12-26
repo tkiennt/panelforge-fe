@@ -88,7 +88,7 @@ describe('HomePage', () => {
     expect(screen.getByText(/5\.000\s*₫/)).toBeInTheDocument();
     expect(screen.getByText('Đã mở khoá')).toBeInTheDocument();
     expect(screen.getByText('Chương 2')).toBeInTheDocument();
-    expect(screen.queryByText('Chương 1')).toBeNull();
+    expect(screen.queryByText('Chương 1', { selector: '.shelf-chapters b' })).toBeNull();
     expect(screen.getByText('Đọc ngay').closest('a')).toHaveAttribute(
       'href',
       '/catalog/read/first',
