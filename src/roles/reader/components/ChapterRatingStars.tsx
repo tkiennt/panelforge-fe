@@ -62,11 +62,11 @@ export const ChapterRatingStars: React.FC<Props> = ({
   );
 
   return (
-    <div className='mt-2 rounded-2xl border border-(--chapter-card-line) bg-(--chapter-card-subtle) px-5 py-3'>
-      <p className='text-sm font-bold text-(--chapter-card-ink)'>
+    <div className='pf-chapter-rating'>
+      <p className='text-lg font-extrabold text-(--chapter-fg)'>
         {t('workspace.reader.readerPage.rateTitle')}
       </p>
-      <div className='mt-2 flex justify-center gap-1' onMouseLeave={() => setHover(0)}>
+      <div className='-ml-2.5 mt-1 flex' onMouseLeave={() => setHover(0)}>
         {STARS.map((n) => (
           <button
             key={n}
@@ -78,7 +78,7 @@ export const ChapterRatingStars: React.FC<Props> = ({
             onBlur={() => setHover(0)}
             aria-pressed={mine === n}
             aria-label={t('workspace.reader.readerPage.rateStar', { stars: n })}
-            className='rounded-md p-1.5 text-(--rd-stage-muted) transition-colors hover:text-amber-500 focus-visible:outline-2 focus-visible:outline-(--chapter-accent) disabled:opacity-60'
+            className='p-2.5 text-(--chapter-muted) transition-colors hover:text-amber-500 focus-visible:outline-2 focus-visible:outline-(--chapter-accent) disabled:opacity-60'
           >
             <Star
               className={`w-6 h-6 ${n <= shown ? 'fill-amber-400 text-amber-500' : ''}`}
@@ -87,7 +87,7 @@ export const ChapterRatingStars: React.FC<Props> = ({
           </button>
         ))}
       </div>
-      <p className='mt-1 text-xs text-(--chapter-card-meta)' aria-live='polite'>
+      <p className='mt-1 text-sm text-(--chapter-muted)' aria-live='polite'>
         {status ? (
           <span className={status.tone === 'ok' ? 'text-emerald-700' : 'text-rose-600'}>
             {status.text}

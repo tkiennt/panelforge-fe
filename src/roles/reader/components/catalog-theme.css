@@ -605,7 +605,7 @@
     margin-right: 0;
     flex: none;
   }
-  /* Mỗi Studio một kệ sách; nhiều truyện thì kệ cuộn ngang. */
+  /* Mỗi Studio một khung truyện; khung rộng theo số truyện nên bìa ở các khung đều nhau. */
   .pf-studios {
     padding-top: 24px;
   }
@@ -614,53 +614,83 @@
     font-size: 15px;
   }
   .pf-studio-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
-    gap: 36px clamp(32px, 4vw, 64px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
     margin-top: 24px;
   }
-  .pf-studio-list > * {
+  .pf-studio {
+    display: flex;
+    flex: var(--studio-weight) 1 calc(var(--studio-weight) * 196px + 44px);
+    flex-direction: column;
     min-width: 0;
+    max-width: 100%;
+    border: 3px solid var(--pen);
+    background: white;
   }
   .pf-studio-head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 3px solid var(--pen);
   }
   .pf-studio-head h3 {
-    font-size: 19px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 18px;
     font-weight: 800;
   }
   .pf-studio-head small {
     flex: none;
-    font-size: 14px;
-    color: var(--soft);
+    padding: 1px 8px;
+    background: var(--action);
+    color: white;
+    font-size: 13px;
+    font-weight: 800;
   }
-  .pf-shelf {
-    display: flex;
-    gap: 18px;
+  .pf-studio-covers {
+    display: grid;
+    flex: 1;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(132px, 210px);
+    justify-content: safe center;
+    gap: 20px;
     overflow-x: auto;
     scrollbar-width: thin;
-    scrollbar-color: var(--line) white;
-    padding: 14px 8px 0;
-    border-bottom: 4px solid var(--pen);
-    box-shadow: 0 4px var(--orange);
+    scrollbar-color: var(--pen) transparent;
+    padding: 20px 20px 16px;
+    background: radial-gradient(
+        color-mix(in srgb, var(--pen) 18%, transparent) 1.3px,
+        transparent 1.5px
+      )
+      0 0/9px 9px var(--tint);
   }
-  .pf-shelf li {
-    flex: 0 0 clamp(92px, 8.2vw, 122px);
-  }
-  .pf-shelf a {
+  .pf-studio-covers a {
     display: block;
-    width: 100%;
   }
-  .pf-shelf a > div {
-    border-radius: 3px 3px 0 0;
-    border: 1px solid var(--pen);
-    border-bottom: 0;
+  .pf-studio-covers a > [class*='aspect-'] {
+    border: 2px solid var(--pen);
+    border-radius: 0;
+    box-shadow: 4px 4px 0 var(--pen);
   }
-  .pf-shelf a:focus-visible {
-    outline-offset: -3px;
+  .pf-studio-covers strong {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    width: fit-content;
+    margin-top: 12px;
+    padding-inline: 4px;
+    background: white;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.45;
+  }
+  .pf-studio-covers a:hover strong {
+    color: var(--accent);
   }
   .pf-continue-body {
     gap: 22px;

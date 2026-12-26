@@ -212,40 +212,75 @@
   }
 
   /* Chi tiết truyện */
+  .pf-series-frame {
+    margin-top: 6px;
+    border: 3px solid var(--pen);
+  }
   .pf-series-hero {
     display: grid;
-    grid-template-columns: clamp(130px, 17vw, 230px) minmax(0, 1fr);
-    align-items: center;
-    gap: clamp(18px, 4vw, 56px);
-    margin-top: 6px;
-    padding: 18px 10px 30px;
-    border-block: 2px solid var(--pen);
-    background:
-      linear-gradient(100deg, white 60%, transparent 98%),
-      radial-gradient(circle, var(--dot) 1px, transparent 1.2px) right / 5px 5px;
+    grid-template: auto auto / minmax(200px, 30%) minmax(0, 1fr);
+  }
+  .pf-series-art {
+    display: grid;
+    grid-row: 1 / -1;
+    place-items: center;
+    padding: 28px;
+    overflow: hidden;
+    border-right: 3px solid var(--pen);
+    background: radial-gradient(
+        color-mix(in srgb, var(--pen) 18%, transparent) 1.3px,
+        transparent 1.5px
+      )
+      0 0/9px 9px var(--tint);
   }
   .pf-series-cover {
-    transform: rotate(-2deg);
-    box-shadow:
-      3px 3px white,
-      5px 5px var(--pen),
-      8px 8px var(--orange);
+    max-width: 230px;
+    border: 2px solid var(--pen);
+    border-radius: 0;
+    aspect-ratio: 2 / 3;
+    box-shadow: 7px 7px 0 var(--pen);
+    transform: rotate(-4deg);
   }
-  .pf-series-copy p {
+  .pf-series-meta,
+  .pf-series-body {
+    min-width: 0;
+    padding-inline: clamp(24px, 4vw, 56px);
+  }
+  .pf-series-meta {
+    align-self: end;
+    padding-top: 28px;
+  }
+  .pf-series-body {
+    padding-block: 14px 32px;
+  }
+  .pf-series-meta p {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 2px 16px;
+    gap: 4px 16px;
     font-size: 15px;
     color: var(--soft);
   }
-  .pf-series-copy p > span {
+  .pf-series-meta p > span {
     display: inline-flex;
     align-items: center;
     gap: 5px;
   }
-  .pf-series-copy .pf-series-by {
-    margin-bottom: 6px;
+  .pf-series-meta .pf-series-tags {
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .pf-series-tags > span {
+    padding: 2px 8px;
+    background: var(--pen);
+    color: white;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .pf-series-tags > :first-child {
+    background: var(--action);
+  }
+  .pf-series-meta .pf-series-by {
     font-weight: 700;
     color: var(--ink);
   }
@@ -267,19 +302,23 @@
   .pf-series-actions [aria-pressed='true'] {
     color: var(--action);
   }
-  .pf-series-columns {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(230px, 24%);
-    gap: 36px clamp(32px, 5vw, 72px);
-    margin-top: 32px;
-  }
   .pf-series-synopsis {
     max-width: 72ch;
     white-space: pre-line;
     color: var(--soft);
   }
   .pf-series-chapters {
-    margin-top: 34px;
+    margin-top: 44px;
+  }
+  .pf-series-chapters > ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 18px;
+  }
+  /* Số chương lẻ: chương cuối trải hết hàng để hai mép luôn thẳng. */
+  .pf-series-chapters > ul > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .pf-series-tools {
     display: flex;
@@ -309,8 +348,12 @@
     grid-template-columns: 48px minmax(0, 1fr) auto;
     align-items: center;
     gap: 16px;
-    padding: 12px 4px;
-    border-bottom: 1px solid var(--line);
+    height: 100%;
+    padding: 14px 18px 14px 14px;
+    border: 2px solid var(--pen);
+  }
+  .pf-series-row[data-current] {
+    box-shadow: inset 5px 0 var(--action);
   }
   .pf-series-row:hover,
   .pf-series-row[data-current] {
@@ -321,8 +364,8 @@
     place-items: center;
     width: 48px;
     height: 64px;
-    border: 1px solid var(--pen);
-    border-radius: 3px;
+    border: 2px solid var(--pen);
+    background: white;
     object-fit: cover;
     font-size: 22px;
     font-weight: 800;
@@ -345,8 +388,21 @@
     color: var(--soft);
   }
   .pf-series-row p progress {
-    width: 64px;
+    appearance: none;
+    width: 72px;
+    height: 6px;
     margin: 0;
+    border: 0;
+    background: var(--line);
+  }
+  .pf-series-row progress::-webkit-progress-bar {
+    background: var(--line);
+  }
+  .pf-series-row progress::-webkit-progress-value {
+    background: var(--action);
+  }
+  .pf-series-row progress::-moz-progress-bar {
+    background: var(--action);
   }
   .pf-series-row > :last-child {
     font-size: 14px;
@@ -358,27 +414,31 @@
     color: var(--soft);
   }
   .pf-series-facts {
-    border-top: 2px solid var(--pen);
-    font-size: 15px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    border-top: 3px solid var(--pen);
+    background: var(--line);
   }
   .pf-series-facts > div {
-    display: flex;
-    justify-content: space-between;
-    gap: 14px;
-    padding-block: 10px;
-    border-bottom: 1px solid var(--line);
+    padding: 14px 18px;
+    background: white;
+    text-align: center;
   }
   .pf-series-facts dt {
+    font-size: 14px;
     color: var(--soft);
   }
   .pf-series-facts dd {
-    text-align: right;
     font-weight: 700;
+    overflow-wrap: anywhere;
   }
-  .pf-series-columns aside .pf-select {
-    width: 100%;
-    max-width: none;
-    margin: 6px 0 24px;
+  .pf-series-language {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--soft);
   }
 
   /* Màn chào Studio */
@@ -404,8 +464,12 @@
     color: var(--action);
   }
   @media (max-width: 860px) {
-    .pf-series-columns {
+    .pf-series-chapters > ul {
       grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    .pf-series-facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @media (max-width: 680px) {
@@ -418,23 +482,29 @@
       white-space: nowrap;
     }
     .pf-series-hero {
-      align-items: start;
-      padding-inline: 4px;
-      background: none;
+      grid-template: auto auto / 36% minmax(0, 1fr);
+    }
+    .pf-series-art {
+      grid-row: 1;
+      padding: 18px 14px;
+    }
+    .pf-series-cover {
+      box-shadow: 4px 4px 0 var(--pen);
     }
     .pf-series-hero h1 {
       font-size: clamp(26px, 7.6vw, 38px);
     }
-    .pf-series-copy {
-      display: contents;
-    }
     .pf-series-meta {
-      min-width: 0;
       align-self: center;
+      padding: 14px;
     }
-    .pf-series-actions {
-      grid-column: 1/-1;
-      margin-top: 0;
+    .pf-series-body {
+      grid-column: 1 / -1;
+      padding: 16px;
+      border-top: 3px solid var(--pen);
+    }
+    .pf-series-facts > div {
+      padding: 10px;
     }
     .pf-series-actions a[data-variant='primary'] {
       flex: 1 0 100%;
@@ -448,7 +518,7 @@
       min-width: 0;
     }
     .pf-series-tools label {
-      flex: 1 1 0;
+      flex: 1 0 100%;
       min-width: 0;
     }
     .pf-library-empty {

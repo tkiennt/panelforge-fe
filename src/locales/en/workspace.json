@@ -668,7 +668,6 @@
     },
     "readerPage": {
       "readingArea": "Reading area",
-      "completedTitle": "You have finished chapter {number}",
       "chapterList": "Chapter list",
       "readAgain": "Read again",
       "close": "Close",
@@ -679,6 +678,7 @@
       "chapterSelect": "Select chapter",
       "nextChapter": "Next chapter",
       "progress": "Chapter reading progress",
+      "pageStatus": "Page {page} of {total}",
       "endTitle": "End of chapter {number}",
       "endLatest": "You're caught up. Follow the series to get notified about new chapters.",
       "nextChapterCta": "Read chapter {number}",
@@ -692,10 +692,8 @@
       "aiAssistedStages": "AI-assisted: {stages}",
       "translationAiAssisted": "AI-assisted translation",
       "prevChapter": "Previous chapter",
-      "breadcrumb": "Chapter breadcrumb",
       "share": "Share",
-      "linkCopied": "Link copied",
-      "otherChapters": "Other chapters"
+      "linkCopied": "Link copied"
     }
   },
   "formatters": {

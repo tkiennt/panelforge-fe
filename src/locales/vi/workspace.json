@@ -668,7 +668,6 @@
     },
     "readerPage": {
       "readingArea": "Vùng đọc truyện",
-      "completedTitle": "Bạn đã đọc xong chương {number}",
       "chapterList": "Danh sách chương",
       "readAgain": "Đọc lại",
       "close": "Đóng",
@@ -679,6 +678,7 @@
       "chapterSelect": "Chọn chương",
       "nextChapter": "Chương sau",
       "progress": "Tiến độ đọc chương",
+      "pageStatus": "Trang {page} trên {total}",
       "endTitle": "Hết chương {number}",
       "endLatest": "Bạn đã đọc tới chương mới nhất. Theo dõi truyện để nhận thông báo chương mới.",
       "nextChapterCta": "Đọc tiếp Chương {number}",
@@ -692,10 +692,8 @@
       "aiAssistedStages": "Có AI hỗ trợ: {stages}",
       "translationAiAssisted": "Dịch có AI hỗ trợ",
       "prevChapter": "Chương trước",
-      "breadcrumb": "Đường dẫn chương",
       "share": "Chia sẻ",
-      "linkCopied": "Đã chép liên kết",
-      "otherChapters": "Chương khác"
+      "linkCopied": "Đã chép liên kết"
     }
   },
   "formatters": {

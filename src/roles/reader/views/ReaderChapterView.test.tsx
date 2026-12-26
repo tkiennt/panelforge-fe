@@ -174,9 +174,8 @@ describe('ReaderChapterView', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.change(await screen.findByRole('combobox', { name: 'Chọn chương' }), {
-      target: { value: 'chap-2' },
-    });
+    fireEvent.click(await screen.findByRole('button', { name: /^Chọn chương/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Chương 2 · Bão tuyết' }));
     await screen.findByRole('heading', { name: 'Hết chương 2' });
     fireEvent.click(screen.getByRole(role, { name }));
     expect(await screen.findByRole('heading', { name: destination })).toBeInTheDocument();
@@ -203,6 +202,38 @@ describe('ReaderChapterView', () => {
 
     expect(await screen.findByRole('button', { name: /10\.000/ })).toBeInTheDocument();
     expect(screen.queryByText(/chưa có trang bản vẽ/i)).not.toBeInTheDocument();
+  });
+
+  it('gộp các trang khoá liền nhau thành một khung mở khoá và báo số trang đang đọc', async () => {
+    const lockedPage = { ...chap1.pages[1], isLocked: true, isUnlocked: false, imageUrl: null };
+    vi.mocked(catalogService.getPublicChapter).mockResolvedValue({
+      ...chap1,
+      isLocked: true,
+      isUnlocked: false,
+      priceVnd: 10000,
+      pages: [
+        chap1.pages[0],
+        lockedPage,
+        { ...lockedPage, id: 'locked-3', pageNumber: 3 },
+        { ...lockedPage, id: 'locked-4', pageNumber: 4 },
+      ],
+    });
+    render(
+      <MemoryRouter initialEntries={['/catalog/read/chap-1']}>
+        <Routes>
+          <Route
+            path='/catalog/read/:chapterId'
+            element={<ReaderChapterView isSignedIn={false} onLogin={vi.fn()} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findAllByRole('button', { name: /10\.000/ })).toHaveLength(1);
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuetext',
+      expect.stringMatching(/^Trang \d trên 4$/),
+    );
   });
 
   it('chương đã mở khoá mà chưa có trang thì báo chưa có trang, không hiện nút mở khoá', async () => {

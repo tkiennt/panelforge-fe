@@ -596,34 +596,36 @@ export const PublicCatalogView: React.FC = () => {
           <section className='pf-studios'>
             <h2>{t('workspace.reader.catalog.studiosHeading')}</h2>
             <p>{t('workspace.reader.catalog.studiosDesc', { count: studios.length })}</p>
-            <div className='pf-studio-list'>
-              {studios.slice(0, HOME_STUDIO_LIMIT).map((studio) => (
-                <Reveal key={studio.studioName}>
-                  <div className='pf-studio'>
+            <Reveal>
+              <div className='pf-studio-list'>
+                {studios.slice(0, HOME_STUDIO_LIMIT).map((studio) => (
+                  <section
+                    key={studio.studioName}
+                    className='pf-studio'
+                    style={
+                      { '--studio-weight': Math.min(studio.items.length, 5) } as React.CSSProperties
+                    }
+                  >
                     <div className='pf-studio-head'>
                       <h3>{studio.studioName || t('workspace.reader.catalog.unknownStudio')}</h3>
                       <small>
                         {t('workspace.reader.catalog.seriesCount', { count: studio.items.length })}
                       </small>
                     </div>
-                    <ul className='pf-shelf'>
+                    <ul className='pf-studio-covers'>
                       {studio.items.map((item) => (
                         <li key={item.id}>
-                          <Link
-                            to={catalogSeriesPath(item.id)}
-                            state={{ catalogBackTo }}
-                            title={item.title}
-                            aria-label={item.title}
-                          >
+                          <Link to={catalogSeriesPath(item.id)} state={{ catalogBackTo }}>
                             <SeriesCover title={item.title} coverUrl={item.coverUrl} />
+                            <strong>{item.title}</strong>
                           </Link>
                         </li>
                       ))}
                     </ul>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
+                  </section>
+                ))}
+              </div>
+            </Reveal>
           </section>
         )}
 

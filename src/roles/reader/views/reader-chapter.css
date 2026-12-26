@@ -1,20 +1,38 @@
+/* Bảng cam của site cho trang đọc, đặt ở :root để hộp thoại mở từ trang này cũng theo. */
+:root:root:root:has(.pf-chapter-reader) {
+  color-scheme: light;
+  --chapter-accent: #f97316;
+  --chapter-action: #c84b11;
+  --chapter-action-hover: #b03e0b;
+  --chapter-font: 'Be Vietnam Pro', 'Inter', system-ui, sans-serif;
+  --font-sans: var(--chapter-font);
+  --font-heading: var(--chapter-font);
+  --font-display: var(--chapter-font);
+  --font-serif: var(--chapter-font);
+  --studio-accent: var(--chapter-accent);
+  --studio-accent-hover: var(--chapter-action);
+  --studio-accent-dark: var(--chapter-action-hover);
+  --studio-accent-text: var(--chapter-action-hover);
+  --studio-accent-soft: #fff4ec;
+  --studio-accent-border: #fbd5b8;
+  --studio-action: var(--chapter-action);
+  --studio-action-hover: var(--chapter-action-hover);
+  --studio-focus-outline: var(--chapter-action);
+  --studio-radius-lg: 0;
+}
+
 .pf-chapter-reader {
-  --chapter-header-height: 4rem;
+  --orange: var(--chapter-accent);
+  --chapter-header-height: 72px;
   --chapter-top-space: calc(var(--chapter-header-height) + env(safe-area-inset-top));
-  /* Mẫu Redesign: sân khấu charcoal, nhấn xanh, thẻ cuối chương nền trắng. */
+  /* Mẫu Redesign: sân khấu charcoal, nhấn cam, header và phần cuối chương là giấy trắng như trang chủ. */
   --chapter-bg: #141518;
   --chapter-panel: #24252a;
   --chapter-fg: #ffffff;
   --chapter-muted: #adaaa4;
   --chapter-border: rgb(160 157 151 / 32%);
   --chapter-hover: #2f3036;
-  --chapter-accent: #2a63f2;
-  --chapter-card: #ffffff;
-  --chapter-card-ink: #18181b;
-  --chapter-card-meta: #5e5c58;
-  --chapter-card-line: #e6e3de;
-  --chapter-card-subtle: #f7f6f3;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--chapter-font);
   position: fixed;
   inset-block: 0;
   inset-inline: 0;
@@ -26,15 +44,32 @@
   color-scheme: dark;
 }
 
+/* Phần giấy trắng: cùng mực, viền và nền chấm với khung truyện ở trang chủ (home.css .shelf-panel). */
+:is(.pf-chapter-header, .pf-chapter-end, .pf-chapter-lock) {
+  --chapter-panel: white;
+  --chapter-fg: var(--studio-ink);
+  --chapter-muted: var(--studio-ink-subtle);
+  --chapter-border: var(--studio-ink);
+  --chapter-hover: var(--studio-accent-soft);
+  --chapter-line: var(--studio-accent-border);
+  --chapter-dots: radial-gradient(
+      color-mix(in srgb, var(--studio-ink) 18%, transparent) 1.3px,
+      transparent 1.5px
+    )
+    0 0/9px 9px var(--studio-accent-soft);
+
+  background: white;
+  color: var(--chapter-fg);
+  color-scheme: light;
+}
+
 .pf-chapter-header {
   position: absolute;
   z-index: 10;
   inset: 0 0 auto;
   padding-top: env(safe-area-inset-top);
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
-  border-bottom: 1px solid rgb(160 157 151 / 15%);
-  background: rgb(20 21 24 / 95%);
-  box-shadow: none;
+  border-bottom: 1px solid var(--chapter-line);
   transition:
     transform 200ms ease-out,
     opacity 200ms ease-out;
@@ -48,17 +83,12 @@
 
 .pf-chapter-header-inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   min-height: var(--chapter-header-height);
   align-items: center;
   gap: 0.6rem;
-  max-width: 1500px;
+  width: min(89%, 1360px);
   margin-inline: auto;
-  padding: 0.35rem clamp(0.65rem, 3vw, 3rem);
-}
-
-.pf-chapter-reader[data-pickers='false'] .pf-chapter-header-inner {
-  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .pf-chapter-crumbs {
@@ -67,120 +97,87 @@
   gap: 0.6rem;
   min-width: 0;
 }
-.pf-chapter-logo {
+.pf-chapter-crumbs .brand {
   display: inline-flex;
   flex-shrink: 0;
-  border-radius: 0.4rem;
-}
-.pf-chapter-logo-svg {
-  width: auto;
-  height: 2rem;
+  align-items: center;
 }
 .pf-chapter-divider {
   width: 1px;
   height: 1.25rem;
   flex-shrink: 0;
-  background: var(--chapter-border);
+  background: var(--chapter-line);
 }
 
 .pf-chapter-title {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
+  overflow: hidden;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+a.pf-chapter-title:hover {
+  color: var(--chapter-action-hover);
 }
 
-.pf-chapter-title > :is(a, span) {
+.pf-chapter-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.pf-chapter-picker,
+.pf-chapter-language {
+  min-height: 2.75rem;
+  padding-inline: 0.85rem;
+  border: 2px solid var(--chapter-border);
+  background: var(--chapter-panel);
+  color: var(--chapter-fg);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pf-chapter-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: 17rem;
+}
+.pf-chapter-picker-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pf-chapter-title > a:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-.pf-chapter-crumb-sep {
-  flex-shrink: 0;
-  color: #a09d97;
-}
-
-.pf-chapter-title > span:last-child {
-  color: var(--chapter-muted);
-  font-weight: 500;
-}
-
-.pf-chapter-selects,
-.pf-chapter-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-  justify-content: flex-end;
-}
-
-.pf-chapter-selects select {
-  min-width: 0;
-  min-height: 2.25rem;
-  padding-inline: 0.75rem;
-  border: 1px solid var(--chapter-border);
-  border-radius: 999px;
-  background: var(--chapter-panel);
-  color: var(--chapter-fg);
-  cursor: pointer;
-}
-
-.pf-chapter-selects select {
+.pf-chapter-language {
   max-width: 11rem;
-  font-size: 0.75rem;
-  font-weight: 700;
   text-overflow: ellipsis;
 }
-.pf-chapter-selects select:hover {
-  border-color: var(--chapter-accent);
+:is(.pf-chapter-picker, .pf-chapter-language):hover:not(:disabled) {
+  background: var(--chapter-hover);
+}
+.pf-chapter-count {
+  color: var(--chapter-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .pf-chapter-stepper {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-variant-numeric: tabular-nums;
+  min-width: 0;
 }
 .pf-chapter-stepper .pf-chapter-icon {
-  width: 2rem;
-  height: 2rem;
-  background: var(--chapter-panel);
-}
-.pf-chapter-stepper .pf-chapter-icon:hover:not(:disabled) {
-  background: var(--chapter-accent);
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
 }
 .pf-chapter-stepper .pf-chapter-icon:disabled {
-  background: rgb(36 37 42 / 40%);
-  color: #a09d97;
-  cursor: not-allowed;
+  background: none;
 }
-.pf-chapter-number {
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-.pf-chapter-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.25rem;
-  padding-inline: 0.85rem;
-  border: 1px solid var(--chapter-border);
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.pf-chapter-pill:hover {
-  background: var(--chapter-panel);
-}
-
 .pf-chapter-back,
 .pf-chapter-icon,
 .pf-chapter-action {
@@ -189,38 +186,29 @@
   justify-content: center;
   gap: 0.35rem;
   border: 1px solid transparent;
-  border-radius: 0.5rem;
   color: inherit;
   cursor: pointer;
 }
 
 .pf-chapter-back {
   flex-shrink: 0;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 999px;
-  color: var(--chapter-muted);
-}
-
-.pf-chapter-back:hover {
-  background: var(--chapter-panel);
-  color: var(--chapter-fg);
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: -0.75rem;
 }
 
 .pf-chapter-icon {
-  width: 2.55rem;
-  height: 2.55rem;
-  border-radius: 999px;
+  width: 2.75rem;
+  height: 2.75rem;
 }
 .pf-chapter-action {
   min-height: 2.75rem;
   padding-inline: 1.5rem;
   border-color: var(--chapter-border);
-  border-radius: 999px;
   font-size: 0.875rem;
   font-weight: 700;
 }
-.pf-chapter-icon:hover,
+:is(.pf-chapter-back, .pf-chapter-icon):hover,
 .pf-chapter-action:hover {
   background: var(--chapter-hover);
 }
@@ -240,7 +228,7 @@
   z-index: 15;
   inset: 0 0 auto;
   height: 3px;
-  background: var(--chapter-border);
+  background: transparent;
   pointer-events: none;
 }
 .pf-chapter-progress span {
@@ -260,13 +248,14 @@
   overflow-y: auto;
   padding-top: var(--chapter-top-space);
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
-  padding-bottom: env(safe-area-inset-bottom);
   scroll-padding-top: var(--chapter-top-space);
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
 }
+/* Vùng đọc tự nhận tiêu điểm khi mở trang: viền xám mảnh để không đóng khung cả màn hình. */
 .pf-chapter-stage:focus-visible {
-  outline-offset: -3px;
+  outline: 1px solid var(--chapter-muted);
+  outline-offset: -1px;
 }
 
 .pf-chapter-pages {
@@ -328,127 +317,220 @@
   color: var(--chapter-fg);
 }
 
+/* Hết ảnh truyện là về lại nền trắng của site, xếp như một trang truyện chia ô. */
 .pf-chapter-end {
-  --chapter-border: var(--chapter-card-line);
-  --chapter-hover: var(--chapter-card-subtle);
-  --chapter-muted: var(--chapter-card-meta);
+  margin-top: 2.5rem;
+  padding-block: clamp(2rem, 5vw, 4rem) calc(clamp(2rem, 5vw, 4rem) + env(safe-area-inset-bottom));
+}
+.pf-chapter-end-grid {
   display: grid;
-  justify-items: center;
-  gap: 0.9rem;
-  width: min(calc(100% - 2rem), 800px);
-  margin: 2.5rem auto 3rem;
-  padding: clamp(1.5rem, 4vw, 2rem);
-  border-radius: 20px;
-  background: var(--chapter-card);
-  box-shadow: none;
-  color: var(--chapter-card-ink);
-  text-align: center;
-  color-scheme: light;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  width: min(89%, 960px);
+  margin-inline: auto;
 }
-
-.pf-chapter-end h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+.pf-chapter-end-grid > * {
+  border: 3px solid var(--chapter-border);
 }
-.pf-chapter-end p {
+.pf-chapter-feature {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 36% minmax(0, 1fr);
+}
+.pf-chapter-art {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 28px;
+  border-right: 3px solid var(--chapter-border);
+  background: var(--chapter-dots);
+}
+.pf-chapter-cover {
+  max-width: 200px;
+  border: 2px solid var(--chapter-border);
+  border-radius: 0;
+  aspect-ratio: 2 / 3;
+  box-shadow: 7px 7px 0 var(--chapter-border);
+  transform: rotate(-4deg);
+}
+.pf-chapter-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+  padding: clamp(16px, 4vw, 40px);
+  overflow-wrap: anywhere;
+}
+.pf-chapter-info > p {
   color: var(--chapter-muted);
 }
-.pf-chapter-end .btn-cta-primary,
+.pf-chapter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pf-chapter-end .pf-chapter-tags > * {
+  padding: 2px 8px;
+  background: var(--chapter-border);
+  color: white;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.6;
+  letter-spacing: normal;
+}
+.pf-chapter-end .pf-chapter-tags > h2 {
+  background: var(--chapter-action);
+}
+.pf-chapter-info > .pf-chapter-next-title {
+  color: var(--chapter-fg);
+  font:
+    italic 400 clamp(2rem, 5vw, 3.5rem) / 1.25 'Bangers',
+    var(--chapter-font);
+}
 .pf-chapter-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 3rem;
-  padding-inline: 2rem;
-  border-radius: 999px;
-  background: var(--chapter-accent);
-  box-shadow: none;
-  color: #ffffff;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding-inline: 1.75rem;
+  border: 2px solid var(--chapter-border);
+  background: var(--chapter-action);
+  box-shadow: 4px 4px 0 var(--chapter-border);
+  color: white;
   font-weight: 700;
-}
-.pf-chapter-primary {
-  justify-self: stretch;
-}
-.pf-chapter-end .btn-cta-primary:hover,
-.pf-chapter-primary:hover {
-  opacity: 0.9;
-}
-.pf-chapter-copied {
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-.pf-chapter-others {
-  justify-self: stretch;
-  display: grid;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
-  text-align: start;
-}
-.pf-chapter-others h3 {
-  font-size: 1rem;
-  font-weight: 700;
-}
-.pf-chapter-others ol {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-.pf-chapter-tile {
-  display: block;
-  width: 100%;
-  border-radius: 8px;
   cursor: pointer;
 }
-.pf-chapter-tile:hover {
-  opacity: 0.9;
+.pf-chapter-primary:hover:not(:disabled) {
+  background: var(--chapter-action-hover);
+  box-shadow: 2px 2px 0 var(--chapter-border);
+  transform: translate(2px, 2px);
 }
-.pf-chapter-tile[aria-current='true'] {
-  box-shadow: 0 0 0 4px var(--chapter-accent);
-  cursor: default;
+.pf-chapter-rating {
+  align-content: center;
+  padding: 20px 24px;
 }
-.pf-chapter-tile-cover {
-  aspect-ratio: 1;
-  border: 0;
-  background: linear-gradient(180deg, #2f3036, #141518);
+.pf-chapter-more:only-child {
+  grid-column: 1 / -1;
 }
-.pf-chapter-tile-num {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 0.5rem;
-  background: linear-gradient(0deg, rgb(0 0 0 / 65%), transparent);
-  color: #ffffff;
-  font-size: 0.75rem;
+.pf-chapter-more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--chapter-line);
+}
+.pf-chapter-more > * {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 4rem;
+  padding: 0.5rem 1.1rem;
+  background: white;
+  font-size: 0.9375rem;
   font-weight: 700;
   text-align: start;
+  cursor: pointer;
+}
+.pf-chapter-more > :hover {
+  background: var(--chapter-hover);
+}
+.pf-chapter-more svg {
+  flex-shrink: 0;
+  color: var(--chapter-action);
 }
 
+.pf-chapter-lock {
+  display: grid;
+  place-items: center;
+  padding: clamp(1.5rem, 6vw, 3.5rem) 1rem;
+  background: var(--chapter-dots);
+}
+.pf-chapter-lock > div {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  max-width: 30rem;
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border: 3px solid var(--chapter-border);
+  background: white;
+  box-shadow: 7px 7px 0 var(--chapter-border);
+  text-align: center;
+}
+.pf-chapter-lock h2 {
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+.pf-chapter-lock p {
+  color: var(--chapter-muted);
+}
+
+/* Hộp danh sách chương: hàng chữ kẻ dòng như danh sách chương ở trang chủ. */
+.pf-chapter-list button {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.7rem 0.6rem;
+  border-bottom: 1px solid var(--studio-accent-border);
+  text-align: start;
+}
+.pf-chapter-list strong {
+  flex-shrink: 0;
+}
+.pf-chapter-list button:hover {
+  background: var(--studio-accent-soft);
+}
+.pf-chapter-list [aria-current='true'] {
+  background: var(--studio-accent-soft);
+  box-shadow: inset 4px 0 var(--chapter-action);
+  color: var(--chapter-action-hover);
+}
+
+@media (max-width: 64rem) {
+  .pf-chapter-crumbs .brand {
+    font-size: 0;
+  }
+}
+
+/* Điện thoại: một dòng. Đổi chương qua danh sách hoặc nút Đọc tiếp nên bỏ hai mũi tên. */
 @media (max-width: 42rem) {
-  .pf-chapter-reader[data-pickers='true'] {
-    --chapter-top-space: calc(6rem + env(safe-area-inset-top));
-  }
-  .pf-chapter-header-inner {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .pf-chapter-actions {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .pf-chapter-logo,
+  .pf-chapter-crumbs .brand,
   .pf-chapter-divider,
-  .pf-chapter-pill-label,
-  .pf-chapter-title > span:last-child,
-  .pf-chapter-crumb-sep {
+  .pf-chapter-picker-title,
+  .pf-chapter-stepper .pf-chapter-icon,
+  /* Có ô ngôn ngữ thì không đủ chỗ cho tên truyện. */
+  .pf-chapter-reader:has(.pf-chapter-language) .pf-chapter-title {
     display: none;
   }
-  .pf-chapter-selects {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-content: flex-start;
+  .pf-chapter-end-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
-  .pf-chapter-selects select {
-    max-width: 60%;
-    min-height: 2rem;
+  .pf-chapter-art {
+    padding: 14px;
+  }
+  .pf-chapter-cover {
+    box-shadow: 4px 4px 0 var(--chapter-border);
+  }
+  .pf-chapter-info .pf-chapter-primary {
+    width: 100%;
+    padding-inline: 0.5rem;
+    font-size: 0.9375rem;
+  }
+  .pf-chapter-info .pf-chapter-primary svg {
+    display: none;
+  }
+  .pf-chapter-more > * {
+    padding-inline: 0.75rem;
+  }
+  .pf-chapter-actions {
+    gap: 0.5rem;
+  }
+  .pf-chapter-language {
+    max-width: 5.5rem;
   }
   .pf-chapter-pages {
     width: 100%;
@@ -458,6 +540,9 @@
 @media (prefers-reduced-motion: reduce) {
   .pf-chapter-header {
     transition: none;
+  }
+  .pf-chapter-primary:hover:not(:disabled) {
+    transform: none;
   }
 }
 

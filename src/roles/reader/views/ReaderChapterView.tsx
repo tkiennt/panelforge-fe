@@ -2,13 +2,17 @@ import React, { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   List,
   Lock,
   Maximize2,
   Minimize2,
+  RotateCcw,
   Share2,
 } from 'lucide-react';
 import { Modal, Spinner, Pressable } from '@/shared/ui';
@@ -28,7 +32,7 @@ import { useReadHeartbeat } from '@/hooks/useReadHeartbeat';
 import { UnlockEditionModal, type UnlockTarget } from '../components/UnlockEditionModal';
 import { ChapterRatingStars } from '../components/ChapterRatingStars';
 import { ChapterAiDisclosure } from '@/shared/components/ChapterAiDisclosure';
-import { ReaderLogo } from '../components/ReaderLogo';
+import { Brand } from '@/shared/components/SiteFooter';
 import { catalogBackPath, catalogReadPath, catalogSeriesPath } from '../readerPaths';
 import {
   ORIGINAL_READER_LANGUAGE,
@@ -37,13 +41,10 @@ import {
 } from '../readerLanguage';
 import { readReaderPosition, type PageAnchor } from './readerReadingState';
 import { usePublicReaderScroll } from './usePublicReaderScroll';
-import '../components/reader-redesign.css';
 import './reader-chapter.css';
 
 const ratios = new Map<string, string>();
 const iconButton = 'pf-chapter-icon';
-const primaryButton =
-  'btn-cta-primary inline-flex min-h-10 items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold';
 const isLocked = (page: PublicPageReadDto) => page.isLocked && page.isUnlocked === false;
 
 function pageUrl(url: string, lang: string) {
@@ -158,6 +159,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
     chapter?.seriesId ?? (loaded?.chapter.id === chapterId ? loaded.chapter.seriesId : undefined);
   const [chapterList, setChapterList] = useState<{
     seriesId: string;
+    coverUrl?: string | null;
     chapters: PublicChapterDto[];
   } | null>(null);
   const chapters = chapterList?.seriesId === seriesId ? (chapterList?.chapters ?? []) : [];
@@ -165,6 +167,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const next = chapterIndex < 0 ? undefined : chapters[chapterIndex + 1];
   const previous = chapterIndex <= 0 ? undefined : chapters[chapterIndex - 1];
   const [showChapters, setShowChapters] = useState(false);
+  const currentChapterRef = useRef<HTMLButtonElement>(null);
   const [copied, setCopied] = useState(false);
   const [headerFocused, setHeaderFocused] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
@@ -193,8 +196,12 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   });
   const headerVisible = scroll.headerVisible || showChapters;
   const pages = chapter?.pages ?? [];
+  const currentPage = Math.min(scroll.pageIndex + 1, pages.length);
+  const pageStatus = t('workspace.reader.readerPage.pageStatus', {
+    page: currentPage,
+    total: pages.length,
+  });
   const languageOptions = chapter?.languages ?? chapter?.availableLanguages ?? [];
-  const hasPickers = chapters.length > 1 || languageOptions.length > 1;
 
   useEffect(() => {
     setHeaderFocused(false);
@@ -276,6 +283,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
         if (current)
           setChapterList({
             seriesId,
+            coverUrl: detail.coverUrl,
             chapters: [...detail.chapters].sort((a, b) => a.chapterNumber - b.chapterNumber),
           });
       })
@@ -412,23 +420,46 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
       .catch(() => undefined);
   }
 
-  // Tối đa 5 chương quanh chương đang đọc cho khối "Chương khác".
-  const nearbyStart = Math.max(0, Math.min(chapterIndex - 2, chapters.length - 5));
-  const nearby = chapterIndex < 0 ? [] : chapters.slice(nearbyStart, nearbyStart + 5);
-
+  const endCover =
+    next?.coverUrl ?? (chapterList?.seriesId === seriesId ? chapterList?.coverUrl : null);
   const backPath = seriesId ? catalogSeriesPath(seriesId, readingLang) : catalogBackTo;
   const backLabel = seriesId
     ? t('workspace.reader.readerPage.backToSeriesShort')
     : t('workspace.reader.readerPage.back');
   const chapterLabel = (number: number, title?: string | null) =>
     t('common.modals.chapterReader.chapterLabel', { number }) + (title ? ' · ' + title : '');
+  const lockPanel = (page: number) =>
+    chapter && (
+      <div className='pf-chapter-lock'>
+        <div>
+          <Lock size={26} aria-hidden='true' />
+          <h2>{t('common.modals.chapterReader.lockedTitle')}</h2>
+          <p>{t('common.modals.chapterReader.lockedDesc')}</p>
+          <Pressable
+            className='pf-chapter-primary'
+            onClick={() =>
+              setUnlockTarget({
+                chapterId: chapter.id,
+                language: activeLang,
+                priceVnd: chapter.priceVnd ?? 0,
+                page,
+              })
+            }
+          >
+            {t('common.modals.chapterReader.unlockBtn', {
+              price: formatVnd(chapter.priceVnd ?? 0),
+            })}
+          </Pressable>
+        </div>
+      </div>
+    );
   const startPage = loaded?.start?.pageNumber ?? pages[0]?.pageNumber ?? 1;
   const eagerIndex = pages.findIndex((page) => page.pageNumber >= startPage);
   const firstEager = eagerIndex < 0 ? Math.max(0, pages.length - 1) : eagerIndex;
   const hasFullscreen = typeof document.documentElement.requestFullscreen === 'function';
 
   return (
-    <div className='pf-chapter-reader' data-pickers={hasPickers}>
+    <div className='pf-chapter-reader'>
       <header
         className='pf-chapter-header'
         inert={!headerVisible}
@@ -450,70 +481,28 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
               <ChevronLeft size={18} aria-hidden='true' />
               <span className='sr-only'>{backLabel}</span>
             </Link>
-            <Link
-              to='/catalog'
-              className='pf-chapter-logo'
-              aria-label={t('workspace.reader.layout.homeLink')}
-            >
-              <ReaderLogo variant='dark' className='pf-chapter-logo-svg' />
-            </Link>
+            <Brand label={t('workspace.reader.layout.homeLink')} />
             <span className='pf-chapter-divider' aria-hidden='true' />
-            <nav
-              aria-label={t('workspace.reader.readerPage.breadcrumb')}
-              className='pf-chapter-title'
-            >
-              {seriesId && chapter ? (
-                <Link to={backPath} replace state={{ catalogBackTo }}>
-                  {chapter.seriesTitle}
-                </Link>
-              ) : (
-                <span>
-                  {chapter?.seriesTitle ?? t('common.modals.chapterReader.loadingSeries')}
-                </span>
-              )}
-              {chapter && (
-                <>
-                  <ChevronRight size={16} aria-hidden='true' className='pf-chapter-crumb-sep' />
-                  <span>{chapterLabel(chapter.chapterNumber, chapter.title)}</span>
-                </>
-              )}
-            </nav>
+            {seriesId && chapter ? (
+              <Link
+                to={backPath}
+                replace
+                state={{ catalogBackTo }}
+                className='pf-chapter-title'
+                title={chapter.seriesTitle}
+              >
+                {chapter.seriesTitle}
+              </Link>
+            ) : (
+              <span className='pf-chapter-title'>
+                {chapter?.seriesTitle ?? t('common.modals.chapterReader.loadingSeries')}
+              </span>
+            )}
           </div>
-          {hasPickers && (
-            <div className='pf-chapter-selects'>
-              {chapters.length > 1 && (
-                <select
-                  value={chapterId}
-                  onChange={(event) => goToChapter(event.target.value)}
-                  aria-label={t('workspace.reader.readerPage.chapterSelect')}
-                >
-                  {chapters.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {chapterLabel(item.chapterNumber, item.title)}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {languageOptions.length > 1 && (
-                <select
-                  value={activeLang}
-                  onChange={(event) => changeLanguage(event.target.value)}
-                  aria-label={t('workspace.reader.catalog.contentLanguage')}
-                >
-                  {languageOptions.map(({ language }) => (
-                    <option key={language} value={language}>
-                      {languageName(language)}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-          )}
           <div className='pf-chapter-actions'>
-            {chapter && chapterIndex >= 0 && (
+            {chapter && (
               <div className='pf-chapter-stepper'>
                 <Pressable
-                  type='button'
                   className={iconButton}
                   disabled={!previous}
                   aria-label={t('workspace.reader.readerPage.prevChapter')}
@@ -521,9 +510,27 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 >
                   <ChevronLeft size={16} aria-hidden='true' />
                 </Pressable>
-                <span className='pf-chapter-number'>#{chapter.chapterNumber}</span>
                 <Pressable
-                  type='button'
+                  className='pf-chapter-picker'
+                  disabled={!chapters.length}
+                  aria-haspopup='dialog'
+                  title={chapterLabel(chapter.chapterNumber, chapter.title)}
+                  onClick={() => setShowChapters(true)}
+                >
+                  <span className='sr-only'>
+                    {t('workspace.reader.readerPage.chapterSelect')}:{' '}
+                  </span>
+                  <span className='pf-chapter-picker-label'>
+                    {t('common.modals.chapterReader.chapterLabel', {
+                      number: chapter.chapterNumber,
+                    })}
+                    {chapter.title && (
+                      <span className='pf-chapter-picker-title'>{' · ' + chapter.title}</span>
+                    )}
+                  </span>
+                  <ChevronDown size={16} aria-hidden='true' />
+                </Pressable>
+                <Pressable
                   className={iconButton}
                   disabled={!next}
                   aria-label={t('workspace.reader.readerPage.nextChapter')}
@@ -533,18 +540,25 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 </Pressable>
               </div>
             )}
-            {chapters.length > 0 && (
-              <Pressable
-                type='button'
-                className='pf-chapter-pill'
-                onClick={() => setShowChapters(true)}
-                title={t('workspace.reader.readerPage.chapterList')}
+            {languageOptions.length > 1 && (
+              <select
+                className='pf-chapter-language'
+                value={activeLang}
+                onChange={(event) => changeLanguage(event.target.value)}
+                aria-label={t('workspace.reader.catalog.contentLanguage')}
               >
-                <List size={16} aria-hidden='true' />
-                <span className='pf-chapter-pill-label'>
-                  {t('workspace.reader.readerPage.chapterList')}
-                </span>
-              </Pressable>
+                {languageOptions.map(({ language }) => (
+                  <option key={language} value={language}>
+                    {languageName(language)}
+                  </option>
+                ))}
+              </select>
+            )}
+            {pages.length > 0 && (
+              // Trình đọc màn hình nghe số trang qua aria-valuetext của thanh tiến độ.
+              <span className='pf-chapter-count' title={pageStatus} aria-hidden='true'>
+                {currentPage}/{pages.length}
+              </span>
             )}
             {hasFullscreen && (
               <Pressable
@@ -578,6 +592,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={0}
+        aria-valuetext={pageStatus}
       >
         <span />
       </div>
@@ -631,29 +646,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
           </p>
         )}
         {chapter && <ChapterAiDisclosure chapter={chapter} variant='reader' />}
-        {chapter && !pages.length && chapter.isUnlocked === false && (
-          <div className='pf-manga-placeholder'>
-            <Lock size={22} aria-hidden='true' />
-            <p>{t('common.modals.chapterReader.lockedTitle')}</p>
-            <p>{t('common.modals.chapterReader.lockedDesc')}</p>
-            <Pressable
-              type='button'
-              className={primaryButton}
-              onClick={() =>
-                setUnlockTarget({
-                  chapterId: chapter.id,
-                  language: activeLang,
-                  priceVnd: chapter.priceVnd ?? 0,
-                  page: 1,
-                })
-              }
-            >
-              {t('common.modals.chapterReader.unlockBtn', {
-                price: formatVnd(chapter.priceVnd ?? 0),
-              })}
-            </Pressable>
-          </div>
-        )}
+        {!pages.length && chapter?.isUnlocked === false && lockPanel(1)}
         {chapter && !pages.length && chapter.isUnlocked !== false && (
           <p className='pf-chapter-status'>{t('common.modals.chapterReader.noPages')}</p>
         )}
@@ -705,6 +698,9 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
             >
               {pages.map((page, i) => {
                 const locked = isLocked(page);
+                if (locked && i > 0 && isLocked(pages[i - 1]))
+                  // Các trang khoá liền nhau chỉ hiện một khung; giữ phần tử rỗng để khớp thứ tự trang khi đo cuộn.
+                  return <div key={page.id} data-collapsed='' />;
                 const src = !locked && page.imageUrl ? pageUrl(page.imageUrl, activeLang) : null;
                 return (
                   <div key={page.id} className='pf-manga-page' data-page-number={page.pageNumber}>
@@ -717,27 +713,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                         update={scroll.update}
                       />
                     ) : locked ? (
-                      <div className='pf-manga-placeholder'>
-                        <Lock size={22} aria-hidden='true' />
-                        <p>{t('common.modals.chapterReader.lockedTitle')}</p>
-                        <p>{t('common.modals.chapterReader.lockedDesc')}</p>
-                        <Pressable
-                          type='button'
-                          className={primaryButton}
-                          onClick={() =>
-                            setUnlockTarget({
-                              chapterId: chapter.id,
-                              language: activeLang,
-                              priceVnd: chapter.priceVnd ?? 0,
-                              page: page.pageNumber,
-                            })
-                          }
-                        >
-                          {t('common.modals.chapterReader.unlockBtn', {
-                            price: formatVnd(chapter.priceVnd ?? 0),
-                          })}
-                        </Pressable>
-                      </div>
+                      lockPanel(page.pageNumber)
                     ) : (
                       <div className='pf-manga-placeholder'>
                         <BookOpen size={22} aria-hidden='true' />
@@ -752,121 +728,107 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
               className='pf-chapter-end'
               aria-labelledby={chapter.isUnlocked !== false ? 'pf-chapter-end-title' : undefined}
             >
-              {chapter.isUnlocked !== false && (
-                <>
-                  <h2 id='pf-chapter-end-title'>
-                    {t(
-                      scroll.completed
-                        ? 'workspace.reader.readerPage.completedTitle'
-                        : 'workspace.reader.readerPage.endTitle',
-                      { number: chapter.chapterNumber },
-                    )}
-                  </h2>
-                  <p>{chapterLabel(chapter.chapterNumber, chapter.title)}</p>
-                  <ChapterRatingStars
-                    chapterId={chapter.id}
-                    language={activeLang}
-                    isSignedIn={isSignedIn}
-                    onLogin={onLogin}
-                  />
-                  {next ? (
-                    <>
-                      <p>
-                        {t('workspace.reader.readerPage.nextChapter') +
-                          ' · ' +
-                          chapterLabel(next.chapterNumber, next.title)}
-                      </p>
-                      <Pressable
-                        className={primaryButton}
-                        type='button'
-                        onClick={() => goToChapter(next.id)}
-                      >
-                        {t('workspace.reader.readerPage.nextChapterCta', {
-                          number: next.chapterNumber,
-                        })}
-                      </Pressable>
-                    </>
-                  ) : (
-                    chapterIndex >= 0 && (
-                      <>
-                        <p>{t('workspace.reader.readerPage.endLatest')}</p>
-                        {scroll.completed && (!isSignedIn || following !== null) && (
+              <div className='pf-chapter-end-grid'>
+                {chapter.isUnlocked !== false && (
+                  <>
+                    <div className='pf-chapter-feature'>
+                      <div className='pf-chapter-art'>
+                        <SeriesCover
+                          key={endCover}
+                          title={chapter.seriesTitle}
+                          coverUrl={endCover}
+                          className='pf-chapter-cover'
+                        />
+                      </div>
+                      <div className='pf-chapter-info'>
+                        <div className='pf-chapter-tags'>
+                          <h2 id='pf-chapter-end-title'>
+                            {t('workspace.reader.readerPage.endTitle', {
+                              number: chapter.chapterNumber,
+                            })}
+                          </h2>
+                          {next && <span>{t('workspace.reader.readerPage.nextChapter')}</span>}
+                        </div>
+                        <p className='pf-chapter-next-title'>
+                          {next
+                            ? next.title || chapterLabel(next.chapterNumber)
+                            : chapter.seriesTitle}
+                        </p>
+                        {next ? (
+                          <p>
+                            {chapter.seriesTitle} · {chapterLabel(next.chapterNumber)}
+                          </p>
+                        ) : (
+                          chapterIndex >= 0 && <p>{t('workspace.reader.readerPage.endLatest')}</p>
+                        )}
+                        {next && (
                           <Pressable
-                            type='button'
-                            className='pf-chapter-action'
-                            disabled={followBusy}
-                            aria-pressed={following ?? false}
-                            onClick={() => void toggleFollow()}
+                            className='pf-chapter-primary'
+                            onClick={() => goToChapter(next.id)}
                           >
-                            {t(
-                              following
-                                ? 'workspace.reader.catalog.following'
-                                : 'workspace.reader.catalog.follow',
-                            )}
+                            {t('workspace.reader.readerPage.nextChapterCta', {
+                              number: next.chapterNumber,
+                            })}
+                            <ArrowRight size={18} aria-hidden='true' />
                           </Pressable>
                         )}
+                        {!next &&
+                          chapterIndex >= 0 &&
+                          scroll.completed &&
+                          (!isSignedIn || following !== null) && (
+                            <Pressable
+                              className={following ? 'pf-chapter-action' : 'pf-chapter-primary'}
+                              disabled={followBusy}
+                              aria-pressed={following ?? false}
+                              onClick={() => void toggleFollow()}
+                            >
+                              {t(
+                                following
+                                  ? 'workspace.reader.catalog.following'
+                                  : 'workspace.reader.catalog.follow',
+                              )}
+                            </Pressable>
+                          )}
                         {followError && (
                           <p role='alert'>{t('errors.services.readerLibrary.updateFailed')}</p>
                         )}
-                      </>
-                    )
-                  )}
-                </>
-              )}
-              <div className='flex flex-wrap justify-center gap-2'>
-                {chapters.length > 0 && (
-                  <Pressable
-                    type='button'
-                    className='pf-chapter-action'
-                    onClick={() => setShowChapters(true)}
-                  >
-                    {t('workspace.reader.readerPage.chapterList')}
-                  </Pressable>
+                      </div>
+                    </div>
+                    <ChapterRatingStars
+                      chapterId={chapter.id}
+                      language={activeLang}
+                      isSignedIn={isSignedIn}
+                      onLogin={onLogin}
+                    />
+                  </>
                 )}
-                <Pressable type='button' className='pf-chapter-action' onClick={readAgain}>
-                  {t('workspace.reader.readerPage.readAgain')}
-                </Pressable>
-                <Pressable type='button' className='pf-chapter-action' onClick={shareChapter}>
-                  <Share2 size={16} aria-hidden='true' />
-                  {t('workspace.reader.readerPage.share')}
-                </Pressable>
-              </div>
-              {copied && (
-                <p className='pf-chapter-copied' role='status'>
-                  {t('workspace.reader.readerPage.linkCopied')}
-                </p>
-              )}
-              {nearby.length > 1 && (
-                <div className='pf-chapter-others'>
-                  <h3>{t('workspace.reader.readerPage.otherChapters')}</h3>
-                  <ol>
-                    {nearby.map((item) => (
-                      <li key={item.id}>
-                        <Pressable
-                          type='button'
-                          className='pf-chapter-tile'
-                          aria-current={item.id === chapterId ? 'true' : undefined}
-                          aria-label={chapterLabel(item.chapterNumber, item.title)}
-                          onClick={() => item.id !== chapterId && goToChapter(item.id)}
-                        >
-                          <SeriesCover
-                            title={chapterLabel(item.chapterNumber, item.title)}
-                            coverUrl={item.coverUrl}
-                            className='pf-chapter-tile-cover'
-                          >
-                            <span className='pf-chapter-tile-num' aria-hidden='true'>
-                              #{item.chapterNumber}
-                            </span>
-                          </SeriesCover>
-                        </Pressable>
-                      </li>
-                    ))}
-                  </ol>
+                <div className='pf-chapter-more'>
+                  {chapters.length > 0 && (
+                    <Pressable onClick={() => setShowChapters(true)}>
+                      <List size={18} aria-hidden='true' />
+                      {t('workspace.reader.readerPage.chapterList')}
+                    </Pressable>
+                  )}
+                  <Pressable onClick={readAgain}>
+                    <RotateCcw size={18} aria-hidden='true' />
+                    {t('workspace.reader.readerPage.readAgain')}
+                  </Pressable>
+                  <Pressable onClick={shareChapter}>
+                    <Share2 size={18} aria-hidden='true' />
+                    <span role='status'>
+                      {t(
+                        copied
+                          ? 'workspace.reader.readerPage.linkCopied'
+                          : 'workspace.reader.readerPage.share',
+                      )}
+                    </span>
+                  </Pressable>
+                  <Link to={backPath} replace state={{ catalogBackTo }}>
+                    <ArrowLeft size={18} aria-hidden='true' />
+                    {t('workspace.reader.readerPage.backToSeries')}
+                  </Link>
                 </div>
-              )}
-              <Link to={backPath} className='pf-chapter-primary' replace state={{ catalogBackTo }}>
-                {t('workspace.reader.readerPage.backToSeries')}
-              </Link>
+              </div>
             </section>
           </>
         )}
@@ -876,20 +838,22 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
         title={t('workspace.reader.readerPage.chapterList')}
         closeLabel={t('workspace.reader.readerPage.close')}
         onClose={() => setShowChapters(false)}
+        initialFocusRef={currentChapterRef}
         size='sm'
       >
-        <ol className='grid gap-1'>
+        <ol className='pf-chapter-list'>
           {chapters.map((item) => (
             <li key={item.id}>
               <Pressable
-                type='button'
-                className='pf-chapter-action w-full text-start'
+                ref={item.id === chapterId ? currentChapterRef : undefined}
                 aria-current={item.id === chapterId ? 'true' : undefined}
+                aria-label={chapterLabel(item.chapterNumber, item.title)}
                 onClick={() =>
                   item.id === chapterId ? setShowChapters(false) : goToChapter(item.id)
                 }
               >
-                {chapterLabel(item.chapterNumber, item.title)}
+                <strong>{chapterLabel(item.chapterNumber)}</strong>
+                {item.title && <span>{item.title}</span>}
               </Pressable>
             </li>
           ))}

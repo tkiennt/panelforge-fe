@@ -846,23 +846,11 @@
       "hex": 4,
       "rawElement": 0
     },
-    "src/roles/reader/components/reader-redesign.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 185,
-      "rawElement": 0
-    },
     "src/roles/reader/components/ReaderLanguagePicker.tsx": {
       "palette": 0,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 1
-    },
-    "src/roles/reader/components/ReaderLogo.tsx": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 6,
-      "rawElement": 0
     },
     "src/roles/reader/components/StudioInvitationList.tsx": {
       "palette": 3,
@@ -909,14 +897,14 @@
     "src/roles/reader/views/reader-chapter.css": {
       "palette": 0,
       "arbitrary": 0,
-      "hex": 22,
+      "hex": 11,
       "rawElement": 0
     },
     "src/roles/reader/views/ReaderChapterView.tsx": {
       "palette": 0,
       "arbitrary": 0,
       "hex": 0,
-      "rawElement": 2
+      "rawElement": 1
     },
     "src/roles/reader/views/ReaderLibraryView.tsx": {
       "palette": 1,

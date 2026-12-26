@@ -1,14 +1,14 @@
-:is(.pf-home, .pf-site-footer, [data-catalog='true']) .brand {
+:is(.pf-home, .pf-site-footer, .pf-chapter-reader, [data-catalog='true']) .brand {
   font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.03em;
   gap: 5px;
 }
-:is(.pf-home, .pf-site-footer, [data-catalog='true']) .brand svg {
+:is(.pf-home, .pf-site-footer, .pf-chapter-reader, [data-catalog='true']) .brand svg {
   width: 34px;
   height: 34px;
 }
-:is(.pf-home, .pf-site-footer, [data-catalog='true']) .brand-mark {
+:is(.pf-home, .pf-site-footer, .pf-chapter-reader, [data-catalog='true']) .brand-mark {
   fill: var(--orange);
 }
 
