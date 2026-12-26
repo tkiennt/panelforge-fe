@@ -1555,6 +1555,8 @@
       "deleteErrorDesc": "Could not remove member from studio",
       "filterAll": "All",
       "kpiMembers": "Members",
+      "memberCount_one": "member",
+      "memberCount_other": "members",
       "pendingInvitesSub": "{count} pending invitations",
       "kpiOpen": "Open Tasks",
       "filterLate": "Has overdue tasks",

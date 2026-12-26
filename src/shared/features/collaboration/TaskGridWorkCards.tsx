@@ -46,21 +46,21 @@ import {
   getPanelChangeItemsIssue,
   type PanelCommentDraft,
 } from './panelChangeItems';
-import { Alert, Spinner, Badge } from '@/shared/ui';
+import { Alert, Spinner } from '@/shared/ui';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 
 export interface MyTaskLotViewItem extends MyTaskLotDto {
   assigneeUserId?: string | null;
 }
 
-const CELL_STATUS_CLS: Record<string, string> = {
-  Unassigned: 'bg-studio-hover text-studio-ink-muted border-studio-line',
-  Assigned: 'bg-studio-info/10 text-studio-info border-studio-info/30',
-  InProgress: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
-  Submitted: 'bg-violet-50 text-violet-900 border-violet-300',
-  UnderReview: 'bg-studio-info/10 text-studio-info border-studio-info/30',
-  Approved: 'bg-studio-mint-soft text-studio-success border-studio-success/40',
-  ReworkRequired: 'bg-studio-danger-soft text-studio-danger border-studio-danger/30',
-};
+const cellTone = (status: string) =>
+  status === 'ReworkRequired'
+    ? 'rework'
+    : status === 'Approved'
+      ? 'done'
+      : status === 'Assigned' || status === 'InProgress'
+        ? 'todo'
+        : 'waiting';
 
 type TranslateFn = (
   key: string,
@@ -274,14 +274,14 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
     <article
       id={`assignment-${lot.id}`}
       data-testid={`task-lot-card-${lot.id}`}
-      className={`border-b border-studio-line-soft px-2 py-3 space-y-2 transition-all ${
-        isLotHighlighted ? 'border-studio-accent bg-[#FFFDF9]' : 'border-studio-line'
+      className={`max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_a]:min-h-10 border-b border-studio-line-soft px-2 py-3 space-y-2 transition-all ${
+        isLotHighlighted ? 'border-studio-accent bg-studio-hover' : 'border-studio-line'
       }`}
     >
       <div className='flex flex-wrap items-start justify-between gap-2.5'>
         <div className='space-y-1 min-w-0'>
           {showSeriesHeader && (
-            <div className='inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-studio-accent-text bg-studio-accent-soft px-2.5 py-0.5 rounded-md border border-studio-accent/30'>
+            <div className='inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-studio-accent-text bg-studio-accent-soft px-2.5 py-0.5 rounded-none border border-studio-accent/30'>
               <span>{lot.seriesTitle}</span>
               <span>·</span>
               <span>
@@ -291,7 +291,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
             </div>
           )}
           <div className='flex flex-wrap items-center gap-2'>
-            <span className='px-2.5 py-0.5 rounded-lg bg-studio-ink text-studio-paper-pure text-xs font-bold'>
+            <span className='px-2.5 py-0.5 rounded-none bg-studio-ink text-studio-paper-pure text-xs font-bold'>
               {lot.stageOrder}. {workStageLabel(lot.stageName, lang)}
             </span>
             <span className='text-xs font-mono text-studio-ink-muted'>
@@ -301,9 +301,10 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
               })}
             </span>
             {lot.isOverdue && (
-              <Badge tone='danger' size='sm'>
+              <StatusText tone='rework' className='text-studio-danger'>
+                {' '}
                 {t('collaboration.taskGrid.overdue')}
-              </Badge>
+              </StatusText>
             )}
           </div>
           {lot.brief && <p className='text-sm font-semibold text-studio-ink'>{lot.brief}</p>}
@@ -323,7 +324,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                   }),
                 )
               }
-              className='inline-flex items-center gap-1.5 rounded-xl bg-studio-success hover:opacity-90 text-studio-paper-pure px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50'
+              className='inline-flex items-center gap-1.5 rounded-none bg-studio-ink hover:opacity-90 text-studio-paper-pure px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50'
             >
               {busyKey === 'submitAll' || busyKey?.startsWith('submit:') ? (
                 <Spinner size='sm' tone='current' />
@@ -342,7 +343,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
           {isOwner && baseSeriesPath && roleUpper === 'WRITER' && (
             <Link
               to={`${baseSeriesPath}/script/editor?chapterId=${encodeURIComponent(lot.chapterId)}`}
-              className='h-8 px-3 rounded-xl border border-studio-accent-hover/30 bg-[#FFF1EC] hover:bg-[#FFE6DC] text-studio-accent-hover text-xs font-semibold inline-flex items-center gap-1.5'
+              className='focus-ring min-h-10 px-3 rounded-none border border-studio-accent-hover/30 bg-studio-hover hover:bg-studio-hover text-studio-accent-hover text-xs font-semibold inline-flex items-center gap-1.5'
             >
               <PenTool className='w-3.5 h-3.5 text-studio-accent-hover' />
               <span>
@@ -355,7 +356,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
             <Link
               to={lotHref(workspaceId, lot)}
               data-testid='lot-open-artist-desk'
-              className='h-8 px-3 rounded-xl bg-accent text-white hover:bg-accent-dark text-xs font-semibold inline-flex items-center gap-1.5'
+              className='focus-ring min-h-10 px-3 rounded-none border border-studio-line text-studio-ink hover:bg-studio-hover text-xs font-semibold inline-flex items-center gap-1.5'
             >
               <Palette className='w-3.5 h-3.5' aria-hidden='true' />
               <span>{t('collaboration.taskGrid.openArtistDesk')}</span>
@@ -364,16 +365,16 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
           {isOwner && workspaceId && baseSeriesPath && roleUpper === 'LETTERER' && (
             <Link
               to={lotHref(workspaceId, lot)}
-              className='h-8 px-3 rounded-xl border border-pink-200 bg-pink-50 hover:bg-pink-100 text-pink-900 text-xs font-semibold inline-flex items-center gap-1.5'
+              className='focus-ring min-h-10 px-3 rounded-none border border-studio-line-soft bg-studio-hover hover:bg-studio-hover text-studio-ink text-xs font-semibold inline-flex items-center gap-1.5'
             >
-              <Type className='w-3.5 h-3.5 text-pink-600' />
+              <Type className='w-3.5 h-3.5 text-studio-ink-muted' />
               <span>{t('collaboration.taskGrid.openLetteringCanvas')}</span>
             </Link>
           )}
           {baseSeriesPath && (
             <Link
               to={`${baseSeriesPath}/workspace?chapterId=${encodeURIComponent(lot.chapterId)}`}
-              className='h-8 px-3 rounded-xl border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-studio-ink text-xs font-semibold inline-flex items-center gap-1'
+              className='focus-ring min-h-10 px-3 rounded-none border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-studio-ink text-xs font-semibold inline-flex items-center gap-1'
             >
               <span>{t('collaboration.taskGrid.openGridV3')}</span>
               <ArrowUpRight className='w-3.5 h-3.5' />
@@ -421,9 +422,6 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
         {lot.tasks
           .filter((cell) => !hideCompletedCells || isOpenWorkCell(cell))
           .map((cell) => {
-            const metaCls =
-              CELL_STATUS_CLS[cell.status] ??
-              'bg-studio-hover text-studio-ink-muted border-studio-line';
             const metaLabel = t(`collaboration.taskGrid.status.${cell.status}`, cell.status);
             const canStart =
               isOwner &&
@@ -448,8 +446,8 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                 title={reworkTooltip}
                 className={`border-l border-studio-line py-1 pl-3 text-xs flex flex-col justify-between gap-2 ${
                   isHighlighted
-                    ? 'border-studio-accent bg-studio-accent-soft '
-                    : 'border-studio-line-soft '
+                    ? 'border-studio-accent bg-studio-accent-soft'
+                    : 'border-studio-line-soft'
                 }`}
               >
                 <div className='space-y-1'>
@@ -461,7 +459,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                       {attemptCount > 0 && (
                         <span
                           data-testid={`lot-cell-attempt-${cell.id}`}
-                          className='px-1.5 py-0.5 rounded bg-studio-hover border border-studio-line-soft text-xs font-mono font-semibold text-studio-ink-muted'
+                          className='px-1.5 py-0.5 rounded-none bg-studio-hover border border-studio-line-soft text-xs font-mono font-semibold text-studio-ink-muted'
                         >
                           {t('taskGridV3.attemptBadge', {
                             count: attemptCount,
@@ -469,11 +467,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                           })}
                         </span>
                       )}
-                      <span
-                        className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${metaCls}`}
-                      >
-                        {metaLabel}
-                      </span>
+                      <StatusText tone={cellTone(cell.status)}>{metaLabel}</StatusText>
                     </div>
                   </div>
 
@@ -484,7 +478,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                           ? `lot-cell-rework-reopen-${cell.id}`
                           : `lot-cell-rework-comment-${cell.id}`
                       }
-                      className='rounded-lg bg-studio-danger-soft border border-studio-danger/30 px-2 py-1 text-xs text-studio-danger'
+                      className='rounded-none bg-studio-danger-soft border border-studio-danger/30 px-2 py-1 text-xs text-studio-danger'
                     >
                       {reworkDisplay.kind === 'reopen' ? (
                         <>
@@ -513,7 +507,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                   )}
 
                   {cell.isInputOutdated && (
-                    <div className='rounded-lg bg-studio-warning-soft border border-studio-warning-line px-2 py-1 text-xs text-studio-warning'>
+                    <div className='rounded-none bg-studio-hover border border-studio-line px-2 py-1 text-xs text-studio-ink-muted'>
                       <span className='font-semibold'>
                         {t('collaboration.taskGrid.inputOutdatedLabel')}
                       </span>{' '}
@@ -534,7 +528,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                       return (
                         <div
                           data-testid={`lot-cell-flagged-panels-${cell.id}`}
-                          className='inline-flex items-center gap-1 rounded-md border border-studio-danger/30 bg-studio-danger-soft px-2 py-0.5 text-xs font-semibold text-studio-danger'
+                          className='inline-flex items-center gap-1 rounded-none border border-studio-danger/30 bg-studio-danger-soft px-2 py-0.5 text-xs font-semibold text-studio-danger'
                         >
                           <AlertTriangle
                             className='w-3 h-3 shrink-0 text-studio-danger'
@@ -555,7 +549,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
 
                   {canStart && !cell.isStartable && (
                     <p className='text-xs text-studio-ink-subtle flex items-center gap-1'>
-                      <Lock className='w-3 h-3 text-studio-warning shrink-0' />
+                      <Lock className='w-3 h-3 text-studio-ink-muted shrink-0' />
                       <span>{t('collaboration.taskGrid.waitingPrerequisite')}</span>
                     </p>
                   )}
@@ -569,7 +563,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                         data-testid={`start-lot-cell-${cell.id}`}
                         disabled={!cell.isStartable || busyKey !== null}
                         onClick={() => void handleStartCell(cell)}
-                        className='inline-flex items-center gap-1 rounded-lg bg-studio-ink hover:opacity-90 text-studio-paper-pure px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
+                        className='inline-flex items-center gap-1 rounded-none bg-studio-ink hover:opacity-90 text-studio-paper-pure px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
                       >
                         {busyKey === `start:${cell.id}` ? (
                           <Spinner size='xs' tone='current' />
@@ -591,7 +585,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                         onClick={() =>
                           void handleSubmitCells([cell.id], cellScopeLabel(cell.pageNumber, t))
                         }
-                        className='inline-flex items-center gap-1 rounded-lg bg-studio-success hover:opacity-90 text-studio-paper-pure px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
+                        className='inline-flex items-center gap-1 rounded-none bg-studio-ink hover:opacity-90 text-studio-paper-pure px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
                       >
                         {busyKey === `submit:${cell.id}` ? (
                           <Spinner size='xs' tone='current' />
@@ -607,7 +601,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                         data-testid={`withdraw-lot-cell-${cell.id}`}
                         disabled={busyKey !== null}
                         onClick={() => void handleWithdrawCell(cell)}
-                        className='inline-flex items-center gap-1 rounded-lg border border-studio-warning-line bg-studio-warning-soft hover:bg-studio-warning-soft text-studio-warning px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
+                        className='inline-flex items-center gap-1 rounded-none border border-studio-line bg-studio-hover hover:bg-studio-hover text-studio-ink-muted px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
                       >
                         {busyKey === `withdraw:${cell.id}` ? (
                           <Spinner size='xs' tone='current' />
@@ -674,7 +668,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
     reviewerName ||
     (item.reviewerUserId ? item.reviewerUserId.slice(0, 8) : 'Editor');
   const scope = cellScopeLabel(item.pageNumber, t);
-  const metaCls = CELL_STATUS_CLS[item.status] ?? CELL_STATUS_CLS.Submitted;
+
   const metaLabel = t(`collaboration.taskGrid.status.${item.status}`, item.status);
 
   const submissionId = item.currentSubmissionId ?? null;
@@ -778,13 +772,13 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
     <article
       id={`assignment-${item.taskId}`}
       data-testid={`grid-review-card-${item.taskId}`}
-      className={`border-b border-studio-line-soft px-2 py-3 space-y-3 ${
-        highlighted ? 'border-studio-accent bg-[#FFFDF9]' : 'border-studio-line'
+      className={`max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_a]:min-h-10 border-b border-studio-line-soft px-2 py-3 space-y-3 ${
+        highlighted ? 'border-studio-accent bg-studio-hover' : 'border-studio-line'
       }`}
     >
       <div className='flex flex-wrap items-start justify-between gap-2.5'>
         <div className='space-y-1'>
-          <div className='inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-studio-accent-text bg-studio-accent-soft px-2.5 py-0.5 rounded-md border border-studio-accent/30'>
+          <div className='inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-studio-accent-text bg-studio-accent-soft px-2.5 py-0.5 rounded-none border border-studio-accent/30'>
             <span>{item.seriesTitle}</span>
             <span>·</span>
             <span>
@@ -793,35 +787,21 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
             </span>
           </div>
           <div className='flex flex-wrap items-center gap-2'>
-            <span className='px-2.5 py-0.5 rounded-lg bg-studio-ink text-studio-paper-pure text-xs font-bold'>
+            <span className='px-2.5 py-0.5 rounded-none bg-studio-ink text-studio-paper-pure text-xs font-bold'>
               {workStageLabel(item.stageName, lang)}
             </span>
-            <Badge tone='neutral' size='sm'>
-              {scope}
-            </Badge>
-            <span className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${metaCls}`}>
-              {metaLabel}
-            </span>
+            <span className='text-xs text-studio-ink-muted'>{scope}</span>
+            <StatusText tone={cellTone(item.status)}>{metaLabel}</StatusText>
             {item.status === 'Submitted' &&
               Boolean(currentUserId && item.reviewerUserId === currentUserId) && (
-                <Badge
-                  tone='brand'
-                  size='sm'
-                  dot
-                  data-testid={`grid-review-assigned-to-you-${item.taskId}`}
-                >
+                <StatusText tone='todo' data-testid={`grid-review-assigned-to-you-${item.taskId}`}>
                   {t('taskGridV3.assignedToYouChip', 'Được phân cho bạn')}
-                </Badge>
+                </StatusText>
               )}
             {item.isInputOutdated && (
-              <Badge
-                tone='warning'
-                size='sm'
-                icon={<AlertTriangle aria-hidden='true' />}
-                data-testid={`grid-review-input-outdated-${item.taskId}`}
-              >
+              <StatusText tone='todo' data-testid={`grid-review-input-outdated-${item.taskId}`}>
                 {t('taskGridV3.inputOutdatedBadge', 'Đầu vào đã đổi')}
-              </Badge>
+              </StatusText>
             )}
             {item.attemptNumber != null && (
               <span className='text-xs font-mono text-studio-ink-muted'>
@@ -834,7 +814,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
         {workspaceId && item.seriesId && (
           <Link
             to={`/workspaces/${workspaceId}/series/${item.seriesId}/workspace?chapterId=${encodeURIComponent(item.chapterId)}`}
-            className='h-8 px-3 rounded-xl border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-studio-ink text-xs font-semibold inline-flex items-center gap-1'
+            className='focus-ring min-h-10 px-3 rounded-none border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-studio-ink text-xs font-semibold inline-flex items-center gap-1'
           >
             <span>{t('collaboration.taskGrid.viewOnGridV3')}</span>
             <ArrowUpRight className='w-3.5 h-3.5' />
@@ -882,10 +862,10 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
       {isLockedByOtherReviewer && (
         <div
           data-testid={`locked-by-reviewer-${item.taskId}`}
-          className='p-2.5 rounded-xl bg-studio-info/10 border border-studio-info/30 text-studio-info text-xs flex items-center justify-between gap-2 flex-wrap'
+          className='p-2.5 rounded-none bg-studio-hover border border-studio-line/30 text-studio-ink-muted text-xs flex items-center justify-between gap-2 flex-wrap'
         >
           <span className='inline-flex items-center gap-1.5 font-semibold'>
-            <Lock className='w-3.5 h-3.5 text-studio-info shrink-0' />
+            <Lock className='w-3.5 h-3.5 text-studio-ink-muted shrink-0' />
             <span>
               {t('taskGridV3.underReviewBy', {
                 name: resolvedReviewerName,
@@ -899,7 +879,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
               data-testid={`force-release-review-${item.taskId}`}
               disabled={busy !== null}
               onClick={() => void handleReleaseReview()}
-              className='inline-flex items-center gap-1 rounded-lg border border-studio-info/30 bg-studio-paper-pure hover:bg-studio-info/10 text-studio-info px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50'
+              className='inline-flex items-center gap-1 rounded-none border border-studio-line/30 bg-studio-paper-pure hover:bg-studio-hover text-studio-ink-muted px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50'
             >
               {busy === 'release' ? (
                 <Spinner size='xs' tone='current' />
@@ -916,9 +896,9 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
         {isSelfSubmission ? (
           <span
             data-testid={`self-review-locked-${item.taskId}`}
-            className='inline-flex items-center gap-1.5 rounded-xl border border-studio-warning-line bg-studio-warning-soft px-3 py-1.5 text-xs font-semibold text-studio-warning'
+            className='inline-flex items-center gap-1.5 rounded-none border border-studio-line bg-studio-hover px-3 py-1.5 text-xs font-semibold text-studio-ink-muted'
           >
-            <Lock className='w-3.5 h-3.5 text-studio-warning' />
+            <Lock className='w-3.5 h-3.5 text-studio-ink-muted' />
             <span>{t('collaboration.taskGrid.selfReviewLocked')}</span>
           </span>
         ) : (
@@ -934,7 +914,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
               }
               title={!submissionId ? t('collaboration.taskGrid.missingSubmissionId') : undefined}
               onClick={() => void handleApprove()}
-              className='inline-flex items-center gap-1.5 rounded-xl bg-studio-success hover:opacity-90 text-studio-paper-pure px-3.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+              className='inline-flex items-center gap-1.5 rounded-none bg-studio-ink hover:opacity-90 text-studio-paper-pure px-3.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
             >
               {busy === 'approve' ? (
                 <Spinner size='sm' tone='current' />
@@ -948,7 +928,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
               data-testid={`reject-grid-task-toggle-${item.taskId}`}
               disabled={busy !== null || isLockedByOtherReviewer}
               onClick={() => setRejectOpen((v) => !v)}
-              className='inline-flex items-center gap-1.5 rounded-xl border border-studio-danger/30 bg-studio-danger-soft hover:bg-studio-danger-soft text-studio-danger px-3.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+              className='inline-flex items-center gap-1.5 rounded-none border border-studio-danger/30 bg-studio-danger-soft hover:bg-studio-danger-soft text-studio-danger px-3.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
             >
               <RotateCcw className='w-3.5 h-3.5' />
               <span>{t('collaboration.taskGrid.requestChangesBtn')}</span>
@@ -960,7 +940,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
                   data-testid={`release-own-review-${item.taskId}`}
                   disabled={busy !== null}
                   onClick={() => void handleReleaseReview()}
-                  className='inline-flex items-center gap-1.5 rounded-xl border border-studio-info/30 bg-studio-info/10 hover:bg-studio-info/10 text-studio-info px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50'
+                  className='inline-flex items-center gap-1.5 rounded-none border border-studio-line/30 bg-studio-hover hover:bg-studio-hover text-studio-ink-muted px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50'
                 >
                   {busy === 'release' ? (
                     <Spinner size='sm' tone='current' />
@@ -976,7 +956,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
         <button
           type='button'
           onClick={() => void toggleHistory()}
-          className='inline-flex items-center gap-1.5 rounded-xl border border-studio-line bg-studio-paper-pure hover:bg-studio-hover text-studio-ink-muted px-3 py-1.5 text-xs font-semibold cursor-pointer'
+          className='inline-flex items-center gap-1.5 rounded-none border border-studio-line bg-studio-paper-pure hover:bg-studio-hover text-studio-ink-muted px-3 py-1.5 text-xs font-semibold cursor-pointer'
         >
           <History className='w-3.5 h-3.5' />
           <span>{t('collaboration.taskGrid.historyBtn')}</span>
@@ -986,14 +966,14 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
       {!isSelfSubmission && !submissionId && (
         <p
           data-testid={`missing-submission-reason-${item.taskId}`}
-          className='text-xs text-studio-warning bg-studio-warning-soft border border-studio-warning-line rounded-lg px-2.5 py-1.5'
+          className='text-xs text-studio-ink-muted bg-studio-hover border border-studio-line rounded-none px-2.5 py-1.5'
         >
           {t('collaboration.taskGrid.missingSubmissionId')}
         </p>
       )}
 
       {rejectOpen && !isSelfSubmission && (
-        <div className='rounded-xl border border-studio-danger/30 bg-studio-danger-soft p-3 space-y-2'>
+        <div className='rounded-none border border-studio-danger/30 bg-studio-danger-soft p-3 space-y-2'>
           <PanelChangeItemsPicker
             pageId={item.pageId}
             panels={item.pageId ? undefined : []}
@@ -1008,7 +988,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
             onChange={(e) => setComment(e.target.value)}
             placeholder={t('review.changeItemsPicker.summaryPlaceholder')}
             aria-label={t('review.changeItemsPicker.summaryLabel')}
-            className='w-full rounded-lg border border-studio-danger/30 bg-studio-paper-pure px-2.5 py-1.5 text-xs text-studio-ink'
+            className='w-full rounded-none border border-studio-danger/30 bg-studio-paper-pure px-2.5 py-1.5 text-xs text-studio-ink'
           />
           <ReworkDueField
             value={reworkDue}
@@ -1023,7 +1003,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
                 checked={aiDeviatesFromPrev}
                 onChange={(e) => setAiDeviatesFromPrev(e.target.checked)}
                 data-testid={`reject-grid-task-deviates-${item.taskId}`}
-                className='h-3.5 w-3.5 rounded border-studio-line text-studio-danger'
+                className='h-3.5 w-3.5 rounded-none border-studio-line text-studio-danger'
               />
               <span>{t('collaboration.taskGrid.aiDeviatesLabel')}</span>
             </label>
@@ -1037,7 +1017,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
                 setChangeItems([]);
                 setAiDeviatesFromPrev(false);
               }}
-              className='px-2.5 py-1 rounded-lg border border-studio-line bg-studio-paper-pure text-xs font-semibold text-studio-ink-muted cursor-pointer'
+              className='px-2.5 py-1 rounded-none border border-studio-line bg-studio-paper-pure text-xs font-semibold text-studio-ink-muted cursor-pointer'
             >
               {t('collaboration.taskGrid.cancel')}
             </button>
@@ -1046,7 +1026,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
               data-testid={`confirm-reject-grid-task-${item.taskId}`}
               disabled={busy !== null || getPanelChangeItemsIssue(changeItems) !== null}
               onClick={() => void handleRequestChanges()}
-              className='inline-flex items-center gap-1 rounded-lg bg-studio-danger hover:opacity-90 text-studio-paper-pure px-3 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50'
+              className='inline-flex items-center gap-1 rounded-none bg-studio-danger hover:opacity-90 text-studio-paper-pure px-3 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50'
             >
               {busy === 'reject' && <Spinner size='xs' tone='current' />}
               <span>{t('collaboration.taskGrid.sendChangesBtn')}</span>
@@ -1086,10 +1066,10 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
                   {sub.aiMarked && (
                     <div
                       data-testid={`workcard-submission-ai-mark-${sub.id}`}
-                      className={`inline-flex flex-wrap items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                      className={`inline-flex flex-wrap items-center gap-1 rounded-none border px-2 py-0.5 text-xs font-semibold ${
                         sub.aiReviewedByUserId
-                          ? 'border-studio-success/40 bg-studio-mint-soft text-studio-success'
-                          : 'border-violet-200 bg-violet-50 text-violet-800'
+                          ? 'border-studio-line/40 bg-studio-hover text-studio-ink-muted'
+                          : 'border-studio-line-soft bg-studio-hover text-studio-ink'
                       }`}
                     >
                       <span>

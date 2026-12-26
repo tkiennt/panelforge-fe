@@ -2,23 +2,13 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, FileDown, X } from 'lucide-react';
 import { exportService, type ExportJobDto, type ExportPresetCode } from '@/services/export.service';
-import { Badge, Button } from '@/shared/ui';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
+import { Button } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { formatDateTime } from '@/shared/ui/dashboard/format';
 import { useTranslation } from '@/lib/i18n';
 
 const FORMATS: ExportPresetCode[] = ['PDF', 'CBZ', 'PAGE_IMAGES', 'WEBTOON', 'OPEN_JSON'];
-
-const STATUS_TONE: Record<
-  ExportJobDto['status'],
-  'warning' | 'info' | 'success' | 'danger' | 'neutral'
-> = {
-  Queued: 'warning',
-  Processing: 'info',
-  Completed: 'success',
-  Failed: 'danger',
-  Cancelled: 'neutral',
-};
 
 const isRunning = (jobs: ExportJobDto[]) =>
   jobs.some((j) => j.status === 'Queued' || j.status === 'Processing');
@@ -82,11 +72,12 @@ export const ChapterExportPanel: React.FC<ChapterExportPanelProps> = ({
 
   return (
     <Panel
+      emphasis='frame'
       icon={FileDown}
       title={t('production.postTab.exportTitle', 'Xuất file')}
       actions={
         <Button
-          variant='primary'
+          variant='secondary'
           size='sm'
           loading={createJobs.isPending}
           disabled={formats.length === 0}
@@ -102,9 +93,9 @@ export const ChapterExportPanel: React.FC<ChapterExportPanelProps> = ({
         {FORMATS.map((code) => (
           <label
             key={code}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs cursor-pointer transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1 min-h-10 focus-within:outline-2 focus-within:outline-studio-focus-ring border text-xs cursor-pointer transition-colors ${
               formats.includes(code)
-                ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text font-semibold'
+                ? 'border-studio-ink bg-studio-hover text-studio-ink font-semibold'
                 : 'border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:border-studio-line-control hover:text-studio-ink'
             }`}
           >
@@ -122,18 +113,27 @@ export const ChapterExportPanel: React.FC<ChapterExportPanelProps> = ({
       {jobs.length > 0 && (
         <ul className='mt-3 divide-y divide-studio-line-soft text-xs'>
           {jobs.map((job) => (
-            <li key={job.id} className='flex items-center gap-2 py-2'>
+            <li key={job.id} className='flex flex-wrap items-center gap-2 py-2'>
               <span className='font-semibold text-studio-ink'>{job.format}</span>
-              <Badge tone={STATUS_TONE[job.status]}>
+              <StatusText
+                tone={
+                  job.status === 'Completed'
+                    ? 'done'
+                    : job.status === 'Failed'
+                      ? 'rework'
+                      : 'waiting'
+                }
+              >
+                {' '}
                 {t(`producer.exportView.status.${job.status}`)}
-              </Badge>
+              </StatusText>
               <span className='text-studio-ink-muted tabular-nums'>
                 {formatDateTime(job.createdAt)}
               </span>
               <span className='flex-1' />
               {job.status === 'Completed' && (
                 <Button
-                  variant='success'
+                  variant='secondary'
                   size='sm'
                   leadingIcon={<Download aria-hidden='true' />}
                   onClick={() => download.mutate(job)}

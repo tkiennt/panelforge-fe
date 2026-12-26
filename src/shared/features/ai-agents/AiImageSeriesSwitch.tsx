@@ -36,16 +36,14 @@ export const AiImageSeriesSwitch: React.FC<AiImageSeriesSwitchProps> = ({
   return (
     <label
       className={cn(
-        'flex items-start justify-between gap-4 rounded-xl border p-3.5 transition-colors',
-        checked
-          ? 'border-violet-300 bg-violet-50/70 dark:border-violet-800 dark:bg-violet-950/30'
-          : 'border-studio-line-soft bg-studio-paper-pure',
+        'flex items-start justify-between gap-4 border-t pt-3.5 transition-colors',
+        checked ? 'border-studio-ink' : 'border-studio-line-soft bg-studio-paper-pure',
         isDisabled ? 'cursor-not-allowed' : 'cursor-pointer',
         className,
       )}
     >
       <span className='flex min-w-0 items-start gap-2.5'>
-        <Sparkles aria-hidden='true' className='mt-0.5 h-4 w-4 shrink-0 text-violet-600' />
+        <Sparkles aria-hidden='true' className='mt-0.5 h-4 w-4 shrink-0 text-studio-ink-muted' />
         <span className='flex min-w-0 flex-col gap-1'>
           <span className='text-sm font-semibold text-studio-ink'>
             {t('features.aiStudio.switch.label')}
@@ -73,15 +71,15 @@ export const AiImageSeriesSwitch: React.FC<AiImageSeriesSwitchProps> = ({
         <span
           aria-hidden='true'
           className={cn(
-            'h-6 w-11 rounded-full transition-colors duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-violet-500/40',
-            checked ? 'bg-violet-600' : 'bg-stone-300 dark:bg-stone-600',
+            'h-6 w-11 rounded-none transition-colors duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-studio-focus-ring',
+            checked ? 'bg-studio-ink' : 'bg-studio-line-control',
             isDisabled && 'opacity-50',
           )}
         />
         <span
           aria-hidden='true'
           className={cn(
-            'pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-studio-paper-pure shadow-xs transition-transform duration-150',
+            'pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-none bg-studio-paper-pure shadow-xs transition-transform duration-150',
             checked ? 'translate-x-5' : 'translate-x-0',
           )}
         />

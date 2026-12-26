@@ -1,3 +1,4 @@
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   X,
@@ -35,17 +36,7 @@ import {
 } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  CountChip,
-  Drawer,
-  Modal,
-  Spinner,
-  useEscapeKey,
-} from '@/shared/ui';
+import { Alert, Button, Card, CountChip, Drawer, Modal, Spinner, useEscapeKey } from '@/shared/ui';
 import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 import { cn } from '@/lib/utils';
 import { translate, useTranslation } from '@/lib/i18n';
@@ -203,6 +194,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
 
   return (
     <Modal
+      className='rounded-none border border-studio-ink max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_select]:min-h-10 max-sm:[&_a]:min-h-10 [&_button]:rounded-none [&_button]:focus-visible:outline-2 [&_button]:focus-visible:outline-studio-focus-ring'
       isOpen={isOpen}
       onClose={onClose}
       dismissible={!isSubmitting}
@@ -233,7 +225,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
           </span>
           <div
             data-testid='define-entity-name-readonly'
-            className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-lg text-xs font-bold text-studio-ink-muted select-none cursor-not-allowed'
+            className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-none text-xs font-bold text-studio-ink-muted select-none cursor-not-allowed'
           >
             {entity.name}
           </div>
@@ -267,7 +259,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
             }}
             placeholder={t('bible.addEntityModal.variantPlaceholder')}
             data-testid='define-entity-stage-input'
-            className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-lg text-xs text-studio-ink placeholder:text-studio-ink-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent disabled:opacity-60'
+            className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-none text-xs text-studio-ink placeholder:text-studio-ink-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent disabled:opacity-60'
           />
         </div>
 
@@ -301,7 +293,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
             }}
             placeholder={t('bible.defineStub.descriptionPlaceholder')}
             data-testid='define-entity-description-input'
-            className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-lg text-xs text-studio-ink placeholder:text-studio-ink-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent disabled:opacity-60'
+            className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-none text-xs text-studio-ink placeholder:text-studio-ink-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent disabled:opacity-60'
           />
         </div>
 
@@ -316,7 +308,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
             type='button'
             disabled={isSubmitting}
             onClick={onClose}
-            className='px-3.5 py-1.5 rounded-lg border border-studio-line-soft hover:bg-studio-hover text-studio-ink-muted text-xs font-semibold cursor-pointer disabled:opacity-50'
+            className='max-sm:min-h-10 max-sm:min-w-10 focus-ring px-3.5 py-1.5 rounded-none border border-studio-line-soft hover:bg-studio-hover text-studio-ink-muted text-xs font-semibold cursor-pointer disabled:opacity-50'
           >
             {t('bible.defineStub.cancel')}
           </button>
@@ -324,7 +316,7 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
             type='submit'
             disabled={isSubmitting || !description.trim()}
             data-testid='save-define-stub-btn'
-            className='px-4 py-1.5 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed'
+            className='max-sm:min-h-10 max-sm:min-w-10 focus-ring px-4 py-1.5 rounded-none bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
           >
             {isSubmitting ? (
               <Spinner size='sm' tone='current' />
@@ -1618,20 +1610,18 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     <span className='font-mono font-bold text-studio-ink shrink-0'>
                       v{rev.versionNumber}
                     </span>
-                    <Badge
-                      size='sm'
+                    <StatusText
                       tone={
                         isCanon
-                          ? 'success'
-                          : rev.reviewStatus === 'ConceptSubmitted'
-                            ? 'warning'
-                            : rev.reviewStatus === 'ReworkRequired'
-                              ? 'danger'
-                              : 'neutral'
+                          ? 'done'
+                          : rev.reviewStatus === 'ReworkRequired'
+                            ? 'rework'
+                            : 'waiting'
                       }
                     >
+                      {' '}
                       {revisionStatusLabel(rev.reviewStatus)}
-                    </Badge>
+                    </StatusText>
                     {(rev.currentConceptVersionNumber || 0) > 1 && (
                       <span className='text-xs px-1.5 py-0.5 bg-studio-hover text-studio-ink-muted border border-studio-line-soft whitespace-nowrap'>
                         Bản vẽ lần {rev.currentConceptVersionNumber}
@@ -1694,10 +1684,10 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             <div className='flex items-center justify-between'>
               <span className='font-bold text-studio-ink flex items-center gap-1.5'>
                 <span
-                  className={`w-2 h-2 rounded-full ${
+                  className={`w-2 h-2 rounded-none ${
                     activeRevision?.reviewStatus === 'CanonLocked'
-                      ? 'bg-studio-success'
-                      : 'bg-studio-warning'
+                      ? 'bg-studio-ink'
+                      : 'bg-studio-ink'
                   }`}
                 />
                 v{activeRevision?.versionNumber ?? 1} (
@@ -1861,9 +1851,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
           <div className='flex items-center gap-1.5 flex-wrap text-xs'>
             <span className='font-semibold text-studio-ink'>{waitingFor}</span>
             {isMyTurn && (
-              <Badge tone='neutral' size='sm'>
+              <StatusText tone='waiting'>
                 {t('bible.detailModal.yourTurn', 'Đến lượt bạn')}
-              </Badge>
+              </StatusText>
             )}
           </div>
         )}
@@ -1881,7 +1871,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const modalContent = (
     <section
       ref={modalContainerRef}
-      className='@container/dossier space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none'
+      className='max-sm:[&_button]:min-h-10! max-sm:[&_button]:min-w-10! max-sm:[&_input:not([type=checkbox])]:min-h-10! @container/dossier space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none'
       aria-labelledby='bible-entity-title'
       data-testid='bible-entity-workbench'
     >
@@ -1892,7 +1882,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             ref={closeButtonRef}
             type='button'
             onClick={onClose}
-            className='focus-ring flex size-10 shrink-0 cursor-pointer items-center justify-center border border-studio-ink bg-studio-paper-pure text-studio-ink transition-colors hover:bg-studio-hover'
+            className='max-sm:min-h-10 max-sm:min-w-10 focus-ring flex size-10 shrink-0 cursor-pointer items-center justify-center border border-studio-ink bg-studio-paper-pure text-studio-ink transition-colors hover:bg-studio-hover'
             title={t('bible.detailModal.backToBibleTitle', 'Quay lại danh sách Series Bible (Esc)')}
             aria-label={t('bible.detailModal.closeAria')}
           >
@@ -1923,20 +1913,18 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   </span>
                 )}
                 {isStubEntity && (
-                  <Badge tone='warning' size='sm' data-testid='stub-badge-detail'>
+                  <StatusText tone='waiting' data-testid='stub-badge-detail'>
                     {t('bible.defineStub.badge', 'Chưa định nghĩa')}
-                  </Badge>
+                  </StatusText>
                 )}
                 {entity.isCrowd && (
-                  <Badge
-                    tone='success'
-                    size='sm'
-                    icon={<Users aria-hidden='true' />}
+                  <StatusText
+                    tone='done'
                     data-testid='crowd-badge-detail'
                     title={t('bible.crowd.help')}
                   >
                     {t('bible.crowd.badge')}
-                  </Badge>
+                  </StatusText>
                 )}
               </div>
               <h2
@@ -1946,9 +1934,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 {entity.name}
               </h2>
               {entity.latestDraftVersionNumber != null && (
-                <Badge tone='warning' size='sm' data-testid='pending-draft-badge-detail'>
+                <StatusText tone='waiting' data-testid='pending-draft-badge-detail'>
                   {t('bible.view.pendingDraftBadge', { n: entity.latestDraftVersionNumber })}
-                </Badge>
+                </StatusText>
               )}
             </div>
             <p className='mt-0.5 text-[13px] text-studio-ink-muted'>
@@ -1980,7 +1968,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             {!isArtistUser && (
               <>
                 {!isVisualDesign && (
-                  <Badge icon={<User aria-hidden='true' />}>
+                  <StatusText tone='waiting'>
                     {isProducerUser
                       ? t('bible.detailModal.roleProducer')
                       : isWriterUser
@@ -1988,7 +1976,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                         : isEditorUser
                           ? t('bible.detailModal.roleEditor')
                           : t('bible.detailModal.roleViewer')}
-                  </Badge>
+                  </StatusText>
                 )}
                 {onToggleCrowd && (
                   <Button
@@ -2029,7 +2017,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       <span>{t('bible.defineStub.action')}</span>
                     </button>
                   ) : (
-                    <span className='px-3 py-1.5 rounded-full bg-studio-hover border border-studio-line-soft text-studio-ink-muted text-xs font-medium flex items-center gap-1.5'>
+                    <span className='px-3 py-1.5 rounded-none bg-studio-hover border border-studio-line-soft text-studio-ink-muted text-xs font-medium flex items-center gap-1.5'>
                       <Lock className='w-3.5 h-3.5 text-studio-ink-subtle' />
                       {t('bible.detailModal.readOnlyNotice')}
                     </span>
@@ -2052,7 +2040,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   </Button>
                 ) : (
                   !isVisualDesign && (
-                    <span className='px-3 py-1.5 rounded-full bg-studio-hover border border-studio-line-soft text-studio-ink-muted text-xs font-medium flex items-center gap-1.5'>
+                    <span className='px-3 py-1.5 rounded-none bg-studio-hover border border-studio-line-soft text-studio-ink-muted text-xs font-medium flex items-center gap-1.5'>
                       <Lock className='w-3.5 h-3.5 text-studio-ink-subtle' />
                       {isArtist
                         ? t('bible.detailModal.artistVariantsNotice')
@@ -2132,14 +2120,13 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           </span>
                         )
                       ) : (
-                        <Badge
-                          tone='neutral'
-                          size='sm'
+                        <StatusText
+                          tone='waiting'
                           data-testid={`default-era-badge-${variant.variantKey}`}
                         >
                           <Star className='w-3 h-3' />
                           {t('bible.detailModal.defaultEraBadge')}
-                        </Badge>
+                        </StatusText>
                       ))}
 
                     {variant.isLocked ? (
@@ -2158,10 +2145,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     )}
 
                     {pendingDraftRev && variant.isLocked && !isArtistUser && (
-                      <Badge
-                        tone='warning'
-                        size='sm'
-                        dot
+                      <StatusText
+                        tone='waiting'
                         title={t('bible.detailModal.draftVersionTooltip', {
                           version: pendingDraftRev.versionNumber || 2,
                           defaultValue: `Có bản nháp v${pendingDraftRev.versionNumber || 2}`,
@@ -2169,7 +2154,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       >
                         {t('bible.detailModal.draftBadge', 'Bản nháp')}{' '}
                         <span className='font-mono'>v{pendingDraftRev.versionNumber || 2}</span>
-                      </Badge>
+                      </StatusText>
                     )}
                   </button>
                 );
@@ -2218,7 +2203,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   data-testid='bible-usages'
                 >
                   <div className='flex items-center gap-1.5 rounded-none border-b border-studio-line-soft bg-studio-paper-pure px-4 py-3 text-sm font-bold text-studio-ink'>
-                    <FileText className='w-4 h-4 text-accent-dark shrink-0' />
+                    <FileText className='w-4 h-4 text-studio-ink shrink-0' />
                     <span className='truncate'>{t('bible.detailModal.scriptAppearances')}</span>
                   </div>
                   <div className='min-h-0 p-3 xl:flex-1 xl:overflow-y-auto custom-scrollbar'>
@@ -2253,13 +2238,13 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 {u.isScriptFrozen ? t('bible.detailModal.scriptFrozen') : ''}
                               </span>
                             </span>
-                            <Badge tone={u.isCanonSatisfied ? 'success' : 'danger'} size='sm'>
+                            <StatusText tone={u.isCanonSatisfied ? 'done' : 'todo'}>
                               {u.isCanonSatisfied
                                 ? t('bible.detailModal.canonSatisfied')
                                 : isVisualDesign
                                   ? t('bible.detailModal.notCanonLocked')
                                   : t('bible.detailModal.noEffectiveVersion')}
-                            </Badge>
+                            </StatusText>
                           </li>
                         ))}
                       </ul>
@@ -2310,7 +2295,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 // Trạng thái "Đã khoá Canon" đã có ở badge và stepper phía trên: ở đây chỉ còn lần sửa · ngày duyệt.
                 <div className='flex min-w-0 flex-wrap items-center gap-2 text-xs text-studio-ink-muted'>
                   <CheckCircle2
-                    className='h-4 w-4 shrink-0 text-studio-success'
+                    className='h-4 w-4 shrink-0 text-studio-ink-muted'
                     aria-hidden='true'
                   />
                   <span className='font-semibold'>
@@ -2354,6 +2339,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           <Button
                             variant='ai'
                             size='sm'
+                            className='max-sm:min-h-10 max-sm:min-w-10 focus-ring min-h-10 rounded-none'
                             leadingIcon={<Palette className='h-3.5 w-3.5' aria-hidden='true' />}
                             disabled={Boolean(aiModelSheetDisabledReason)}
                             title={aiModelSheetDisabledReason ?? undefined}
@@ -2370,8 +2356,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           <Button
                             type='button'
                             size='sm'
-                            variant='primary'
-                            className='min-h-9 rounded-none'
+                            variant={conceptFile ? 'secondary' : 'primary'}
+                            className='max-sm:min-h-10 max-sm:min-w-10 focus-ring min-h-10 rounded-none'
                             leadingIcon={<Upload className='h-3.5 w-3.5' />}
                             onClick={() => conceptFileInputRef.current?.click()}
                             data-testid={
@@ -2388,7 +2374,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             type='button'
                             size='sm'
                             variant='secondary'
-                            className='min-h-9 rounded-none'
+                            className='max-sm:min-h-10 max-sm:min-w-10 focus-ring min-h-10 rounded-none'
                             leadingIcon={<RotateCcw className='h-3.5 w-3.5' />}
                             onClick={() => conceptFileInputRef.current?.click()}
                             data-testid='detail-artist-resubmit-btn'
@@ -2403,7 +2389,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               type='button'
                               size='sm'
                               variant='secondary'
-                              className='min-h-9 rounded-none'
+                              className='max-sm:min-h-10 max-sm:min-w-10 focus-ring min-h-10 rounded-none'
                               disabled
                               title={artistBlockedReason}
                               data-testid='detail-artist-rework-btn'
@@ -2420,7 +2406,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                         <p
                           id={aiModelSheetReasonId}
                           data-testid='bible-ai-sheet-blocked-reason'
-                          className='text-xs font-medium text-amber-800'
+                          className='text-xs font-medium text-studio-ink'
                         >
                           {aiModelSheetDisabledReason}
                         </p>
@@ -2452,7 +2438,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                     type='button'
                                     onClick={clearConceptFile}
                                     disabled={isSubmittingConcept}
-                                    className='px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-pure disabled:opacity-50'
+                                    className='max-sm:min-h-10 max-sm:min-w-10 focus-ring px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-pure disabled:opacity-50'
                                   >
                                     {t('common.actions.cancel', 'Huỷ')}
                                   </button>
@@ -2499,7 +2485,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           )}
                           <button
                             type='button'
-                            className='group relative flex h-[clamp(18rem,58dvh,44rem)] w-full cursor-pointer items-center justify-center overflow-hidden bg-studio-hover p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]'
+                            className='max-sm:min-h-10 max-sm:min-w-10 focus-ring group relative flex h-[clamp(18rem,58dvh,44rem)] w-full cursor-pointer items-center justify-center overflow-hidden bg-studio-hover p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]'
                             data-testid='artwork-preview'
                             onClick={() =>
                               onZoomImage({
@@ -2649,7 +2635,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                               : 'border-studio-line hover:border-studio-line-control bg-studio-hover hover:bg-studio-hover'
                           }`}
                         >
-                          <div className='w-14 h-14 rounded-none bg-studio-hover border border-studio-line flex items-center justify-center text-studio-ink-subtle group-hover:scale-105 group-hover:bg-stone-700 group-hover:text-white transition-all'>
+                          <div className='w-14 h-14 rounded-none bg-studio-hover border border-studio-line flex items-center justify-center text-studio-ink-subtle group-hover:scale-105 group-hover:bg-studio-ink group-hover:text-studio-paper-pure transition-all'>
                             <Upload className='w-7 h-7' />
                           </div>
                           <div className='max-w-md'>
@@ -2666,7 +2652,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                     type='button'
                                     disabled={Boolean(artistBlockedReason)}
                                     onClick={() => onOpenAddRevision(entity)}
-                                    className='inline-flex items-center gap-2 px-6 py-2.5 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink rounded-none text-xs font-bold transition-all cursor-pointer active:scale-[0.98]'
+                                    className='inline-flex items-center gap-2 px-6 py-2.5 border border-studio-line bg-studio-paper-pure hover:bg-studio-hover text-studio-ink rounded-none text-xs font-bold transition-all cursor-pointer active:scale-[0.98]'
                                     title={t(
                                       'bible.detailModal.uploadModelSheetTitle',
                                       'Chọn bản vẽ tham chiếu',
@@ -2725,11 +2711,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 disabled={isEndorsing}
                                 aria-pressed={Boolean(activeRevision.writerEndorsement?.endorsed)}
                                 onClick={() => void handleToggleEndorse(activeRevision)}
-                                variant={
-                                  activeRevision.writerEndorsement?.endorsed
-                                    ? 'secondary'
-                                    : 'primary'
-                                }
+                                variant='secondary'
                                 data-testid='detail-writer-endorse-btn'
                               >
                                 <Check className='w-3.5 h-3.5' />
@@ -2747,11 +2729,11 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           {!isWriterUser &&
                             activeRevision?.reviewStatus === 'ConceptSubmitted' &&
                             activeRevision.writerEndorsement?.endorsed && (
-                              <Badge tone='success' data-testid='detail-writer-endorsed-badge'>
+                              <StatusText tone='done' data-testid='detail-writer-endorsed-badge'>
                                 {t('review.bibleReview.writerEndorsedBadge', {
                                   version: activeRevision.versionNumber,
                                 })}
-                              </Badge>
+                              </StatusText>
                             )}
 
                           {/* Editor Confirm (= Lock Canon) Action per Q20/Q22 */}
@@ -2867,7 +2849,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                   }}
                                   className={`px-3 py-1.5 rounded-none text-xs font-medium border shrink-0 transition-all cursor-pointer flex items-center gap-2 ${
                                     isSelected
-                                      ? 'bg-studio-hover border-stone-500 text-studio-ink font-bold ring-1 ring-studio-line'
+                                      ? 'bg-studio-hover border-studio-line-soft text-studio-ink font-bold ring-1 ring-studio-line'
                                       : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:border-studio-line'
                                   }`}
                                   data-testid={`concept-version-item-${verNum}`}
@@ -2879,7 +2861,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                         ? isSelected
                                           ? 'bg-studio-ink'
                                           : 'bg-studio-line-strong'
-                                        : 'rounded-full bg-studio-accent',
+                                        : 'rounded-none bg-studio-accent',
                                     )}
                                   />
                                   <span>
@@ -2929,9 +2911,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   >
                     <h3 className='text-sm font-bold text-studio-ink'>{card1Title}</h3>
                     {isVisualDesign && isViewer && !isStubEntity && (
-                      <Badge size='sm' icon={<Lock aria-hidden='true' />}>
+                      <StatusText tone='waiting'>
                         {t('bible.detailModal.readOnlyNotice')}
-                      </Badge>
+                      </StatusText>
                     )}
                   </div>
 
@@ -3116,7 +3098,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                       {authorName}
                                     </span>
                                     {authorRole && (
-                                      <Badge tone='neutral' size='sm'>
+                                      <StatusText tone='waiting'>
                                         {authorRole === 'WRITER'
                                           ? t('bible.detailModal.roleWriter')
                                           : authorRole === 'ARTIST'
@@ -3124,7 +3106,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                             : authorRole === 'EDITOR'
                                               ? t('bible.detailModal.roleEditor')
                                               : t('bible.detailModal.roleViewer')}
-                                      </Badge>
+                                      </StatusText>
                                     )}
                                     <span className='text-studio-ink-subtle font-mono text-xs'>
                                       {new Date(c.createdAt).toLocaleDateString('vi-VN')}
@@ -3132,9 +3114,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                   </div>
                                   <div className='flex items-center gap-1.5 shrink-0'>
                                     {isResolved && (
-                                      <Badge tone='success' size='sm'>
+                                      <StatusText tone='done'>
                                         {t('bible.detailModal.resolvedBadge', 'Đã giải quyết')}
-                                      </Badge>
+                                      </StatusText>
                                     )}
                                     {(isWriterUser || isEditorUser) && (
                                       <button
@@ -3211,6 +3193,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 {canReply && activeReplyId === c.id && (
                                   <div className='pt-2 flex items-center gap-2'>
                                     <input
+                                      aria-label={t('bible.detailModal.replyPlaceholder')}
                                       type='text'
                                       value={replyTextMap[c.id] || ''}
                                       onChange={(e) =>
@@ -3241,7 +3224,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                       type='button'
                                       disabled={submittingComment || !replyTextMap[c.id]?.trim()}
                                       onClick={() => void handleReplyComment(c.id)}
-                                      className='flex shrink-0 cursor-pointer items-center gap-1 bg-studio-action px-3 py-1.5 text-xs font-semibold text-studio-accent-ink transition hover:bg-studio-action-hover disabled:opacity-50'
+                                      className='flex shrink-0 cursor-pointer items-center gap-1 border border-studio-line bg-studio-paper-pure px-3 py-1.5 text-xs font-semibold text-studio-ink transition hover:bg-studio-hover disabled:opacity-50'
                                       data-testid={`submit-reply-btn-${c.id}`}
                                     >
                                       <Send className='w-3 h-3' />
@@ -3259,6 +3242,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       {canComment && (
                         <div className='pt-2 flex items-center gap-2'>
                           <input
+                            aria-label={t('bible.detailModal.newCommentPlaceholder')}
                             type='text'
                             value={newCommentText}
                             onChange={(e) => setNewCommentText(e.target.value)}
@@ -3281,7 +3265,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             type='button'
                             disabled={submittingComment || !newCommentText.trim()}
                             onClick={() => void handleCreateComment()}
-                            className='shrink-0 px-3 py-2 bg-studio-action hover:bg-studio-action-hover disabled:opacity-50 text-studio-accent-ink text-xs font-bold rounded-full transition cursor-pointer flex items-center gap-1.5 active:scale-[0.98]'
+                            className='shrink-0 px-3 py-2 border border-studio-line bg-studio-paper-pure hover:bg-studio-hover disabled:opacity-50 text-studio-ink text-xs font-bold rounded-none transition cursor-pointer flex items-center gap-1.5 active:scale-[0.98]'
                             data-testid='create-concept-comment-btn'
                           >
                             <Send className='w-3.5 h-3.5' />
@@ -3330,7 +3314,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       )}
                       {artistBlockedReason && (
                         <p
-                          className='text-xs font-semibold text-studio-warning'
+                          className='text-xs font-semibold text-studio-ink-muted'
                           data-testid='detail-artist-not-assignee'
                         >
                           {artistBlockedReason}

@@ -179,31 +179,21 @@ describe('StudioMembersView (P03)', () => {
     // Wait for progress queries to resolve (Việc đang mở: 11)
     expect(await screen.findByText('11')).toBeInTheDocument();
 
-    // Thành viên: 3 và Việc trễ: 3
-    const threes = screen.getAllByText('3');
-    expect(threes.length).toBe(2);
-    expect(screen.getByText('1 lời mời chưa nhận')).toBeInTheDocument();
-
-    // Việc trễ: (1 người)
-    expect(screen.getByText('1 người')).toBeInTheDocument();
-
-    // Quá tải: 1 (> 8 việc mở)
-    expect(screen.getByText('1')).toBeInTheDocument();
+    const summary = screen.getByTestId('members-summary');
+    expect(summary).toHaveTextContent('3 thành viên');
+    expect(summary).toHaveTextContent('3 trễ · 1 người');
+    expect(summary).toHaveTextContent('1 lời mời chưa nhận');
+    expect(summary).toHaveTextContent('1 Quá tải');
   });
 
-  it('renders "—" for workload KPIs when series progress fails', async () => {
+  it('shows one notice when series progress fails', async () => {
     vi.mocked(workspaceService.getMembers).mockResolvedValue([mockSelfMember, mockOtherMember]);
     vi.mocked(seriesService.getSeriesList).mockResolvedValue([mockSeries1]);
     vi.mocked(seriesService.getSeriesProgress).mockRejectedValue(new Error('Progress failed'));
 
     renderComponent();
 
-    // Thành viên vẫn có số
-    expect(await screen.findByText('2')).toBeInTheDocument();
-
-    // Các thẻ việc hiện "—"
-    const dashes = screen.getAllByText('—');
-    expect(dashes.length).toBeGreaterThanOrEqual(3);
+    expect(await screen.findByText('Thiếu dữ liệu Series')).toBeInTheDocument();
   });
 
   it('filters by late tasks (?filter=late)', async () => {

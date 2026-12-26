@@ -2,19 +2,17 @@ import React, { useState, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { UserPlus, Trash2, Users, ListTodo, AlertTriangle, Gauge } from 'lucide-react';
+import { UserPlus, Trash2 } from 'lucide-react';
 import { buildStudioBoardUrl } from '@/app/routePaths';
 import { NeedsYouPanel, type NeedsYouItem } from '@/shared/features/needs-you/NeedsYouPanel';
-import { PageHeader } from '@/shared/ui/Surface';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
-import { SummaryBand } from '@/shared/ui/dashboard/SummaryBand';
-import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
+
 import { FilterChips } from '@/shared/ui/dashboard/FilterChips';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { BulletBar } from '@/shared/ui/dashboard/BulletBar';
 import {
-  Badge,
   Button,
   DataTable,
   IconButton,
@@ -216,12 +214,6 @@ export const StudioMembersView: React.FC = () => {
     };
   }, [members, hasProgressError, memberWorkloadMap]);
 
-  const workloadBars = members
-    .map((m) => ({ name: m.fullName, open: memberWorkloadMap.get(m.userId)?.open ?? 0 }))
-    .sort((a, b) => b.open - a.open);
-  const membersMeter = (value: number | null, max: number | null, key: string) =>
-    value !== null && max ? { value, max, label: t(key, { value, max }) } : undefined;
-
   // Lọc danh sách thành viên theo filter
   const filteredMembers = useMemo(() => {
     return members.filter((m) => {
@@ -335,111 +327,77 @@ export const StudioMembersView: React.FC = () => {
 
   return (
     <div
-      className='flex flex-col gap-3.5 px-7 pt-5 pb-10 min-w-0 max-md:p-4'
+      className='flex flex-col gap-3.5 px-7 pt-5 pb-10 min-w-0 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_select]:min-h-10 max-sm:[&_a]:min-h-10 max-md:p-4'
       data-testid='studio-members-view'
     >
-      {/* Header với nút + Mời thành viên */}
-      <PageHeader
-        titleInTopbar
-        eyebrow={t('producerStudioOverview.header.eyebrow')}
-        title={t('producer.members.title', 'Nhân sự')}
-        actions={
-          <Button
-            variant='primary'
-            leadingIcon={<UserPlus aria-hidden='true' />}
-            onClick={() => setIsInviteModalOpen(true)}
-          >
-            {t('producer.members.inviteBtn')}
-          </Button>
-        }
-        accentRule
-      />
-
-      <SummaryBand
-        variant='tinted'
-        aria-label={t('producer.members.bandLabel')}
+      <header className='flex flex-wrap items-center justify-between gap-3'>
+        <h1 className='text-xl font-bold lg:sr-only'>{t('producer.members.title')}</h1>
+        <div
+          className='max-lg:order-last max-lg:w-full min-w-0 max-w-full [&_button]:rounded-none'
+          data-testid='members-filter-chips'
+        >
+          <FilterChips
+            options={filterOptions}
+            value={currentFilter}
+            onChange={handleFilterChange}
+            aria-label={t('producer.members.filterAria', 'Lọc thành viên')}
+          />
+        </div>
+        <Button
+          variant='primary'
+          leadingIcon={<UserPlus aria-hidden='true' />}
+          onClick={() => setIsInviteModalOpen(true)}
+        >
+          {t('producer.members.inviteBtn')}
+        </Button>
+      </header>
+      <section
         data-testid='members-summary'
-        items={[
-          {
-            id: 'members',
-            icon: <Users aria-hidden='true' />,
-            label: t('producer.members.kpiMembers', 'Thành viên'),
-            value: kpiData.totalMembers,
-            hint:
-              kpiData.pendingInvites > 0
-                ? t('producer.members.pendingInvitesSub', { count: kpiData.pendingInvites })
-                : undefined,
-            tone: 'default',
-            meter:
-              kpiData.totalMembers > 0
-                ? {
-                    value: kpiData.totalMembers - kpiData.pendingInvites,
-                    max: kpiData.totalMembers,
-                    label: t('producer.members.meterActive', {
-                      value: kpiData.totalMembers - kpiData.pendingInvites,
-                      max: kpiData.totalMembers,
-                    }),
-                  }
-                : undefined,
-            onActivate:
-              kpiData.pendingInvites > 0 ? () => handleFilterChange('invited') : undefined,
-          },
-          {
-            id: 'open',
-            icon: <ListTodo aria-hidden='true' />,
-            label: t('producer.members.kpiOpen', 'Việc đang mở'),
-            value: kpiData.totalOpen ?? '—',
-            hint: hasProgressError ? t('producer.members.progressDataError') : undefined,
-            tone: 'default',
-            visual: workloadBars.some((w) => w.open > 0) ? (
-              <MiniBars
-                tone='doing'
-                height={28}
-                highlightLast={false}
-                label={t('producer.members.workloadAria')}
-                data={workloadBars.map((w) => ({ value: w.open, title: `${w.name}: ${w.open}` }))}
-              />
-            ) : undefined,
-            muted: kpiData.totalOpen === 0,
-          },
-          {
-            id: 'overdue',
-            icon: <AlertTriangle aria-hidden='true' />,
-            label: t('producer.members.kpiOverdue', 'Việc trễ'),
-            value: kpiData.totalOverdue ?? '—',
-            hint: hasProgressError
-              ? t('producer.members.progressDataError')
-              : kpiData.overdueCount
-                ? t('producer.members.overduePeople', { count: kpiData.overdueCount })
-                : undefined,
-            tone: 'danger',
-            meter: membersMeter(
-              kpiData.totalOverdue,
-              kpiData.totalOpen,
-              'producer.members.meterOverdue',
-            ),
-            muted: kpiData.totalOverdue === 0,
-            onActivate: kpiData.totalOverdue ? () => handleFilterChange('late') : undefined,
-          },
-          {
-            id: 'overloaded',
-            icon: <Gauge aria-hidden='true' />,
-            label: t('producer.members.kpiOverloaded', 'Quá tải'),
-            value: kpiData.overloadedCount ?? '—',
-            hint: hasProgressError
-              ? t('producer.members.progressDataError')
-              : t('producer.members.overloadedSub', '> 8 việc mở'),
-            tone: 'warning',
-            meter: membersMeter(
-              kpiData.overloadedCount,
-              kpiData.totalMembers,
-              'producer.members.meterOverloaded',
-            ),
-            muted: kpiData.overloadedCount === 0,
-          },
-        ]}
-      />
-
+        aria-label={t('producer.members.bandLabel')}
+        className='flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-studio-ink-muted empty:hidden'
+      >
+        {kpiData.totalMembers > 0 && (
+          <span>
+            <strong>{kpiData.totalMembers}</strong>{' '}
+            {t('producer.members.memberCount', { count: kpiData.totalMembers })}
+          </span>
+        )}
+        {hasProgressError ? (
+          <span>{t('producer.members.progressDataError')}</span>
+        ) : (
+          <>
+            {!!kpiData.totalOpen && (
+              <span>
+                <strong>{kpiData.totalOpen}</strong> {t('producer.members.kpiOpen')}
+              </span>
+            )}
+            {!!kpiData.totalOverdue && (
+              <button
+                type='button'
+                className='focus-ring text-studio-danger underline underline-offset-4'
+                onClick={() => handleFilterChange('late')}
+              >
+                <strong>{kpiData.totalOverdue}</strong> {t('producer.members.lateUnit')} ·{' '}
+                {t('producer.members.overduePeople', { count: kpiData.overdueCount ?? 0 })}
+              </button>
+            )}
+            {!!kpiData.overloadedCount && (
+              <span>
+                <strong>{kpiData.overloadedCount}</strong> {t('producer.members.kpiOverloaded')}
+              </span>
+            )}
+          </>
+        )}
+        {kpiData.pendingInvites > 0 && (
+          <button
+            type='button'
+            className='focus-ring underline underline-offset-4'
+            onClick={() => handleFilterChange('invited')}
+          >
+            {t('producer.members.pendingInvitesSub', { count: kpiData.pendingInvites })}
+          </button>
+        )}
+      </section>
       {decideShown && (
         <NeedsYouPanel
           emphasis
@@ -461,31 +419,20 @@ export const StudioMembersView: React.FC = () => {
         />
       )}
 
-      {/* Filter Chips 8 options */}
-      <div className='mb-3.5' data-testid='members-filter-chips'>
-        <FilterChips
-          options={filterOptions}
-          value={currentFilter}
-          onChange={handleFilterChange}
-          aria-label={t('producer.members.filterAria', 'Lọc thành viên')}
-        />
-      </div>
-
-      {/* Bảng 6 cột */}
-      <Panel flush className='overflow-hidden'>
-        <DataTable minWidth={760} className='[&_td]:align-middle'>
-          <thead>
+      <Panel emphasis='frame' flush className='overflow-hidden'>
+        <DataTable className='max-lg:block max-lg:[&_tbody]:block max-lg:[&_td]:block max-lg:[&_td:not([colspan])]:p-0! max-xl:[&_td]:px-2 max-xl:[&_th]:px-2 max-xl:[&_th]:whitespace-normal [&_td]:align-middle'>
+          <thead className='max-lg:sr-only'>
             <tr>
               <th scope='col'>{t('producer.members.colMember', 'Thành viên')}</th>
               <th scope='col'>{t('producer.members.colRole', 'Vai trò')}</th>
               <th scope='col'>{t('producer.members.colSeries', 'Series')}</th>
-              <th scope='col' className='w-[24%]'>
+              <th scope='col' className='w-[22%]'>
                 {t('producer.members.colWorkload', 'Khối lượng')}
                 <span className='ml-1.5 font-normal text-studio-ink-subtle'>
                   {t('producer.members.workloadTargetNote', { limit: OVERLOAD_THRESHOLD })}
                 </span>
               </th>
-              <th scope='col'>{t('producer.members.colStatus', 'Trạng thái')}</th>
+
               <th scope='col' className='text-right'>
                 <span className='sr-only'>{t('producer.members.colActions', 'Hành động')}</span>
               </th>
@@ -493,14 +440,14 @@ export const StudioMembersView: React.FC = () => {
           </thead>
           <tbody data-testid='members-table-body'>
             {isMembersLoading && !membersFailed ? (
-              <tr>
-                <td colSpan={6} className='py-12 text-center text-studio-ink-subtle'>
+              <tr className='max-lg:block'>
+                <td colSpan={5} className='py-12 text-center text-studio-ink-subtle'>
                   {t('common.loading', 'Đang tải dữ liệu...')}
                 </td>
               </tr>
             ) : membersFailed ? (
-              <tr>
-                <td colSpan={6}>
+              <tr className='max-lg:block'>
+                <td colSpan={5}>
                   <DashboardErrorState
                     title={t('producer.members.loadError', 'Không tải được danh sách thành viên')}
                     onRetry={() => refetchMembers({ throwOnError: true })}
@@ -508,8 +455,8 @@ export const StudioMembersView: React.FC = () => {
                 </td>
               </tr>
             ) : filteredMembers.length === 0 ? (
-              <tr>
-                <td colSpan={6} className='py-12 text-center text-studio-ink-subtle'>
+              <tr className='max-lg:block'>
+                <td colSpan={5} className='py-12 text-center text-studio-ink-subtle'>
                   {t('producer.members.empty', 'Không có ai')}
                 </td>
               </tr>
@@ -532,14 +479,19 @@ export const StudioMembersView: React.FC = () => {
                   : t('producer.members.invitedPending');
 
                 return (
-                  <tr key={member.userId} data-testid={`member-row-${member.userId}`}>
+                  <tr
+                    className='max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:items-center max-lg:gap-2 max-lg:p-3'
+                    key={member.userId}
+                    data-testid={`member-row-${member.userId}`}
+                  >
                     {/* Cột 1: Thành viên */}
-                    <td>
+                    <td className='max-lg:col-span-full'>
                       <div className='flex items-center gap-3'>
                         <AvatarInitials
                           id={member.userId}
                           name={member.fullName || member.email}
                           size={28}
+                          className='bg-studio-hover! text-studio-ink!'
                         />
                         <div className='min-w-0'>
                           <div className='font-semibold text-studio-ink truncate'>
@@ -552,10 +504,23 @@ export const StudioMembersView: React.FC = () => {
                           )}
                         </div>
                       </div>
+                      <div className='mt-1 empty:hidden'>
+                        {member.status === 'Rejected' ? (
+                          <StatusText tone='waiting'>
+                            {t('producer.members.invitationRejected')}
+                          </StatusText>
+                        ) : isInvited ? (
+                          <StatusText tone='waiting'>{invitedDaysText}</StatusText>
+                        ) : wl.open > OVERLOAD_THRESHOLD ? (
+                          <StatusText tone='rework'>
+                            {t('producer.members.overloaded', 'Quá tải')}
+                          </StatusText>
+                        ) : null}
+                      </div>
                     </td>
 
                     {/* Cột 2: Vai trò */}
-                    <td>
+                    <td className='max-lg:order-4'>
                       <Select
                         value={String(member.role || 'Member')}
                         disabled={isSelf}
@@ -563,7 +528,7 @@ export const StudioMembersView: React.FC = () => {
                         aria-label={t('producer.members.roleOf', {
                           name: member.fullName || member.email,
                         })}
-                        className='h-8 w-32 py-0 text-xs'
+                        className='h-10 w-28 py-0 text-xs'
                       >
                         {/* Vai cũ (Producer, vai sáng tác) vẫn hiện nhưng không chọn lại được. */}
                         {member.role &&
@@ -583,14 +548,11 @@ export const StudioMembersView: React.FC = () => {
                     </td>
 
                     {/* Cột 3: Series */}
-                    <td>
+                    <td className={seriesNames.length ? 'max-lg:col-span-full' : 'max-lg:hidden!'}>
                       {seriesNames.length > 0 ? (
-                        <div className='flex flex-wrap gap-1'>
+                        <div className='flex flex-wrap gap-x-3 gap-y-1 lg:flex-col'>
                           {seriesNames.map((name) => (
-                            <span
-                              key={name}
-                              className='inline-block px-1.5 py-0.5 rounded text-xs font-medium bg-studio-hover text-studio-ink-muted'
-                            >
+                            <span key={name} className='text-xs font-medium text-studio-ink-muted'>
                               {name}
                             </span>
                           ))}
@@ -601,8 +563,10 @@ export const StudioMembersView: React.FC = () => {
                     </td>
 
                     {/* Cột 4: Khối lượng */}
-                    <td>
-                      {isInvited ? (
+                    <td
+                      className={isInvited || !wl.open ? 'max-lg:hidden!' : 'max-lg:col-span-full'}
+                    >
+                      {isInvited || !wl.open ? (
                         <span className='text-studio-ink-subtle'>—</span>
                       ) : (
                         <div className='flex items-center gap-2'>
@@ -612,8 +576,8 @@ export const StudioMembersView: React.FC = () => {
                                 value: wl.open - wl.overdue,
                                 className:
                                   wl.open > OVERLOAD_THRESHOLD
-                                    ? 'bg-studio-warning'
-                                    : 'bg-studio-info',
+                                    ? 'bg-studio-danger'
+                                    : 'bg-studio-ink',
                               },
                               { value: wl.overdue, className: 'bg-studio-danger' },
                             ]}
@@ -625,7 +589,7 @@ export const StudioMembersView: React.FC = () => {
                               limit: OVERLOAD_THRESHOLD,
                             })}
                           />
-                          <span className='text-xs text-studio-ink-muted tabular-nums w-[72px] text-right shrink-0'>
+                          <span className='text-xs text-studio-ink-muted tabular-nums whitespace-nowrap text-right shrink-0'>
                             {wl.open} {t('producer.members.tasksUnit', 'việc')}
                             {wl.overdue > 0 && (
                               <span className='font-medium text-studio-danger'>
@@ -638,26 +602,8 @@ export const StudioMembersView: React.FC = () => {
                       )}
                     </td>
 
-                    {/* Cột 5: Trạng thái */}
-                    <td>
-                      {isInvited ? (
-                        <Badge tone='warning' size='sm'>
-                          {invitedDaysText}
-                        </Badge>
-                      ) : wl.open > OVERLOAD_THRESHOLD ? (
-                        <Badge tone='warning' size='sm' className='font-semibold'>
-                          {t('producer.members.overloaded', 'Quá tải')}
-                        </Badge>
-                      ) : (
-                        <span className='text-xs font-medium text-studio-success'>
-                          {t('producer.members.active', 'Đang hoạt động')}
-                        </span>
-                      )}
-                    </td>
-
-                    {/* Cột 6: Hành động */}
-                    <td className='text-right'>
-                      <div className='flex items-center justify-end gap-1.5'>
+                    <td className='text-right max-lg:order-5'>
+                      <div className='flex items-center justify-end gap-1.5 whitespace-nowrap'>
                         {isInvited ? (
                           <Button size='sm' onClick={() => handleResend(member)}>
                             {t('producer.members.resendBtn', 'Gửi lại')}

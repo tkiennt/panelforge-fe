@@ -1779,6 +1779,7 @@
     "checksTitle": "Checks before locking",
     "checksNote": "{passed}/{total} passed",
     "checkPages": "Pages approved",
+    "noOpenCr": "No open change requests",
     "checkOpenCr": "Open change requests",
     "checkScript": "Script",
     "scriptLocked": "Locked",

@@ -85,7 +85,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
   return (
     <div className={`w-full overflow-x-auto ${className}`} data-testid='gantt-timeline'>
       <div className='min-w-[700px] text-sm'>
-        <div className='mb-2 grid grid-cols-[230px_1fr] border-b border-studio-line-soft pb-2 dark:border-stone-800'>
+        <div className='mb-2 grid grid-cols-[230px_1fr] border-b border-studio-line-soft pb-2'>
           <div className='pl-1 text-xs font-medium uppercase tracking-wider text-studio-ink-subtle'>
             {t('producer.schedule.colChapter', 'Chương')}
           </div>
@@ -99,7 +99,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                   className='absolute top-0 flex -translate-x-1/2 flex-col items-center'
                   style={{ left: `${pct}%` }}
                 >
-                  <span className='text-xs font-medium tabular-nums text-studio-ink-subtle dark:text-stone-400'>
+                  <span className='text-xs font-medium tabular-nums text-studio-ink-subtle'>
                     {formatDayLabel(weekDate)}
                   </span>
                 </div>
@@ -107,14 +107,14 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             })}
 
             <div className='absolute top-5 z-20 -translate-x-1/2' style={{ left: `${todayPct}%` }}>
-              <span className='shadow-2xs inline-block whitespace-nowrap rounded bg-studio-paper-pure px-1 text-xs font-bold text-[var(--studio-accent)] dark:bg-studio-paper-pure'>
+              <span className='inline-block whitespace-nowrap rounded-none bg-studio-paper-pure px-1 text-xs font-bold text-[var(--studio-accent)]'>
                 {t('producer.schedule.today', 'Hôm nay')}
               </span>
             </div>
           </div>
         </div>
 
-        <div className='divide-y divide-studio-line-soft dark:divide-stone-800/60'>
+        <div className='divide-y divide-studio-line-soft'>
           {seriesData.map(({ series, chapters = [], isLoading, isError, onRetry }) => {
             if (isLoading) {
               return (
@@ -136,14 +136,14 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                   <div className='mb-2 text-xs font-bold uppercase tracking-wider text-studio-ink-subtle'>
                     {series.title}
                   </div>
-                  <div className='flex items-center gap-2 py-2 pl-4 text-xs text-rose-600'>
+                  <div className='flex items-center gap-2 py-2 pl-4 text-xs text-studio-danger'>
                     <AlertCircle className='size-4 shrink-0' />
                     <span>{t('producer.schedule.seriesLoadError', 'Lỗi tải lịch chương')}</span>
                     {onRetry && (
                       <button
                         type='button'
                         onClick={onRetry}
-                        className='ml-2 inline-flex cursor-pointer items-center gap-1 rounded bg-studio-hover px-2 py-1 text-xs font-medium text-studio-ink-muted transition-colors hover:bg-studio-track hover:text-studio-ink dark:bg-stone-800 dark:text-stone-300'
+                        className='max-sm:min-h-10 max-sm:min-w-10 focus-ring ml-2 inline-flex cursor-pointer items-center gap-1 rounded-none bg-studio-hover px-2 py-1 text-xs font-medium text-studio-ink-muted transition-colors hover:bg-studio-track hover:text-studio-ink'
                       >
                         <RotateCw className='size-3' />
                         <span>{t('common.retry', 'Thử lại')}</span>
@@ -173,7 +173,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
 
             return (
               <div key={series.id} className='py-3'>
-                <div className='mb-1 pt-1 text-xs font-bold uppercase tracking-wider text-studio-ink-subtle dark:text-stone-400'>
+                <div className='mb-1 pt-1 text-xs font-bold uppercase tracking-wider text-studio-ink-subtle'>
                   {series.title}
                 </div>
 
@@ -230,34 +230,34 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                     return (
                       <div
                         key={chapter.id}
-                        className='group grid grid-cols-[230px_1fr] items-center rounded-lg transition-colors hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40'
+                        className='group grid grid-cols-[230px_1fr] items-center rounded-none transition-colors hover:bg-studio-paper-warm/70'
                       >
                         <button
                           type='button'
                           onClick={() => onSelectChapter?.(series.id, chapter, phase)}
-                          className='focus-ring flex cursor-pointer items-center gap-1.5 truncate rounded px-1 py-1.5 text-left'
+                          className='focus-ring flex min-h-10 cursor-pointer items-center gap-1.5 truncate rounded-none px-1 py-1.5 text-left'
                           title={chapterTitleText}
                         >
-                          <span className='truncate text-xs font-semibold text-studio-ink transition-colors group-hover:text-[var(--studio-accent)] dark:text-stone-100'>
+                          <span className='truncate text-xs font-semibold text-studio-ink transition-colors group-hover:text-[var(--studio-accent)]'>
                             {chapterTitleText}
                           </span>
 
                           {overdue ? (
-                            <span className='shrink-0 rounded-full border border-rose-200 bg-rose-50 px-1.5 py-px text-xs font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-400'>
+                            <span className='shrink-0 text-xs font-semibold text-studio-danger'>
                               {t('producer.schedule.overdue', 'Trễ')}
                             </span>
                           ) : dueSoon ? (
-                            <span className='shrink-0 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-px text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-400'>
+                            <span className='shrink-0 rounded-none border border-studio-line-soft bg-studio-hover px-1.5 py-px text-xs font-semibold text-studio-ink'>
                               {t('producer.schedule.dueSoon', '≤ 7 ngày')}
                             </span>
                           ) : !dueDate ? (
-                            <span className='shrink-0 rounded-full bg-studio-hover px-1.5 py-px text-xs font-normal text-studio-ink-subtle'>
+                            <span className='shrink-0 rounded-none bg-studio-hover px-1.5 py-px text-xs font-normal text-studio-ink-subtle'>
                               {t('producer.schedule.noDueDateShort', 'Chưa có hạn')}
                             </span>
                           ) : null}
                         </button>
 
-                        <div className='relative flex min-h-8 items-center'>
+                        <div className='relative flex min-h-10 items-center'>
                           {windowInfo.weeks.map((weekDate, i) => {
                             const pct = getTimelinePercent(
                               weekDate,
@@ -267,7 +267,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                             return (
                               <div
                                 key={i}
-                                className='pointer-events-none absolute bottom-0 top-0 w-px bg-studio-track/80 dark:bg-stone-800'
+                                className='pointer-events-none absolute bottom-0 top-0 w-px bg-studio-track/80'
                                 style={{ left: `${pct}%` }}
                               />
                             );
@@ -282,14 +282,14 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                             <button
                               type='button'
                               onClick={() => onSelectChapter?.(series.id, chapter, phase)}
-                              className={`focus-ring z-5 absolute top-2 h-3.5 cursor-pointer rounded-sm transition-transform hover:scale-y-125 hover:shadow-xs ${
+                              className={`focus-ring z-5 absolute top-2 h-3.5 cursor-pointer rounded-none transition-transform hover:opacity-85 max-sm:min-h-10 max-sm:min-w-10 max-sm:top-0 ${
                                 highlightOverdue && overdue
-                                  ? 'bg-rose-500 hover:bg-rose-600'
+                                  ? 'bg-studio-danger'
                                   : phase === 'preProduction'
-                                    ? 'bg-violet-500 hover:bg-violet-600'
+                                    ? 'bg-studio-line-control'
                                     : phase === 'production'
-                                      ? 'bg-blue-500 hover:bg-blue-600'
-                                      : 'bg-emerald-500 hover:bg-emerald-600'
+                                      ? 'bg-studio-accent'
+                                      : 'bg-studio-ink'
                               }`}
                               style={{
                                 left: `${bounds.left}%`,
@@ -314,7 +314,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                       onClick={() => toggleUndated(series.id)}
                       aria-expanded={!hideUndated}
                       data-testid={`gantt-undated-toggle-${series.id}`}
-                      className='focus-ring flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-1 py-1 text-left text-xs text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
+                      className='focus-ring flex min-h-10 w-full cursor-pointer items-center gap-1.5 rounded-none px-1 py-1 text-left text-xs text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
                     >
                       <ChevronRight
                         className={`size-3.5 shrink-0 transition-transform ${hideUndated ? '' : 'rotate-90'}`}
@@ -331,22 +331,22 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
           })}
         </div>
 
-        <div className='mt-3 flex flex-wrap items-center gap-4 border-t border-studio-line-soft/80 pt-4 text-xs text-studio-ink-subtle dark:border-stone-800 dark:text-stone-400'>
+        <div className='mt-3 flex flex-wrap items-center gap-4 border-t border-studio-line-soft/80 pt-4 text-xs text-studio-ink-subtle'>
           <span className='inline-flex items-center gap-1.5'>
-            <span className='size-2.5 rounded-xs bg-violet-500' />
+            <span className='size-2.5 rounded-none bg-studio-line-control' />
             <span>{t('dashboard.phase.preProduction', 'Tiền sản xuất')}</span>
           </span>
           <span className='inline-flex items-center gap-1.5'>
-            <span className='size-2.5 rounded-xs bg-blue-500' />
+            <span className='size-2.5 rounded-none bg-studio-accent' />
             <span>{t('dashboard.phase.production', 'Sản xuất')}</span>
           </span>
           <span className='inline-flex items-center gap-1.5'>
-            <span className='size-2.5 rounded-xs bg-emerald-500' />
+            <span className='size-2.5 rounded-none bg-studio-ink' />
             <span>{t('dashboard.phase.postProduction', 'Hậu kỳ')}</span>
           </span>
           {highlightOverdue && (
             <span className='inline-flex items-center gap-1.5'>
-              <span className='size-2.5 rounded-xs bg-rose-500' />
+              <span className='size-2.5 rounded-none bg-studio-danger' />
               <span>{t('producer.schedule.overdueLegend')}</span>
             </span>
           )}

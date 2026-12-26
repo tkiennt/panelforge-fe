@@ -1,16 +1,6 @@
 import React, { useDeferredValue, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Check,
-  CheckCircle2,
-  Clock,
-  CreditCard,
-  Languages,
-  QrCode,
-  RefreshCw,
-  X,
-  XCircle,
-} from 'lucide-react';
+import { Check, QrCode, RefreshCw, X } from 'lucide-react';
 import {
   paymentService,
   type PackageSalesBucket,
@@ -23,7 +13,6 @@ import { paymentsKey } from './paymentKeys';
 import { getApiErrorMessage } from '@/lib/api-error';
 import {
   Alert,
-  Badge,
   Button,
   Card,
   CardBody,
@@ -35,11 +24,11 @@ import {
   KpiRow,
   Modal,
   SearchInput,
-  SegTabs,
+  Tabs,
   Spinner,
   Textarea,
 } from '@/shared/ui';
-
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 const STATUS_TABS: PaymentStatusFilter[] = ['All', 'Pending', 'Approved', 'Rejected', 'Expired'];
 // OPS-06/11: mỗi loại giao dịch một nhãn riêng; Hoàn tiền / gói Studio không bị hiện là "Mở khóa chương".
 const TYPE_LABEL_KEYS: Record<PaymentTransactionType, string> = {
@@ -170,18 +159,24 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
 
   return (
     <div className='space-y-4'>
-      {!query.isError && (
-        <KpiRow>
-          {workspaceId && (
-            <KpiCard
-              loading={loading}
-              data-testid='kpi-unlock-revenue'
-              label={t('ledger.kpiUnlock')}
-              value={formatVnd(unlockTotal)}
-              subLine={t('ledger.kpiUnlockSub', { count: summary?.paidTransactionsCount ?? 0 })}
-            />
-          )}
-          {!workspaceId && (
+      {!query.isError &&
+        (workspaceId ? (
+          <div className='flex flex-wrap gap-4 text-sm text-studio-ink-muted empty:hidden'>
+            {!loading && unlockTotal !== 0 && (
+              <span data-testid='kpi-unlock-revenue'>
+                {t('ledger.kpiUnlock')}{' '}
+                <strong className='font-mono text-studio-ink'>{formatVnd(unlockTotal)}</strong> ·{' '}
+                {t('ledger.kpiUnlockSub', { count: summary?.paidTransactionsCount ?? 0 })}
+              </span>
+            )}
+            {!loading && pendingCount > 0 && (
+              <span data-testid='kpi-pending'>
+                {t('ledger.kpiPendingAuto')} <strong>{pendingCount}</strong>
+              </span>
+            )}
+          </div>
+        ) : (
+          <KpiRow>
             <KpiCard
               loading={loading}
               data-testid='kpi-package-revenue'
@@ -189,24 +184,25 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
               value={formatVnd(summary?.totalRevenueVnd ?? 0)}
               subLine={t('ledger.packageCount', { count: summary?.paidTransactionsCount ?? 0 })}
             />
-          )}
-          <KpiCard
-            loading={loading}
-            data-testid='kpi-pending'
-            label={workspaceId ? t('ledger.kpiPendingAuto') : t('ledger.kpiPendingMine')}
-            value={String(pendingCount)}
-            subLineTone={pendingCount > 0 ? 'warn' : undefined}
-          />
-        </KpiRow>
-      )}
+
+            <KpiCard
+              loading={loading}
+              data-testid='kpi-pending'
+              label={t('ledger.kpiPendingMine')}
+              value={String(pendingCount)}
+              subLineTone={pendingCount > 0 ? 'warn' : undefined}
+            />
+          </KpiRow>
+        ))}
       {!workspaceId && summary?.packageSales && renderSales?.(summary.packageSales)}
 
-      {workspaceId && (
-        <Card as='section' padding='none'>
-          <CardHeader
-            icon={<Languages className='w-4 h-4' />}
-            title={t('ledger.byLanguageTitle')}
-          />
+      {workspaceId && byLanguage.some((item) => item.revenueVnd !== 0 || item.unlockCount > 0) && (
+        <Card
+          as='section'
+          padding='none'
+          className='border border-studio-ink rounded-none px-3 py-2'
+        >
+          <CardHeader title={t('ledger.byLanguageTitle')} />
           <CardBody>
             <HBarList
               data-testid='revenue-by-language'
@@ -222,12 +218,11 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
         </Card>
       )}
 
-      <Card as='section' padding='none'>
+      <Card as='section' padding='none' className='border border-studio-ink rounded-none px-3 py-2'>
         <CardHeader
-          icon={<CreditCard className='w-4 h-4' />}
           title={t('insights.transactions')}
           actions={
-            <div className='flex items-center gap-2'>
+            <div className='flex flex-wrap items-center gap-2'>
               {seriesId && onClearSeries && (
                 <Button size='sm' variant='warning' onClick={onClearSeries} trailingIcon={<X />}>
                   {t('ledger.clearSeries')}
@@ -253,7 +248,8 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
           )}
           <div className='flex flex-wrap items-center justify-between gap-3'>
             <div className='min-w-0 max-w-full overflow-x-auto'>
-              <SegTabs
+              <Tabs
+                idPrefix='payment-status'
                 aria-label={t('status.all')}
                 value={status}
                 onChange={(id) => {
@@ -285,155 +281,156 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
             />
           </div>
 
-          <DataTable minWidth={860} density='compact'>
-            <thead>
-              <tr>
-                <th>{t('table.orderCode')}</th>
-                <th>{workspaceId ? t('table.reader') : t('ledger.buyer')}</th>
-                <th>{t('table.content')}</th>
-                <th>{t('ledger.colAccount')}</th>
-                <th className='text-right'>{t('table.amount')}</th>
-                <th>{t('table.createdAt')}</th>
-                <th>{t('table.status')}</th>
-                <th className='text-right'>{t('table.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
+          <div
+            role='tabpanel'
+            id={'payment-status-panel-' + status}
+            aria-labelledby={'payment-status-tab-' + status}
+          >
+            {' '}
+            <DataTable minWidth={860} density='compact'>
+              <thead>
                 <tr>
-                  <td colSpan={8} className='py-10 text-center'>
-                    <Spinner
-                      size='md'
-                      tone='muted'
-                      label={t('common.loading')}
-                      className='mx-auto'
-                    />
-                  </td>
+                  <th>{t('table.orderCode')}</th>
+                  <th>{workspaceId ? t('table.reader') : t('ledger.buyer')}</th>
+                  <th>{t('table.content')}</th>
+                  <th>{t('ledger.colAccount')}</th>
+                  <th className='text-right'>{t('table.amount')}</th>
+                  <th>{t('table.createdAt')}</th>
+                  <th>{t('table.status')}</th>
+                  <th className='text-right'>{t('table.actions')}</th>
                 </tr>
-              ) : transactions.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className='py-10 text-center text-studio-ink-subtle'>
-                    {t('table.emptyTitle')}
-                  </td>
-                </tr>
-              ) : (
-                transactions.map((tx) => {
-                  const busy =
-                    (approve.isPending && approve.variables?.id === tx.id) ||
-                    (reject.isPending && reject.variables?.id === tx.id);
-                  const reviewable = tx.status === 'Pending' && canReview(tx);
-                  return (
-                    <tr key={tx.id}>
-                      <td className='font-mono font-bold text-studio-ink'>
-                        <div className='inline-flex items-center gap-1.5'>
-                          <span>{tx.orderCode}</span>
-                          {tx.qrImageUrl && (
-                            <IconButton
-                              size='xs'
-                              onClick={() => setPreviewQrTx(tx)}
-                              title={t('actions.viewQr')}
-                              aria-label={t('actions.viewQr')}
-                              icon={<QrCode />}
-                            />
-                          )}
-                        </div>
-                      </td>
-                      <td>
-                        <div className='font-semibold text-studio-ink'>
-                          {tx.readerName || (workspaceId ? t('table.unknownReader') : '—')}
-                        </div>
-                        <div className='text-xs text-studio-ink-subtle'>
-                          {tx.readerEmail || '—'}
-                        </div>
-                      </td>
-                      <td>
-                        <div className='font-medium text-studio-ink'>
-                          {t(TYPE_LABEL_KEYS[tx.type] ?? 'type.chapterUnlock')}
-                        </div>
-                        <div className='text-xs text-studio-ink-subtle'>
-                          {workspaceId && tx.seriesTitle
-                            ? `${tx.seriesTitle}${tx.chapterNumber != null ? ` · Ch. ${tx.chapterNumber}` : ''}`
-                            : DETAIL_LABEL_KEYS[tx.type]
-                              ? t(DETAIL_LABEL_KEYS[tx.type]!)
-                              : '—'}
-                        </div>
-                      </td>
-                      <td>
-                        <Badge tone='neutral' size='sm'>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan={8} className='py-10 text-center'>
+                      <Spinner
+                        size='md'
+                        tone='muted'
+                        label={t('common.loading')}
+                        className='mx-auto'
+                      />
+                    </td>
+                  </tr>
+                ) : transactions.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className='py-10 text-left text-studio-ink-subtle'>
+                      {t('table.emptyTitle')}
+                    </td>
+                  </tr>
+                ) : (
+                  transactions.map((tx) => {
+                    const busy =
+                      (approve.isPending && approve.variables?.id === tx.id) ||
+                      (reject.isPending && reject.variables?.id === tx.id);
+                    const reviewable = tx.status === 'Pending' && canReview(tx);
+                    return (
+                      <tr key={tx.id}>
+                        <td className='font-mono font-bold text-studio-ink'>
+                          <div className='inline-flex items-center gap-1.5'>
+                            <span>{tx.orderCode}</span>
+                            {tx.qrImageUrl && (
+                              <IconButton
+                                size='xs'
+                                onClick={() => setPreviewQrTx(tx)}
+                                title={t('actions.viewQr')}
+                                aria-label={t('actions.viewQr')}
+                                icon={<QrCode />}
+                              />
+                            )}
+                          </div>
+                        </td>
+                        <td>
+                          <div className='font-semibold text-studio-ink'>
+                            {tx.readerName || (workspaceId ? t('table.unknownReader') : '—')}
+                          </div>
+                          <div className='text-xs text-studio-ink-subtle'>
+                            {tx.readerEmail || '—'}
+                          </div>
+                        </td>
+                        <td>
+                          <div className='font-medium text-studio-ink'>
+                            {t(TYPE_LABEL_KEYS[tx.type] ?? 'type.chapterUnlock')}
+                          </div>
+                          <div className='text-xs text-studio-ink-subtle'>
+                            {workspaceId && tx.seriesTitle
+                              ? `${tx.seriesTitle}${tx.chapterNumber != null ? ` · Ch. ${tx.chapterNumber}` : ''}`
+                              : DETAIL_LABEL_KEYS[tx.type]
+                                ? t(DETAIL_LABEL_KEYS[tx.type]!)
+                                : '—'}
+                          </div>
+                        </td>
+                        <td>
                           {!tx.qrImageUrl && tx.status === 'Approved'
                             ? t('ledger.wallet')
                             : t('ledger.accountPlatform')}
-                        </Badge>
-                      </td>
-                      <td className='text-right font-mono font-bold text-studio-ink tabular-nums'>
-                        {formatVnd(tx.amountVnd)}
-                      </td>
-                      <td className='font-mono text-xs text-studio-ink-subtle'>
-                        {tx.createdAt
-                          ? new Intl.DateTimeFormat(lang, {
-                              dateStyle: 'short',
-                              timeStyle: 'short',
-                            }).format(new Date(tx.createdAt))
-                          : '—'}
-                      </td>
-                      <td>
-                        {tx.status === 'Pending' ? (
-                          <Badge tone='warning' size='sm' className='gap-1 font-semibold'>
-                            <Clock className='w-3.5 h-3.5' />
-                            {t('status.pending')}
-                          </Badge>
-                        ) : tx.status === 'Approved' ? (
-                          <Badge tone='success' size='sm' className='gap-1 font-semibold'>
-                            <CheckCircle2 className='w-3.5 h-3.5' />
-                            {t('status.approved')}
-                          </Badge>
-                        ) : (
-                          <Badge tone='danger' size='sm' className='gap-1 font-semibold'>
-                            <XCircle className='w-3.5 h-3.5' />
-                            {tx.status === 'Rejected' ? t('status.rejected') : t('status.expired')}
-                          </Badge>
-                        )}
-                      </td>
-                      <td className='text-right'>
-                        {reviewable ? (
-                          <div className='inline-flex items-center gap-1.5 whitespace-nowrap'>
-                            <Button
-                              size='sm'
-                              variant='success'
-                              loading={approve.isPending && approve.variables?.id === tx.id}
-                              disabled={busy}
-                              onClick={() => approve.mutate(tx)}
-                              leadingIcon={<Check />}
-                            >
-                              {t('actions.approve')}
-                            </Button>
-                            <Button
-                              size='sm'
-                              variant='danger'
-                              disabled={busy}
-                              onClick={() => {
-                                setRejectTx(tx);
-                                setRejectionReason(t('reject.defaultReason'));
-                              }}
-                              leadingIcon={<X />}
-                            >
-                              {t('actions.reject')}
-                            </Button>
-                          </div>
-                        ) : tx.status === 'Pending' ? (
-                          <span className='text-xs text-studio-ink-subtle'>
-                            {workspaceId ? t('ledger.automatic') : t('ledger.reviewedByAdmin')}
-                          </span>
-                        ) : (
-                          <span className='text-studio-ink-subtle'>—</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </DataTable>
+                        </td>
+                        <td className='text-right font-mono font-bold text-studio-ink tabular-nums'>
+                          {formatVnd(tx.amountVnd)}
+                        </td>
+                        <td className='font-mono text-xs text-studio-ink-subtle'>
+                          {tx.createdAt
+                            ? new Intl.DateTimeFormat(lang, {
+                                dateStyle: 'short',
+                                timeStyle: 'short',
+                              }).format(new Date(tx.createdAt))
+                            : '—'}
+                        </td>
+                        <td>
+                          {tx.status === 'Pending' ? (
+                            <StatusText tone='waiting'> {t('status.pending')}</StatusText>
+                          ) : tx.status === 'Approved' ? (
+                            <StatusText tone='done'> {t('status.approved')}</StatusText>
+                          ) : (
+                            <StatusText tone={tx.status === 'Rejected' ? 'rework' : 'waiting'}>
+                              {' '}
+                              {tx.status === 'Rejected'
+                                ? t('status.rejected')
+                                : t('status.expired')}
+                            </StatusText>
+                          )}
+                        </td>
+                        <td className='text-right'>
+                          {reviewable ? (
+                            <div className='inline-flex items-center gap-1.5 whitespace-nowrap'>
+                              <Button
+                                size='sm'
+                                variant='success'
+                                loading={approve.isPending && approve.variables?.id === tx.id}
+                                disabled={busy}
+                                onClick={() => approve.mutate(tx)}
+                                leadingIcon={<Check />}
+                              >
+                                {t('actions.approve')}
+                              </Button>
+                              <Button
+                                size='sm'
+                                variant='danger'
+                                disabled={busy}
+                                onClick={() => {
+                                  setRejectTx(tx);
+                                  setRejectionReason(t('reject.defaultReason'));
+                                }}
+                                leadingIcon={<X />}
+                              >
+                                {t('actions.reject')}
+                              </Button>
+                            </div>
+                          ) : tx.status === 'Pending' ? (
+                            <span className='text-xs text-studio-ink-subtle'>
+                              {workspaceId ? t('ledger.automatic') : t('ledger.reviewedByAdmin')}
+                            </span>
+                          ) : (
+                            <span className='text-studio-ink-subtle'>—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </DataTable>
+          </div>
           {(page > 1 || (query.data?.totalPages ?? 1) > 1) && (
             <nav
               aria-label={lang === 'vi' ? 'Phân trang giao dịch' : 'Transaction pages'}
@@ -476,12 +473,12 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
               alt={`VietQR ${previewQrTx.orderCode}`}
               width={224}
               height={224}
-              className='w-56 h-56 object-contain mx-auto rounded-xl border border-studio-line-soft p-2'
+              className='w-56 h-56 object-contain mx-auto rounded-none border border-studio-line-soft p-2'
             />
             <div className='border-l border-studio-line py-1 pl-3 text-xs space-y-1 text-left'>
               <div className='flex justify-between'>
                 <span className='text-studio-ink-subtle'>{t('qrModal.amount')}</span>
-                <span className='font-mono font-bold text-studio-success'>
+                <span className='font-mono font-bold text-studio-ink-muted'>
                   {formatVnd(previewQrTx.amountVnd)}
                 </span>
               </div>

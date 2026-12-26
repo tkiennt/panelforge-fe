@@ -1,14 +1,15 @@
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { Badge, DataTable } from '@/shared/ui';
+import { DataTable } from '@/shared/ui';
+import { StatusText, type StatusTextTone } from '@/shared/ui/dashboard/StatusText';
 import type { ChapterEraRows, ChapterEraSource } from './chapterEraRows';
 
-const STATUS_TONE: Record<string, 'warning' | 'info' | 'danger' | 'success'> = {
-  Draft: 'warning',
-  ConceptSubmitted: 'info',
-  ReworkRequired: 'danger',
-  CanonLocked: 'success',
+const STATUS_TONE: Record<string, StatusTextTone> = {
+  Draft: 'waiting',
+  ConceptSubmitted: 'todo',
+  ReworkRequired: 'rework',
+  CanonLocked: 'done',
 };
 
 const STATUS_KEY: Record<string, string> = {
@@ -51,6 +52,7 @@ export const ChapterEraTable: React.FC<{ data: ChapterEraRows }> = ({ data }) =>
 
   return (
     <Panel
+      emphasis='frame'
       title={t(
         'production.preTab.eraTitle',
         { locked: data.lockedCount, total: data.total },
@@ -84,9 +86,12 @@ export const ChapterEraTable: React.FC<{ data: ChapterEraRows }> = ({ data }) =>
               </td>
               <td className='py-2 text-studio-ink-muted'>{sourceLabel(row.source)}</td>
               <td className='py-2'>
-                <Badge tone={STATUS_TONE[row.status] ?? 'neutral'} size='sm'>
+                <StatusText
+                  tone={STATUS_TONE[row.status] ?? 'waiting'}
+                  className={row.status === 'ReworkRequired' ? 'text-studio-danger' : undefined}
+                >
                   {statusLabel(row.status)}
-                </Badge>
+                </StatusText>
               </td>
             </tr>
           ))}

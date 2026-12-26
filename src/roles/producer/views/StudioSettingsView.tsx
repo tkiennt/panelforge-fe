@@ -3,10 +3,9 @@ import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { RotateCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { PageHeader } from '@/shared/ui/Surface';
+
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
-import { Alert, Badge, Button, Field, Input, ProgressBar, Spinner } from '@/shared/ui';
+import { Alert, Tabs, Button, Field, Input, ProgressBar, Spinner } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { useToast } from '@/shared/context/ToastContext';
 import {
@@ -181,145 +180,155 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
       className='flex flex-col gap-3.5 px-7 pt-5 pb-10 min-w-0 max-md:p-4'
       data-testid='studio-settings-view'
     >
-      <PageHeader
-        titleInTopbar
-        eyebrow={t('producerStudioOverview.header.eyebrow')}
-        title={t('producer.settings.title')}
-        actions={
-          <SegTabs
-            aria-label={t('producer.settings.sectionAria')}
-            value={section}
-            onChange={setSection}
-            items={[
-              { id: 'info', label: t('producer.settings.tabInfo'), testId: 'settings-tab-info' },
-              { id: 'audit', label: t('producer.settings.tabAudit'), testId: 'settings-tab-audit' },
-            ]}
-          />
-        }
-        accentRule
+      <h1 className='text-xl font-bold lg:sr-only'>{t('producer.settings.title')}</h1>
+      <Tabs
+        idPrefix='studio-settings'
+        aria-label={t('producer.settings.sectionAria')}
+        value={section}
+        onChange={setSection}
+        items={[
+          { id: 'info', label: t('producer.settings.tabInfo'), testId: 'settings-tab-info' },
+          { id: 'audit', label: t('producer.settings.tabAudit'), testId: 'settings-tab-audit' },
+        ]}
       />
-
-      {section === 'info' &&
-        (isLoading ? (
-          <div className='py-12 flex flex-col items-center justify-center text-sm text-studio-ink-subtle gap-2'>
-            <Spinner size='md' tone='muted' />
-            <span>{t('producer.revenue.loading')}</span>
-          </div>
-        ) : isWsError ? (
-          <DashboardErrorState
-            title={t('producer.settings.loadError')}
-            onRetry={() => refetchWorkspace({ throwOnError: true })}
-          />
-        ) : (
-          <div className='space-y-4'>
-            <div className='grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start'>
-              {/* Cột trái: tên Studio, nút Lưu chỉ lưu tên */}
-              <form onSubmit={handleSave}>
-                <Panel title={t('producer.settings.studioInfoTitle')} className='p-4 space-y-4'>
-                  <Field
-                    label={t('producer.settings.studioNameLabel')}
-                    htmlFor='studio-name'
-                    required
-                    error={nameError ?? undefined}
+      <div
+        role='tabpanel'
+        id={`studio-settings-panel-${section}`}
+        aria-labelledby={`studio-settings-tab-${section}`}
+        className='max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_select]:min-h-10 max-sm:[&_a]:min-h-10'
+      >
+        {section === 'info' &&
+          (isLoading ? (
+            <div className='py-12 flex flex-col items-center justify-center text-sm text-studio-ink-subtle gap-2'>
+              <Spinner size='md' tone='muted' />
+              <span>{t('producer.revenue.loading')}</span>
+            </div>
+          ) : isWsError ? (
+            <DashboardErrorState
+              title={t('producer.settings.loadError')}
+              onRetry={() => refetchWorkspace({ throwOnError: true })}
+            />
+          ) : (
+            <div className='space-y-4'>
+              <div className='grid grid-cols-1 lg:grid-cols-2 gap-3.5'>
+                {/* Cột trái: tên Studio, nút Lưu chỉ lưu tên */}
+                <form onSubmit={handleSave}>
+                  <Panel
+                    emphasis='frame'
+                    title={t('producer.settings.studioInfoTitle')}
+                    className='h-full [&>div:last-child]:space-y-4'
                   >
-                    <Input
-                      id='studio-name'
-                      ref={nameInputRef}
-                      maxLength={60}
-                      value={name}
-                      onChange={(e) => {
-                        setName(e.target.value);
-                        if (nameError) setNameError(null);
-                      }}
-                    />
-                  </Field>
+                    <Field
+                      label={t('producer.settings.studioNameLabel')}
+                      htmlFor='studio-name'
+                      required
+                      error={nameError ?? undefined}
+                    >
+                      <Input
+                        id='studio-name'
+                        ref={nameInputRef}
+                        maxLength={60}
+                        value={name}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          if (nameError) setNameError(null);
+                        }}
+                      />
+                    </Field>
 
-                  {workspace?.ownerName && (
-                    <div className='pt-2 border-t border-studio-line-soft text-xs text-studio-ink-subtle flex justify-between'>
-                      <span>{t('producer.settings.ownerLabel')}</span>
-                      <span className='font-medium text-studio-ink-muted'>
-                        {workspace.ownerName} ({workspace.ownerEmail})
-                      </span>
+                    {workspace?.ownerName && (
+                      <div className='pt-2 border-t border-studio-line-soft text-xs text-studio-ink-subtle flex flex-wrap justify-between gap-1 break-all'>
+                        <span>{t('producer.settings.ownerLabel')}</span>
+                        <span className='font-medium text-studio-ink-muted'>
+                          {workspace.ownerName} ({workspace.ownerEmail})
+                        </span>
+                      </div>
+                    )}
+
+                    <div className='flex justify-end'>
+                      <Button type='submit' variant='primary' loading={updateMutation.isPending}>
+                        {t('producer.settings.saveBtn')}
+                      </Button>
                     </div>
-                  )}
+                  </Panel>
+                </form>
 
-                  <div className='flex justify-end'>
-                    <Button type='submit' variant='primary' loading={updateMutation.isPending}>
-                      {t('producer.settings.saveBtn')}
-                    </Button>
-                  </div>
-                </Panel>
-              </form>
-
-              {/* Cột phải: Gói & hạn mức */}
-              <Panel title={t('producer.settings.planAndLimitsTitle')} className='p-4 space-y-3.5'>
-                <div className='flex items-center justify-between text-xs'>
-                  <span className='text-studio-ink-muted font-medium'>
-                    {t('producer.settings.membersLabel')}
-                  </span>
-                  <span className='font-bold text-studio-ink font-mono'>{totalMembersCount}</span>
-                </div>
-
-                <div className='space-y-1.5 pt-1'>
+                {/* Cột phải: Gói & hạn mức */}
+                <Panel
+                  emphasis='frame'
+                  title={t('producer.settings.planAndLimitsTitle')}
+                  className='[&>div:last-child]:space-y-3.5'
+                >
                   <div className='flex items-center justify-between text-xs'>
                     <span className='text-studio-ink-muted font-medium'>
-                      {t('producer.settings.storageLabel')}
+                      {t('producer.settings.membersLabel')}
                     </span>
-                    <span className='font-bold text-studio-ink font-mono'>
-                      {usedGb !== null ? `${usedGb} GB` : '—'}
-                      {usage?.storage?.isUnlimited
-                        ? ` · ${t('producer.settings.unlimited')}`
-                        : quotaGb !== null
-                          ? ` / ${quotaGb} GB`
-                          : ''}
-                    </span>
+                    <span className='font-bold text-studio-ink font-mono'>{totalMembersCount}</span>
                   </div>
-                  {storagePct !== null && (
-                    <ProgressBar
-                      value={storagePct}
-                      max={100}
-                      tone='brand'
-                      label={t('producer.settings.storageLabel')}
-                    />
-                  )}
-                </div>
+
+                  <div className='space-y-1.5 pt-1'>
+                    <div className='flex items-center justify-between text-xs'>
+                      <span className='text-studio-ink-muted font-medium'>
+                        {t('producer.settings.storageLabel')}
+                      </span>
+                      <span className='font-bold text-studio-ink font-mono'>
+                        {usedGb !== null ? `${usedGb} GB` : '—'}
+                        {usage?.storage?.isUnlimited
+                          ? ` · ${t('producer.settings.unlimited')}`
+                          : quotaGb !== null
+                            ? ` / ${quotaGb} GB`
+                            : ''}
+                      </span>
+                    </div>
+                    {storagePct !== null && (
+                      <ProgressBar
+                        className='rounded-none [&>div]:rounded-none [&>div]:bg-studio-ink'
+                        value={storagePct}
+                        max={100}
+                        tone='brand'
+                        label={t('producer.settings.storageLabel')}
+                      />
+                    )}
+                  </div>
+                </Panel>
+              </div>
+              {/* Tuyến AI do Admin đặt; Studio chỉ xem API nhận dữ liệu (plan 24) */}
+              <Panel
+                emphasis='frame'
+                title={t('producer.settings.aiImage.title')}
+                note={t('producer.settings.aiImage.note')}
+              >
+                <StudioAiRoutesDisclosure routes={studioAiConfig?.routes} />
               </Panel>
             </div>
-            {/* Tuyến AI do Admin đặt; Studio chỉ xem API nhận dữ liệu (plan 24) */}
-            <Panel
-              title={t('producer.settings.aiImage.title')}
-              note={t('producer.settings.aiImage.note')}
-              className='p-4 space-y-3'
-            >
-              <StudioAiRoutesDisclosure routes={studioAiConfig?.routes} />
-            </Panel>
-          </div>
-        ))}
+          ))}
 
-      {section === 'audit' && (
-        <Panel className='p-4'>
-          {isAuditError ? (
-            <div className='space-y-2 py-4'>
-              <Alert tone='danger'>{t('producer.settings.auditError')}</Alert>
-              <Button
-                size='sm'
-                leadingIcon={<RotateCw aria-hidden='true' />}
-                onClick={() => refetchAudit()}
-              >
-                {t('common.retry')}
-              </Button>
-            </div>
-          ) : (
-            <StudioAuditTab
-              logs={auditLogs}
-              loading={isAuditLoading}
-              onRefresh={refetchAudit}
-              workspaceName={workspace?.name}
-              members={members}
-            />
-          )}
-        </Panel>
-      )}
+        {section === 'audit' && (
+          <Panel emphasis='frame'>
+            {isAuditError ? (
+              <div className='space-y-2 py-4'>
+                <Alert tone='danger'>{t('producer.settings.auditError')}</Alert>
+                <Button
+                  size='sm'
+                  leadingIcon={<RotateCw aria-hidden='true' />}
+                  onClick={() => refetchAudit()}
+                >
+                  {t('common.retry')}
+                </Button>
+              </div>
+            ) : (
+              <StudioAuditTab
+                embedded
+                logs={auditLogs}
+                loading={isAuditLoading}
+                onRefresh={refetchAudit}
+                workspaceName={workspace?.name}
+                members={members}
+              />
+            )}
+          </Panel>
+        )}
+      </div>
     </div>
   );
 };

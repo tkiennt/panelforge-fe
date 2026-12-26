@@ -48,21 +48,21 @@ export interface SummaryBandProps extends Omit<
 }
 
 const METER_FILL: Record<SummaryBandTone, string> = {
-  default: 'bg-stone-400 dark:bg-stone-500',
-  warning: 'bg-amber-500 dark:bg-amber-400',
-  danger: 'bg-rose-500 dark:bg-rose-400',
-  info: 'bg-blue-500 dark:bg-blue-400',
-  success: 'bg-emerald-500 dark:bg-emerald-400',
-  brand: 'bg-orange-500 dark:bg-orange-400',
+  default: 'bg-studio-ink',
+  warning: 'bg-studio-ink',
+  danger: 'bg-studio-danger',
+  info: 'bg-studio-ink',
+  success: 'bg-studio-ink',
+  brand: 'bg-studio-ink',
 };
 
 const TINT_ICON: Record<SummaryBandTone, string> = {
-  default: 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300',
-  warning: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-  danger: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
-  info: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-  success: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-  brand: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
+  default: 'bg-studio-hover text-studio-ink',
+  warning: 'bg-studio-hover text-studio-ink',
+  danger: 'bg-studio-danger-soft text-studio-danger',
+  info: 'bg-studio-hover text-studio-ink',
+  success: 'bg-studio-hover text-studio-ink',
+  brand: 'bg-studio-hover text-studio-ink',
 };
 
 const COLS: Record<number, string> = {
@@ -90,7 +90,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
 }) => {
   const interactive = Boolean(onSelect);
   const anchor = layout === 'anchor';
-  const mutedText = 'text-studio-ink-muted dark:text-stone-400';
+  const mutedText = 'text-studio-ink-muted';
   const colCount = columns ?? items.length;
   return (
     <section aria-label={ariaLabel} data-variant={variant} className={className} {...props}>
@@ -115,7 +115,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
               {item.icon && (
                 <span
                   className={cn(
-                    'inline-flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-4',
+                    'inline-flex size-9 shrink-0 items-center justify-center rounded-none [&_svg]:size-4',
                     anchor && 'size-10 [&_svg]:size-5',
                     TINT_ICON[
                       anchor && item.tone !== 'danger' && item.tone !== 'warning'
@@ -136,9 +136,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                   className={cn(
                     'mt-0.5 block text-2xl font-bold tabular-nums leading-tight',
                     anchor && 'mt-1 leading-normal',
-                    item.muted
-                      ? 'text-studio-ink-subtle dark:text-stone-400'
-                      : 'text-studio-ink dark:text-stone-50',
+                    item.muted ? 'text-studio-ink-subtle' : 'text-studio-ink',
                   )}
                 >
                   {item.value}
@@ -155,11 +153,11 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                     aria-valuemin={0}
                     aria-valuemax={item.meter.max}
                     aria-valuenow={item.meter.value}
-                    className='mt-2 block h-1.5 w-full overflow-hidden rounded-full bg-studio-hover dark:bg-stone-800'
+                    className='mt-2 block h-1.5 w-full overflow-hidden rounded-none bg-studio-hover'
                   >
                     <span
                       className={cn(
-                        'block h-full rounded-full',
+                        'block h-full rounded-none',
                         METER_FILL[item.tone ?? 'default'],
                       )}
                       style={{

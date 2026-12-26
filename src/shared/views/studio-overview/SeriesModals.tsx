@@ -40,6 +40,7 @@ export const CoverPickerModal: React.FC<CoverPickerModalProps> = ({
 
   return (
     <Modal
+      className='rounded-none border border-studio-ink max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_select]:min-h-10 max-sm:[&_a]:min-h-10 [&_button]:rounded-none [&_button]:focus-visible:outline-2 [&_button]:focus-visible:outline-studio-focus-ring'
       isOpen={Boolean(series)}
       onClose={onClose}
       closeLabel={t('common.actions.close')}
@@ -85,12 +86,12 @@ export const CoverPickerModal: React.FC<CoverPickerModalProps> = ({
               data-testid={`system-cover-${img.id}`}
               onClick={() => onPickSystemCover(img)}
               disabled={Boolean(savingCoverId)}
-              className='relative p-1.5 rounded-lg border border-studio-line hover:border-studio-accent bg-studio-paper-pure flex flex-col items-center gap-1.5 cursor-pointer disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-studio-accent'
+              className='relative p-1.5 rounded-none border border-studio-line hover:border-studio-accent bg-studio-paper-pure flex flex-col items-center gap-1.5 cursor-pointer disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-studio-accent'
             >
               <img
                 src={img.url}
                 alt={img.name}
-                className='w-full aspect-[366/594] object-cover rounded-md'
+                className='w-full aspect-[366/594] object-cover rounded-none'
               />
               <span className='text-xs font-semibold text-studio-ink-muted'>
                 {savingCoverId === img.id ? t('workspace.seriesModals.savingEllipsis') : img.name}
@@ -128,7 +129,7 @@ const SeriesColorModeField: React.FC<SeriesColorModeFieldProps> = ({
       <label className='font-semibold text-studio-ink-muted'>
         {t('workspace.seriesModals.colorLabel')}
       </label>
-      <div className='grid grid-cols-3 gap-2'>
+      <div className='grid sm:grid-cols-3 gap-2'>
         {(
           [
             {
@@ -152,9 +153,9 @@ const SeriesColorModeField: React.FC<SeriesColorModeFieldProps> = ({
         ).map((option) => (
           <label
             key={option.value}
-            className={`border rounded-xl p-3 flex flex-col gap-1 cursor-pointer transition-all ${
+            className={`border rounded-none p-3 flex flex-col gap-1 cursor-pointer transition-all ${
               colorMode === option.value
-                ? 'border-studio-accent bg-studio-accent-soft/50 shadow-2xs'
+                ? 'border-studio-accent bg-studio-accent-soft/50'
                 : 'border-studio-line-soft hover:bg-studio-hover'
             }`}
           >
@@ -186,7 +187,7 @@ const SeriesColorModeField: React.FC<SeriesColorModeFieldProps> = ({
             required
             value={colorFirstPageCount}
             onChange={(e) => onColorFirstPageCountChange(Number(e.target.value))}
-            className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-studio-accent shadow-2xs font-medium'
+            className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-none px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-studio-accent font-medium'
           />
         </div>
       )}
@@ -228,7 +229,7 @@ const SeriesDirectionLayoutFields: React.FC<{
           onChange={(e) => onDirectionChange(parseInt(e.target.value, 10))}
           disabled={directionLocked}
           aria-describedby={directionLocked ? `${idPrefix}-direction-locked` : undefined}
-          className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
+          className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-none focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
         >
           <option value={0}>{t('workspace.seriesModals.dirRtl')}</option>
           <option value={1}>{t('workspace.seriesModals.dirLtr')}</option>
@@ -250,7 +251,7 @@ const SeriesDirectionLayoutFields: React.FC<{
           id={`${idPrefix}-reader-layout`}
           value={readerLayout}
           onChange={(e) => onReaderLayoutChange(e.target.value as ReaderLayout)}
-          className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
+          className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-none focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
         >
           <option value='Paged'>{t('workspace.seriesModals.layoutPaged')}</option>
           <option value='VerticalScroll'>{t('workspace.seriesModals.layoutVerticalScroll')}</option>
@@ -316,6 +317,7 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
 
   return (
     <Modal
+      className='rounded-none border border-studio-ink max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_select]:min-h-10 max-sm:[&_a]:min-h-10 [&_button]:rounded-none [&_button]:focus-visible:outline-2 [&_button]:focus-visible:outline-studio-focus-ring'
       isOpen={isOpen}
       onClose={onClose}
       closeLabel={t('common.actions.close')}
@@ -331,30 +333,32 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
 
             {/* Title */}
             <div className='flex flex-col gap-1'>
-              <label className='font-semibold text-studio-ink-muted'>
+              <label htmlFor='series-new-title' className='font-semibold text-studio-ink-muted'>
                 {t('workspace.seriesModals.seriesNameLabel')}
               </label>
               <input
+                id='series-new-title'
                 type='text'
                 value={title}
                 onChange={(e) => onTitleChange(e.target.value)}
                 placeholder={t('workspace.seriesModals.seriesNamePlaceholder')}
-                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-studio-accent shadow-2xs font-medium'
+                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-none px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-studio-accent font-medium'
                 required
               />
             </div>
 
             {/* Genre */}
             <div className='flex flex-col gap-1'>
-              <label className='font-semibold text-studio-ink-muted'>
+              <label htmlFor='series-new-genre' className='font-semibold text-studio-ink-muted'>
                 {t('workspace.seriesModals.genreLabel')}
               </label>
               <input
+                id='series-new-genre'
                 type='text'
                 value={genre}
                 onChange={(e) => onGenreChange(e.target.value)}
                 placeholder={t('workspace.seriesModals.genrePlaceholder')}
-                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-studio-accent shadow-2xs'
+                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-none px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-studio-accent'
                 required
               />
             </div>
@@ -366,9 +370,9 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
               </label>
               <div className='grid grid-cols-2 gap-2'>
                 <label
-                  className={`border rounded-xl p-3 flex flex-col gap-1 cursor-pointer transition-all ${
+                  className={`border rounded-none p-3 flex flex-col gap-1 cursor-pointer transition-all ${
                     format === 'MANGA'
-                      ? 'border-studio-accent bg-studio-accent-soft/50 shadow-2xs'
+                      ? 'border-studio-accent bg-studio-accent-soft/50'
                       : 'border-studio-line-soft hover:bg-studio-hover'
                   }`}
                 >
@@ -397,9 +401,9 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                 </label>
 
                 <label
-                  className={`border rounded-xl p-3 flex flex-col gap-1 cursor-pointer transition-all ${
+                  className={`border rounded-none p-3 flex flex-col gap-1 cursor-pointer transition-all ${
                     format === 'WEBTOON'
-                      ? 'border-studio-accent bg-studio-accent-soft/50 shadow-2xs'
+                      ? 'border-studio-accent bg-studio-accent-soft/50'
                       : 'border-studio-line-soft hover:bg-studio-hover'
                   }`}
                 >
@@ -429,7 +433,7 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
             </div>
 
             {onReaderLayoutChange && (
-              <div className='grid grid-cols-2 gap-3'>
+              <div className='grid sm:grid-cols-2 gap-3'>
                 <SeriesDirectionLayoutFields
                   idPrefix='create-series'
                   direction={direction}
@@ -450,15 +454,16 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
 
             {/* Synopsis */}
             <div className='flex flex-col gap-1'>
-              <label className='font-semibold text-studio-ink-muted'>
+              <label htmlFor='series-new-synopsis' className='font-semibold text-studio-ink-muted'>
                 {t('workspace.seriesModals.synopsisLabel')}
               </label>
               <textarea
+                id='series-new-synopsis'
                 rows={2}
                 value={synopsis}
                 onChange={(e) => onSynopsisChange(e.target.value)}
                 placeholder={t('workspace.seriesModals.synopsisPlaceholder')}
-                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-studio-accent shadow-2xs resize-none'
+                className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-none px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-studio-accent resize-none'
               />
             </div>
 
@@ -475,14 +480,14 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
             <button
               type='button'
               onClick={onClose}
-              className='px-4 py-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure font-medium text-studio-ink-muted hover:bg-studio-hover cursor-pointer transition-colors'
+              className='px-4 py-2 rounded-none border border-studio-line-soft bg-studio-paper-pure font-medium text-studio-ink-muted hover:bg-studio-hover cursor-pointer transition-colors'
             >
               {t('workspace.seriesModals.cancelBtn')}
             </button>
             <button
               type='submit'
               disabled={creating}
-              className='px-5 py-2 rounded-lg bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors'
+              className='px-5 py-2 rounded-none bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors'
             >
               {creating ? (
                 <>
@@ -599,6 +604,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
 
   return (
     <Modal
+      className='rounded-none border border-studio-ink max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_select]:min-h-10 max-sm:[&_a]:min-h-10 [&_button]:rounded-none [&_button]:focus-visible:outline-2 [&_button]:focus-visible:outline-studio-focus-ring'
       isOpen={Boolean(series)}
       onClose={onClose}
       closeLabel={t('common.actions.close')}
@@ -609,7 +615,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
           <button
             type='button'
             onClick={onClose}
-            className='px-3 py-1.5 rounded-lg text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper'
+            className='px-3 py-1.5 rounded-none text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper'
           >
             {t('common.actions.cancel')}
           </button>
@@ -617,7 +623,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
             type='submit'
             form='edit-series-form'
             disabled={updating || !title.trim() || aiTriesInvalid}
-            className='px-4 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accent-hover text-xs text-studio-accent-ink font-semibold disabled:opacity-50'
+            className='px-4 py-1.5 rounded-none bg-studio-accent hover:bg-studio-accent-hover text-xs text-studio-accent-ink font-semibold disabled:opacity-50'
           >
             {updating ? t('common.actions.saving') : t('workspace.seriesModals.saveChangesBtn')}
           </button>
@@ -627,34 +633,39 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
       <div className='space-y-4'>
         <form id='edit-series-form' onSubmit={handleFormSubmit} className='space-y-3.5 text-xs'>
           <div>
-            <label className='block font-semibold text-studio-ink mb-1'>
+            <label htmlFor='series-edit-title' className='block font-semibold text-studio-ink mb-1'>
               {t('workspace.seriesModals.editNameLabel')}
             </label>
             <input
+              id='series-edit-title'
               type='text'
               value={title}
               onChange={(e) => onTitleChange(e.target.value)}
-              className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
+              className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-none focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               required
             />
           </div>
 
           <div>
-            <label className='block font-semibold text-studio-ink mb-1'>
+            <label
+              htmlFor='series-edit-synopsis'
+              className='block font-semibold text-studio-ink mb-1'
+            >
               {t('workspace.seriesModals.synopsisLabel')}
             </label>
             <textarea
+              id='series-edit-synopsis'
               rows={2}
               value={synopsis}
               onChange={(e) => onSynopsisChange(e.target.value)}
               placeholder={t('workspace.seriesModals.editSynopsisPlaceholder')}
-              className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
+              className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-none focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
             />
           </div>
 
           <div>
             <div className='flex items-center justify-between mb-1'>
-              <label className='block font-semibold text-studio-ink'>
+              <label htmlFor='series-edit-arc' className='block font-semibold text-studio-ink'>
                 {t('workspace.seriesModals.storyArcLabel')}
               </label>
               <span className='text-xs text-studio-ink-subtle font-mono'>
@@ -662,23 +673,28 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               </span>
             </div>
             <textarea
+              id='series-edit-arc'
               rows={3}
               value={storyArc}
               onChange={(e) => onStoryArcChange(e.target.value)}
               placeholder={t('workspace.seriesModals.storyArcPlaceholder')}
-              className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
+              className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-none focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
             />
           </div>
 
-          <div className='grid grid-cols-2 gap-3'>
+          <div className='grid sm:grid-cols-2 gap-3'>
             <div>
-              <label className='block font-semibold text-studio-ink mb-1'>
+              <label
+                htmlFor='series-edit-genre'
+                className='block font-semibold text-studio-ink mb-1'
+              >
                 {t('workspace.seriesModals.editGenreLabel')}
               </label>
               <select
+                id='series-edit-genre'
                 value={genre}
                 onChange={(e) => onGenreChange(e.target.value)}
-                className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
+                className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-none focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               >
                 {!genre && <option value=''>{t('workspace.seriesModals.genreUnset')}</option>}
                 <option value='Action / Sci-Fi'>{t('workspace.seriesModals.genreAction')}</option>
@@ -696,13 +712,17 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
             </div>
 
             <div>
-              <label className='block font-semibold text-studio-ink mb-1'>
+              <label
+                htmlFor='series-edit-format'
+                className='block font-semibold text-studio-ink mb-1'
+              >
                 {t('workspace.seriesModals.editFormatLabel')}
               </label>
               <select
+                id='series-edit-format'
                 value={format}
                 onChange={(e) => onFormatChange(e.target.value)}
-                className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
+                className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-none focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               >
                 <option value='Manga (B&W Standard)'>
                   {t('workspace.seriesModals.editFormatManga')}
@@ -717,7 +737,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
             </div>
           </div>
 
-          <div className='grid grid-cols-2 gap-3'>
+          <div className='grid sm:grid-cols-2 gap-3'>
             <SeriesDirectionLayoutFields
               idPrefix='edit-series'
               direction={direction}
@@ -728,24 +748,28 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
             />
 
             <div>
-              <label className='block font-semibold text-studio-ink mb-1'>
+              <label
+                htmlFor='series-edit-schedule'
+                className='block font-semibold text-studio-ink mb-1'
+              >
                 {t('workspace.seriesModals.scheduleLabel')}
               </label>
               <input
+                id='series-edit-schedule'
                 type='text'
                 value={schedule}
                 onChange={(e) => onScheduleChange(e.target.value)}
                 placeholder={t('workspace.seriesModals.schedulePlaceholder')}
-                className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
+                className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-none focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               />
             </div>
 
-            <label className='flex items-center gap-2 font-semibold text-studio-ink cursor-pointer'>
+            <label className='flex min-h-10 items-center gap-2 font-semibold text-studio-ink cursor-pointer'>
               <input
                 type='checkbox'
                 checked={isCompleted}
                 onChange={(e) => onCompletedChange(e.target.checked)}
-                className='w-4 h-4 accent-[#F97316]'
+                className='w-4 h-4 accent-studio-accent'
                 data-testid='edit-series-completed'
               />
               {t('workspace.seriesModals.completedLabel')}
@@ -765,12 +789,12 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
 
           {onAiEnabledChange && (
             <div className='space-y-1'>
-              <label className='flex items-center gap-2 font-semibold text-studio-ink cursor-pointer'>
+              <label className='flex min-h-10 items-center gap-2 font-semibold text-studio-ink cursor-pointer'>
                 <input
                   type='checkbox'
                   checked={aiEnabled}
                   onChange={(e) => onAiEnabledChange(e.target.checked)}
-                  className='w-4 h-4 accent-[#F97316]'
+                  className='w-4 h-4 accent-studio-accent'
                   aria-describedby='edit-series-ai-enabled-hint'
                   data-testid='edit-series-ai-enabled'
                 />
@@ -791,10 +815,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                 testId='edit-series-ai-image-switch'
               />
               {aiImageLevel === 'SuggestOnly' && (
-                <p
-                  data-testid='edit-series-ai-legacy-suggest'
-                  className='text-xs text-amber-800 dark:text-amber-300'
-                >
+                <p data-testid='edit-series-ai-legacy-suggest' className='text-xs text-studio-ink'>
                   {t('features.aiStudio.switch.legacySuggest')}
                 </p>
               )}
@@ -823,10 +844,10 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                         ? 'edit-series-ai-tries-hint edit-series-ai-tries-error'
                         : 'edit-series-ai-tries-hint'
                     }
-                    className={`w-full bg-studio-paper-pure border rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 shadow-2xs font-medium ${
+                    className={`w-full bg-studio-paper-pure border rounded-none px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2  font-medium ${
                       aiTriesInvalid
-                        ? 'border-rose-500 focus-visible:ring-rose-200 focus:ring-1 focus:ring-rose-500'
-                        : 'border-studio-line-soft focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-orange-600'
+                        ? 'border-studio-danger focus-visible:ring-studio-danger focus:ring-1 focus:ring-studio-danger'
+                        : 'border-studio-line-soft focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-studio-line-soft'
                     }`}
                   />
                   <p id='edit-series-ai-tries-hint' className='text-xs text-studio-ink-subtle'>
@@ -837,7 +858,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                       id='edit-series-ai-tries-error'
                       role='alert'
                       data-testid='edit-series-ai-tries-error'
-                      className='text-xs font-medium text-rose-700'
+                      className='text-xs font-medium text-studio-danger'
                     >
                       {t('workspace.seriesModals.aiTriesPerPageStageError')}
                     </p>

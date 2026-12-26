@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Wallet } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { buildWorkspacePath } from '@/app/routePaths';
 import { useTranslation } from '@/lib/i18n';
 import { PageHeader } from '@/shared/ui';
@@ -21,13 +21,13 @@ export const StudioPaymentsView: React.FC<StudioPaymentsViewProps> = ({ onShowTo
   const seriesId = searchParams.get('seriesId') ?? undefined;
 
   return (
-    <div className='p-6 max-w-6xl mx-auto space-y-5'>
+    <div className='px-7 pt-5 pb-10 max-md:p-4 min-w-0 space-y-4 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_select]:min-h-10 max-sm:[&_a]:min-h-10'>
       <PageHeader
-        icon={<Wallet className='w-6 h-6' />}
-        eyebrow={
+        className='max-sm:[&_h1]:text-xl!'
+        actions={
           <Link
             to={buildWorkspacePath(workspaceId, 'revenue')}
-            className='inline-flex items-center gap-1.5 text-xs text-studio-ink-subtle hover:text-studio-ink font-medium normal-case tracking-normal'
+            className='focus-ring inline-flex min-h-10 items-center gap-1.5 text-xs text-studio-ink-subtle hover:text-studio-ink font-medium normal-case tracking-normal'
           >
             <ArrowLeft className='w-3.5 h-3.5' />
             {t('ledger.backToRevenue')}

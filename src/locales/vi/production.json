@@ -1779,6 +1779,7 @@
     "checksTitle": "Kiểm tra trước khi chốt",
     "checksNote": "{passed}/{total} đạt",
     "checkPages": "Trang đã duyệt",
+    "noOpenCr": "Không còn yêu cầu sửa",
     "checkOpenCr": "Yêu cầu sửa còn mở",
     "checkScript": "Kịch bản",
     "scriptLocked": "Đã khoá",

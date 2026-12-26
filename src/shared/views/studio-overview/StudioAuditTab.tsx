@@ -5,6 +5,7 @@ import { Skeleton } from '@/shared/ui';
 import { auditActionKind, auditTime, type AuditActionKind } from './auditEntry';
 
 export interface StudioAuditTabProps {
+  embedded?: boolean;
   logs: any[];
   loading: boolean;
   filterEntity?: string;
@@ -20,13 +21,6 @@ const ISO_DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
 type ActionKind = AuditActionKind;
 type ActionFilter = 'ALL' | 'CREATE' | 'UPDATE' | 'DELETE';
-
-const ACTION_STYLE: Record<ActionKind, string> = {
-  CREATE: 'bg-studio-mint-soft text-studio-success border-studio-success/40',
-  UPDATE: 'bg-studio-info/10 text-studio-info border-studio-info/30',
-  DELETE: 'bg-studio-danger-soft text-studio-danger border-studio-danger/30',
-  OTHER: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
-};
 
 const initialsOf = (name: string): string =>
   name
@@ -56,6 +50,7 @@ const parseChanges = (raw?: string | null): Array<{ field: string; from: string;
 };
 
 export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
+  embedded = false,
   logs,
   loading,
   onRefresh,
@@ -242,16 +237,16 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
 
   return (
     <div
-      role='tabpanel'
-      id='tabpanel-audit'
-      aria-labelledby='tab-audit'
+      {...(embedded
+        ? {}
+        : { role: 'tabpanel', id: 'tabpanel-audit', 'aria-labelledby': 'tab-audit' })}
       className='flex flex-col gap-4 animate-in fade-in duration-200'
     >
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <div>
-          <h2 className='font-serif text-2xl font-bold text-studio-ink'>
-            {t('members.audit.title')}
-          </h2>
+          {!embedded && (
+            <h2 className='text-lg font-bold text-studio-ink'> {t('members.audit.title')}</h2>
+          )}
           <p className='mt-1 text-sm text-studio-ink-muted'>{t('members.audit.subtitle')}</p>
         </div>
         <div className='flex items-center gap-2'>
@@ -260,7 +255,7 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
               type='button'
               onClick={onRefresh}
               disabled={loading}
-              className='focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink-muted shadow-2xs transition-studio hover:border-head-line hover:text-studio-ink disabled:opacity-50 cursor-pointer'
+              className='max-sm:min-h-10 max-sm:min-w-10 focus-ring inline-flex min-h-10 items-center gap-1.5 rounded-none border border-studio-line-soft bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink-muted transition-studio hover:border-studio-line hover:text-studio-ink disabled:opacity-50 cursor-pointer'
             >
               <RefreshCw
                 className={`size-3.5 ${loading ? 'animate-spin' : ''}`}
@@ -274,7 +269,7 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
             onClick={handleExportCsv}
             disabled={filteredLogs.length === 0}
             title={t('members.audit.exportCsvTitle')}
-            className='focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink-muted shadow-2xs transition-studio hover:border-head-line hover:text-studio-ink disabled:opacity-50 cursor-pointer'
+            className='max-sm:min-h-10 max-sm:min-w-10 focus-ring inline-flex min-h-10 items-center gap-1.5 rounded-none border border-studio-line-soft bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink-muted transition-studio hover:border-studio-line hover:text-studio-ink disabled:opacity-50 cursor-pointer'
           >
             <Download className='size-3.5 text-studio-accent-text' aria-hidden='true' />
             <span>{t('members.audit.exportCsvBtn')}</span>
@@ -294,14 +289,14 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('members.audit.searchPlaceholder')}
             aria-label={t('members.audit.searchPlaceholder')}
-            className='focus-ring w-full min-h-9 rounded-lg border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-9 pr-3 text-xs font-medium text-studio-ink shadow-2xs placeholder:text-studio-ink-faint focus:border-accent'
+            className='focus-ring w-full min-h-10 rounded-none border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-9 pr-3 text-xs font-medium text-studio-ink placeholder:text-studio-ink-faint focus:border-studio-accent'
           />
         </div>
         <select
           value={entityFilter}
           onChange={(e) => setEntityFilter(e.target.value)}
           aria-label={t('members.audit.entityFilterLabel')}
-          className='focus-ring min-h-9 cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-3 pr-8 text-xs font-medium text-studio-ink-muted shadow-2xs hover:border-head-line'
+          className='focus-ring min-h-10 cursor-pointer rounded-none border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-3 pr-8 text-xs font-medium text-studio-ink-muted hover:border-studio-line'
         >
           <option value='ALL'>{t('members.audit.entityAll')}</option>
           {entityOptions.map((name) => (
@@ -319,9 +314,9 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
                 type='button'
                 aria-pressed={active}
                 onClick={() => setActionFilter(chip.id)}
-                className={`focus-ring min-h-8 rounded-full border px-3 text-xs font-medium transition-studio cursor-pointer ${
+                className={`focus-ring min-h-10 rounded-none border px-3 text-xs font-medium transition-studio cursor-pointer ${
                   active
-                    ? 'border-studio-accent-border bg-accent-soft text-accent-dark font-semibold'
+                    ? 'border-studio-accent-border bg-studio-hover text-studio-ink font-semibold'
                     : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
@@ -337,12 +332,12 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
         )}
       </div>
 
-      <div className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure shadow-xs'>
+      <div className='border-t border-studio-line-soft'>
         {loading ? (
           <ul className='divide-y divide-studio-line-soft' aria-busy='true'>
             {Array.from({ length: 6 }).map((_, i) => (
               <li key={i} className='flex items-center gap-3 px-4 py-3.5'>
-                <Skeleton width={32} height={32} className='shrink-0 rounded-full' />
+                <Skeleton width={32} height={32} className='shrink-0 rounded-none' />
                 <Skeleton height={12} className='flex-1' />
                 <Skeleton width={48} height={12} />
               </li>
@@ -360,7 +355,7 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
               <button
                 type='button'
                 onClick={clearFilters}
-                className='focus-ring inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-head-line bg-accent-soft px-3 text-xs font-semibold text-accent-dark cursor-pointer'
+                className='max-sm:min-h-10 max-sm:min-w-10 focus-ring inline-flex min-h-10 items-center gap-1.5 rounded-none border border-studio-line bg-studio-hover px-3 text-xs font-semibold text-studio-ink cursor-pointer'
               >
                 <X className='size-3.5' aria-hidden='true' />
                 {t('members.audit.clearFilters')}
@@ -370,7 +365,7 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
         ) : (
           groups.map((group) => (
             <section key={group.key || 'unknown'} aria-label={dayHeading(group.iso)}>
-              <h3 className='sticky top-0 z-[1] border-b border-studio-line-soft bg-studio-hover px-4 py-2 text-xs font-semibold text-studio-ink-muted first:rounded-t-xl'>
+              <h3 className='sticky top-0 z-[1] border-b border-studio-line-soft bg-studio-hover px-4 py-2 text-xs font-semibold text-studio-ink-muted rounded-none'>
                 {dayHeading(group.iso)}
               </h3>
               <ul className='divide-y divide-studio-line-soft'>
@@ -387,7 +382,7 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
                       className='flex items-start gap-3 px-4 py-3 hover:bg-studio-hover'
                     >
                       <span
-                        className='grid size-8 shrink-0 place-items-center rounded-full bg-studio-accent-soft text-xs font-bold text-studio-accent-text'
+                        className='grid size-8 shrink-0 place-items-center rounded-none bg-studio-hover text-xs font-bold text-studio-ink'
                         aria-hidden='true'
                       >
                         {initialsOf(actor)}
@@ -400,9 +395,7 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
                           >
                             {actor}
                           </span>
-                          <span
-                            className={`rounded-md border px-1.5 py-0.5 text-xs font-medium ${ACTION_STYLE[kind]}`}
-                          >
+                          <span className='text-xs font-medium text-studio-ink-muted'>
                             {actionLabel(kind, action)}
                           </span>
                           <span className='text-studio-ink-muted'>
@@ -410,7 +403,7 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
                           </span>
                           {entityId && (
                             <code
-                              className='rounded bg-studio-hover px-1.5 py-0.5 font-mono text-xs text-studio-ink-subtle'
+                              className='rounded-none bg-studio-hover px-1.5 py-0.5 font-mono text-xs text-studio-ink-subtle'
                               title={t('members.audit.idTitle', { id: entityId })}
                             >
                               #{entityId.slice(0, 8)}
@@ -422,7 +415,7 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
                             {changes.map((c) => (
                               <li
                                 key={c.field}
-                                className='inline-flex items-center gap-1 rounded-md bg-studio-hover px-2 py-0.5 text-xs text-studio-ink-muted ring-1 ring-studio-line-soft'
+                                className='inline-flex items-center gap-1 rounded-none bg-studio-hover px-2 py-0.5 text-xs text-studio-ink-muted ring-1 ring-studio-line-soft'
                               >
                                 <span className='font-medium text-studio-ink-muted'>
                                   {fieldLabel(c.field)}:

@@ -5,7 +5,7 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { buildSeriesPath } from '@/app/routePaths';
 import type { BibleEntryUsageDto, BibleReviewStatus } from '@/services/bible.service';
-import { Badge } from '@/shared/ui';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 
 const cardClass = 'flex min-w-0 flex-col border border-studio-line bg-studio-paper-pure';
 const headClass =
@@ -99,11 +99,11 @@ export const ArtistEntryContext: React.FC<{
                       <div className='flex flex-wrap items-center gap-2 border-l border-studio-line py-1 pl-3'>
                         {label}
                         {!canOpenArtistChapter && (
-                          <Badge tone={u.isCanonSatisfied ? 'success' : 'danger'} size='sm'>
+                          <StatusText tone={u.isCanonSatisfied ? 'done' : 'todo'}>
                             {u.isCanonSatisfied
                               ? t('bible.detailModal.canonSatisfied')
                               : t('bible.detailModal.notCanonLocked')}
-                          </Badge>
+                          </StatusText>
                         )}
                       </div>
                     )}

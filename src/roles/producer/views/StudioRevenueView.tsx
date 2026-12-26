@@ -2,23 +2,13 @@ import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import {
-  ChevronRight,
-  ChevronDown,
-  Eye,
-  BookOpen,
-  CalendarDays,
-  Wallet,
-  Coins,
-  Trophy,
-} from 'lucide-react';
+import { ChevronRight, ChevronDown, Eye, Wallet } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { buildWorkspacePath } from '@/app/routePaths';
-import { PageHeader } from '@/shared/ui/Surface';
-import { DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
+import { DashboardErrorState } from '@/shared/ui/dashboard';
+import { Tabs } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { SummaryBand } from '@/shared/ui/dashboard/SummaryBand';
-import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
+
 import { fmt, money, formatMonth } from '@/shared/ui/dashboard/format';
 import { Button, EmptyState, Alert, Pagination, Skeleton, useClientPagination } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
@@ -32,7 +22,6 @@ import { workspaceService, type ReaderTimeseriesDto } from '@/services/workspace
 import { studioRevenueService } from '@/services/studioRevenue.service';
 import { RevenueTrendChart, ShareDonut } from '../components/RevenueCharts';
 import { formatCurrency } from '@/lib/format';
-import { getSeriesToken } from '../lib/seriesTokens';
 import { getLanguageToken } from '../lib/langTokens';
 import {
   calculateMonthOverMonthGrowth,
@@ -41,6 +30,24 @@ import {
   summarizeSeriesRevenue,
 } from '../lib/revenue';
 
+const CHART_COLORS = [
+  'var(--studio-ink)',
+  'var(--studio-accent)',
+  'var(--studio-ink-muted)',
+  'var(--studio-line-control)',
+  'var(--studio-accent-text)',
+  'var(--studio-ink-subtle)',
+];
+const chartColor = (index: number) => CHART_COLORS[Math.max(0, index) % CHART_COLORS.length];
+function seriesChartColor(seriesId: string, orderedIds: string[]): string {
+  const idx = orderedIds.indexOf(seriesId);
+  if (idx >= 0) return CHART_COLORS[idx % CHART_COLORS.length];
+  let hash = 0;
+  for (let i = 0; i < seriesId.length; i += 1) {
+    hash = (hash * 31 + seriesId.charCodeAt(i)) >>> 0;
+  }
+  return CHART_COLORS[hash % CHART_COLORS.length];
+}
 const TOP_SERIES = 8;
 
 const TOP_SHARE_SERIES = 10;
@@ -175,15 +182,6 @@ export const StudioRevenueView: React.FC = () => {
   const compactNumber = (n: number) => compactFmt.format(n);
   const compactVnd = (n: number) => `${compactFmt.format(n)} ₫`;
 
-  const monthlyTotals = useMemo(
-    () =>
-      monthlyData?.months.map((_, i) =>
-        monthlyData.seriesBreakdown.reduce((sum, sb) => sum + (sb.monthlyAmounts[i] || 0), 0),
-      ) ?? [],
-    [monthlyData],
-  );
-
-  // Tổng doanh thu tháng hiện tại & tháng trước
   const currentMonthTotal = useMemo(() => {
     if (!monthlyData || currentMonthIdx < 0) return 0;
     return monthlyData.seriesBreakdown.reduce(
@@ -218,31 +216,6 @@ export const StudioRevenueView: React.FC = () => {
     if (readerStats?.totalViews) return readerStats.totalViews;
     return 0;
   }, [readerStats]);
-
-  // A dash alone reads as "broken"; say why the revenue cards are empty.
-  const publishedChapterCount = useMemo(
-    () =>
-      readerStats?.series.reduce(
-        (sum, s) => sum + s.chapters.filter((c) => c.isPublished).length,
-        0,
-      ) ?? 0,
-    [readerStats],
-  );
-  const emptyReason =
-    publishedChapterCount === 0
-      ? t('producer.revenue.kpiNoPublishedSub')
-      : t('producer.revenue.kpiNoRevenueSub');
-  const revenueEmptyReason =
-    !isMonthlyLoading &&
-    !monthlyFailed &&
-    !isReaderLoading &&
-    (!monthlyData || totalPeriodVnd === 0)
-      ? emptyReason
-      : undefined;
-  const readsEmptyReason =
-    !isReaderLoading && !readerFailed && totalReads === 0 && publishedChapterCount === 0
-      ? t('producer.revenue.kpiNoPublishedSub')
-      : undefined;
 
   const orderedSeriesIds = useMemo(() => seriesList.map((s) => s.id), [seriesList]);
 
@@ -280,7 +253,7 @@ export const StudioRevenueView: React.FC = () => {
     const lines = shown.map((sb) => ({
       key: sb.seriesId,
       label: sb.seriesTitle,
-      color: getSeriesToken(sb.seriesId, orderedSeriesIds).hex,
+      color: seriesChartColor(sb.seriesId, orderedSeriesIds),
       values: sb.monthlyAmounts,
     }));
     if (hasOtherSeries) {
@@ -303,7 +276,7 @@ export const StudioRevenueView: React.FC = () => {
       key: item.seriesId,
       label: item.seriesTitle,
       value: item.amountVnd,
-      color: getSeriesToken(item.seriesId, orderedSeriesIds).hex,
+      color: seriesChartColor(item.seriesId, orderedSeriesIds),
     }));
     if (hasOtherSeries) {
       slices.push({
@@ -377,617 +350,564 @@ export const StudioRevenueView: React.FC = () => {
 
   return (
     <div
-      className='flex flex-col gap-3.5 px-7 pt-5 pb-10 min-w-0 max-md:p-4'
+      className='flex flex-col gap-3.5 px-7 pt-5 pb-10 min-w-0 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_select]:min-h-10 max-sm:[&_a]:min-h-10 max-md:p-4'
       data-testid='studio-revenue-view'
     >
       {/* Header */}
-      <PageHeader
-        title={t('producer.revenue.title', 'Doanh thu studio')}
-        actions={
-          <div className='flex flex-wrap items-center gap-2'>
-            <Button
-              size='sm'
-              onClick={() => navigate(buildWorkspacePath(workspaceId, 'revenue/readers'))}
-            >
-              {lang === 'en' ? 'Reader insights' : 'Thống kê độc giả'}
-            </Button>
-            <Button
-              size='sm'
-              leadingIcon={<Wallet />}
-              onClick={() => navigate(buildWorkspacePath(workspaceId, 'revenue/payments'))}
-            >
-              {t('producer.revenue.paymentsLink')}
-            </Button>
-            <SegTabs
-              sliding
-              aria-label={t('producer.revenue.selectPeriodAria', 'Chọn kỳ doanh thu')}
-              value={isYearPeriod ? '12' : '6'}
-              onChange={handlePeriodChange}
-              items={[
-                {
-                  id: '6',
-                  label: t('producer.revenue.period6m', '6 tháng gần nhất'),
-                  testId: 'revenue-period-6',
-                },
-                {
-                  id: '12',
-                  label: t('producer.revenue.periodYear', { year: currentYear }),
-                  testId: 'revenue-period-12',
-                },
-              ]}
-            />
-          </div>
-        }
-        accentRule
-      />
-
-      <SummaryBand
-        variant='tinted'
-        aria-label={t('producer.revenue.bandLabel')}
-        data-testid='revenue-summary'
-        items={[
-          {
-            id: 'month',
-            icon: <Coins aria-hidden='true' />,
-            label: t('producer.revenue.kpiCurrentMonth', { month: currentMonthNumber }),
-            value: isMonthlyLoading ? '…' : monthlyData ? compactVnd(currentMonthTotal) : '—',
-            hint: momGrowth
-              ? `${momGrowth.formatted} ${t('producer.revenue.growthSuffix', { month: prevMonthLabel })}`
-              : revenueEmptyReason,
-            tone: 'default',
-            visual:
-              monthlyTotals.length > 1 && monthlyTotals.some((v) => v > 0) ? (
-                <MiniBars
-                  tone='ok'
-                  height={28}
-                  label={t('producer.revenue.trendAria', { period: periodLabelTranslated })}
-                  data={monthlyTotals.map((v, i) => ({
-                    value: v,
-                    title: `${formatMonth(monthlyData?.months[i] ?? '', locale)}: ${formatCurrency(v, 'VND', lang)}`,
-                  }))}
-                />
-              ) : undefined,
-            testId: 'revenue-kpi-month',
-          },
-          {
-            id: 'period',
-            icon: <Wallet aria-hidden='true' />,
-            label: t('producer.revenue.kpiPeriod', { period: periodLabelTranslated }),
-            value: isMonthlyLoading ? '…' : monthlyData ? compactVnd(totalPeriodVnd) : '—',
-            hint: revenueEmptyReason,
-            tone: 'default',
-            visual:
-              totalPeriodVnd > 0 && monthlyData ? (
-                <span
-                  role='img'
-                  aria-label={t('producer.revenue.periodShareAria', {
-                    period: periodLabelTranslated,
-                  })}
-                  className='flex h-1.5 w-full overflow-hidden rounded-full bg-white/80'
-                >
-                  {monthlyData.seriesBreakdown.map((sb) => {
-                    const sum = sb.monthlyAmounts.reduce((a, b) => a + b, 0);
-                    return sum > 0 ? (
-                      <span
-                        key={sb.seriesId}
-                        title={`${sb.seriesTitle}: ${formatCurrency(sum, 'VND', lang)}`}
-                        className={getSeriesToken(sb.seriesId, orderedSeriesIds).bgClass}
-                        style={{ flex: sum }}
-                      />
-                    ) : null;
-                  })}
-                </span>
-              ) : undefined,
-            testId: 'revenue-kpi-period',
-          },
-          {
-            id: 'reads',
-            icon: <Eye aria-hidden='true' />,
-            label: t('producer.revenue.kpiTotalReads', 'Lượt đọc (toàn bộ)'),
-            value: isReaderLoading
-              ? '…'
-              : readerStats?.totalViews != null
-                ? fmt(totalReads, locale)
-                : '—',
-            hint: readsEmptyReason,
-            tone: 'default',
-            visual:
-              chartData.length > 1 && chartData.some((c) => c.value > 0) ? (
-                <MiniBars
-                  tone='doing'
-                  height={28}
-                  highlightLast={false}
-                  label={t('producer.revenue.readsBySeriesAria')}
-                  data={chartData.map((c) => ({
-                    value: c.value,
-                    title: `${c.label}: ${fmt(c.value, locale)}`,
-                  }))}
-                />
-              ) : undefined,
-            onActivate: () => navigate(buildWorkspacePath(workspaceId, 'revenue/readers')),
-            testId: 'revenue-kpi-reads',
-          },
-          {
-            id: 'leading',
-            icon: <Trophy aria-hidden='true' />,
-            label: t('producer.revenue.kpiLeadingSeries', 'Series dẫn đầu'),
-            value: leadingSeries ? (
-              <span className='block truncate text-lg' title={leadingSeries.title}>
-                {leadingSeries.title}
-              </span>
-            ) : (
-              '—'
-            ),
-            hint:
-              leadingSeries && leadingSeries.percent > 0
-                ? t('producer.revenue.shareOfPeriod', {
-                    percent: leadingSeries.percent,
-                    period: periodLabelTranslated,
-                  })
-                : revenueEmptyReason,
-            tone: 'warning',
-            meter:
-              leadingSeries && leadingSeries.percent > 0
-                ? {
-                    value: leadingSeries.percent,
-                    max: 100,
-                    label: `${leadingSeries.percent}%`,
-                  }
-                : undefined,
-            testId: 'revenue-kpi-leading',
-          },
-        ]}
-      />
-
-      {noRevenueYet ? (
-        <EmptyState
-          data-testid='revenue-empty'
-          className='mt-1'
-          icon={<Coins aria-hidden='true' />}
-          title={t('producer.revenue.emptyAllTitle')}
-          description={t('producer.revenue.emptyAllDesc')}
-          actionLabel={t('producer.revenue.emptyAllAction')}
-          actionIcon={<CalendarDays aria-hidden='true' />}
-          onAction={() => navigate(`/workspaces/${workspaceId}/schedule?view=release`)}
+      <h1 className='text-xl font-bold lg:sr-only'>{t('producer.revenue.title')}</h1>
+      <header className='flex flex-wrap items-center justify-between gap-2'>
+        <Tabs
+          idPrefix='studio-period'
+          aria-label={t('producer.revenue.selectPeriodAria', 'Chọn kỳ doanh thu')}
+          value={isYearPeriod ? '12' : '6'}
+          onChange={handlePeriodChange}
+          items={[
+            {
+              id: '6',
+              label: t('producer.revenue.period6m', '6 tháng gần nhất'),
+              testId: 'revenue-period-6',
+            },
+            {
+              id: '12',
+              label: t('producer.revenue.periodYear', { year: currentYear }),
+              testId: 'revenue-period-12',
+            },
+          ]}
         />
-      ) : (
-        <>
-          {/* Lưới 2 cột: Theo tháng (1.6fr) · Tỷ trọng theo series (1fr) */}
-          <div className='grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-3.5 mt-1'>
-            {/* Panel Theo tháng */}
-            <Panel title={t('producer.revenue.monthlyTitle', 'Theo tháng')} className='p-4'>
-              {isMonthlyLoading && !monthlyFailed ? (
-                <Skeleton className='h-48 rounded-lg' />
-              ) : monthlyFailed ? (
-                <DashboardErrorState
-                  title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
-                  onRetry={() => refetchMonthly({ throwOnError: true })}
-                />
-              ) : !monthlyData || monthlyData.months.length === 0 ? (
-                <EmptyState
-                  title={t('producer.revenue.emptyMonthlyTitle', 'Chưa có dữ liệu theo tháng')}
-                  description={t(
-                    'producer.revenue.emptyMonthlyDesc',
-                    'Dữ liệu doanh thu hàng tháng sẽ hiển thị khi có phát sinh giao dịch.',
-                  )}
-                />
-              ) : (
-                <RevenueTrendChart
-                  months={monthlyData.months.map((m) => formatMonth(m, locale))}
-                  lines={trendLines}
-                  totalLabel={t('producer.revenue.trendTotal')}
-                  formatValue={(n) => formatCurrency(n, 'VND', lang)}
-                  formatAxis={compactNumber}
-                  ariaLabel={t('producer.revenue.trendAria', { period: periodLabelTranslated })}
-                />
-              )}
-            </Panel>
-
-            {/* Panel Tỷ trọng theo series */}
-            <Panel
-              title={t('producer.revenue.seriesShareTitle', 'Tỷ trọng theo Series')}
-              note={periodLabelTranslated}
-              className='p-4'
+        <div className='flex flex-wrap items-center gap-2'>
+          <Button
+            size='sm'
+            onClick={() => navigate(buildWorkspacePath(workspaceId, 'revenue/readers'))}
+          >
+            {lang === 'en' ? 'Reader insights' : 'Thống kê độc giả'}
+          </Button>
+          <Button
+            size='sm'
+            leadingIcon={<Wallet />}
+            onClick={() => navigate(buildWorkspacePath(workspaceId, 'revenue/payments'))}
+          >
+            {t('producer.revenue.paymentsLink')}
+          </Button>
+        </div>
+      </header>
+      <div
+        className='flex flex-col gap-4 min-w-0'
+        role='tabpanel'
+        id={'studio-period-panel-' + (isYearPeriod ? '12' : '6')}
+        aria-labelledby={'studio-period-tab-' + (isYearPeriod ? '12' : '6')}
+      >
+        {noRevenueYet ? (
+          <div
+            data-testid='revenue-empty'
+            className='flex flex-wrap items-center gap-x-3 text-sm text-studio-ink-muted'
+          >
+            {t('producer.revenue.emptyAllTitle')}
+            <button
+              type='button'
+              className='focus-ring min-h-10 font-semibold text-studio-ink underline underline-offset-4'
+              onClick={() => navigate(`/workspaces/${workspaceId}/schedule?view=release`)}
             >
-              {isMonthlyLoading && !monthlyFailed ? (
-                <Skeleton className='h-48 rounded-lg' />
-              ) : monthlyFailed ? (
-                <DashboardErrorState
-                  title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
-                  onRetry={() => refetchMonthly({ throwOnError: true })}
-                  autoRetrySeconds={0}
-                />
-              ) : seriesShares.length === 0 ? (
-                <EmptyState
-                  title={t('producer.revenue.emptyShareTitle', 'Chưa có tỷ trọng')}
-                  description={t(
-                    'producer.revenue.emptyShareDesc',
-                    'Chưa có dữ liệu tỷ trọng doanh thu giữa các Series.',
-                  )}
-                />
-              ) : (
-                <ShareDonut
-                  testId='revenue-series-share'
-                  slices={shareSlices}
-                  formatValue={(n) => formatCurrency(n, 'VND', lang)}
-                  ariaLabel={t('producer.revenue.seriesShareAria', {
-                    month: periodLabelTranslated,
-                  })}
-                />
-              )}
-            </Panel>
+              {t('producer.revenue.emptyAllAction')}
+            </button>
           </div>
-
-          {/* Panel Theo ngôn ngữ */}
-          <Panel title={t('producer.revenue.languageTitle', 'Theo ngôn ngữ')} className='p-4 mt-1'>
-            {isLangLoading && !langFailed ? (
-              <Skeleton className='h-40 rounded-lg' />
-            ) : langFailed ? (
-              <DashboardErrorState
-                title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
-                onRetry={() => refetchLang({ throwOnError: true })}
-              />
-            ) : langRevenues.length === 0 ? (
-              <EmptyState
-                title={t('producer.revenue.emptyLangTitle', 'Chưa có doanh thu theo ngôn ngữ')}
-                description={t(
-                  'producer.revenue.emptyLangDesc',
-                  'Dữ liệu doanh thu phân bổ theo ngôn ngữ phát hành sẽ xuất hiện tại đây.',
-                )}
-              />
-            ) : (
-              <>
-                <div className='grid items-center gap-4 md:grid-cols-[10rem_minmax(0,1fr)]'>
-                  <ShareDonut
-                    testId='revenue-language-share'
-                    showList={false}
-                    slices={langRevenues.map((l) => {
-                      const token = getLanguageToken(l.code);
-                      return {
-                        key: l.code,
-                        label: token.label,
-                        value: l.totalAmountVnd,
-                        color: token.hex,
-                      };
-                    })}
-                    formatValue={(n) => formatCurrency(n, 'VND', lang)}
-                    ariaLabel={t('producer.revenue.languageShareAria', {
-                      month: periodLabelTranslated,
-                    })}
-                  />
-                  {/* Bảng 5 cột */}
-                  <div className='overflow-x-auto'>
-                    <table className='w-full text-sm text-left border-collapse min-w-[500px]'>
-                      <thead className='text-xs font-medium text-studio-ink-subtle border-b border-studio-line-soft'>
-                        <tr>
-                          <th scope='col' className='py-2 px-3'>
-                            {t('producer.revenue.colLanguage', 'Ngôn ngữ')}
-                          </th>
-                          <th scope='col' className='py-2 px-3 text-right font-medium'>
-                            {t('producer.revenue.kpiPeriod', { period: periodLabelTranslated })}
-                          </th>
-                          <th scope='col' className='py-2 px-3 text-right font-medium'>
-                            {t('producer.revenue.colShare', 'Tỷ trọng')}
-                          </th>
-                          <th scope='col' className='py-2 px-3 text-right font-medium'>
-                            {t('producer.revenue.kpiCurrentMonth', { month: currentMonthNumber })}
-                          </th>
-                          <th scope='col' className='py-2 px-3'>
-                            {t('producer.revenue.colPublishedSeries', 'Series phát hành')}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className='divide-y divide-studio-line-soft text-xs'>
-                        {langRevenues.map((l) => {
-                          const token = getLanguageToken(l.code);
-                          return (
-                            <tr key={l.code} className='hover:bg-studio-hover'>
-                              <td className='py-2.5 px-3 font-semibold text-studio-ink flex items-center gap-1.5'>
-                                <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
-                                <span>{token.label}</span>
-                              </td>
-                              <td className='py-2.5 px-3 text-right font-bold text-studio-ink tabular-nums font-mono'>
-                                {compactVnd(l.totalAmountVnd)}
-                              </td>
-                              <td className='py-2.5 px-3 text-right text-studio-ink-subtle tabular-nums font-mono'>
-                                {l.percent}%
-                              </td>
-                              <td className='py-2.5 px-3 text-right text-studio-ink-muted tabular-nums font-mono'>
-                                {compactVnd(l.monthAmountVnd)}
-                              </td>
-                              <td className='py-2.5 px-3 text-studio-ink-muted'>
-                                {l.seriesTitles.join(', ')}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </>
-            )}
-          </Panel>
-        </>
-      )}
-
-      {/* Panel Theo series */}
-      <Panel title={t('producer.revenue.seriesTitle', 'Theo Series')} className='p-4 mt-1'>
-        {isSeriesLoading && !seriesFailed ? (
-          <Skeleton className='h-40 rounded-lg' />
-        ) : seriesFailed ? (
-          <DashboardErrorState
-            title={t('producer.revenue.loadError', 'Không thể tải số liệu series')}
-            onRetry={() => refetchSeries({ throwOnError: true })}
-          />
-        ) : seriesSummary.length === 0 ? (
-          <p className='text-xs text-studio-ink-subtle py-4 text-center'>
-            {t('producer.revenue.emptyRevenue', 'Chưa có dữ liệu doanh thu')}
-          </p>
         ) : (
           <>
-            <div className='overflow-x-auto'>
-              <table className='w-full text-sm text-left border-collapse min-w-[620px]'>
-                <thead className='text-xs font-medium text-studio-ink-subtle border-b border-studio-line-soft'>
-                  <tr>
-                    <th scope='col' className='py-2.5 px-3'>
-                      {t('producer.revenue.colSeriesName', 'Series')}
-                    </th>
-                    <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                      {t('producer.revenue.colPublishedChapters', 'Chương phát hành')}
-                    </th>
-                    <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                      {t('producer.revenue.colReads', 'Lượt đọc')}
-                    </th>
-                    <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                      {t('producer.revenue.colRevenue', 'Doanh thu')}
-                    </th>
-                    <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                      {t('producer.revenue.colAvgPerChapter', 'TB / chương')}
-                    </th>
-                    <th scope='col' className='py-2.5 px-2 w-8' />
-                  </tr>
-                </thead>
-                <tbody className='divide-y divide-studio-line-soft text-xs'>
-                  {seriesPage.pageItems.map((s) => {
-                    const token = getSeriesToken(s.seriesId, orderedSeriesIds);
-                    return (
-                      <tr
-                        key={s.seriesId}
-                        onClick={() =>
-                          navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`)
-                        }
-                        className='hover:bg-studio-hover cursor-pointer transition-colors group'
-                        role='button'
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`);
-                          }
-                        }}
-                      >
-                        <td className='py-3 px-3'>
-                          <div className='flex items-center gap-2'>
-                            <span className={`w-2 h-2 rounded-full ${token.bgClass}`} />
-                            <span className='font-bold text-studio-ink group-hover:text-[var(--studio-accent)] transition-colors'>
-                              {s.seriesTitle}
-                            </span>
-                          </div>
-                        </td>
-                        <td className='py-3 px-3 text-right text-studio-ink-muted tabular-nums font-mono'>
-                          {s.publishedChapters}
-                        </td>
-                        <td className='py-3 px-3 text-right text-studio-ink-muted tabular-nums font-mono'>
-                          {fmt(s.reads, locale)}
-                        </td>
-                        <td className='py-3 px-3 text-right font-bold text-studio-ink tabular-nums font-mono'>
-                          {s.revenueVnd > 0 ? money(s.revenueVnd, locale) : '—'}
-                        </td>
-                        <td className='py-3 px-3 text-right text-studio-ink-muted tabular-nums font-mono'>
-                          {s.averagePerChapterVnd !== null && s.averagePerChapterVnd > 0
-                            ? money(s.averagePerChapterVnd, locale)
-                            : '—'}
-                        </td>
-                        <td className='py-3 px-2 text-right text-studio-ink-subtle group-hover:text-studio-ink-muted transition-colors'>
-                          <ChevronRight className='w-4 h-4 ml-auto' />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            {seriesPage.totalPages > 1 && (
-              <Pagination
-                className='-mx-4 -mb-4 mt-1 px-4'
-                page={seriesPage.page}
-                totalPages={seriesPage.totalPages}
-                onPageChange={seriesPage.setPage}
-                shown={seriesPage.pageItems.length}
-                total={seriesPage.total}
-                unit={t('producer.revenue.seriesUnit')}
-              />
+            {!monthlyFailed && (
+              <dl
+                data-testid='revenue-summary'
+                aria-label={t('producer.revenue.bandLabel')}
+                className='grid border border-studio-ink bg-studio-paper-pure max-sm:divide-y sm:grid-flow-col sm:auto-cols-fr sm:divide-x divide-studio-line-soft text-[13px] text-studio-ink-muted [&>div]:min-w-0 [&>div]:px-5 [&>div]:py-4 [&_dd]:mt-1'
+              >
+                <div data-testid='revenue-kpi-month'>
+                  <dt>{t('producer.revenue.kpiCurrentMonth', { month: currentMonthNumber })}</dt>
+                  <dd className='text-2xl font-bold tabular-nums text-studio-ink'>
+                    {isMonthlyLoading ? '…' : monthlyData ? compactVnd(currentMonthTotal) : '—'}
+                  </dd>
+                  {momGrowth && (
+                    <dd>
+                      {momGrowth.formatted}{' '}
+                      {t('producer.revenue.growthSuffix', { month: prevMonthLabel })}
+                    </dd>
+                  )}
+                </div>
+                <div data-testid='revenue-kpi-period'>
+                  <dt>{t('producer.revenue.kpiPeriod', { period: periodLabelTranslated })}</dt>
+                  <dd className='text-2xl font-bold tabular-nums text-studio-ink'>
+                    {isMonthlyLoading ? '…' : monthlyData ? compactVnd(totalPeriodVnd) : '—'}
+                  </dd>
+                </div>
+                {leadingSeries && (
+                  <div data-testid='revenue-kpi-leading' className='min-w-0'>
+                    <dt>{t('producer.revenue.kpiLeadingSeries')}</dt>
+                    <dd className='truncate text-2xl font-bold text-studio-ink'>
+                      {leadingSeries.title}
+                    </dd>
+                    {leadingSeries.percent > 0 && (
+                      <dd>
+                        {t('producer.revenue.shareOfPeriod', {
+                          percent: leadingSeries.percent,
+                          period: periodLabelTranslated,
+                        })}
+                      </dd>
+                    )}
+                  </div>
+                )}
+              </dl>
             )}
-          </>
-        )}
-      </Panel>
+            {/* Lưới 2 cột: Theo tháng (1.6fr) · Tỷ trọng theo series (1fr) */}
+            <div
+              className={
+                monthlyFailed
+                  ? ''
+                  : 'grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-3.5 mt-1'
+              }
+            >
+              {/* Panel Theo tháng */}
+              <Panel emphasis='frame' title={t('producer.revenue.monthlyTitle', 'Theo tháng')}>
+                {isMonthlyLoading && !monthlyFailed ? (
+                  <Skeleton className='h-48 rounded-none' />
+                ) : monthlyFailed ? (
+                  <DashboardErrorState
+                    title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
+                    onRetry={() => refetchMonthly({ throwOnError: true })}
+                  />
+                ) : !monthlyData || monthlyData.months.length === 0 ? (
+                  <EmptyState
+                    title={t('producer.revenue.emptyMonthlyTitle', 'Chưa có dữ liệu theo tháng')}
+                    description={t(
+                      'producer.revenue.emptyMonthlyDesc',
+                      'Dữ liệu doanh thu hàng tháng sẽ hiển thị khi có phát sinh giao dịch.',
+                    )}
+                  />
+                ) : (
+                  <RevenueTrendChart
+                    months={monthlyData.months.map((m) => formatMonth(m, locale))}
+                    lines={trendLines}
+                    totalLabel={t('producer.revenue.trendTotal')}
+                    formatValue={(n) => formatCurrency(n, 'VND', lang)}
+                    formatAxis={compactNumber}
+                    ariaLabel={t('producer.revenue.trendAria', { period: periodLabelTranslated })}
+                  />
+                )}
+              </Panel>
 
-      {/* Item 9: Panel "Lượt đọc" (Khôi phục chức năng của ReaderStatsView.tsx) */}
-      <Panel title={t('producer.revenue.readerPanelTitle', 'Lượt đọc')} className='p-4 mt-1'>
-        {isReaderLoading && !readerFailed ? (
-          <Skeleton className='h-48 rounded-lg' />
-        ) : readerFailed ? (
-          <DashboardErrorState
-            title={t('producer.revenue.loadError', 'Không thể tải thống kê lượt đọc')}
-            onRetry={() => refetchReader({ throwOnError: true })}
-          />
-        ) : !readerStats ? (
-          <EmptyState
-            icon={<Eye className='w-8 h-8' />}
-            title={t('readerStats.empty', 'Không có dữ liệu lượt đọc')}
-          />
-        ) : (
-          <div className='space-y-5'>
-            {/* Hai con số nằm cùng một dòng trong panel, không tách thành thẻ riêng. */}
-            <dl className='flex flex-wrap items-baseline gap-x-8 gap-y-2'>
-              <div className='flex items-baseline gap-2'>
-                <dt className='text-xs font-medium text-studio-ink-subtle'>
-                  {t('readerStats.totalViews', 'Tổng lượt đọc')}
-                </dt>
-                <dd className='font-mono text-2xl font-bold tabular-nums text-studio-ink'>
-                  {fmt(readerStats.totalViews, locale)}
-                </dd>
-              </div>
-              <div className='flex items-baseline gap-2'>
-                <dt className='text-xs font-medium text-studio-ink-subtle'>
-                  {t('readerStats.uniqueReaders', 'Độc giả riêng biệt')}
-                </dt>
-                <dd className='font-mono text-2xl font-bold tabular-nums text-studio-ink'>
-                  {fmt(readerStats.totalUniqueReaders, locale)}
-                </dd>
-              </div>
-            </dl>
+              {/* Panel Tỷ trọng theo series */}
+              {!monthlyFailed && (
+                <Panel
+                  emphasis='frame'
+                  title={t('producer.revenue.seriesShareTitle', 'Tỷ trọng theo Series')}
+                  note={periodLabelTranslated}
+                >
+                  {isMonthlyLoading && !monthlyFailed ? (
+                    <Skeleton className='h-48 rounded-none' />
+                  ) : seriesShares.length === 0 ? (
+                    <EmptyState
+                      title={t('producer.revenue.emptyShareTitle', 'Chưa có tỷ trọng')}
+                      description={t(
+                        'producer.revenue.emptyShareDesc',
+                        'Chưa có dữ liệu tỷ trọng doanh thu giữa các Series.',
+                      )}
+                    />
+                  ) : (
+                    <ShareDonut
+                      testId='revenue-series-share'
+                      slices={shareSlices}
+                      formatValue={(n) => formatCurrency(n, 'VND', lang)}
+                      ariaLabel={t('producer.revenue.seriesShareAria', {
+                        month: periodLabelTranslated,
+                      })}
+                    />
+                  )}
+                </Panel>
+              )}
+            </div>
 
-            <section className='space-y-3' aria-labelledby='reader-trend-heading'>
-              <div className='flex flex-wrap items-end justify-between gap-2'>
-                <h3 id='reader-trend-heading' className='text-sm font-bold text-studio-ink'>
-                  {t('charts.viewsOverTime', 'Lượt đọc theo thời gian')}
-                </h3>
-                <TimeseriesPresetTabs value={trendPreset} onChange={setTrendPreset} />
-              </div>
-              {isTrendLoading ? (
-                <div className='h-60 rounded-lg bg-studio-track animate-pulse' />
-              ) : isTrendError ? (
-                <Alert tone='danger'>{t('charts.trendLoadError', 'Lỗi tải biểu đồ')}</Alert>
-              ) : trendPoints.some((p) => p.value > 0) ? (
-                <StatLineChart
-                  data={trendPoints}
-                  granularity={trendData?.granularity ?? rangeForPreset(trendPreset).granularity}
-                  locale={lang}
-                  valueLabel={t('readerStats.views', 'Lượt đọc')}
-                  formatValue={(n) => fmt(n, locale)}
-                  ariaLabel={t('charts.lineAriaLabel', {
-                    title: t('charts.viewsOverTime', 'Lượt đọc theo thời gian'),
-                  })}
+            {/* Panel Theo ngôn ngữ */}
+            <Panel emphasis='frame' title={t('producer.revenue.languageTitle', 'Theo ngôn ngữ')}>
+              {isLangLoading && !langFailed ? (
+                <Skeleton className='h-40 rounded-none' />
+              ) : langFailed ? (
+                <DashboardErrorState
+                  title={t('producer.revenue.loadError', 'Không thể tải số liệu doanh thu')}
+                  onRetry={() => refetchLang({ throwOnError: true })}
+                />
+              ) : langRevenues.length === 0 ? (
+                <EmptyState
+                  title={t('producer.revenue.emptyLangTitle', 'Chưa có doanh thu theo ngôn ngữ')}
+                  description={t(
+                    'producer.revenue.emptyLangDesc',
+                    'Dữ liệu doanh thu phân bổ theo ngôn ngữ phát hành sẽ xuất hiện tại đây.',
+                  )}
                 />
               ) : (
-                <p className='py-8 text-center text-sm text-studio-ink-subtle'>
-                  {t('charts.trendEmpty')}
-                </p>
-              )}
-            </section>
-
-            {hasAnyValue(chartData) && (
-              <section
-                className='space-y-3 border-t border-studio-line-soft pt-4'
-                aria-labelledby='reader-series-heading'
-              >
-                <h3 id='reader-series-heading' className='text-sm font-bold text-studio-ink'>
-                  {t('charts.viewsBySeries', 'Lượt đọc theo Series')}
-                  {readerSeries.length > TOP_SERIES && (
-                    <span className='ml-2 text-xs font-normal text-studio-ink-subtle'>
-                      {t('charts.topNote', { count: TOP_SERIES }, `Top ${TOP_SERIES} Series`)}
-                    </span>
-                  )}
-                </h3>
-                <StatBarChart
-                  data={chartData}
-                  variant='ranked'
-                  valueLabel={t('readerStats.views', 'Lượt đọc')}
-                  formatValue={(n) => fmt(n, locale)}
-                  ariaLabel={t('charts.ariaLabel', 'Biểu đồ xếp hạng lượt đọc theo Series')}
-                />
-              </section>
-            )}
-
-            {/* Bảng mở rộng tới từng chương */}
-            {readerSeries.length > 0 && (
-              <div className='overflow-x-auto border-t border-studio-line-soft'>
-                <table className='w-full text-xs text-left border-collapse min-w-[560px]'>
-                  <thead className='bg-studio-hover border-b border-studio-line-soft text-studio-ink-muted uppercase tracking-wide font-semibold'>
-                    <tr>
-                      <th className='py-2.5 px-3'>{t('readerStats.series', 'Series')}</th>
-                      <th className='py-2.5 px-3 text-right'>
-                        {t('readerStats.views', 'Lượt đọc')}
-                      </th>
-                      <th className='py-2.5 px-3 text-right'>
-                        {t('readerStats.uniqueReaders', 'Độc giả')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className='divide-y divide-studio-line-soft'>
-                    {readerSeries.map((s) => {
-                      const isOpen = Boolean(expandedSeries[s.seriesId]);
-                      return (
-                        <React.Fragment key={s.seriesId}>
-                          <tr className='hover:bg-studio-hover transition-colors'>
-                            <td className='px-3 py-2.5'>
-                              <button
-                                type='button'
-                                onClick={() =>
-                                  setExpandedSeries((prev) => ({
-                                    ...prev,
-                                    [s.seriesId]: !isOpen,
-                                  }))
-                                }
-                                aria-expanded={isOpen}
-                                className='flex items-center gap-1.5 font-semibold text-studio-ink hover:text-studio-accent-text cursor-pointer'
-                              >
-                                {isOpen ? (
-                                  <ChevronDown className='w-3.5 h-3.5 text-studio-ink-subtle' />
-                                ) : (
-                                  <ChevronRight className='w-3.5 h-3.5 text-studio-ink-subtle' />
-                                )}
-                                <span>{s.title}</span>
-                              </button>
-                            </td>
-                            <td className='px-3 py-2.5 text-right font-mono tabular-nums text-studio-ink'>
-                              {fmt(s.views, locale)}
-                            </td>
-                            <td className='px-3 py-2.5 text-right font-mono tabular-nums text-studio-ink'>
-                              {fmt(s.uniqueReaders, locale)}
-                            </td>
+                <>
+                  <div className='grid items-center gap-4 md:grid-cols-[10rem_minmax(0,1fr)]'>
+                    <ShareDonut
+                      testId='revenue-language-share'
+                      showList={false}
+                      slices={langRevenues.map((l, index) => {
+                        const token = getLanguageToken(l.code);
+                        return {
+                          key: l.code,
+                          label: token.label,
+                          value: l.totalAmountVnd,
+                          color: chartColor(index),
+                        };
+                      })}
+                      formatValue={(n) => formatCurrency(n, 'VND', lang)}
+                      ariaLabel={t('producer.revenue.languageShareAria', {
+                        month: periodLabelTranslated,
+                      })}
+                    />
+                    {/* Bảng 5 cột */}
+                    <div className='overflow-x-auto'>
+                      <table className='w-full text-sm text-left border-collapse min-w-[500px]'>
+                        <thead className='text-xs font-medium text-studio-ink-subtle border-b border-studio-line-soft'>
+                          <tr>
+                            <th scope='col' className='py-2 px-3'>
+                              {t('producer.revenue.colLanguage', 'Ngôn ngữ')}
+                            </th>
+                            <th scope='col' className='py-2 px-3 text-right font-medium'>
+                              {t('producer.revenue.kpiPeriod', { period: periodLabelTranslated })}
+                            </th>
+                            <th scope='col' className='py-2 px-3 text-right font-medium'>
+                              {t('producer.revenue.colShare', 'Tỷ trọng')}
+                            </th>
+                            <th scope='col' className='py-2 px-3 text-right font-medium'>
+                              {t('producer.revenue.kpiCurrentMonth', { month: currentMonthNumber })}
+                            </th>
+                            <th scope='col' className='py-2 px-3'>
+                              {t('producer.revenue.colPublishedSeries', 'Series phát hành')}
+                            </th>
                           </tr>
-                          {isOpen &&
-                            s.chapters.map((c) => (
-                              <tr
-                                key={c.chapterId}
-                                className='bg-studio-hover text-studio-ink-muted'
-                              >
-                                <td className='pl-8 pr-3 py-1.5'>
-                                  <span className='font-medium text-studio-ink'>
-                                    {t(
-                                      'readerStats.chapterLabel',
-                                      { number: c.chapterNumber },
-                                      `Chương ${c.chapterNumber}`,
-                                    )}
-                                  </span>
-                                  {c.title && <span> · {c.title}</span>}
-                                  {!c.isPublished && (
-                                    <span className='ml-2 px-1.5 py-0.5 rounded text-xs bg-studio-hover text-studio-ink-muted border border-studio-line-soft'>
-                                      {t('readerStats.unpublished', 'Chưa phát hành')}
-                                    </span>
-                                  )}
+                        </thead>
+                        <tbody className='divide-y divide-studio-line-soft text-xs'>
+                          {langRevenues.map((l, index) => {
+                            const token = getLanguageToken(l.code);
+                            return (
+                              <tr key={l.code} className='hover:bg-studio-hover'>
+                                <td className='py-2.5 px-3 font-semibold text-studio-ink flex items-center gap-1.5'>
+                                  <span
+                                    className='size-2'
+                                    style={{ backgroundColor: chartColor(index) }}
+                                  />
+                                  <span>{token.label}</span>
                                 </td>
-                                <td className='px-3 py-1.5 text-right font-mono tabular-nums'>
-                                  {fmt(c.views, locale)}
+                                <td className='py-2.5 px-3 text-right font-bold text-studio-ink tabular-nums font-mono'>
+                                  {compactVnd(l.totalAmountVnd)}
                                 </td>
-                                <td className='px-3 py-1.5 text-right font-mono tabular-nums'>
-                                  {fmt(c.uniqueReaders, locale)}
+                                <td className='py-2.5 px-3 text-right text-studio-ink-subtle tabular-nums font-mono'>
+                                  {l.percent}%
+                                </td>
+                                <td className='py-2.5 px-3 text-right text-studio-ink-muted tabular-nums font-mono'>
+                                  {compactVnd(l.monthAmountVnd)}
+                                </td>
+                                <td className='py-2.5 px-3 text-studio-ink-muted'>
+                                  {l.seriesTitles.join(', ')}
                                 </td>
                               </tr>
-                            ))}
-                        </React.Fragment>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
+            </Panel>
+          </>
+        )}
+
+        {/* Panel Theo series */}
+        <Panel emphasis='frame' title={t('producer.revenue.seriesTitle', 'Theo Series')}>
+          {isSeriesLoading && !seriesFailed ? (
+            <Skeleton className='h-40 rounded-none' />
+          ) : seriesFailed ? (
+            <DashboardErrorState
+              title={t('producer.revenue.loadError', 'Không thể tải số liệu series')}
+              onRetry={() => refetchSeries({ throwOnError: true })}
+            />
+          ) : seriesSummary.length === 0 ? (
+            <p className='text-xs text-studio-ink-subtle py-4 text-center'>
+              {t('producer.revenue.emptyRevenue', 'Chưa có dữ liệu doanh thu')}
+            </p>
+          ) : (
+            <>
+              <div className='overflow-x-auto'>
+                <table className='w-full text-sm text-left border-collapse min-w-[620px]'>
+                  <thead className='text-xs font-medium text-studio-ink-subtle border-b border-studio-line-soft'>
+                    <tr>
+                      <th scope='col' className='py-2.5 px-3'>
+                        {t('producer.revenue.colSeriesName', 'Series')}
+                      </th>
+                      <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                        {t('producer.revenue.colPublishedChapters', 'Chương phát hành')}
+                      </th>
+                      <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                        {t('producer.revenue.colReads', 'Lượt đọc')}
+                      </th>
+                      <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                        {t('producer.revenue.colRevenue', 'Doanh thu')}
+                      </th>
+                      <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                        {t('producer.revenue.colAvgPerChapter', 'TB / chương')}
+                      </th>
+                      <th scope='col' className='py-2.5 px-2 w-8' />
+                    </tr>
+                  </thead>
+                  <tbody className='divide-y divide-studio-line-soft text-xs'>
+                    {seriesPage.pageItems.map((s) => {
+                      return (
+                        <tr
+                          key={s.seriesId}
+                          onClick={() =>
+                            navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`)
+                          }
+                          className='hover:bg-studio-hover cursor-pointer transition-colors group'
+                          role='button'
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`);
+                            }
+                          }}
+                        >
+                          <td className='py-3 px-3'>
+                            <div className='flex items-center gap-2'>
+                              <span className='font-bold text-studio-ink group-hover:text-[var(--studio-accent)] transition-colors'>
+                                {s.seriesTitle}
+                              </span>
+                            </div>
+                          </td>
+                          <td className='py-3 px-3 text-right text-studio-ink-muted tabular-nums font-mono'>
+                            {s.publishedChapters || '—'}
+                          </td>
+                          <td className='py-3 px-3 text-right text-studio-ink-muted tabular-nums font-mono'>
+                            {s.reads ? fmt(s.reads, locale) : '—'}
+                          </td>
+                          <td className='py-3 px-3 text-right font-bold text-studio-ink tabular-nums font-mono'>
+                            {s.revenueVnd > 0 ? money(s.revenueVnd, locale) : '—'}
+                          </td>
+                          <td className='py-3 px-3 text-right text-studio-ink-muted tabular-nums font-mono'>
+                            {s.averagePerChapterVnd !== null && s.averagePerChapterVnd > 0
+                              ? money(s.averagePerChapterVnd, locale)
+                              : '—'}
+                          </td>
+                          <td className='py-3 px-2 text-right text-studio-ink-subtle group-hover:text-studio-ink-muted transition-colors'>
+                            <ChevronRight className='w-4 h-4 ml-auto' />
+                          </td>
+                        </tr>
                       );
                     })}
                   </tbody>
                 </table>
               </div>
+              {seriesPage.totalPages > 1 && (
+                <Pagination
+                  className='-mx-4 -mb-4 mt-1 px-4'
+                  page={seriesPage.page}
+                  totalPages={seriesPage.totalPages}
+                  onPageChange={seriesPage.setPage}
+                  shown={seriesPage.pageItems.length}
+                  total={seriesPage.total}
+                  unit={t('producer.revenue.seriesUnit')}
+                />
+              )}
+            </>
+          )}
+        </Panel>
+
+        {/* Item 9: Panel "Lượt đọc" (Khôi phục chức năng của ReaderStatsView.tsx) */}
+        {(!noRevenueYet ||
+          readerFailed ||
+          totalReads > 0 ||
+          !!readerStats?.totalUniqueReaders ||
+          trendPoints.some((p) => p.value > 0) ||
+          isTrendError) && (
+          <Panel emphasis='frame' title={t('producer.revenue.readerPanelTitle', 'Lượt đọc')}>
+            {isReaderLoading && !readerFailed ? (
+              <Skeleton className='h-48 rounded-none' />
+            ) : readerFailed ? (
+              <DashboardErrorState
+                title={t('producer.revenue.loadError', 'Không thể tải thống kê lượt đọc')}
+                onRetry={() => refetchReader({ throwOnError: true })}
+              />
+            ) : !readerStats ? (
+              <EmptyState
+                icon={<Eye className='w-8 h-8' />}
+                title={t('readerStats.empty', 'Không có dữ liệu lượt đọc')}
+              />
+            ) : (
+              <div className='space-y-5'>
+                {/* Hai con số nằm cùng một dòng trong panel, không tách thành thẻ riêng. */}
+                <dl className='flex flex-wrap items-baseline gap-x-8 gap-y-2'>
+                  {totalReads > 0 && (
+                    <div data-testid='revenue-kpi-reads' className='flex items-baseline gap-2'>
+                      {' '}
+                      <dt className='text-xs font-medium text-studio-ink-subtle'>
+                        {t('readerStats.totalViews', 'Tổng lượt đọc')}
+                      </dt>
+                      <dd className='font-mono text-2xl font-bold tabular-nums text-studio-ink'>
+                        {fmt(readerStats.totalViews, locale)}
+                      </dd>
+                    </div>
+                  )}
+                  {readerStats.totalUniqueReaders > 0 && (
+                    <div className='flex items-baseline gap-2'>
+                      <dt className='text-xs font-medium text-studio-ink-subtle'>
+                        {t('readerStats.uniqueReaders', 'Độc giả riêng biệt')}
+                      </dt>
+                      <dd className='font-mono text-2xl font-bold tabular-nums text-studio-ink'>
+                        {fmt(readerStats.totalUniqueReaders, locale)}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+
+                <section className='space-y-3' aria-labelledby='reader-trend-heading'>
+                  <div className='flex flex-wrap items-end justify-between gap-2'>
+                    <h3 id='reader-trend-heading' className='text-sm font-bold text-studio-ink'>
+                      {t('charts.viewsOverTime', 'Lượt đọc theo thời gian')}
+                    </h3>
+                    <TimeseriesPresetTabs value={trendPreset} onChange={setTrendPreset} />
+                  </div>
+                  {isTrendLoading ? (
+                    <div className='h-60 rounded-none bg-studio-track animate-pulse' />
+                  ) : isTrendError ? (
+                    <Alert tone='danger'>{t('charts.trendLoadError', 'Lỗi tải biểu đồ')}</Alert>
+                  ) : trendPoints.some((p) => p.value > 0) ? (
+                    <StatLineChart
+                      data={trendPoints}
+                      granularity={
+                        trendData?.granularity ?? rangeForPreset(trendPreset).granularity
+                      }
+                      locale={lang}
+                      valueLabel={t('readerStats.views', 'Lượt đọc')}
+                      formatValue={(n) => fmt(n, locale)}
+                      ariaLabel={t('charts.lineAriaLabel', {
+                        title: t('charts.viewsOverTime', 'Lượt đọc theo thời gian'),
+                      })}
+                    />
+                  ) : (
+                    <p className='py-8 text-center text-sm text-studio-ink-subtle'>
+                      {t('charts.trendEmpty')}
+                    </p>
+                  )}
+                </section>
+
+                {hasAnyValue(chartData) && (
+                  <section
+                    className='space-y-3 border-t border-studio-line-soft pt-4'
+                    aria-labelledby='reader-series-heading'
+                  >
+                    <h3 id='reader-series-heading' className='text-sm font-bold text-studio-ink'>
+                      {t('charts.viewsBySeries', 'Lượt đọc theo Series')}
+                      {readerSeries.length > TOP_SERIES && (
+                        <span className='ml-2 text-xs font-normal text-studio-ink-subtle'>
+                          {t('charts.topNote', { count: TOP_SERIES }, `Top ${TOP_SERIES} Series`)}
+                        </span>
+                      )}
+                    </h3>
+                    <StatBarChart
+                      data={chartData}
+                      variant='ranked'
+                      valueLabel={t('readerStats.views', 'Lượt đọc')}
+                      formatValue={(n) => fmt(n, locale)}
+                      ariaLabel={t('charts.ariaLabel', 'Biểu đồ xếp hạng lượt đọc theo Series')}
+                    />
+                  </section>
+                )}
+
+                {/* Bảng mở rộng tới từng chương */}
+                {readerSeries.length > 0 && (
+                  <div className='overflow-x-auto border-t border-studio-line-soft'>
+                    <table className='w-full text-xs text-left border-collapse min-w-[560px]'>
+                      <thead className='bg-studio-hover border-b border-studio-line-soft text-studio-ink-muted uppercase tracking-wide font-semibold'>
+                        <tr>
+                          <th className='py-2.5 px-3'>{t('readerStats.series', 'Series')}</th>
+                          <th className='py-2.5 px-3 text-right'>
+                            {t('readerStats.views', 'Lượt đọc')}
+                          </th>
+                          <th className='py-2.5 px-3 text-right'>
+                            {t('readerStats.uniqueReaders', 'Độc giả')}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className='divide-y divide-studio-line-soft'>
+                        {readerSeries.map((s) => {
+                          const isOpen = Boolean(expandedSeries[s.seriesId]);
+                          return (
+                            <React.Fragment key={s.seriesId}>
+                              <tr className='hover:bg-studio-hover transition-colors'>
+                                <td className='px-3 py-2.5'>
+                                  <button
+                                    type='button'
+                                    onClick={() =>
+                                      setExpandedSeries((prev) => ({
+                                        ...prev,
+                                        [s.seriesId]: !isOpen,
+                                      }))
+                                    }
+                                    aria-expanded={isOpen}
+                                    className='flex items-center gap-1.5 font-semibold text-studio-ink hover:text-studio-accent-text cursor-pointer'
+                                  >
+                                    {isOpen ? (
+                                      <ChevronDown className='w-3.5 h-3.5 text-studio-ink-subtle' />
+                                    ) : (
+                                      <ChevronRight className='w-3.5 h-3.5 text-studio-ink-subtle' />
+                                    )}
+                                    <span>{s.title}</span>
+                                  </button>
+                                </td>
+                                <td className='px-3 py-2.5 text-right font-mono tabular-nums text-studio-ink'>
+                                  {fmt(s.views, locale)}
+                                </td>
+                                <td className='px-3 py-2.5 text-right font-mono tabular-nums text-studio-ink'>
+                                  {fmt(s.uniqueReaders, locale)}
+                                </td>
+                              </tr>
+                              {isOpen &&
+                                s.chapters.map((c) => (
+                                  <tr
+                                    key={c.chapterId}
+                                    className='bg-studio-hover text-studio-ink-muted'
+                                  >
+                                    <td className='pl-8 pr-3 py-1.5'>
+                                      <span className='font-medium text-studio-ink'>
+                                        {t(
+                                          'readerStats.chapterLabel',
+                                          { number: c.chapterNumber },
+                                          `Chương ${c.chapterNumber}`,
+                                        )}
+                                      </span>
+                                      {c.title && <span> · {c.title}</span>}
+                                      {!c.isPublished && (
+                                        <span className='ml-2 px-1.5 py-0.5 rounded-none text-xs bg-studio-hover text-studio-ink-muted border border-studio-line-soft'>
+                                          {t('readerStats.unpublished', 'Chưa phát hành')}
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td className='px-3 py-1.5 text-right font-mono tabular-nums'>
+                                      {fmt(c.views, locale)}
+                                    </td>
+                                    <td className='px-3 py-1.5 text-right font-mono tabular-nums'>
+                                      {fmt(c.uniqueReaders, locale)}
+                                    </td>
+                                  </tr>
+                                ))}
+                            </React.Fragment>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             )}
-          </div>
+          </Panel>
         )}
-      </Panel>
+      </div>
     </div>
   );
 };

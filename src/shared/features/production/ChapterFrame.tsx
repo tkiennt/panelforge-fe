@@ -251,7 +251,7 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
                     onClick={() => onTabChange(tab.id)}
                     onKeyDown={handleHeadTabKeyDown(index)}
                     className={cn(
-                      'min-w-0 cursor-pointer px-1 py-2 text-center text-[13px] leading-tight transition-colors motion-reduce:transition-none [overflow-wrap:anywhere] max-[360px]:text-xs focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--studio-focus-ring)] md:mb-[-1px] md:border-b-2 md:bg-transparent md:px-0.5 md:py-2.5 md:text-left md:text-sm md:whitespace-nowrap md:hover:bg-transparent',
+                      'min-w-0 cursor-pointer px-1 py-2 max-md:min-h-10 text-center text-[13px] leading-tight transition-colors motion-reduce:transition-none [overflow-wrap:anywhere] max-[360px]:text-xs focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--studio-focus-ring)] md:mb-[-1px] md:border-b-2 md:bg-transparent md:px-0.5 md:py-2.5 md:text-left md:text-sm md:whitespace-nowrap md:hover:bg-transparent',
                       selected
                         ? 'bg-studio-ink font-bold text-studio-paper-pure md:border-studio-ink md:bg-transparent md:text-studio-ink'
                         : 'bg-studio-paper-pure font-medium text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink md:border-transparent md:bg-transparent',

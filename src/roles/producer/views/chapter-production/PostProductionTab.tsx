@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   ArrowRight,
-  CheckSquare,
   ClipboardCheck,
   Globe,
   Link2,
@@ -13,9 +12,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Badge, Button, EmptyState } from '@/shared/ui';
+import { Button, Tabs } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { ReasonForm } from '@/shared/components/ReasonForm';
@@ -198,10 +197,9 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
     const summary =
       phase === 'production' ? buildPipelineSummary(grid, grid?.stages ?? [], phase) : null;
     return (
-      <EmptyState
-        icon={<CheckSquare aria-hidden='true' />}
-        title={
-          summary
+      <div className='flex flex-wrap items-center justify-between gap-3 border border-studio-ink p-4 text-sm'>
+        <p>
+          {summary
             ? t(
                 'production.postTab.notReachedProduction',
                 {
@@ -215,20 +213,19 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                 'production.postTab.notReachedPre',
                 { number: chapter.chapterNumber },
                 `Ch.${chapter.chapterNumber} chưa tới hậu kỳ — chưa bắt đầu sản xuất.`,
-              )
-        }
-        action={
-          <Button
-            size='sm'
-            trailingIcon={<ArrowRight aria-hidden='true' />}
-            onClick={() => onNavigateTab(phase === 'production' ? 'grid' : 'pre')}
-          >
-            {phase === 'production'
-              ? t('production.postTab.viewBoardBtn', 'Xem bảng phân công')
-              : t('production.postTab.viewPreBtn', 'Xem tiền sản xuất')}
-          </Button>
-        }
-      />
+              )}
+        </p>
+        <Button
+          size='sm'
+          className='min-h-10'
+          trailingIcon={<ArrowRight aria-hidden='true' />}
+          onClick={() => onNavigateTab(phase === 'production' ? 'grid' : 'pre')}
+        >
+          {phase === 'production'
+            ? t('production.postTab.viewBoardBtn', 'Xem bảng phân công')
+            : t('production.postTab.viewPreBtn', 'Xem tiền sản xuất')}
+        </Button>
+      </div>
     );
   }
 
@@ -247,467 +244,456 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
       : null;
 
   return (
-    <div className='grid grid-cols-1 min-[901px]:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start'>
-      <div className='space-y-4 min-w-0'>
-        {translatedEditions.length > 0 && (
-          <div
-            role='tablist'
-            aria-label={t('translationEdition.handover.panelTitle', 'Ấn bản bàn giao')}
-            data-testid='edition-handover-list'
-            className='border-l border-studio-line py-1 pl-3 flex flex-wrap items-center gap-2'
-          >
-            <button
-              type='button'
-              role='tab'
-              aria-selected={activeTranslated === null}
-              data-testid='post-edition-tab-original'
-              onClick={() => setSelectedEdition('original')}
-              className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors ${
-                activeTranslated === null
-                  ? 'bg-studio-accent-soft text-studio-accent-text'
-                  : 'bg-studio-hover text-studio-ink-muted hover:text-studio-ink'
-              }`}
+    <div className='space-y-4 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_select]:min-h-10 max-sm:[&_a]:min-h-10'>
+      {translatedEditions.length > 0 && (
+        <Tabs
+          idPrefix='post-edition'
+          data-testid='edition-handover-list'
+          aria-label={t('translationEdition.handover.panelTitle')}
+          value={activeTranslated?.languageCode ?? 'original'}
+          onChange={setSelectedEdition}
+          items={[
+            {
+              id: 'original',
+              testId: 'post-edition-tab-original',
+              label:
+                originalEdition && editionHandoverState(originalEdition) === 'sentBack' ? (
+                  <span
+                    className='inline-flex items-center gap-1.5'
+                    title={t('translationEdition.handover.sentBack')}
+                  >
+                    <span>
+                      {(originalEdition?.languageCode ?? 'VI').toUpperCase()} ·{' '}
+                      {t('translationEdition.original', 'Bản gốc')}
+                    </span>
+                    <span className='size-2 shrink-0 bg-studio-danger' aria-hidden='true' />
+                    <span className='sr-only'>{t('translationEdition.handover.sentBack')}</span>
+                  </span>
+                ) : (
+                  <>
+                    {' '}
+                    {(originalEdition?.languageCode ?? 'VI').toUpperCase()} ·{' '}
+                    {t('translationEdition.original', 'Bản gốc')}
+                  </>
+                ),
+            },
+            ...translatedEditions.map((edition) => {
+              const sentBack = editionHandoverState(edition) === 'sentBack';
+              return {
+                id: edition.languageCode,
+                label: sentBack ? (
+                  <span
+                    className='inline-flex items-center gap-1.5'
+                    title={t('translationEdition.handover.sentBack')}
+                  >
+                    <span>{edition.languageCode.toUpperCase()}</span>
+                    <span className='size-2 shrink-0 bg-studio-danger' aria-hidden='true' />
+                    <span className='sr-only'>{t('translationEdition.handover.sentBack')}</span>
+                  </span>
+                ) : (
+                  edition.languageCode.toUpperCase()
+                ),
+                testId: 'post-edition-tab-' + edition.languageCode,
+              };
+            }),
+          ]}
+        />
+      )}
+      <div
+        {...(translatedEditions.length
+          ? {
+              role: 'tabpanel',
+              id: 'post-edition-panel-' + (activeTranslated?.languageCode ?? 'original'),
+              'aria-labelledby':
+                'post-edition-tab-' + (activeTranslated?.languageCode ?? 'original'),
+            }
+          : {})}
+        className='grid grid-cols-1 min-[901px]:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start'
+      >
+        <div className='space-y-4 min-w-0'>
+          {activeTranslated ? (
+            <Panel
+              emphasis='frame'
+              icon={Globe}
+              title={`${activeTranslated.languageCode.toUpperCase()} · ${t('translationEdition.handover.panelTitle', 'Bàn giao bản dịch')}`}
+              actions={
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  onClick={() => onNavigateTab('translations')}
+                  data-testid='post-open-translations-tab'
+                >
+                  {t('production.productionTabs.translations', 'Bản dịch')}
+                </Button>
+              }
             >
-              <span>
-                {(originalEdition?.languageCode ?? 'VI').toUpperCase()} ·{' '}
-                {t('translationEdition.original', 'Bản gốc')}
-              </span>
-              <Badge
-                size='sm'
-                tone={published ? 'success' : locked ? 'warning' : 'neutral'}
-                appearance='soft'
+              <div className='space-y-3 text-xs'>
+                <div className='border-l border-studio-line py-1 pl-3 flex flex-wrap items-center gap-2'>
+                  <EditionHandoverStatus edition={activeTranslated} />
+                  {activeTranslated.assigneeName && (
+                    <span className='text-studio-ink-muted'>· {activeTranslated.assigneeName}</span>
+                  )}
+                </div>
+                <p className='text-studio-ink-muted leading-relaxed'>
+                  {t(
+                    'translationEdition.handover.panelNote',
+                    'Mỗi ấn bản dịch được kiểm duyệt và bàn giao riêng tới Publisher.',
+                  )}
+                </p>
+              </div>
+            </Panel>
+          ) : (
+            <Panel
+              emphasis='frame'
+              icon={ClipboardCheck}
+              title={t('production.postTab.checksTitle', 'Kiểm tra trước khi chốt')}
+              note={t(
+                'production.postTab.checksNote',
+                { passed, total: rows.length },
+                `${passed}/${rows.length} đạt`,
+              )}
+            >
+              <div
+                className='mb-3 h-1.5 w-full overflow-hidden rounded-none bg-studio-track'
+                aria-hidden='true'
               >
-                {published
-                  ? t('production.postTab.handedOffChip', 'Đã bàn giao')
-                  : locked
-                    ? t('production.postTab.lockedStatus', 'Đã chốt')
-                    : t('production.postTab.waitingLockChip', 'Chờ chốt')}
-              </Badge>
-            </button>
-
-            {translatedEditions.map((edition) => {
-              const isSelected = activeTranslated?.languageCode === edition.languageCode;
-              const state = editionHandoverState(edition);
-              return (
-                <button
-                  key={edition.languageCode}
-                  type='button'
-                  role='tab'
-                  aria-selected={isSelected}
-                  data-testid={`post-edition-tab-${edition.languageCode}`}
-                  onClick={() => setSelectedEdition(edition.languageCode)}
-                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors ${
-                    isSelected
-                      ? 'bg-studio-accent-soft text-studio-accent-text'
-                      : 'bg-studio-hover text-studio-ink-muted hover:text-studio-ink'
+                <div className='h-full bg-studio-ink' style={{ width: `${progressPct}%` }} />
+              </div>
+              <div className='divide-y divide-studio-line-soft'>
+                {rows.map((row) => (
+                  <CheckRow
+                    key={row.id}
+                    passed={row.passed}
+                    title={
+                      row.id === 'cr' && row.passed ? t('production.postTab.noOpenCr') : row.title
+                    }
+                    chip={
+                      row.value === '0'
+                        ? undefined
+                        : { text: row.value, tone: row.passed ? 'ok' : 'warn' }
+                    }
+                  />
+                ))}
+              </div>
+              {(aiInFinalCount > 0 || uneditedAiCount > 0) && (
+                <div
+                  data-testid='post-tab-ai-flags-summary'
+                  className={`mt-3 rounded-none border px-3 py-2 text-xs text-studio-ink ${
+                    uneditedAiCount > 0
+                      ? 'border-studio-accent-border bg-studio-accent-soft'
+                      : 'border-studio-line-soft bg-studio-hover'
                   }`}
                 >
-                  <span>{edition.languageCode.toUpperCase()}</span>
-                  <Badge
-                    size='sm'
-                    appearance='soft'
-                    tone={
-                      edition.isHandedOver
-                        ? 'success'
-                        : state === 'sentBack'
-                          ? 'danger'
-                          : edition.status === 'Approved'
-                            ? 'warning'
-                            : 'neutral'
-                    }
-                  >
-                    {edition.isHandedOver
-                      ? t('production.postTab.handedOffChip', 'Đã bàn giao')
-                      : state === 'sentBack'
-                        ? t('translationEdition.handover.sentBack', 'Trả lại')
-                        : edition.status === 'Approved'
-                          ? t('translationEdition.step.Approved', 'Đã nghiệm thu')
-                          : t(`translationEdition.step.${edition.status}`, edition.status)}
-                  </Badge>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {activeTranslated ? (
-          <Panel
-            icon={Globe}
-            title={`${activeTranslated.languageCode.toUpperCase()} · ${t('translationEdition.handover.panelTitle', 'Bàn giao bản dịch')}`}
-            actions={
-              <Button
-                size='sm'
-                variant='ghost'
-                onClick={() => onNavigateTab('translations')}
-                data-testid='post-open-translations-tab'
-              >
-                {t('production.productionTabs.translations', 'Bản dịch')}
-              </Button>
-            }
-          >
-            <div className='space-y-3 text-xs'>
-              <div className='border-l border-studio-line py-1 pl-3 flex flex-wrap items-center gap-2'>
-                <EditionHandoverStatus edition={activeTranslated} />
-                {activeTranslated.assigneeName && (
-                  <span className='text-studio-ink-muted'>· {activeTranslated.assigneeName}</span>
-                )}
-              </div>
-              <p className='text-studio-ink-muted leading-relaxed'>
-                {t(
-                  'translationEdition.handover.panelNote',
-                  'Mỗi ấn bản dịch được kiểm duyệt và bàn giao riêng tới Publisher.',
-                )}
-              </p>
-            </div>
-          </Panel>
-        ) : (
-          <Panel
-            icon={ClipboardCheck}
-            title={t('production.postTab.checksTitle', 'Kiểm tra trước khi chốt')}
-            note={t(
-              'production.postTab.checksNote',
-              { passed, total: rows.length },
-              `${passed}/${rows.length} đạt`,
-            )}
-          >
-            <div
-              className='mb-3 h-1.5 w-full overflow-hidden rounded-full bg-studio-track'
-              aria-hidden='true'
-            >
-              <div
-                className={`h-full rounded-full transition-all duration-300 ${
-                  passed === rows.length && rows.length > 0
-                    ? 'bg-studio-success'
-                    : 'bg-studio-warning'
-                }`}
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-            <div className='divide-y divide-studio-line-soft'>
-              {rows.map((row) => (
-                <CheckRow
-                  key={row.id}
-                  passed={row.passed}
-                  title={row.title}
-                  chip={{ text: row.value, tone: row.passed ? 'ok' : 'warn' }}
-                />
-              ))}
-            </div>
-            {(aiInFinalCount > 0 || uneditedAiCount > 0) && (
-              <div
-                data-testid='post-tab-ai-flags-summary'
-                className={`mt-3 rounded-lg border px-3 py-2 text-xs ${
-                  uneditedAiCount > 0
-                    ? 'border-studio-warning-line bg-studio-warning-soft text-studio-warning'
-                    : 'border-violet-200 bg-violet-50 text-violet-950 dark:border-violet-700/60 dark:bg-violet-950/30 dark:text-violet-200'
-                }`}
-              >
-                <div className='flex items-center gap-1.5 font-semibold'>
-                  {uneditedAiCount > 0 ? (
-                    <AlertTriangle
-                      className='h-3.5 w-3.5 shrink-0 text-studio-warning'
-                      aria-hidden='true'
-                    />
-                  ) : (
-                    <Sparkles className='h-3.5 w-3.5 shrink-0 text-violet-700' aria-hidden='true' />
-                  )}
-                  <span>{t('postTab.aiFlagsSummaryTitle')}</span>
-                </div>
-                <ul className='mt-1 list-disc space-y-0.5 pl-5'>
-                  {aiInFinalCount > 0 && (
-                    <li>{t('postTab.aiFlagsFinalCount', { count: aiInFinalCount })}</li>
-                  )}
-                  {uneditedAiCount > 0 && (
-                    <li className='font-medium'>
-                      {t('postTab.aiFlagsUneditedCount', { count: uneditedAiCount })}
-                    </li>
-                  )}
-                </ul>
-              </div>
-            )}
-            {thumbPages.length > 0 && (
-              <div className='mt-4 pt-3.5 border-t border-studio-line-soft'>
-                <div className='mb-2.5 flex items-center justify-between gap-2 text-xs'>
-                  <span className='font-semibold text-studio-ink'>
-                    {t(
-                      'production.postTab.pagesPreviewTitle',
-                      { count: pageCount },
-                      `Trang trong chương (${pageCount})`,
+                  <div className='flex items-center gap-1.5 font-semibold'>
+                    {uneditedAiCount > 0 ? (
+                      <AlertTriangle
+                        className='h-3.5 w-3.5 shrink-0 text-studio-accent-text'
+                        aria-hidden='true'
+                      />
+                    ) : (
+                      <Sparkles
+                        className='h-3.5 w-3.5 shrink-0 text-studio-ink'
+                        aria-hidden='true'
+                      />
                     )}
-                  </span>
-                  <button
-                    type='button'
-                    onClick={() => onOpenPage()}
-                    className='font-medium text-studio-accent-text hover:text-studio-accent-text cursor-pointer'
-                  >
-                    {t('production.postTab.openReaderBtn', 'Mở trình đọc →')}
-                  </button>
-                </div>
-                <div className='grid grid-cols-[repeat(auto-fill,minmax(58px,1fr))] gap-2'>
-                  {thumbPages.map((p) => (
-                    <button
-                      key={p.id}
-                      type='button'
-                      aria-label={t(
-                        'production.postTab.readPageAria',
-                        { page: p.pageNumber },
-                        `Đọc trang ${p.pageNumber}`,
-                      )}
-                      onClick={() => onOpenPage(p.pageNumber)}
-                      className='group relative aspect-[3/4] rounded-md border border-studio-line overflow-hidden bg-studio-hover cursor-pointer hover:border-studio-accent hover:ring-2 hover:ring-studio-accent transition-all'
-                    >
-                      {thumbUrls[p.id] && (
-                        <img
-                          src={thumbUrls[p.id] ?? undefined}
-                          alt=''
-                          loading='lazy'
-                          width={58}
-                          height={77}
-                          className='absolute inset-0 size-full object-cover'
+                    <span>{t('postTab.aiFlagsSummaryTitle')}</span>
+                  </div>
+                  <ul className='mt-1.5 space-y-1'>
+                    {aiInFinalCount > 0 && (
+                      <li className='flex items-center gap-1.5 text-studio-ink'>
+                        <Sparkles
+                          className='h-3.5 w-3.5 shrink-0 text-studio-ink'
+                          aria-hidden='true'
                         />
+                        <span>{t('postTab.aiFlagsFinalCount', { count: aiInFinalCount })}</span>
+                      </li>
+                    )}
+                    {uneditedAiCount > 0 && (
+                      <li className='flex items-center gap-1.5 font-semibold text-studio-accent-text'>
+                        <AlertTriangle
+                          className='h-3.5 w-3.5 shrink-0 text-studio-accent-text'
+                          aria-hidden='true'
+                        />
+                        <span>{t('postTab.aiFlagsUneditedCount', { count: uneditedAiCount })}</span>
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              )}
+              {thumbPages.length > 0 && (
+                <div className='mt-4 pt-3.5 border-t border-studio-line-soft'>
+                  <div className='mb-2.5 flex items-center justify-between gap-2 text-xs'>
+                    <span className='font-semibold text-studio-ink'>
+                      {t(
+                        'production.postTab.pagesPreviewTitle',
+                        { count: pageCount },
+                        `Trang trong chương (${pageCount})`,
                       )}
-                      {AI_IMAGE_UI_ENABLED && (p.hasAiInFinal || p.hasUneditedAi) && (
-                        <span
-                          data-testid={`post-page-ai-chip-${p.pageNumber}`}
-                          title={
-                            p.hasUneditedAi
-                              ? t('postTab.aiFlagsUneditedCount', { count: 1 })
-                              : t('postTab.aiFlagsFinalCount', { count: 1 })
-                          }
-                          className={`absolute top-1 right-1 rounded px-1 py-0.5 text-xs font-bold leading-none text-white shadow-xs ${
-                            p.hasUneditedAi ? 'bg-studio-warning' : 'bg-violet-600'
-                          }`}
-                        >
-                          {t('postTab.aiFlagsPageChip')}
-                        </span>
-                      )}
-                      <span className='absolute bottom-0 inset-x-0 py-0.5 text-xs font-semibold text-center bg-stone-950/80 text-white tabular-nums'>
-                        {p.pageNumber}
-                      </span>
-                    </button>
-                  ))}
-                  {extraPages > 0 && (
+                    </span>
                     <button
                       type='button'
                       onClick={() => onOpenPage()}
-                      className='aspect-[3/4] rounded-md border border-dashed border-studio-line bg-studio-hover text-xs font-semibold text-studio-ink hover:border-studio-accent hover:text-studio-accent-text cursor-pointer transition-colors'
+                      className='font-medium text-studio-accent-text hover:text-studio-accent-text cursor-pointer'
                     >
-                      +{extraPages}
+                      {t('production.postTab.openReaderBtn', 'Mở trình đọc →')}
                     </button>
-                  )}
+                  </div>
+                  <div className='grid grid-cols-[repeat(auto-fill,minmax(58px,1fr))] gap-2'>
+                    {thumbPages.map((p) => (
+                      <button
+                        key={p.id}
+                        type='button'
+                        aria-label={t(
+                          'production.postTab.readPageAria',
+                          { page: p.pageNumber },
+                          `Đọc trang ${p.pageNumber}`,
+                        )}
+                        onClick={() => onOpenPage(p.pageNumber)}
+                        className='group relative aspect-[3/4] rounded-none border border-studio-line overflow-hidden bg-studio-hover cursor-pointer hover:border-studio-accent hover:ring-2 hover:ring-studio-accent transition-all'
+                      >
+                        {thumbUrls[p.id] && (
+                          <img
+                            src={thumbUrls[p.id] ?? undefined}
+                            alt=''
+                            loading='lazy'
+                            width={58}
+                            height={77}
+                            className='absolute inset-0 size-full object-cover'
+                          />
+                        )}
+                        {AI_IMAGE_UI_ENABLED && (p.hasAiInFinal || p.hasUneditedAi) && (
+                          <span
+                            data-testid={`post-page-ai-chip-${p.pageNumber}`}
+                            title={
+                              p.hasUneditedAi
+                                ? t('postTab.aiFlagsUneditedCount', { count: 1 })
+                                : t('postTab.aiFlagsFinalCount', { count: 1 })
+                            }
+                            className={`absolute top-1 right-1 inline-flex items-center gap-0.5 rounded-none px-1 py-0.5 text-xs font-bold leading-none ${
+                              p.hasUneditedAi
+                                ? 'bg-studio-action text-studio-accent-ink'
+                                : 'bg-studio-ink text-studio-paper-pure'
+                            }`}
+                          >
+                            {p.hasUneditedAi && (
+                              <AlertTriangle className='size-3 shrink-0' aria-hidden='true' />
+                            )}
+                            <span>{t('postTab.aiFlagsPageChip')}</span>
+                            <span className='sr-only'>
+                              {' — '}
+                              {p.hasUneditedAi
+                                ? t('postTab.aiFlagsUneditedCount', { count: 1 })
+                                : t('postTab.aiFlagsFinalCount', { count: 1 })}
+                            </span>
+                          </span>
+                        )}
+                        <span className='absolute bottom-0 inset-x-0 py-0.5 text-xs font-semibold text-center bg-studio-ink text-studio-paper-pure tabular-nums'>
+                          {p.pageNumber}
+                        </span>
+                      </button>
+                    ))}
+                    {extraPages > 0 && (
+                      <button
+                        type='button'
+                        onClick={() => onOpenPage()}
+                        className='aspect-[3/4] rounded-none border border-dashed border-studio-line bg-studio-hover text-xs font-semibold text-studio-ink hover:border-studio-accent hover:text-studio-accent-text cursor-pointer transition-colors'
+                      >
+                        +{extraPages}
+                      </button>
+                    )}
+                  </div>
                 </div>
+              )}
+            </Panel>
+          )}
+        </div>
+
+        <div className='grid gap-4'>
+          <Panel
+            icon={activeTranslated ? Globe : ShieldCheck}
+            emphasis='frame'
+            title={
+              activeTranslated
+                ? `${t('production.postTab.decisionTitle', 'Quyết định')} · ${activeTranslated.languageCode.toUpperCase()}`
+                : t('production.postTab.decisionTitle', 'Quyết định')
+            }
+          >
+            {activeTranslated ? (
+              <div className='grid gap-3 text-xs'>
+                {activeTranslated.isHandedOver ? (
+                  <StatusText tone='done'>
+                    {activeTranslated.handedOverAt
+                      ? formatDate(activeTranslated.handedOverAt)
+                      : t('production.postTab.handedOffChip')}
+                  </StatusText>
+                ) : activeTranslated.status === 'Approved' ? (
+                  <>
+                    <Button
+                      variant='primary'
+                      className='w-full'
+                      loading={
+                        handOverEdition.isPending &&
+                        handOverEdition.variables === activeTranslated.languageCode
+                      }
+                      disabled={handOverEdition.isPending}
+                      data-testid={`post-edition-handover-${activeTranslated.languageCode}`}
+                      onClick={() => handOverEdition.mutate(activeTranslated.languageCode)}
+                      leadingIcon={<Send aria-hidden='true' />}
+                    >
+                      {editionHandoverState(activeTranslated) === 'sentBack'
+                        ? t('translationEdition.handover.handOverAgainBtn')
+                        : t('translationEdition.handover.handOverBtn')}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <p className='text-studio-ink-muted'>
+                      {t(
+                        'translationEdition.handover.notApprovedYet',
+                        'Ấn bản dịch cần hoàn tất và được nghiệm thu ở tab Bản dịch trước khi bàn giao.',
+                      )}
+                    </p>
+                    <Button
+                      variant='secondary'
+                      className='w-full'
+                      onClick={() => onNavigateTab('translations')}
+                    >
+                      {t('production.productionTabs.translations', 'Mở tab Bản dịch')}
+                    </Button>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className='grid gap-3 text-xs'>
+                {published ? (
+                  <div>
+                    <StatusText tone='done'>{t('production.postTab.handedOffChip')}</StatusText>
+                    <p>
+                      {chapter.handedOffAt &&
+                        t(
+                          'production.postTab.handedOffNote',
+                          { date: formatDate(chapter.handedOffAt) },
+                          `Phát hành ${formatDate(chapter.handedOffAt)} · Publisher đã nhận`,
+                        )}
+                    </p>
+                  </div>
+                ) : locked ? (
+                  <>
+                    <StatusText tone='done'>
+                      {' '}
+                      {t('production.postTab.lockedStatus', 'Đã chốt')}
+                    </StatusText>
+                    {originalEdition && editionHandoverState(originalEdition) === 'sentBack' && (
+                      <EditionHandoverStatus edition={originalEdition} />
+                    )}
+                    <Button
+                      variant='primary'
+                      className='w-full'
+                      leadingIcon={<Send aria-hidden='true' />}
+                      loading={handOff.isPending}
+                      onClick={handleHandOff}
+                    >
+                      {t('production.postTab.handOffBtn', 'Bàn giao Publisher')}
+                    </Button>
+                    <div className='pt-2 border-t border-studio-line-soft'>
+                      {unlockOpen ? (
+                        <ReasonForm
+                          label={t('production.postTab.unlockReason', 'Lý do (bắt buộc)')}
+                          confirmLabel={t('production.postTab.unlockBtn', 'Huỷ chốt')}
+                          busy={unlock.isPending}
+                          onConfirm={(reason) => unlock.mutate(reason)}
+                          onCancel={() => setUnlockOpen(false)}
+                        />
+                      ) : (
+                        <Button
+                          variant='secondary'
+                          className='w-full'
+                          onClick={() => setUnlockOpen(true)}
+                        >
+                          {t('production.postTab.unlockBtn', 'Huỷ chốt')}
+                        </Button>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <StatusText tone={canApprove ? 'todo' : 'waiting'}>
+                      {canApprove
+                        ? t(
+                            'production.postTab.readyText',
+                            'Mọi điều kiện đã đạt. Chốt sẽ khoá toàn bộ trang của chương.',
+                          )
+                        : t('producer.exportView.gateNotReady')}
+                    </StatusText>
+                    <Button
+                      variant='primary'
+                      className='w-full'
+                      disabled={!canApprove}
+                      loading={approve.isPending}
+                      onClick={handleApprove}
+                    >
+                      {t('production.postTab.lockBtn', 'Chốt chương')}
+                    </Button>
+                  </>
+                )}
               </div>
             )}
           </Panel>
-        )}
-      </div>
 
-      <div className='grid gap-4'>
-        <Panel
-          icon={activeTranslated ? Globe : ShieldCheck}
-          emphasis={
-            activeTranslated
-              ? activeTranslated.status === 'Approved' && !activeTranslated.isHandedOver
-                ? 'attention'
-                : 'default'
-              : !published
-                ? 'attention'
-                : 'default'
-          }
-          title={
-            activeTranslated
-              ? `${t('production.postTab.decisionTitle', 'Quyết định')} · ${activeTranslated.languageCode.toUpperCase()}`
-              : t('production.postTab.decisionTitle', 'Quyết định')
-          }
-        >
-          {activeTranslated ? (
-            <div className='grid gap-3 text-xs'>
-              {activeTranslated.isHandedOver ? (
-                <Alert tone='success'>
-                  <span className='flex flex-wrap items-center gap-2'>
-                    <EditionHandoverStatus edition={activeTranslated} />
-                    {activeTranslated.handedOverAt && formatDate(activeTranslated.handedOverAt)}
-                  </span>
-                </Alert>
-              ) : activeTranslated.status === 'Approved' ? (
-                <>
-                  <div className='flex flex-wrap items-center justify-between gap-2'>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full font-semibold ${toneTokens.ok.chip}`}
-                    >
-                      {t('translationEdition.step.Approved', 'Đã nghiệm thu')}
-                    </span>
-                  </div>
-                  <Button
-                    variant='primary'
-                    className='w-full'
-                    loading={
-                      handOverEdition.isPending &&
-                      handOverEdition.variables === activeTranslated.languageCode
-                    }
-                    disabled={handOverEdition.isPending}
-                    data-testid={`post-edition-handover-${activeTranslated.languageCode}`}
-                    onClick={() => handOverEdition.mutate(activeTranslated.languageCode)}
-                    leadingIcon={<Send aria-hidden='true' />}
-                  >
-                    {editionHandoverState(activeTranslated) === 'sentBack'
-                      ? t('translationEdition.handover.handOverAgainBtn')
-                      : t('translationEdition.handover.handOverBtn')}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Alert tone='warning'>
-                    {t(
-                      'translationEdition.handover.notApprovedYet',
-                      'Ấn bản dịch cần hoàn tất và được nghiệm thu ở tab Bản dịch trước khi bàn giao.',
-                    )}
-                  </Alert>
-                  <Button
-                    variant='secondary'
-                    className='w-full'
-                    onClick={() => onNavigateTab('translations')}
-                  >
-                    {t('production.productionTabs.translations', 'Mở tab Bản dịch')}
-                  </Button>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className='grid gap-3 text-xs'>
-              {published ? (
-                <Alert tone='success' title={t('production.postTab.handedOffChip', 'Đã bàn giao')}>
-                  {chapter.handedOffAt &&
-                    t(
-                      'production.postTab.handedOffNote',
-                      { date: formatDate(chapter.handedOffAt) },
-                      `Phát hành ${formatDate(chapter.handedOffAt)} · Publisher đã nhận`,
-                    )}
-                </Alert>
-              ) : locked ? (
-                <>
-                  <div className='flex items-center justify-between gap-2'>
-                    <span
-                      className={`justify-self-start px-2.5 py-0.5 rounded-full font-semibold ${toneTokens.ok.chip}`}
-                    >
-                      {t('production.postTab.lockedStatus', 'Đã chốt')}
-                    </span>
-                  </div>
-                  {originalEdition && editionHandoverState(originalEdition) === 'sentBack' && (
-                    <EditionHandoverStatus edition={originalEdition} />
+          <Panel
+            emphasis='frame'
+            icon={Link2}
+            title={t('production.postTab.previewTitle', 'Bản xem trước')}
+            note={t('production.postTab.previewNote', 'cho người ngoài đội')}
+          >
+            <div className='grid gap-2.5 text-xs'>
+              {activeLinks.length === 0 ? (
+                <p className='text-studio-ink-muted leading-relaxed'>
+                  {t(
+                    'production.postTab.previewEmpty',
+                    'Link chỉ xem, có hạn, để gửi đối tác hoặc Publisher.',
                   )}
-                  <Button
-                    variant='primary'
-                    className='w-full'
-                    leadingIcon={<Send aria-hidden='true' />}
-                    loading={handOff.isPending}
-                    onClick={handleHandOff}
-                  >
-                    {t('production.postTab.handOffBtn', 'Bàn giao Publisher')}
-                  </Button>
-                  <div className='pt-2 border-t border-studio-line-soft'>
-                    {unlockOpen ? (
-                      <ReasonForm
-                        label={t('production.postTab.unlockReason', 'Lý do (bắt buộc)')}
-                        confirmLabel={t('production.postTab.unlockBtn', 'Huỷ chốt')}
-                        busy={unlock.isPending}
-                        onConfirm={(reason) => unlock.mutate(reason)}
-                        onCancel={() => setUnlockOpen(false)}
-                      />
-                    ) : (
-                      <Button
-                        variant='secondary'
-                        className='w-full'
-                        onClick={() => setUnlockOpen(true)}
-                      >
-                        {t('production.postTab.unlockBtn', 'Huỷ chốt')}
-                      </Button>
-                    )}
-                  </div>
-                </>
+                </p>
               ) : (
-                <>
-                  <p
-                    className={`rounded-lg border px-3 py-2 font-medium leading-relaxed ${
-                      canApprove
-                        ? 'border-studio-success/40 bg-studio-mint-soft text-studio-success'
-                        : 'border-studio-warning-line bg-studio-warning-soft text-studio-warning'
-                    }`}
+                activeLinks.map((link) => (
+                  <div
+                    key={link.id}
+                    className='border-l border-studio-line py-1 pl-3 flex items-center gap-2'
                   >
-                    {canApprove
-                      ? t(
-                          'production.postTab.readyText',
-                          'Mọi điều kiện đã đạt. Chốt sẽ khoá toàn bộ trang của chương.',
-                        )
-                      : t('producer.exportView.gateNotReady')}
-                  </p>
-                  <Button
-                    variant='primary'
-                    className='w-full'
-                    disabled={!canApprove}
-                    loading={approve.isPending}
-                    onClick={handleApprove}
-                  >
-                    {t('production.postTab.lockBtn', 'Chốt chương')}
-                  </Button>
-                </>
+                    <div className='min-w-0 flex-1'>
+                      <span className='block truncate font-semibold text-studio-ink'>
+                        {link.recipientEmail}
+                      </span>
+                      <span className='block text-studio-ink-muted'>
+                        {t(
+                          'production.postTab.previewMeta',
+                          { date: formatDate(link.expiresAt), views: link.accessCount },
+                          `Hết hạn ${formatDate(link.expiresAt)} · ${link.accessCount} lượt xem`,
+                        )}
+                      </span>
+                    </div>
+                    <Button size='sm' variant='danger' onClick={() => handleRevoke(link.id)}>
+                      {t('production.postTab.revokeBtn', 'Thu hồi')}
+                    </Button>
+                  </div>
+                ))
               )}
+              <Button
+                variant='secondary'
+                size='sm'
+                className='justify-self-start'
+                onClick={() => setPreviewOpen(true)}
+              >
+                {t('production.postTab.createPreviewBtn', 'Tạo link xem trước')}
+              </Button>
             </div>
+          </Panel>
+
+          {(locked || published) && (
+            <ChapterExportPanel chapterId={chapter.id} onShowToast={onShowToast} />
           )}
-        </Panel>
-
-        <Panel
-          icon={Link2}
-          title={t('production.postTab.previewTitle', 'Bản xem trước')}
-          note={t('production.postTab.previewNote', 'cho người ngoài đội')}
-        >
-          <div className='grid gap-2.5 text-xs'>
-            {activeLinks.length === 0 ? (
-              <p className='text-studio-ink-muted leading-relaxed'>
-                {t(
-                  'production.postTab.previewEmpty',
-                  'Link chỉ xem, có hạn, để gửi đối tác hoặc Publisher.',
-                )}
-              </p>
-            ) : (
-              activeLinks.map((link) => (
-                <div
-                  key={link.id}
-                  className='border-l border-studio-line py-1 pl-3 flex items-center gap-2'
-                >
-                  <span className='min-w-0 truncate font-semibold text-studio-ink'>
-                    {link.recipientEmail}
-                  </span>
-                  <span className='text-studio-ink-muted whitespace-nowrap'>
-                    {t(
-                      'production.postTab.previewMeta',
-                      { date: formatDate(link.expiresAt), views: link.accessCount },
-                      `Hết hạn ${formatDate(link.expiresAt)} · ${link.accessCount} lượt xem`,
-                    )}
-                  </span>
-                  <span className='flex-1' />
-                  <Button size='sm' variant='danger' onClick={() => handleRevoke(link.id)}>
-                    {t('production.postTab.revokeBtn', 'Thu hồi')}
-                  </Button>
-                </div>
-              ))
-            )}
-            <Button
-              variant='secondary'
-              size='sm'
-              className='justify-self-start'
-              onClick={() => setPreviewOpen(true)}
-            >
-              {t('production.postTab.createPreviewBtn', 'Tạo link xem trước')}
-            </Button>
-          </div>
-        </Panel>
-
-        {(locked || published) && (
-          <ChapterExportPanel chapterId={chapter.id} onShowToast={onShowToast} />
-        )}
+        </div>
       </div>
-
       <PreviewLinksModal
         isOpen={previewOpen}
         onClose={() => {

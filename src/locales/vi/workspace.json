@@ -1555,6 +1555,8 @@
       "deleteErrorDesc": "Không thể xoá thành viên khỏi studio",
       "filterAll": "Tất cả",
       "kpiMembers": "Thành viên",
+      "memberCount_one": "thành viên",
+      "memberCount_other": "thành viên",
       "pendingInvitesSub": "{count} lời mời chưa nhận",
       "kpiOpen": "Việc đang mở",
       "filterLate": "Có việc trễ",
