@@ -8,8 +8,17 @@ interface ApiErrorResponse {
   details?: unknown;
 }
 
-/** Mã theo loại lỗi, không nói được lý do: câu cụ thể của Backend phải thắng câu chung của mã. */
-const GENERIC_CODES = new Set(['CONFLICT', 'FORBIDDEN', 'NOT_FOUND', 'VALIDATION_FAILED']);
+/** Mã gộp nhiều lý do: câu cụ thể của Backend phải thắng câu chung của mã. */
+const GENERIC_CODES = new Set([
+  'CONFLICT',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'VALIDATION_FAILED',
+  'AI_QUOTA_EXCEEDED',
+  // Câu Backend có con số cụ thể
+  'INSUFFICIENT_STUDIO_RESOURCES',
+  'STUDIO_LIMIT_REACHED',
+]);
 const RAW_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 /** Câu của Backend đọc được cho người dùng; câu chứa mã ID thì bỏ để dùng câu chung. */
@@ -18,19 +27,6 @@ function readableServerMessage(data: ApiErrorResponse): string | undefined {
     (text): text is string =>
       typeof text === 'string' && Boolean(text.trim()) && !RAW_ID.test(text),
   );
-}
-
-/**
- * AI_QUOTA_EXCEEDED gồm cả hết token, gọi quá nhanh, hết lượt tháng và hàng đợi đầy. Chỉ hết token dùng câu chung;
- * ba trường hợp còn lại giữ câu Backend vì mua token không giải quyết được.
- */
-export function getAiQuotaError(serverMessage?: string | null): {
-  message: string;
-  outOfTokens: boolean;
-} {
-  const text = serverMessage?.trim() ?? '';
-  const outOfTokens = !text || /token/i.test(text);
-  return { message: outOfTokens ? translate('errors.AI_QUOTA_EXCEEDED') : text, outOfTokens };
 }
 
 /**
@@ -62,7 +58,6 @@ export function getApiErrorMessage(error: unknown, fallbackKey = 'common.errors.
     if (data.code && typeof data.code === 'string') {
       const code = data.code.trim();
       const backendMessage = readableServerMessage(data);
-      if (code === 'AI_QUOTA_EXCEEDED') return getAiQuotaError(backendMessage).message;
       if (backendMessage && GENERIC_CODES.has(code.replace(/^ERR_/, ''))) return backendMessage;
 
       const candidateKeys = [
@@ -105,33 +100,24 @@ export function getApiErrorMessage(error: unknown, fallbackKey = 'common.errors.
   return translate('errors.unknown');
 }
 
-/** BC-03: trang đã duyệt, phải mở lại trang (Editor/Producer) trước khi sửa. BE trả 409 với code PAGE_APPROVED. */
-export function isPageApprovedError(error: unknown): boolean {
+function hasErrorCode(error: unknown, code: string): boolean {
   const e = error as {
     code?: unknown;
     data?: { code?: unknown };
     response?: { data?: { code?: unknown } };
   } | null;
-  return (
-    e?.code === 'PAGE_APPROVED' ||
-    e?.data?.code === 'PAGE_APPROVED' ||
-    e?.response?.data?.code === 'PAGE_APPROVED'
-  );
+  return e?.code === code || e?.data?.code === code || e?.response?.data?.code === code;
 }
 
+/** Người khác vừa đổi dữ liệu: chỉ lỗi này mới bảo người dùng tải lại. Các 409 khác tải lại không giúp được. */
+export const isStaleDataError = (error: unknown) => hasErrorCode(error, 'STALE_DATA');
+
+/** BC-03: trang đã duyệt, phải mở lại trang (Editor/Producer) trước khi sửa. BE trả 409 với code PAGE_APPROVED. */
+export const isPageApprovedError = (error: unknown) => hasErrorCode(error, 'PAGE_APPROVED');
+
 /** UHC-C1: trang đang chờ duyệt, mọi vai trò không được sửa canvas/panel/element cho đến khi trả về. BE trả 409 với code PAGE_AWAITING_REVIEW. */
-export function isPageAwaitingReviewError(error: unknown): boolean {
-  const e = error as {
-    code?: unknown;
-    data?: { code?: unknown };
-    response?: { data?: { code?: unknown } };
-  } | null;
-  return (
-    e?.code === 'PAGE_AWAITING_REVIEW' ||
-    e?.data?.code === 'PAGE_AWAITING_REVIEW' ||
-    e?.response?.data?.code === 'PAGE_AWAITING_REVIEW'
-  );
-}
+export const isPageAwaitingReviewError = (error: unknown) =>
+  hasErrorCode(error, 'PAGE_AWAITING_REVIEW');
 
 export interface SubmissionChangedPage {
   pageId: string;
@@ -141,18 +127,8 @@ export interface SubmissionChangedPage {
 }
 
 /** UHC-C2: canvas đã thay đổi kể từ lần nộp đang duyệt. BE trả 409 với code SUBMISSION_CANVAS_CHANGED. */
-export function isSubmissionCanvasChangedError(error: unknown): boolean {
-  const e = error as {
-    code?: unknown;
-    data?: { code?: unknown };
-    response?: { data?: { code?: unknown } };
-  } | null;
-  return (
-    e?.code === 'SUBMISSION_CANVAS_CHANGED' ||
-    e?.data?.code === 'SUBMISSION_CANVAS_CHANGED' ||
-    e?.response?.data?.code === 'SUBMISSION_CANVAS_CHANGED'
-  );
-}
+export const isSubmissionCanvasChangedError = (error: unknown) =>
+  hasErrorCode(error, 'SUBMISSION_CANVAS_CHANGED');
 
 export function extractSubmissionChangedPages(error: unknown): SubmissionChangedPage[] {
   const e = error as {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { isStaleDataError } from '@/lib/api-error';
 import { ScriptLineKind } from '@/services/scriptLine.service';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { bibleService } from '@/services/bible.service';
@@ -286,6 +287,10 @@ export function useScriptWorkingCopy(
           err?.message?.includes('phiên bản khác')
         ) {
           if (await handleLockedSaveConflict(err, chapterId)) return false;
+          if (!isStaleDataError(err) && err?.message) {
+            notify(t('scriptStudio.gn.saveFailed', 'Chưa lưu được kịch bản'), err.message);
+            return false;
+          }
           const conflictMsg = t('scriptStudio.save.conflict');
           setConcurrencyError(conflictMsg);
           notify(conflictMsg, '');
@@ -636,6 +641,10 @@ export function useScriptWorkingCopy(
         err?.message?.includes('phiên bản khác')
       ) {
         if (await handleLockedSaveConflict(err, currentChapter.id)) return;
+        if (!isStaleDataError(err) && err?.message) {
+          notify(t('scriptStudio.lifecycle.submitFailed'), err.message);
+          return;
+        }
         const conflictMsg = t('scriptStudio.save.conflict');
         setConcurrencyError(conflictMsg);
         notify(conflictMsg, '');

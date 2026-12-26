@@ -36,8 +36,8 @@ describe('chapterEditionService AI translation errors', () => {
     expect(err.message).toMatch(/API AI đang lỗi|The AI API is failing/);
   });
 
-  it('maps AI_QUOTA_EXCEEDED and AI_DISABLED to shared AI error messages', async () => {
-    reject(429, 'AI_QUOTA_EXCEEDED', 'Studio đã hết token AI.');
+  it('maps AI_TOKENS_EXHAUSTED and AI_DISABLED to shared AI error messages', async () => {
+    reject(429, 'AI_TOKENS_EXHAUSTED');
     const quotaErr = await chapterEditionService
       .requestTranslationBatch('c1', 'en', 'p1', ['e1'])
       .catch((e) => e);

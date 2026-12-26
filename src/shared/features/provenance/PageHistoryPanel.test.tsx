@@ -125,10 +125,10 @@ describe('PageHistoryPanel (CF4 4.3)', () => {
     });
   });
 
-  it('on 409 CONFLICT shows a reload message instead of re-sending', async () => {
+  it('on 409 STALE_DATA shows a reload message instead of re-sending', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     vi.mocked(pageService.restorePageVersion).mockRejectedValue(
-      Object.assign(new Error('Xung đột phiên bản'), { code: 'CONFLICT', status: 409 }),
+      Object.assign(new Error('Xung đột phiên bản'), { code: 'STALE_DATA', status: 409 }),
     );
     renderPanel('Artist');
     await screen.findByText('Di chuyển bóng lần 2');

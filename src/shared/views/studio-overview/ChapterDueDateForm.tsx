@@ -1,4 +1,5 @@
 import React from 'react';
+import { isStaleDataError } from '@/lib/api-error';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { useTranslation } from '@/lib/i18n';
@@ -8,10 +9,6 @@ export interface ChapterDueDateFormProps {
   seriesId: string;
   chapter: ChapterDto;
 }
-
-const isConflict = (error: Error) =>
-  (error as Error & { status?: number }).status === 409 ||
-  (error as Error & { code?: string }).code === 'CONFLICT';
 
 /**
  * Đặt TargetReleaseDate qua PUT /api/chapters/{id}. BE ghi đè Title bằng giá trị gửi lên
@@ -31,13 +28,13 @@ export const ChapterDueDateForm: React.FC<ChapterDueDateFormProps> = ({ seriesId
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['series', seriesId, 'chapters'] }),
     onError: (error) => {
-      if (isConflict(error))
+      if (isStaleDataError(error))
         void queryClient.invalidateQueries({ queryKey: ['series', seriesId, 'chapters'] });
     },
   });
 
   const errorText = mutation.error
-    ? isConflict(mutation.error)
+    ? isStaleDataError(mutation.error)
       ? t('producer.schedule.setDueConflict')
       : mutation.error.message || t('producer.schedule.setDueFailed')
     : null;

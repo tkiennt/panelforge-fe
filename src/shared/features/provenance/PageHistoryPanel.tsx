@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { isStaleDataError } from '@/lib/api-error';
 import { useTranslation } from '@/lib/i18n';
 import {
   pageService,
@@ -115,8 +116,9 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
       await loadHistory(pageId);
     } catch (e: any) {
       // Nạp lại trước (loadHistory xoá lỗi cũ) rồi mới báo; không tự gửi lại
-      if (e.code === 'CONFLICT') await loadHistory(pageId);
-      setError(e.code === 'CONFLICT' ? t('provenance.pageHistory.restoreConflict') : e.message);
+      const stale = isStaleDataError(e);
+      if (stale) await loadHistory(pageId);
+      setError(stale ? t('provenance.pageHistory.restoreConflict') : e.message);
     } finally {
       setBusy(false);
     }

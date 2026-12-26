@@ -283,10 +283,11 @@ export const assignmentService = {
       return response.data;
     } catch (error: unknown) {
       // Giữ status để màn duyệt xử lý riêng 409 (tải lại) và 403 (hiện lý do)
-      const wrapped: Error & { status?: number } = new Error(
+      const wrapped: Error & { status?: number; code?: string } = new Error(
         extractError(error, translate('errors.services.assignment.keepChangeRequestFailed')),
       );
       wrapped.status = (error as { response?: { status?: number } })?.response?.status;
+      wrapped.code = (error as { response?: { data?: { code?: string } } })?.response?.data?.code;
       throw wrapped;
     }
   },

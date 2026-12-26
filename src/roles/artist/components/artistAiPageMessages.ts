@@ -295,7 +295,7 @@ export function mapEstimateBlock(
     };
   }
 
-  if (code === 'AI_QUOTA_EXCEEDED') {
+  if (code === 'AI_TOKENS_EXHAUSTED' || code === 'AI_QUOTA_EXCEEDED') {
     const remaining = ctx.remainingTokens;
     const reserved = ctx.reservedTokens;
     const isInsufficientTokens =
@@ -312,6 +312,15 @@ export function mapEstimateBlock(
           },
           lang,
         ),
+        ctas: ['uploadManual'],
+        panelRefs,
+      };
+    }
+    if (code === 'AI_TOKENS_EXHAUSTED') {
+      return {
+        code,
+        tone: 'danger',
+        text: translate('errors.AI_TOKENS_EXHAUSTED', undefined, lang),
         ctas: ['uploadManual'],
         panelRefs,
       };
@@ -477,7 +486,7 @@ export function mapEstimateBlock(
     };
   }
 
-  if (code === 'CONFLICT') {
+  if (code === 'CONFLICT' || code === 'STALE_DATA') {
     return {
       code,
       tone: 'danger',
@@ -730,7 +739,7 @@ export function mapDraftFailure(
     nextKey = 'artist.aiPage.messages.failedUnreadableInputNext';
   } else if (OUTPUT_STORAGE_FAILURE_CODES.has(code)) {
     causeKey = 'artist.aiPage.messages.failedOutputStorageCause';
-  } else if (code === 'AI_QUOTA_EXCEEDED') {
+  } else if (code === 'AI_TOKENS_EXHAUSTED' || code === 'AI_QUOTA_EXCEEDED') {
     causeKey = 'artist.aiPage.messages.failedQuotaCause';
     nextKey = 'artist.aiPage.messages.failedManualNext';
     ctas = ['uploadManual'];

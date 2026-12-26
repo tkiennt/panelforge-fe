@@ -248,7 +248,7 @@ describe('ScriptStoryStrip', () => {
     vi.mocked(storyService.outline).mockResolvedValue({ seriesId: 's', arcs: [], chapters: [] });
     vi.mocked(storyService.threads).mockResolvedValue([]);
     vi.mocked(chapterService.updateChapter).mockRejectedValue(
-      Object.assign(new Error('Conflict'), { status: 409, code: 'CONFLICT' }),
+      Object.assign(new Error('Conflict'), { status: 409, code: 'STALE_DATA' }),
     );
     vi.mocked(chapterService.getChapterById).mockResolvedValue({
       id: 'c3',
