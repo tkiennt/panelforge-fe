@@ -233,10 +233,11 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
             className='flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0'
             data-testid={`collaboration-${c.id}`}
           >
-            <div className='flex min-w-0 flex-1 items-start gap-3'>
+            {/* basis-64: ở cột hẹp các nút xuống hàng dưới thay vì ép cột chữ còn mỗi ký tự một dòng. */}
+            <div className='flex min-w-0 flex-1 basis-64 items-start gap-3'>
               <AvatarInitials id={c.proposedByUserId} name={c.proposedByName} size={36} />
               <div className='min-w-0'>
-                <p className='text-sm text-studio-ink'>
+                <p className='break-words text-sm text-studio-ink'>
                   <strong className='font-semibold'>{c.seriesTitle}</strong> · {c.proposedByName}
                 </p>
                 <p className='text-xs text-studio-ink-muted'>
@@ -250,7 +251,7 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
                 )}
               </div>
             </div>
-            <div className='flex shrink-0 gap-2'>
+            <div className='flex shrink-0 flex-wrap gap-2'>
               <Button
                 variant='ghost'
                 size='sm'

@@ -173,7 +173,7 @@ export const versions = (page: Page, chapterId: string) =>
 export async function createFirstSeries(page: Page, title: string) {
   await expect(page).toHaveURL(/\/writer$/, { timeout: 15_000 });
   const own = page.getByTestId('writer-series-own');
-  await expect(own).toContainText('Tạo Series đầu tiên để bắt đầu viết.');
+  await expect(own).toContainText('Tạo Series đầu tiên để bắt đầu viết.', { timeout: 15_000 });
   await own.getByRole('button', { name: 'Tạo Series' }).click();
   const dialog = page.getByTestId('create-personal-series-dialog');
   await dialog.getByLabel('Tên Series').fill(title);

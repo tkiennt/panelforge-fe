@@ -409,7 +409,9 @@ test('7a. Producer sees chapter 1 waiting on Bible ("Chờ Bible"): imported ent
     .getByTestId('script-pool-tier-WaitingBible')
     .getByTestId(`script-pool-row-${ids.ch1}`);
   await expect(row).toBeVisible({ timeout: 15_000 });
-  await expect(row.getByRole('button', { name: 'Bắt đầu sản xuất' })).toBeDisabled();
+  // The pool offers "Bắt đầu sản xuất" only on Ready rows; a row waiting on Bible says who it waits for.
+  await expect(row.getByRole('button', { name: 'Bắt đầu sản xuất' })).toHaveCount(0);
+  await expect(row).toContainText('Chờ Editor khoá Canon');
   await expect(row).toContainText('Còn mục Series Bible chưa khoá Canon');
   await shotN(page, '13-producer-pool-waiting-bible');
   // Only the two named speakers block; the crowd speaker is skipped (IsCrowdAtBind).
