@@ -8,6 +8,7 @@ import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { phaseTokens, type ProductionPhaseKey } from '@/shared/ui/dashboard/statusTokens';
 import { normalizeText } from '@/shared/features/pipeline-board/productionBoard.utils';
 import type { ChapterDto } from '@/services/chapter.service';
+import { Pressable } from '@/shared/ui/Pressable';
 import { resolveChapterPhase } from './chapterPhaseUtils';
 
 type SwitcherChapter = Pick<ChapterDto, 'id' | 'chapterNumber' | 'title' | 'status'>;
@@ -166,8 +167,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
 
     return (
       <div className='flex min-w-0 items-center gap-2 max-md:flex-1' data-testid='chapter-switcher'>
-        <button
-          type='button'
+        <Pressable
           className={flatStepClass}
           disabled={!prev}
           onClick={() => prev && onSelect(prev)}
@@ -176,7 +176,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
           data-testid='chapter-switcher-prev'
         >
           <ChevronLeft className='size-4' aria-hidden='true' />
-        </button>
+        </Pressable>
         <Popover
           placement='bottom-start'
           className='w-[min(22.5rem,calc(100vw-2rem))] rounded-none border border-studio-ink bg-studio-paper-pure p-0 shadow-none'
@@ -188,8 +188,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
           }}
           onKeyDown={onMenuKeyDown}
           trigger={(props, { open: triggerOpen }) => (
-            <button
-              type='button'
+            <Pressable
               {...props}
               aria-label={`${t('production.chapterCards.selectChapterAria')}: ${currentFullLabel}`}
               aria-haspopup='listbox'
@@ -208,7 +207,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                   triggerOpen && 'rotate-180',
                 )}
               />
-            </button>
+            </Pressable>
           )}
         >
           {({ close }) => (
@@ -240,8 +239,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                     const labelText = name.title || name.base;
                     return (
                       <li key={c.id}>
-                        <button
-                          type='button'
+                        <Pressable
                           role='option'
                           aria-selected={selected}
                           aria-current={selected ? 'true' : undefined}
@@ -265,7 +263,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                           <span className='ml-auto shrink-0 whitespace-nowrap text-xs text-studio-ink-muted'>
                             {phaseText}
                           </span>
-                        </button>
+                        </Pressable>
                       </li>
                     );
                   })}
@@ -274,8 +272,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
             </>
           )}
         </Popover>
-        <button
-          type='button'
+        <Pressable
           className={flatStepClass}
           disabled={!next}
           onClick={() => next && onSelect(next)}
@@ -284,15 +281,14 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
           data-testid='chapter-switcher-next'
         >
           <ChevronRight className='size-4' aria-hidden='true' />
-        </button>
+        </Pressable>
       </div>
     );
   }
 
   return (
     <div className='flex w-full max-w-xl items-center gap-1.5' data-testid='chapter-switcher'>
-      <button
-        type='button'
+      <Pressable
         className={stepClass}
         disabled={!prev}
         onClick={() => prev && onSelect(prev)}
@@ -301,7 +297,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
         data-testid='chapter-switcher-prev'
       >
         <ChevronLeft className='size-4' aria-hidden='true' />
-      </button>
+      </Pressable>
       <Popover
         placement='bottom-start'
         className='w-[min(26rem,calc(100vw-1rem))] p-1.5'
@@ -312,8 +308,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
         }}
         onKeyDown={onMenuKeyDown}
         trigger={(props, { open }) => (
-          <button
-            type='button'
+          <Pressable
             {...props}
             aria-label={t('production.chapterCards.selectChapterAria')}
             aria-haspopup='listbox'
@@ -345,7 +340,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                 open && 'rotate-180',
               )}
             />
-          </button>
+          </Pressable>
         )}
       >
         {({ close }) => (
@@ -382,9 +377,8 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                       const count = countsByChapter[c.id] ?? 0;
                       const selected = c.id === selectedId;
                       return (
-                        <button
+                        <Pressable
                           key={c.id}
-                          type='button'
                           role='option'
                           aria-selected={selected}
                           data-chapter-option
@@ -425,7 +419,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                               !selected && 'invisible',
                             )}
                           />
-                        </button>
+                        </Pressable>
                       );
                     })}
                   </section>
@@ -435,8 +429,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
           </>
         )}
       </Popover>
-      <button
-        type='button'
+      <Pressable
         className={stepClass}
         disabled={!next}
         onClick={() => next && onSelect(next)}
@@ -445,7 +438,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
         data-testid='chapter-switcher-next'
       >
         <ChevronRight className='size-4' aria-hidden='true' />
-      </button>
+      </Pressable>
     </div>
   );
 }

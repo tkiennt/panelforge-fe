@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { Button, Panel } from '@/shared/ui';
 import { buildStudioOverviewUrl } from '@/app/routePaths';
 import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
+import { Pressable } from '@/shared/ui/Pressable';
 import { describeTodoDeadline } from './myWorkBoard';
 import type { MyStudioSummary } from './mySeriesSummary';
 import { RoleCountChips } from './RoleCountChips';
@@ -85,7 +86,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
         <div className='flex min-h-12 items-center gap-2.5 border-b border-studio-line'>
           <h2 className='text-lg font-bold leading-snug text-studio-ink'>{title}</h2>
           {!loading && !error && (
-            <span className='text-[13px] font-semibold tabular-nums text-studio-ink-muted'>
+            <span className='text-control font-semibold tabular-nums text-studio-ink-muted'>
               {studios.length}
             </span>
           )}
@@ -102,8 +103,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
           <ul className='divide-y divide-studio-line-soft border-b border-studio-line-soft'>
             {onSelect && (
               <li>
-                <button
-                  type='button'
+                <Pressable
                   aria-pressed={selectedId === ''}
                   onClick={() => onSelect('')}
                   data-testid='my-studio-all'
@@ -132,7 +132,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
                       {t('workspace.myWorkHub.openCount', { count: totalOpen })}
                     </span>
                   )}
-                </button>
+                </Pressable>
               </li>
             )}
             {studios.map((s) => {
@@ -148,8 +148,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
                 >
                   {onSelect ? (
                     <>
-                      <button
-                        type='button'
+                      <Pressable
                         aria-pressed={active}
                         onClick={() => onSelect(active ? '' : s.workspaceId)}
                         data-testid={`my-studio-filter-${s.workspaceId}`}
@@ -166,9 +165,8 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
                           )}
                         />
                         {flatDetails(s)}
-                      </button>
-                      <button
-                        type='button'
+                      </Pressable>
+                      <Pressable
                         aria-label={t('workspace.myWorkHub.enterStudioNamed', {
                           name: s.workspaceName,
                         })}
@@ -177,19 +175,18 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
                         className='focus-ring grid size-9 shrink-0 cursor-pointer place-items-center rounded-none text-studio-ink-muted transition-colors hover:bg-studio-hover hover:text-studio-ink'
                       >
                         <ArrowRight className='size-4' aria-hidden='true' />
-                      </button>
+                      </Pressable>
                     </>
                   ) : (
                     <>
                       <div className='min-w-0 flex-1'>{flatDetails(s)}</div>
-                      <button
-                        type='button'
+                      <Pressable
                         onClick={() => navigate(buildStudioOverviewUrl(s.workspaceId))}
                         className='focus-ring inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 px-1.5 text-xs font-semibold text-studio-ink hover:underline'
                       >
                         <span>{t('workspace.myWorkHub.enterStudio')}</span>
                         <ArrowRight className='size-3.5' aria-hidden='true' />
-                      </button>
+                      </Pressable>
                     </>
                   )}
                 </li>
@@ -253,8 +250,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
         <ul className='divide-y divide-studio-line-soft'>
           {onSelect && (
             <li className='py-1'>
-              <button
-                type='button'
+              <Pressable
                 aria-pressed={selectedId === ''}
                 onClick={() => onSelect('')}
                 className={cn(
@@ -271,7 +267,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
                     {t('workspace.myWorkHub.openCount', { count: totalOpen })}
                   </span>
                 )}
-              </button>
+              </Pressable>
             </li>
           )}
           {studios.map((s) => {
@@ -283,15 +279,14 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
                 data-testid={`my-studio-${s.workspaceId}`}
               >
                 {onSelect ? (
-                  <button
-                    type='button'
+                  <Pressable
                     aria-pressed={active}
                     onClick={() => onSelect(active ? '' : s.workspaceId)}
                     className={rowClass(active)}
                     data-testid={`my-studio-filter-${s.workspaceId}`}
                   >
                     {details(s)}
-                  </button>
+                  </Pressable>
                 ) : (
                   <div className='min-w-0 flex-1 py-1'>{details(s)}</div>
                 )}

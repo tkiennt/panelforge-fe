@@ -35,3 +35,18 @@ export const ChoiceInput = forwardRef<
     />
   );
 });
+
+/** Thanh kéo chọn giá trị theo màu nhấn của studio. Tự gắn `<label>` ở nơi dùng. */
+export const RangeInput = forwardRef<
+  HTMLInputElement,
+  Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>
+>(function RangeInput({ className, ...props }, ref) {
+  return (
+    <input
+      ref={ref}
+      type='range'
+      className={cn('focus-ring cursor-pointer accent-studio-accent', className)}
+      {...props}
+    />
+  );
+});

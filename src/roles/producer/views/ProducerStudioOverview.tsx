@@ -68,6 +68,7 @@ import {
   type SeriesCompactRow,
 } from '@/shared/features/series-list/SeriesCompactList';
 import { NeedsYouPanel, type NeedsYouItem } from '@/shared/features/needs-you/NeedsYouPanel';
+import { Pressable } from '@/shared/ui/Pressable';
 import { StudioDashboardTables } from '../components/StudioDashboardTables';
 import { StudioDeadlinesPanel, type StudioDeadline } from '../components/StudioDeadlinesPanel';
 import { StudioRecentActivity } from '../components/StudioRecentActivity';
@@ -1057,9 +1058,8 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           className='flex flex-wrap gap-x-4 border-b border-studio-line'
         >
           {tabs.map(({ id, label }, index) => (
-            <button
+            <Pressable
               key={id}
-              type='button'
               role='tab'
               id={`studio-tab-${id}`}
               aria-selected={id === detail}
@@ -1077,7 +1077,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               )}
             >
               {label}
-            </button>
+            </Pressable>
           ))}
         </div>
         <div
@@ -1188,8 +1188,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                           <span className='text-studio-danger'>
                             {t('producerStudioOverview.status.gridError')}
                           </span>
-                          <button
-                            type='button'
+                          <Pressable
                             onClick={() => {
                               if (tq?.isError) {
                                 void tq.refetch();
@@ -1206,7 +1205,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                             className='focus-ring underline text-studio-danger hover:text-studio-danger cursor-pointer font-medium'
                           >
                             {retryLabel}
-                          </button>
+                          </Pressable>
                         </>,
                       );
                     }

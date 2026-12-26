@@ -25,7 +25,17 @@ import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
 import { suggestReworkDue } from '@/shared/lib/handover';
 import { dueInputToIso } from '@/shared/lib/taskGridSelection';
 import { workStageLabel } from '@/shared/lib/workDisplay';
-import { Alert, Badge, Button, Field, Select, StatusBadge, Textarea } from '@/shared/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  ChoiceInput,
+  Field,
+  RangeInput,
+  Select,
+  StatusBadge,
+  Textarea,
+} from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { isLetteringStage } from './pageReviewRules';
 
@@ -276,8 +286,7 @@ export const ConsistencyChecks: React.FC<{
           </div>
           <label className='flex items-center gap-2 text-xs text-studio-ink-muted'>
             <span className='shrink-0'>{t('review.chapterReview.aiThresholdLabel')}</span>
-            <input
-              type='range'
+            <RangeInput
               min={0.5}
               max={0.95}
               step={0.05}
@@ -285,7 +294,7 @@ export const ConsistencyChecks: React.FC<{
               disabled={busy !== null}
               onChange={(e) => setThreshold(Number(e.target.value))}
               aria-valuetext={`${Math.round(threshold * 100)}%`}
-              className='min-w-0 flex-1 accent-studio-accent'
+              className='min-w-0 flex-1'
             />
             <span className='font-mono tabular-nums'>{Math.round(threshold * 100)}%</span>
           </label>
@@ -378,11 +387,11 @@ export const ReviewChecklist: React.FC<{ chapterId: string }> = ({ chapterId }) 
       <div className='mt-2 space-y-1.5'>
         {CHECKLIST.map((id) => (
           <label key={id} className='flex cursor-pointer items-start gap-2 text-studio-ink'>
-            <input
+            <ChoiceInput
               type='checkbox'
               checked={Boolean(checked[id])}
               onChange={() => toggle(id)}
-              className='mt-0.5 h-3.5 w-3.5 accent-studio-accent'
+              className='mt-0.5 size-3.5'
             />
             <span>{t(`review.chapterReview.checklistItems.${id}`)}</span>
           </label>

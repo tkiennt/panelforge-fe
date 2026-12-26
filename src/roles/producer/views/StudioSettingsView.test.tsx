@@ -132,7 +132,7 @@ describe('StudioSettingsView (P05)', () => {
 
     await waitFor(() => {
       expect(mockShowToast).toHaveBeenCalledWith(
-        expect.stringMatching(/Dữ liệu đã bị thay đổi bởi người khác, đang tải lại\.\.\./i),
+        expect.stringMatching(/Dữ liệu đã bị thay đổi bởi người khác, đang tải lại…/i),
         undefined,
         expect.objectContaining({ tone: 'danger' }),
       );

@@ -15,6 +15,7 @@ import {
 } from './myWorkBoard';
 import { Badge, Button, EmptyState, type SurfaceTone } from '@/shared/ui';
 import { cn } from '@/lib/utils';
+import { Pressable } from '@/shared/ui/Pressable';
 
 export interface MyTodoListProps {
   todos: readonly MyTodo[];
@@ -126,7 +127,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
                 </GroupHeading>
                 <span
                   className={cn(
-                    'text-[13px] font-semibold tabular-nums',
+                    'text-control font-semibold tabular-nums',
                     group === 'overdue' ? 'text-studio-danger' : 'text-studio-ink-muted',
                   )}
                 >
@@ -294,15 +295,14 @@ const FlatOpenButton: React.FC<{
     );
   }
   return (
-    <button
-      type='button'
+    <Pressable
       onClick={() => onOpen(todo)}
       data-testid={`my-todo-open-${todo.key}`}
       className='focus-ring inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-1.5 text-xs font-semibold text-studio-ink transition-colors hover:underline'
     >
       <span>{label}</span>
       <ArrowRight className='size-3.5 shrink-0 text-studio-ink-muted' aria-hidden='true' />
-    </button>
+    </Pressable>
   );
 };
 
@@ -370,8 +370,7 @@ const FlatBibleGroup: React.FC<{
 
   return (
     <li data-testid={`my-todo-bible-fold-${dueGroup}-${head.seriesId}-${groupState}`}>
-      <button
-        type='button'
+      <Pressable
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className='focus-ring grid min-h-15 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1.5 py-2.5 text-left transition-colors hover:bg-studio-hover motion-reduce:transition-none sm:grid-cols-[minmax(0,1fr)_auto_auto]'
@@ -404,7 +403,7 @@ const FlatBibleGroup: React.FC<{
           )}
           aria-hidden='true'
         />
-      </button>
+      </Pressable>
       {open && (
         <ul className='divide-y divide-studio-line-soft border-t border-studio-line-soft pl-4 sm:pl-6'>
           {rows.map((bibleTodo) => (
@@ -547,8 +546,7 @@ const FlatTodoRow: React.FC<TodoRowProps> = ({
           </p>
         )}
         {hasNotes && (
-          <button
-            type='button'
+          <Pressable
             aria-expanded={notesOpen}
             onClick={() => setNotesOpen((v) => !v)}
             className='focus-ring mt-1 ml-4.5 inline-flex min-h-6 cursor-pointer items-center gap-1 text-xs font-medium text-studio-ink-muted underline underline-offset-2 hover:text-studio-ink'
@@ -556,7 +554,7 @@ const FlatTodoRow: React.FC<TodoRowProps> = ({
           >
             <StickyNote className='size-3.5' aria-hidden='true' />
             {t(notesOpen ? 'workspace.myTodos.notes.hide' : 'workspace.myTodos.notes.show')}
-          </button>
+          </Pressable>
         )}
         {notesOpen && todo.brief && (
           <p className='mt-1 pl-4.5 text-xs text-studio-ink'>
@@ -706,9 +704,8 @@ const CardTodoRow: React.FC<TodoRowProps> = ({
                 ? 'border-dashed border-studio-line-soft opacity-70 cursor-default'
                 : 'border-studio-line-control hover:border-studio-accent-border cursor-pointer';
               return (
-                <button
+                <Pressable
                   key={sub.key}
-                  type='button'
                   disabled={Boolean(sub.waitingPrevStage)}
                   onClick={() => {
                     if (!sub.waitingPrevStage) onOpen(sub);
@@ -729,7 +726,7 @@ const CardTodoRow: React.FC<TodoRowProps> = ({
                       {t(`workspace.myWorkHub.${subStatusKey}`)}
                     </span>
                   </span>
-                </button>
+                </Pressable>
               );
             })}
           </div>
@@ -894,8 +891,7 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
             </span>
           )}
           {briefs.length > 0 && (
-            <button
-              type='button'
+            <Pressable
               aria-expanded={briefOpen}
               onClick={() => setBriefOpen((v) => !v)}
               data-testid={`my-todo-notes-${head.key}`}
@@ -903,7 +899,7 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
             >
               <StickyNote className='size-3.5' aria-hidden='true' />
               {t(briefOpen ? 'workspace.myTodos.notes.hide' : 'workspace.myTodos.notes.show')}
-            </button>
+            </Pressable>
           )}
         </div>
         {feedback.map((x) => (

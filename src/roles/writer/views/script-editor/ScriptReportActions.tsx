@@ -3,7 +3,7 @@ import { AlertTriangle, ChartColumn, Download } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { ChapterScriptBody } from '@/services/chapter.service';
 import { downloadBlob } from '@/services/admin.service';
-import { Badge, IconButton, Menu, Modal, Pressable } from '@/shared/ui';
+import { Badge, DataTable, IconButton, Menu, Modal, Pressable } from '@/shared/ui';
 import { printScript, scriptToCsv, scriptToText } from '../../components/script/flow/scriptExport';
 import {
   MAX_PANELS_PER_PAGE,
@@ -19,8 +19,7 @@ interface Props {
   onGoToPage: (pageNumber: number) => void;
 }
 
-const cell = 'py-1.5 pr-4 text-left';
-const num = 'py-1.5 pr-4 text-right tabular-nums';
+const num = 'text-right tabular-nums';
 
 /** SCR-32, SCR-33: thống kê và xuất kịch bản, làm hoàn toàn ở trình duyệt. */
 export function ScriptReportActions({ chapterNumber, title, getBody, onGoToPage }: Props) {
@@ -52,9 +51,9 @@ export function ScriptReportActions({ chapterNumber, title, getBody, onGoToPage 
   );
   const head = (...keys: string[]) => (
     <thead>
-      <tr className='border-b border-studio-line text-studio-ink-muted'>
+      <tr>
         {keys.map((key, i) => (
-          <th key={key} scope='col' className={`${i === 0 ? cell : num} font-medium`}>
+          <th key={key} scope='col' className={i === 0 ? undefined : num}>
             {t(`scriptStudio.stats.col.${key}`)}
           </th>
         ))}
@@ -119,28 +118,28 @@ export function ScriptReportActions({ chapterNumber, title, getBody, onGoToPage 
             {stats.speakers.length > 0 && (
               <section>
                 {heading('speakers')}
-                <table className='w-full'>
+                <DataTable>
                   {head('speaker', 'lines', 'words')}
                   <tbody>
                     {stats.speakers.map((row) => (
-                      <tr key={row.name} className='border-b border-studio-line-soft'>
-                        <td className={cell}>{row.name}</td>
+                      <tr key={row.name}>
+                        <td>{row.name}</td>
                         <td className={num}>{row.lines}</td>
                         <td className={num}>{row.words}</td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </DataTable>
               </section>
             )}
             <section>
               {heading('pages')}
-              <table className='w-full'>
+              <DataTable>
                 {head('page', 'panels', 'words')}
                 <tbody>
                   {stats.pages.map((page) => (
-                    <tr key={page.number} className='border-b border-studio-line-soft'>
-                      <td className={cell}>
+                    <tr key={page.number}>
+                      <td>
                         <Pressable
                           className='font-medium text-studio-accent-text hover:underline'
                           onClick={() => {
@@ -172,7 +171,7 @@ export function ScriptReportActions({ chapterNumber, title, getBody, onGoToPage 
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             </section>
           </div>
         </Modal>

@@ -9,6 +9,7 @@ import {
 } from '@/shared/lib/workDisplay';
 import type { MyTodo } from '@/shared/lib/myTodos';
 import { Badge, Panel, ProgressBar } from '@/shared/ui';
+import { Pressable } from '@/shared/ui/Pressable';
 import {
   describeTodoDeadline,
   overdueHoursUnderDay,
@@ -171,7 +172,7 @@ export const MyWorkBoard: React.FC<{
                 <h3 id={`my-work-col-${column}`} className='text-sm font-bold text-studio-ink'>
                   {t(`workspace.myTodos.column.${column}`)}
                 </h3>
-                <span className='text-[13px] font-semibold tabular-nums text-studio-ink-muted'>
+                <span className='text-control font-semibold tabular-nums text-studio-ink-muted'>
                   {items.length}
                 </span>
               </div>
@@ -181,9 +182,8 @@ export const MyWorkBoard: React.FC<{
                 </p>
               ) : (
                 items.map((todo) => (
-                  <button
+                  <Pressable
                     key={todo.key}
-                    type='button'
                     onClick={() => navigate(todo.href)}
                     className='focus-ring w-full cursor-pointer space-y-1 rounded-none border border-studio-line bg-studio-paper-pure p-3 text-left transition-colors hover:border-studio-ink hover:bg-studio-hover'
                     data-testid={`my-work-card-${todo.key}`}
@@ -202,7 +202,7 @@ export const MyWorkBoard: React.FC<{
                       {showStudio && todo.workspaceName && <span>{todo.workspaceName}</span>}
                       <TodoDeadlineText todo={todo} flat />
                     </div>
-                  </button>
+                  </Pressable>
                 ))
               )}
             </section>
@@ -238,9 +238,8 @@ export const MyWorkBoard: React.FC<{
               </p>
             ) : (
               items.map((todo) => (
-                <button
+                <Pressable
                   key={todo.key}
-                  type='button'
                   onClick={() => navigate(todo.href)}
                   className='focus-ring w-full cursor-pointer space-y-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2.5 text-left transition-colors hover:border-studio-accent-border'
                   data-testid={`my-work-card-${todo.key}`}
@@ -257,7 +256,7 @@ export const MyWorkBoard: React.FC<{
                     )}
                     <TodoDeadlineText todo={todo} />
                   </div>
-                </button>
+                </Pressable>
               ))
             )}
           </section>

@@ -625,10 +625,10 @@ aside.pf-sidebar[data-panel='true'] .pf-sb-popover [data-testid='sidebar-logout-
 
 /* Light-only tint: in dark mode the paper sidebar keeps its theme tokens. */
 :root:not([data-theme='dark']) [data-studio-home='true'] .pf-sidebar[data-sb-theme='paper'] {
-  --sb-bg: #f8f7f6;
-  --sb-muted: #393532;
-  --sb-active-bg: #e9e7e5;
-  --sb-border: #e3e1df;
+  --sb-bg: var(--studio-sb-home-bg);
+  --sb-muted: var(--studio-sb-home-muted);
+  --sb-active-bg: var(--studio-sb-home-active-bg);
+  --sb-border: var(--studio-sb-home-border);
   --sb-accent: var(--sb-text);
 }
 [data-studio-home='true'] .pf-sidebar [data-initial] {

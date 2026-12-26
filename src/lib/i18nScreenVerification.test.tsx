@@ -85,7 +85,9 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
 
       // In default VI mode, candidateKey errors.FORBIDDEN gives Vietnamese
       const msgVi = getApiErrorMessage(errorObj);
-      expect(msgVi).toBe('Bạn chưa có quyền làm việc này. Hỏi người quản lý studio để được cấp quyền.');
+      expect(msgVi).toBe(
+        'Bạn chưa có quyền làm việc này. Hỏi người quản lý studio để được cấp quyền.',
+      );
     });
   });
 

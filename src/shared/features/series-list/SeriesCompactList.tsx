@@ -93,9 +93,9 @@ export const SeriesCompactListSkeleton: React.FC<{ variant?: 'list' | 'grid' }> 
       ))}
     </div>
   ) : (
-    <Card
+    <div
       data-variant='list'
-      className='divide-y divide-studio-line-soft border-b border-studio-line-soft text-xs'
+      className='divide-y divide-studio-line-soft border-b border-studio-line-soft text-xs text-studio-ink'
       aria-busy='true'
     >
       {[0, 1, 2].map((n) => (
@@ -105,7 +105,7 @@ export const SeriesCompactListSkeleton: React.FC<{ variant?: 'list' | 'grid' }> 
           <Skeleton className='h-2 w-24 rounded' />
         </div>
       ))}
-    </Card>
+    </div>
   );
 
 export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
@@ -234,9 +234,9 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
     (row) => row.attention !== undefined || row.nearestDue !== null || (row.openCr ?? 0) > 0,
   );
   return (
-    <Card
+    <div
       data-variant='list'
-      className='@container divide-y divide-studio-line-soft border-b border-studio-line-soft text-xs'
+      className='@container divide-y divide-studio-line-soft border-b border-studio-line-soft text-xs text-studio-ink'
     >
       {rows.map((row) => {
         const phaseIndex = row.currentChapter?.prog.findIndex((done) => done < 100) ?? 0;
@@ -360,6 +360,6 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
           </div>
         );
       })}
-    </Card>
+    </div>
   );
 };

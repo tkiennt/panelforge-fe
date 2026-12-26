@@ -402,6 +402,10 @@
   --studio-sb-paper-border: #e2dacb;
   --studio-sb-paper-hover: rgba(28, 25, 23, 0.06);
   --studio-sb-paper-active-bg: rgba(234, 88, 12, 0.12);
+  --studio-sb-home-bg: #f8f7f6;
+  --studio-sb-home-muted: #393532;
+  --studio-sb-home-border: #e3e1df;
+  --studio-sb-home-active-bg: #e9e7e5;
   --studio-sb-paper-accent: #c2410c;
   --studio-sb-paper-popover: #fcfbf8;
 
