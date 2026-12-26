@@ -60,7 +60,7 @@
   gap: 26px;
   margin-left: 12px;
 }
-:is(.pf-home, .pf-sitebar) :is(.bar a:not(.btn), .bar button, .filters a):hover,
+:is(.pf-home, .pf-sitebar) :is(.bar a:not(.btn, .studio-link), .bar button, .filters a):hover,
 :is(.pf-home, .pf-sitebar) :is(.active, .filters a) {
   color: var(--orange-text);
 }
@@ -87,13 +87,13 @@
   fill: #fff;
 }
 :is(.pf-home, .pf-sitebar)
-  :is(form, .lang-ink, .btn, .read, .login, .filters label, .langs-pick button) {
+  :is(form, .btn, .read, .login, .filters label, .langs-pick button) {
   position: relative;
   isolation: isolate;
 }
-:is(.pf-home, .pf-sitebar) :is(form, .lang-ink):focus-within .pen,
+:is(.pf-home, .pf-sitebar) form:focus-within .pen,
 :is(.pf-home, .pf-sitebar)
-  :is(.lang-ink, .btn, .read, .filters label, .langs-pick button):hover
+  :is(.btn, .read, .filters label, .langs-pick button):hover
   .pen,
 :is(.pf-home, .pf-sitebar) .filters label:focus-within .pen {
   fill: var(--action);
@@ -145,20 +145,61 @@
 :is(.pf-home, .pf-sitebar) .matches a:hover {
   background: var(--tint);
 }
-:is(.pf-home, .pf-sitebar) .pf-reader-language-picker {
-  min-width: 52px;
-  min-height: 44px;
+.pf-sitebar .site-language,
+.pf-sitebar .site-language button {
+  padding: 0;
   border: 0;
   background: none;
+  box-shadow: none;
+}
+.pf-sitebar .site-language {
+  display: flex;
+  align-items: center;
+}
+.pf-sitebar .site-language button {
+  width: 36px;
+  min-width: 0;
+  justify-content: center;
   color: var(--control-ink);
+  font-size: 13px;
 }
-:is(.pf-home, .pf-sitebar) .pf-reader-language-picker:focus-within {
-  outline: none;
+.pf-sitebar .site-language::before {
+  content: '';
+  width: 1px;
+  height: 14px;
+  background: currentColor;
 }
-:is(.pf-home, .pf-sitebar) .lang-ink:has(:focus-visible) {
+.pf-sitebar .site-language button:first-child {
+  order: -1;
+}
+.pf-sitebar .site-language button[aria-pressed='true'] {
+  color: var(--orange-text);
+  font-weight: 800;
+  text-decoration: underline 2px;
+  text-underline-offset: 5px;
+}
+:is(.pf-sitebar, .pf-auth-backdrop) .studio-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 4px;
+  background: var(--control-ink, var(--ink));
+  color: var(--color-white, white);
+  font-size: 15px;
+  font-weight: 700;
+}
+.pf-sitebar .studio-link svg {
+  width: 18px;
+  height: 18px;
+}
+.pf-sitebar .studio-link:hover {
+  background: var(--action);
+}
+.pf-sitebar :is(.studio-link, .site-language button):focus-visible {
   outline: 2px solid var(--action);
   outline-offset: 2px;
-  border-radius: 12px;
 }
 :is(.pf-home, .pf-sitebar) :is(.btn, .read, .filters select, .langs-pick button) {
   color: var(--control-ink);
@@ -277,7 +318,7 @@
   .pf-sitebar .login {
     padding: 0 4px;
   }
-  .pf-sitebar .bar > :is(.later, .pf-wet-link) {
+  .pf-sitebar .bar > :is(.later, .studio-link) {
     display: none;
   }
   .pf-sitebar .bar .brand {

@@ -7,12 +7,12 @@ import {
   ChevronDown,
   ChevronLeft,
   Maximize,
+  PenTool,
   SignalHigh,
   Star,
   Wifi,
 } from 'lucide-react';
 import { BrushButton, InkBrush, InkFrame } from './Ink';
-import { WetInkButton } from './WetInkButton';
 import { useTranslation } from '@/lib/i18n';
 import bible from './art/bible-character.webp';
 import sketch from './art/page-sketch.webp';
@@ -263,7 +263,10 @@ export function HomeStory({ studioPath }: { studioPath: string }) {
         <h2>{t('home.closeTitle')}</h2>
         <p>{t('home.closeBody')}</p>
         <div className='actions'>
-          <WetInkButton to={studioPath}>{t('home.studio')}</WetInkButton>
+          <BrushButton tone='flame' to={studioPath}>
+            <PenTool />
+            {t('home.studio')}
+          </BrushButton>
           <BrushButton tone='framed' to='/catalog/pricing'>
             {t('home.plans')} <ArrowRight />
           </BrushButton>

@@ -12,13 +12,11 @@ import {
   Wallet,
 } from 'lucide-react';
 import { holdLightMode } from '@/app/colorMode';
-import { useTranslation } from '@/lib/i18n';
-import { InkFrame, InkUnderline } from '@/roles/guest/landing/homepage/Ink';
-import { WetInkButton } from '@/roles/guest/landing/homepage/WetInkButton';
+import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
+import { InkUnderline } from '@/roles/guest/landing/homepage/Ink';
 import { workspaceService } from '@/services/workspace.service';
 import { Brand } from '@/shared/components/SiteFooter';
 import { Menu } from '@/shared/ui';
-import { ReaderInterfaceLanguage } from '../components/ReaderLanguagePicker';
 import './site-header.css';
 
 interface SiteHeaderProps {
@@ -112,9 +110,8 @@ export function SiteHeader({
           ))}
         </nav>
         {search}
-        <div className='lang-ink'>
-          <InkFrame shape='tight' />
-          <ReaderInterfaceLanguage />
+        <div role='group' aria-label={t('workspace.reader.layout.interfaceLanguage')}>
+          <LanguageSwitcher className='site-language' />
         </div>
         <Link className='icon later' to='/catalog/library' aria-label={t('landing.home.library')}>
           <Bookmark />
@@ -178,9 +175,10 @@ export function SiteHeader({
             <InkUnderline />
           </Link>
         )}
-        <WetInkButton compact to={studioPath}>
+        <Link className='studio-link' to={studioPath}>
+          <PenTool size={18} />
           {studioLabel}
-        </WetInkButton>
+        </Link>
       </div>
     </header>
   );

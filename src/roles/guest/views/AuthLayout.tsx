@@ -2,14 +2,14 @@ import React, { useCallback, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { AuthResponse } from '@/types/auth';
 import { AuthGateModal } from '../landing/AuthGateModal';
-import { Search } from 'lucide-react';
+import { PenTool, Search } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { AuthBrand } from '../landing/AuthBrand';
 import { InkFrame } from '../landing/homepage/Ink';
-import { WetInk } from '../landing/homepage/WetInkButton';
 import artist from '../landing/homepage/art/artist.webp';
 import flight from '../landing/homepage/art/flight.webp';
 import { safeRedirectTarget } from '../redirectTarget';
+import '@/roles/reader/layout/site-header.css';
 
 export interface AuthLayoutProps {
   mode: 'login' | 'register';
@@ -35,7 +35,10 @@ function AuthBackdrop() {
           {t('home.search')}
         </span>
         <span>{t('nav.login')}</span>
-        <WetInk compact>{t('home.studio')}</WetInk>
+        <span className='studio-link'>
+          <PenTool size={18} />
+          {t('home.studio')}
+        </span>
       </div>
       <img className='auth-page' src={flight} alt='' />
       <img className='auth-artist' src={artist} alt='' />

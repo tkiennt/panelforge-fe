@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ReaderChapterView } from './ReaderChapterView';
@@ -301,9 +301,8 @@ describe('ReaderChapterView', () => {
       </I18nProvider>,
     );
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Ngôn ngữ giao diện' }), {
-      target: { value: 'en' },
-    });
+    const language = screen.getByRole('group', { name: 'Ngôn ngữ giao diện' });
+    fireEvent.click(within(language).getByRole('button', { name: 'EN' }));
     fireEvent.click(screen.getByRole('link', { name: 'Mở chương' }));
     expect(await screen.findByAltText('Page 2')).toBeInTheDocument();
     expect(catalogService.getPublicChapter).toHaveBeenCalledExactlyOnceWith('chap-1', 'vi');

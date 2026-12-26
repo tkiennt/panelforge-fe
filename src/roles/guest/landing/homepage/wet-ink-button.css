@@ -20,12 +20,6 @@ a.pf-wet-link,
   user-select: none;
 }
 
-.pf-wet.pf-wet-compact {
-  height: 44px;
-  padding: 0 36px 0 20px;
-  font-size: 25px;
-}
-
 .pf-wet-bg,
 .pf-wet-paint,
 .pf-wet svg.pf-wet-noise,
@@ -144,7 +138,7 @@ a.pf-wet-link,
 }
 
 a.pf-wet-link:focus-visible,
-:is(.pf-sitebar, .pf-home) a.pf-wet-link:focus-visible {
+.pf-home a.pf-wet-link:focus-visible {
   outline: 2px solid #c84b11;
   outline-offset: 2px;
 }
