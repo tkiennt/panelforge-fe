@@ -842,7 +842,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           }
         />
 
-        <Route path='/terms' element={<TermsPage />} />
+        <Route element={readerLayoutElement}>
+          <Route path='/terms' element={<TermsPage />} />
+        </Route>
 
         <Route
           path='/login'

@@ -76,7 +76,7 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const catalogIndex = pathname === '/' || pathname === '/catalog' || pathname === '/catalog/';
-  const browsingCatalog = !OWN_PAGES.some((p) => pathname.startsWith(p));
+  const browsingCatalog = pathname !== '/terms' && !OWN_PAGES.some((p) => pathname.startsWith(p));
   const urlQuery = catalogIndex ? (searchParams.get('q') ?? '') : '';
   const [query, setQuery] = useState(urlQuery);
   const [shownQuery, setShownQuery] = useState(urlQuery);
