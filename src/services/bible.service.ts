@@ -1,6 +1,7 @@
 // src/services/bible.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import { workConflictText } from '@/lib/api-error';
 import type { BibleWorkCellDto } from '@/types/pipeline';
 
 export type BibleCategory =
@@ -235,8 +236,13 @@ export interface CreateBibleVariantRequest extends Omit<
 }
 
 function extractError(error: any, defaultMsg: string): any {
-  const message = error.response?.data?.error || error.response?.data?.message || defaultMsg;
+  const message =
+    workConflictText(error.response?.data) ||
+    error.response?.data?.error ||
+    error.response?.data?.message ||
+    defaultMsg;
   const err: any = new Error(message);
+  err.data = error.response?.data;
   err.code =
     error.response?.data?.code || (error.response?.status === 409 ? 'CONFLICT' : undefined);
   err.status = error.response?.status;

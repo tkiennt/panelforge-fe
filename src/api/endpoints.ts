@@ -37,6 +37,13 @@ export const API_ENDPOINTS = {
     PIPELINE: (id: string) => `/Series/${id}/pipeline`,
     PRESETS: (id: string) => `/Series/${id}/presets`,
   },
+  SERIES_WORK: {
+    ASSIGNABLE_MEMBERS: (seriesId: string) => `/series/${seriesId}/assignable-members`,
+    SLOTS: (seriesId: string) => `/series/${seriesId}/work-slots`,
+    SLOT: (seriesId: string, workType: string) => `/series/${seriesId}/work-slots/${workType}`,
+    OPEN_WORK: (seriesId: string, userId: string) =>
+      `/series/${seriesId}/members/${userId}/open-work`,
+  },
   STORY: {
     FACTS: (id: string) => `/series/${id}/story/facts`,
     FACT: (id: string, factId: string) => `/series/${id}/story/facts/${factId}`,

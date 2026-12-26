@@ -1,5 +1,6 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import { workConflictText } from '@/lib/api-error';
 
 import {
   ChangeRequestDto,
@@ -102,6 +103,8 @@ export type {
 export function extractError(error: any, defaultMsg: string): string {
   const data = error?.response?.data || error?.data;
   if (!data) return error?.message || defaultMsg;
+  const workConflict = workConflictText(data);
+  if (workConflict) return workConflict;
 
   if (error?.response?.status === 409 || data?.code === 'CONFLICT') {
     const detail = data?.message || data?.error || data?.detail;

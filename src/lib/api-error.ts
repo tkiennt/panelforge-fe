@@ -6,6 +6,7 @@ interface ApiErrorResponse {
   error?: string;
   message?: string;
   details?: unknown;
+  errorDetails?: { blockedReason?: string };
 }
 
 /** Mã theo loại lỗi, không nói được lý do: câu cụ thể của Backend phải thắng câu chung của mã. */
@@ -17,6 +18,21 @@ function readableServerMessage(data: ApiErrorResponse): string | undefined {
   return [data.error, data.message].find(
     (text): text is string =>
       typeof text === 'string' && Boolean(text.trim()) && !RAW_ID.test(text),
+  );
+}
+
+/**
+ * Plan 41: 409 `WORK_CONFLICT` nói theo lý do chặn (`errorDetails.blockedReason`), để giao diện
+ * tiếng Anh không hiện câu tiếng Việt của BE. Không phải lỗi này thì trả null.
+ */
+export function workConflictText(
+  data?: { code?: unknown; errorDetails?: { blockedReason?: unknown } } | null,
+): string | null {
+  if (data?.code !== 'WORK_CONFLICT') return null;
+  return translate(
+    data.errorDetails?.blockedReason === 'REVIEWER_LOCKED'
+      ? 'errors.WORK_CONFLICT_REVIEWER_LOCKED'
+      : 'errors.WORK_CONFLICT_HOLDS_PRODUCTION_WORK',
   );
 }
 
@@ -63,6 +79,8 @@ export function getApiErrorMessage(error: unknown, fallbackKey = 'common.errors.
       const code = data.code.trim();
       const backendMessage = readableServerMessage(data);
       if (code === 'AI_QUOTA_EXCEEDED') return getAiQuotaError(backendMessage).message;
+      const workConflict = workConflictText(data);
+      if (workConflict) return workConflict;
       if (backendMessage && GENERIC_CODES.has(code.replace(/^ERR_/, ''))) return backendMessage;
 
       const candidateKeys = [
