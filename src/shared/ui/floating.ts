@@ -38,12 +38,12 @@ export const positionerClass = 'z-50 outline-none';
 
 /** Phẳng: nền trắng, viền 1px, không bóng; hiện/ẩn bằng opacity, tắt khi người dùng giảm chuyển động. */
 export const popupClass =
-  'rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink outline-none ' +
+  'border border-studio-ink bg-studio-paper-pure text-studio-ink outline-none ' +
   'transition-opacity duration-150 ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 ' +
   'motion-reduce:transition-none';
 
 export const listPopupClass = `${popupClass} max-h-[min(22rem,var(--available-height))] overflow-y-auto overscroll-contain p-1`;
 
 export const itemClass =
-  'flex min-h-8 cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-studio-ink outline-none select-none ' +
+  'flex min-h-8 cursor-default items-center gap-2 px-2.5 py-1.5 text-sm text-studio-ink outline-none select-none ' +
   'data-highlighted:bg-studio-hover data-disabled:cursor-not-allowed data-disabled:text-studio-ink-faint';

@@ -308,7 +308,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
             top: Math.max(8, Math.min(anchor.top + 12, window.innerHeight - 328)),
             left: Math.min(Math.max(anchor.left, 168), window.innerWidth - 168),
           }}
-          className='z-50 w-80 -translate-x-1/2 rounded-xl border border-studio-line-strong bg-studio-paper-pure p-3 text-studio-ink animate-in fade-in zoom-in-95 duration-150'
+          className='z-50 w-80 -translate-x-1/2 border border-studio-ink bg-studio-paper-pure p-3 text-studio-ink animate-in fade-in zoom-in-95 duration-150'
         >
           <div className='flex items-center justify-between border-b border-studio-line-soft pb-2'>
             <div className='flex items-center gap-1.5'>

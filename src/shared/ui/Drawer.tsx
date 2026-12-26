@@ -91,15 +91,15 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
         }}
         tabIndex={-1}
         className={cn(
-          'flex h-full w-full flex-col border-[var(--studio-line)] bg-[var(--studio-surface-3)] text-[var(--studio-ink)]',
-          placement === 'left' ? 'border-r' : 'border-l',
+          'flex h-full w-full flex-col border-studio-ink bg-[var(--studio-surface-3)] text-[var(--studio-ink)]',
+          placement === 'left' ? 'border-r-2' : 'border-l-2',
           placement === 'left'
             ? 'motion-safe:animate-[shared-drawer-left-in_var(--studio-motion-overlay)_var(--studio-ease-standard)]'
             : 'motion-safe:animate-[shared-drawer-right-in_var(--studio-motion-overlay)_var(--studio-ease-standard)]',
           className,
         )}
       >
-        <header className='flex min-h-14 items-center justify-between bg-head-wash border-b border-head-line px-5 v3:min-h-16 v3:px-6'>
+        <header className='flex min-h-14 items-center justify-between border-b border-head-line bg-studio-paper-pure px-5 v3:min-h-16 v3:px-6'>
           <h2 id={titleId} className='text-base font-semibold v3:text-lg'>
             {title}
           </h2>
