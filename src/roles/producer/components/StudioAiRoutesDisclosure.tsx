@@ -43,11 +43,7 @@ export function StudioAiRoutesDisclosure({ routes }: { routes: AiRouteDto[] | un
   );
 
   return (
-    <div
-      data-testid='studio-ai-routes'
-      className='border-l border-studio-line py-1 pl-3 space-y-2 text-xs text-studio-ink-muted'
-    >
-      <p className='font-semibold text-studio-ink'>{t(`${key}.title`)}</p>
+    <div data-testid='studio-ai-routes' className='text-xs text-studio-ink-muted'>
       <dl className='space-y-2'>
         {ORDER.map((capability) => {
           const route = routes?.find((r) => r.capability === capability);

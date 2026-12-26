@@ -1,31 +1,15 @@
+import { Panel } from '@/shared/ui/dashboard/Panel';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Cpu,
-  KeyRound,
-  Lock,
-  MonitorSmartphone,
-  RefreshCw,
-  ShieldPlus,
-  Unlock,
-  Wallet,
-} from 'lucide-react';
+import { Lock, RefreshCw, ShieldPlus, Unlock } from 'lucide-react';
 import { resolveLocale } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { adminDetailService } from '@/services/adminDetail.service';
 import { adminService } from '@/services/admin.service';
 import { Modal } from '@/shared/ui';
 import { BulletBar, StorageMeter } from '@/shared/ui/dashboard';
-import {
-  SummaryBand,
-  Badge,
-  Button,
-  Card,
-  Field,
-  Input,
-  PageHeader,
-  TableStateRow,
-} from '@/shared/ui';
+import { SummaryBand, Button, Field, Input, PageHeader, TableStateRow } from '@/shared/ui';
 import { adminTable, useAdminToast } from '../../components/adminUiStyles';
 import { useLocale } from '../resources/resourceFormat';
 import { BackButton, InfoRow } from '@/shared/ui';
@@ -77,7 +61,7 @@ export const AdminUserDetailView: React.FC<{
               message={isLoading ? t('admin.details.loading') : (error as Error)?.message}
               action={
                 !isLoading && (
-                  <Button radius='xl' density='comfortable' size='sm' onClick={() => refetch()}>
+                  <Button size='sm' onClick={() => refetch()}>
                     {t('admin.details.retry')}
                   </Button>
                 )
@@ -155,20 +139,15 @@ export const AdminUserDetailView: React.FC<{
   };
 
   return (
-    <div className='space-y-6'>
+    <div className='space-y-4'>
       <BackButton label={t('admin.details.user.back')} onClick={onBack} />
       <PageHeader
         accentRule={false}
         title={u.fullName || u.email}
-        description={u.email}
+        description={u.fullName ? u.email : undefined}
         actions={
           <div className='flex flex-wrap items-center gap-2'>
-            <Button
-              radius='xl'
-              density='comfortable'
-              onClick={handleToggleActive}
-              disabled={busyAction}
-            >
+            <Button onClick={handleToggleActive} disabled={busyAction}>
               {u.isActive ? (
                 <>
                   <Lock className='w-4 h-4 mr-1 inline' />
@@ -183,9 +162,7 @@ export const AdminUserDetailView: React.FC<{
             </Button>
             {!u.canCreateStudio && (
               <Button
-                radius='xl'
-                density='comfortable'
-                variant='primary'
+                variant={refundOpen ? 'secondary' : 'primary'}
                 onClick={handleGrantStudio}
                 disabled={busyAction}
               >
@@ -193,12 +170,8 @@ export const AdminUserDetailView: React.FC<{
                 {t('admin.details.user.grantStudio')}
               </Button>
             )}
-            <Button radius='xl' density='comfortable' onClick={() => onOpenAudit(u.email)}>
-              {t('admin.details.openAudit')}
-            </Button>
+            <Button onClick={() => onOpenAudit(u.email)}>{t('admin.details.openAudit')}</Button>
             <Button
-              radius='xl'
-              density='comfortable'
               onClick={() => refetch()}
               loading={isFetching}
               leadingIcon={<RefreshCw className='w-4 h-4' />}
@@ -210,63 +183,56 @@ export const AdminUserDetailView: React.FC<{
       />
 
       <div className='flex flex-wrap gap-2'>
-        {!u.isActive && (
-          <Badge radius='md' wrap tone='danger'>
-            {t('admin.details.user.locked')}
-          </Badge>
-        )}
+        {!u.isActive && <StatusText tone='rework'>{t('admin.details.user.locked')}</StatusText>}
         {u.isPendingInvitation && (
-          <Badge radius='md' wrap tone='warning'>
-            {t('admin.details.user.pendingInvitation')}
-          </Badge>
-        )}
-        {!u.isEmailConfirmed && !u.isPendingInvitation && (
-          <Badge radius='md' wrap tone='warning'>
-            {t('admin.users.table.emailUnverified')}
-          </Badge>
+          <StatusText tone='todo'>{t('admin.details.user.pendingInvitation')}</StatusText>
         )}
       </div>
 
       {!u.isEmailConfirmed && <EmailVerificationCard user={u} />}
 
       <SummaryBand
-        layout='anchor'
+        className='admin-metrics'
         items={[
           {
+            visible: Boolean(u.activeSessions.length || u.lastActiveAt),
             label: t('admin.details.user.sessions'),
             value: n(u.activeSessions.length),
             hint: t('admin.details.user.lastActive', {
               time: formatDateTime(u.lastActiveAt, locale),
             }),
-            icon: <MonitorSmartphone className='w-5 h-5' />,
           },
           {
+            visible: Boolean(u.memberships.length),
             label: t('admin.details.user.studios'),
             value: n(u.memberships.length),
-            icon: <KeyRound className='w-5 h-5' />,
           },
           {
+            visible: Boolean(u.wallet),
             label: t('admin.details.user.walletBalance'),
             value: formatVnd(u.wallet?.balanceVnd ?? 0),
             hint: t('admin.details.user.walletTopUp', {
               amount: formatVnd(u.wallet?.topUpTotalVnd ?? 0),
             }),
-            icon: <Wallet className='w-5 h-5' />,
           },
           {
+            visible: Boolean(
+              u.aiUsageThisMonth.tokens ||
+              u.aiUsageThisMonth.calls ||
+              u.aiUsageThisMonth.failedCalls,
+            ),
             label: t('admin.details.user.aiThisMonth'),
             value: n(u.aiUsageThisMonth.tokens),
             hint: t('admin.details.aiCallsHint', {
               calls: n(u.aiUsageThisMonth.calls),
               failed: n(u.aiUsageThisMonth.failedCalls),
             }),
-            icon: <Cpu className='w-5 h-5' />,
           },
-        ]}
+        ].filter((item) => item.visible)}
       />
 
-      <div className='grid gap-6 grid-cols-1 xl:grid-cols-2'>
-        <Card radius='2xl' title={t('admin.details.user.profile')}>
+      <div className='grid gap-4 grid-cols-1 xl:grid-cols-2'>
+        <Panel emphasis='frame' title={t('admin.details.user.profile')}>
           <dl className='divide-y divide-studio-line/70'>
             <InfoRow label={t('admin.users.detailsModal.phoneNumber')}>
               <span className='tabular-nums'>{u.phoneNumber || '-'}</span>
@@ -288,9 +254,9 @@ export const AdminUserDetailView: React.FC<{
               <span className='font-mono text-xs break-all select-all'>{u.id}</span>
             </InfoRow>
           </dl>
-        </Card>
+        </Panel>
 
-        <Card radius='2xl' title={t('admin.details.user.memberships')} bodyClassName='p-0'>
+        <Panel emphasis='frame' title={t('admin.details.user.memberships')} flush>
           {u.memberships.length === 0 ? (
             <p className='p-5 text-sm text-studio-ink-subtle'>
               {t('admin.details.user.noMemberships')}
@@ -310,27 +276,22 @@ export const AdminUserDetailView: React.FC<{
                     {m.isOwner && ` · ${t('workspace.owner')}`}
                   </span>
                   {m.status !== 'Active' && (
-                    <Badge radius='md' wrap tone='warning'>
+                    <StatusText tone='todo'>
                       {t(`admin.details.memberStatus.${m.status}`)}
-                    </Badge>
+                    </StatusText>
                   )}
-                  <Button
-                    radius='xl'
-                    density='comfortable'
-                    size='sm'
-                    onClick={() => onOpenStudio(m.workspaceId)}
-                  >
+                  <Button size='sm' onClick={() => onOpenStudio(m.workspaceId)}>
                     {t('admin.details.user.openStudio')}
                   </Button>
                 </li>
               ))}
             </ul>
           )}
-        </Card>
+        </Panel>
       </div>
 
       {u.resourcePool && (
-        <Card radius='2xl' title={t('admin.details.user.resourcePool')}>
+        <Panel emphasis='frame' title={t('admin.details.user.resourcePool')}>
           <div className='space-y-5'>
             <div className='grid gap-4 md:grid-cols-2'>
               <div>
@@ -367,7 +328,7 @@ export const AdminUserDetailView: React.FC<{
 
             {u.resourcePool.studios.length > 0 && (
               <div className={adminTable.wrap}>
-                <table className={adminTable.table}>
+                <table className={`${adminTable.table} admin-rows`}>
                   <thead className={adminTable.thead}>
                     <tr>
                       <th className={adminTable.th}>{t('admin.details.user.colStudio')}</th>
@@ -387,7 +348,7 @@ export const AdminUserDetailView: React.FC<{
                             {s.workspaceName}
                           </button>
                         </td>
-                        <td className={adminTable.td}>
+                        <td data-label={t('admin.details.user.storage')} className={adminTable.td}>
                           <div className='flex items-center gap-2'>
                             <BulletBar
                               trackClassName='pf-admin-meter-track'
@@ -407,7 +368,7 @@ export const AdminUserDetailView: React.FC<{
                             </span>
                           </div>
                         </td>
-                        <td className={adminTable.td}>
+                        <td data-label={t('admin.details.user.aiTokens')} className={adminTable.td}>
                           <span className='text-xs tabular-nums'>
                             {n(s.usedTokens)} / {n(s.allocatedTokens)}
                           </span>
@@ -419,21 +380,21 @@ export const AdminUserDetailView: React.FC<{
               </div>
             )}
           </div>
-        </Card>
+        </Panel>
       )}
 
-      <Card
-        radius='2xl'
+      <Panel
+        emphasis='frame'
         title={t('admin.details.user.walletAndTransactions')}
         actions={
-          <Button radius='xl' density='comfortable' size='sm' onClick={() => setRefundOpen(true)}>
+          <Button size='sm' onClick={() => setRefundOpen(true)}>
             {t('admin.details.user.refundButton')}
           </Button>
         }
-        bodyClassName='p-0'
+        flush
       >
         <div className={adminTable.wrap}>
-          <table className={adminTable.table}>
+          <table className={`${adminTable.table} admin-rows`}>
             <thead className={adminTable.thead}>
               <tr>
                 <th className={adminTable.th}>{t('admin.details.user.colOrderCode')}</th>
@@ -455,14 +416,33 @@ export const AdminUserDetailView: React.FC<{
                 u.wallet.recentTransactions.map((tx) => (
                   <tr key={tx.id} className={adminTable.tr}>
                     <td className={`${adminTable.td} font-mono text-xs`}>{tx.orderCode}</td>
-                    <td className={adminTable.td}>
+                    <td data-label={t('admin.details.user.colTxType')} className={adminTable.td}>
                       {t(`admin.details.user.txType.${tx.type}`, tx.type)}
                     </td>
-                    <td className={`${adminTable.td} tabular-nums`}>{formatVnd(tx.amountVnd)}</td>
-                    <td className={adminTable.td}>
-                      {t(`admin.details.user.txStatus.${tx.status}`, tx.status)}
+                    <td
+                      data-label={t('admin.details.user.colAmount')}
+                      className={`${adminTable.td} tabular-nums`}
+                    >
+                      {formatVnd(tx.amountVnd)}
                     </td>
-                    <td className={`${adminTable.td} tabular-nums whitespace-nowrap`}>
+                    <td data-label={t('admin.details.user.colStatus')} className={adminTable.td}>
+                      <StatusText
+                        tone={
+                          ['Rejected', 'Expired', 'Failed'].includes(tx.status)
+                            ? 'rework'
+                            : tx.status === 'Approved'
+                              ? 'done'
+                              : 'waiting'
+                        }
+                      >
+                        {' '}
+                        {t(`admin.details.user.txStatus.${tx.status}`, tx.status)}
+                      </StatusText>
+                    </td>
+                    <td
+                      data-label={t('admin.details.user.colTime')}
+                      className={`${adminTable.td} tabular-nums whitespace-nowrap`}
+                    >
                       {formatDateTime(tx.createdAt, locale)}
                     </td>
                   </tr>
@@ -471,12 +451,12 @@ export const AdminUserDetailView: React.FC<{
             </tbody>
           </table>
         </div>
-      </Card>
+      </Panel>
 
       {u.activeSessions.length > 0 && (
-        <Card radius='2xl' title={t('admin.details.user.activeSessions')} bodyClassName='p-0'>
+        <Panel emphasis='frame' title={t('admin.details.user.activeSessions')} flush>
           <div className={adminTable.wrap}>
-            <table className={adminTable.table}>
+            <table className={`${adminTable.table} admin-rows`}>
               <thead className={adminTable.thead}>
                 <tr>
                   <th className={adminTable.th}>{t('admin.details.user.colDevice')}</th>
@@ -496,11 +476,22 @@ export const AdminUserDetailView: React.FC<{
                         </div>
                       )}
                     </td>
-                    <td className={`${adminTable.td} font-mono text-xs`}>{s.ipAddress || '-'}</td>
-                    <td className={`${adminTable.td} tabular-nums whitespace-nowrap`}>
+                    <td
+                      data-label={t('admin.details.user.colIp')}
+                      className={`${adminTable.td} font-mono text-xs`}
+                    >
+                      {s.ipAddress || '-'}
+                    </td>
+                    <td
+                      data-label={t('admin.details.user.colStarted')}
+                      className={`${adminTable.td} tabular-nums whitespace-nowrap`}
+                    >
                       {formatDateTime(s.startedAt, locale)}
                     </td>
-                    <td className={`${adminTable.td} tabular-nums whitespace-nowrap`}>
+                    <td
+                      data-label={t('admin.details.user.colLastActive')}
+                      className={`${adminTable.td} tabular-nums whitespace-nowrap`}
+                    >
                       {formatDateTime(s.lastActiveAt, locale)}
                     </td>
                   </tr>
@@ -508,18 +499,19 @@ export const AdminUserDetailView: React.FC<{
               </tbody>
             </table>
           </div>
-        </Card>
+        </Panel>
       )}
 
-      <Card radius='2xl' title={t('admin.details.recentActivity')}>
+      <Panel emphasis='frame' title={t('admin.details.recentActivity')}>
         <ActivityList
           items={u.recentActivity}
           locale={locale}
           emptyLabel={t('admin.details.noActivity')}
         />
-      </Card>
+      </Panel>
 
       <Modal
+        className='pf-admin'
         isOpen={refundOpen}
         title={t('admin.details.user.refund.title')}
         size='sm'

@@ -96,7 +96,7 @@ export function OperationsInsights({
   return (
     <div className='grid gap-4 lg:grid-cols-2'>
       <Card
-        radius='2xl'
+        className='admin-frame'
         title={
           range
             ? t('admin.operationsInsights.titleRange')
@@ -130,8 +130,6 @@ export function OperationsInsights({
         <div className='mb-3 flex flex-wrap items-center gap-2'>
           {[0, 7, 30, 90].map((n) => (
             <Button
-              radius='xl'
-              density='comfortable'
               key={n}
               size='sm'
               variant={!n && !range ? 'primary' : 'ghost'}
@@ -189,7 +187,7 @@ export function OperationsInsights({
         )}
       </Card>
       <Card
-        radius='2xl'
+        className='admin-frame'
         title={t('admin.operationsInsights.storageForecastTitle')}
         description={t('admin.operationsInsights.storageForecastDesc')}
       >
@@ -210,7 +208,7 @@ export function OperationsInsights({
       </Card>
       {planSales.length > 0 && (
         <Card
-          radius='2xl'
+          className='admin-frame'
           title={
             range
               ? t('admin.operationsInsights.planSalesRange')
@@ -222,7 +220,7 @@ export function OperationsInsights({
       )}
       {aiTokenItems.length > 0 && (
         <Card
-          radius='2xl'
+          className='admin-frame'
           title={t('admin.operationsInsights.aiTokenQuotaTitle')}
           description={t('admin.operationsInsights.currentPeriodTop5')}
         >

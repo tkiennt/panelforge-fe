@@ -1,3 +1,5 @@
+import { Panel } from '@/shared/ui/dashboard/Panel';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -8,7 +10,7 @@ import {
   type UpdateEmailSettingsRequest,
 } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Badge, Button, Card, Field, PageHeader } from '@/shared/ui';
+import { Alert, Button, Field } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../components/adminUiStyles';
 import { EMAIL_SETTINGS_HISTORY_KEY, EmailSettingsHistoryCard } from './EmailSettingsHistoryCard';
 import { EmailTemplatesCard } from './EmailTemplatesCard';
@@ -116,23 +118,18 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
   const err = (key: keyof typeof errors) => (touched ? errors[key] : null);
 
   return (
-    <div className='space-y-6'>
-      <PageHeader
-        accentRule={false}
-        title={t('admin.emailSettings.title')}
-        actions={
-          <Button
-            radius='xl'
-            density='comfortable'
-            variant='secondary'
-            onClick={() => sendTest.mutate()}
-            loading={sendTest.isPending}
-            disabled={isLoading || save.isPending}
-          >
-            {t('admin.emailSettings.sendTest')}
-          </Button>
-        }
-      />
+    <div className='space-y-4'>
+      <header className='flex flex-wrap items-center justify-end gap-2'>
+        <h1 className='sr-only'>{t('admin.emailSettings.title')}</h1>
+        <Button
+          variant='secondary'
+          onClick={() => sendTest.mutate()}
+          loading={sendTest.isPending}
+          disabled={isLoading || save.isPending}
+        >
+          {t('admin.emailSettings.sendTest')}
+        </Button>
+      </header>
 
       {testFailure && (
         <Alert tone='danger' title={t('admin.emailSettings.testFailedTitle')}>
@@ -151,16 +148,16 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
           {(error as Error).message}
         </p>
       ) : (
-        <Card
-          radius='2xl'
+        <Panel
+          emphasis='frame'
           title={t('admin.emailSettings.cardTitle')}
           actions={
             data && (
-              <Badge radius='md' wrap tone={data.isConfigured ? 'success' : 'warning'}>
+              <StatusText tone={data.isConfigured ? 'done' : 'todo'}>
                 {data.isConfigured
                   ? t('admin.emailSettings.statusConfigured')
                   : t('admin.emailSettings.statusFallback')}
-              </Badge>
+              </StatusText>
             )
           }
         >
@@ -269,19 +266,12 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
               />
             </Field>
             <div className='md:col-span-2 flex justify-end'>
-              <Button
-                radius='xl'
-                density='comfortable'
-                type='submit'
-                variant='primary'
-                loading={save.isPending}
-                disabled={isLoading}
-              >
+              <Button type='submit' variant='primary' loading={save.isPending} disabled={isLoading}>
                 {t('admin.emailSettings.save')}
               </Button>
             </div>
           </form>
-        </Card>
+        </Panel>
       )}
 
       <EmailSettingsHistoryCard
@@ -300,9 +290,7 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
       />
 
       {onLogs ? (
-        <Button radius='xl' density='comfortable' onClick={onLogs}>
-          {t('admin.nav.items.emailLogs')}
-        </Button>
+        <Button onClick={onLogs}>{t('admin.nav.items.emailLogs')}</Button>
       ) : (
         <EmailDeliveryLogCard />
       )}

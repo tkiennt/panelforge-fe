@@ -1,8 +1,9 @@
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React from 'react';
-import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
+
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, BulletBar } from '@/shared/ui';
+import { BulletBar } from '@/shared/ui';
 import { formatAmount, useLocale } from './resourceFormat';
 import { QuotaResourceType, ResourceHealth, UsageMeter } from '@/services/quota.service';
 
@@ -52,8 +53,8 @@ export const UsageBar: React.FC<{
                 tone === 'danger'
                   ? 'bg-studio-danger'
                   : tone === 'warning'
-                    ? 'bg-studio-warning'
-                    : 'bg-studio-success',
+                    ? 'bg-studio-accent'
+                    : 'bg-studio-ink',
             },
           ]}
           target={warningPercent}
@@ -69,23 +70,8 @@ export const UsageBar: React.FC<{
 export const HealthBadge: React.FC<{ health: ResourceHealth }> = ({ health }) => {
   const { t } = useTranslation();
   if (health === 'Exhausted')
-    return (
-      <Badge tone='danger' radius='md' wrap>
-        <XCircle className='w-3.5 h-3.5' aria-hidden />
-        {t('admin.resources.health.Exhausted')}
-      </Badge>
-    );
+    return <StatusText tone='rework'>{t('admin.resources.health.Exhausted')}</StatusText>;
   if (health === 'NearLimit')
-    return (
-      <Badge tone='warning' radius='md' wrap>
-        <AlertTriangle className='w-3.5 h-3.5' aria-hidden />
-        {t('admin.resources.health.NearLimit')}
-      </Badge>
-    );
-  return (
-    <Badge tone='success' radius='md' wrap>
-      <CheckCircle2 className='w-3.5 h-3.5' aria-hidden />
-      {t('admin.resources.health.Ok')}
-    </Badge>
-  );
+    return <StatusText tone='todo'>{t('admin.resources.health.NearLimit')}</StatusText>;
+  return <StatusText tone='done'>{t('admin.resources.health.Ok')}</StatusText>;
 };

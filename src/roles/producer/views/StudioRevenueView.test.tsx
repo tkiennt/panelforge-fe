@@ -206,10 +206,8 @@ describe('StudioRevenueView (P04)', () => {
     renderComponent();
 
     // Error alert shows up
-    // Lỗi monthly hiện ở cả panel "Theo tháng" và "Tỷ trọng theo Series"
-    expect((await screen.findAllByText(/Không thể tải số liệu doanh thu/i)).length).toBe(2);
-
-    const retryBtn = screen.getAllByRole('button', { name: /Thử lại/i })[0];
+    expect(await screen.findByText(/Không thể tải số liệu doanh thu/i)).toBeInTheDocument();
+    const retryBtn = screen.getByRole('button', { name: /Thử lại/i });
 
     // Now mock resolves next call
     vi.mocked(studioRevenueService.getStudioRevenueMonthly).mockResolvedValue(mockMonthlyData);

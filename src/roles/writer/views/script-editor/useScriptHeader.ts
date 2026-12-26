@@ -7,6 +7,7 @@ import {
 } from '@/app/routePaths';
 import { formatWorkDeadline, workDeadlineBucket } from '@/shared/lib/workDisplay';
 import { useFocusHeaderContext } from '@/app/focusHeaderContext';
+import { useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
 import type { ChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptVersions } from './useScriptVersions';
 import type { ScriptDraft } from './useScriptDraft';
@@ -44,11 +45,13 @@ export function useScriptHeader(
   // Đưa Bộ truyện / Chương, các công đoạn kịch bản và nút Gửi duyệt lên header chung (giống Bàn vẽ).
   // Handler đi qua ref vì chúng được tạo lại mỗi lần render; đưa trực tiếp vào deps sẽ gây vòng lặp setHeaderConfig.
   const focusHeader = useFocusHeaderContext();
+  const isPersonal = useIsPersonalWorkspace(workspaceId);
 
   // D12 / F#20: Writer gửi duyệt (Draft) / gửi lại khi đã sửa sau lần gửi (InReview).
   // Producer Start Production nằm ở ScriptReviewView và SeriesChaptersModal; màn Writer header giữ trạng thái read-only.
+  // COL-01: không gian viết riêng không có Gate 1 nên không gửi duyệt; nút Rút vẫn giữ cho chương lỡ gửi trước đây.
   const scriptAction: 'submit' | 'resubmit' | null =
-    !currentChapter || isChapterContentLocked
+    !currentChapter || isChapterContentLocked || isPersonal
       ? null
       : isWriterRole && scriptStatus === 'Draft'
         ? 'submit'

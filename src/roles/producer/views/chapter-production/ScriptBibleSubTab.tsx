@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
-import { Check, ExternalLink, BookOpen, Users, RotateCcw } from 'lucide-react';
+import { ExternalLink, BookOpen, Users, RotateCcw } from 'lucide-react';
 import { Alert, Spinner } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
+import { Tabs } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import type { ScriptCharacter } from '../../lib/chapterScript';
 import {
@@ -137,7 +138,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
 
   if (isError) {
     return (
-      <div className='p-8 rounded-xl border border-studio-danger/30 bg-studio-danger-soft text-center space-y-3'>
+      <div className='p-8 rounded-none border border-studio-danger/30 bg-studio-danger-soft text-center space-y-3'>
         <p className='text-xs text-studio-danger'>
           {errorMessage ||
             t('production.scriptTab.loadBibleError', 'Không thể tải dữ liệu Series Bible')}
@@ -146,7 +147,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
           <button
             type='button'
             onClick={onRetry}
-            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-paper-pure border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:bg-studio-hover cursor-pointer'
+            className='max-md:min-h-10 max-md:min-w-10 focus-ring inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-studio-paper-pure border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:bg-studio-hover cursor-pointer'
           >
             <RotateCcw className='w-3.5 h-3.5' />
             <span>{t('production.scriptTab.retryBtn', 'Thử lại')}</span>
@@ -159,349 +160,354 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
   return (
     <div className='space-y-4'>
       <div className='flex items-center overflow-x-auto pb-1'>
-        <SegTabs
-          items={categoryTabItems}
+        <Tabs
+          idPrefix='script-bible'
+          items={categoryTabItems.map((item) => ({
+            ...item,
+            label: item.label.replace(/ \(0\)$/, ''),
+          }))}
           value={activeCategory}
           onChange={(val) => setActiveCategory(val as BibleTabCategory)}
           aria-label={t('production.scriptTab.bibleCategoriesAria', 'Phân loại Series Bible')}
         />
       </div>
-
-      {activeCategory === 'characters' && (
-        <div className='grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4 items-start'>
-          <Panel
-            title={t(
-              'production.scriptTab.charactersInChapterTitle',
-              { number: chapterNumber },
-              'Nhân vật xuất hiện trong Ch.{number}',
-            )}
-            className='p-3'
+      <div
+        role='tabpanel'
+        id={'script-bible-panel-' + activeCategory}
+        aria-labelledby={'script-bible-tab-' + activeCategory}
+      >
+        {activeCategory === 'characters' && (
+          <div
+            className={
+              effectiveSelectedChar
+                ? 'grid grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)] gap-4 items-start'
+                : ''
+            }
           >
-            {characters.length === 0 ? (
-              <p className='text-xs text-studio-ink-subtle p-4 text-center'>
-                {t(
-                  'production.scriptTab.noCharactersInScript',
-                  'Chưa có nhân vật nào trong kịch bản.',
-                )}
-              </p>
-            ) : (
-              <div
-                className='space-y-1'
-                role='radiogroup'
-                aria-label={t('production.scriptTab.selectCharacterAria', 'Chọn nhân vật')}
-              >
-                {characters.map((char) => {
-                  const isSelected =
-                    effectiveSelectedChar?.name.toLowerCase() === char.name.toLowerCase();
-                  const compliant = isCharacterCompliant(char);
-
-                  return (
-                    <button
-                      key={char.name}
-                      type='button'
-                      role='radio'
-                      aria-checked={isSelected}
-                      onClick={() => onSelectCharacterName?.(char.name)}
-                      className={`w-full flex items-center justify-between p-2 rounded-lg text-left text-xs transition-colors cursor-pointer ${
-                        isSelected
-                          ? 'border border-studio-accent bg-studio-accent-soft/60 text-studio-ink font-semibold'
-                          : 'border border-transparent hover:bg-studio-hover text-studio-ink-muted'
-                      }`}
-                    >
-                      <div className='min-w-0 pr-2'>
-                        <div className='font-bold truncate'>{char.name}</div>
-                        <div className='text-xs text-studio-ink-subtle'>
-                          {t(
-                            'production.scriptTab.dialogueCount',
-                            { count: char.lineCount },
-                            '{count} lời thoại',
-                          )}
-                        </div>
-                      </div>
-                      <div className='shrink-0'>
-                        {compliant ? (
-                          <span
-                            className='inline-flex items-center justify-center w-5 h-5 rounded-full bg-studio-mint-soft text-studio-success'
-                            title={t('production.scriptTab.canonLockedTitle', 'Canon đã khoá')}
-                          >
-                            <Check className='w-3 h-3' />
-                          </span>
-                        ) : (
-                          <span
-                            className='inline-flex items-center justify-center w-5 h-5 rounded-full bg-studio-warning-soft text-studio-warning font-bold text-xs'
-                            title={t('production.scriptTab.notCompliantTitle', 'Chưa đạt Bible')}
-                          >
-                            !
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </Panel>
-
-          {effectiveSelectedChar ? (
-            <Panel className='p-5 space-y-4'>
-              <div className='flex flex-wrap items-start justify-between gap-3 border-b border-studio-line-soft pb-3'>
-                <div>
-                  <h3 className='text-base font-bold text-studio-ink'>
-                    {effectiveSelectedChar.name}
-                  </h3>
-                  <p className='text-xs text-studio-ink-subtle mt-0.5'>
-                    {effectiveSelectedChar.bibleEntry?.subtitle ||
-                      effectiveSelectedChar.bibleEntry?.description ||
-                      t('production.scriptTab.characterDefaultSubtitle', 'Nhân vật')}
-                    {' · '}
-                    {t(
-                      'production.scriptTab.dialogueCountInChapter',
-                      { count: effectiveSelectedChar.lineCount },
-                      '{count} lời thoại trong chương',
-                    )}
-                    {' · '}
-                    {t(
-                      'production.scriptTab.firstAppearanceAt',
-                      { pos: formatScriptAppearance(effectiveSelectedChar.firstAppearance) },
-                      'xuất hiện {pos}',
-                    )}
-                  </p>
-                </div>
-
-                {workspaceId && seriesId && effectiveSelectedChar.bibleEntryId && (
-                  <Link
-                    to={buildBibleUrl(workspaceId, seriesId, {
-                      entry: effectiveSelectedChar.bibleEntryId,
-                    })}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft hover:bg-studio-hover text-studio-ink-muted text-xs font-medium cursor-pointer transition-colors'
-                  >
-                    <span>{t('production.scriptTab.openBibleBtn', 'Mở Series Bible')}</span>
-                    <ExternalLink className='w-3.5 h-3.5' />
-                  </Link>
-                )}
-              </div>
-
-              {effectiveSelectedChar.isCrowd || effectiveSelectedChar.status === 'crowd' ? (
-                <div className='space-y-4'>
-                  <div className='flex flex-wrap items-center gap-2'>
-                    <span className='inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-studio-hover text-studio-ink-muted'>
-                      {t('production.scriptTab.chipCrowd', 'Quần chúng')}
-                    </span>
-                  </div>
-
-                  <div className='grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-4 items-start'>
-                    <div className='w-full aspect-[3/4] rounded-lg border border-studio-line-soft bg-studio-hover overflow-hidden flex items-center justify-center'>
-                      {effectiveSelectedChar.referenceImageUrl ? (
-                        <AuthenticatedImage
-                          src={effectiveSelectedChar.referenceImageUrl}
-                          alt={effectiveSelectedChar.name}
-                          className='w-full h-full object-cover'
-                        />
-                      ) : (
-                        <div className='text-center p-3 text-studio-ink-subtle'>
-                          <Users className='w-8 h-8 mx-auto mb-1 opacity-50' />
-                          <span className='text-xs'>
-                            {t('production.scriptTab.noConceptImg', 'Chưa có ảnh')}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className='space-y-2 text-xs'>
-                      {effectiveSelectedChar.summary && (
-                        <div>
-                          <span className='font-semibold text-studio-ink-muted block mb-0.5'>
-                            {t('production.scriptTab.appearanceTitle', 'Mô tả & Ngoại hình')}:
-                          </span>
-                          <p className='text-studio-ink-muted bg-studio-hover p-2.5 rounded-lg'>
-                            {effectiveSelectedChar.summary}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ) : effectiveSelectedChar.status === 'missing_bible' ? (
-                <Alert
-                  tone='danger'
-                  title={t('production.scriptTab.missingBibleTitle', 'Chưa có trong Series Bible')}
-                >
+            <Panel
+              emphasis='frame'
+              title={t(
+                'production.scriptTab.charactersInChapterTitle',
+                { number: chapterNumber },
+                'Nhân vật xuất hiện trong Ch.{number}',
+              )}
+              flush
+            >
+              {characters.length === 0 ? (
+                <p className='text-xs text-studio-ink-subtle p-4 text-center'>
                   {t(
-                    'production.scriptTab.missingBibleDesc',
-                    'Writer cần thêm nhân vật, Editor xác nhận canon trước khi bắt đầu sản xuất để Artist có thiết kế tham chiếu.',
+                    'production.scriptTab.noCharactersInScript',
+                    'Chưa có nhân vật nào trong kịch bản.',
                   )}
-                </Alert>
-              ) : effectiveSelectedChar.status === 'no_era' ? (
-                <Alert
-                  tone='warning'
-                  title={t('production.scriptTab.noEraTitle', 'Chưa chọn biến thể')}
-                >
-                  {effectiveSelectedChar.castItem?.availableRevisions &&
-                  effectiveSelectedChar.castItem.availableRevisions.length > 0
-                    ? t(
-                        'production.scriptTab.availableErasList',
-                        {
-                          list: effectiveSelectedChar.castItem.availableRevisions
-                            .map((r) => r.variantLabel || `v${r.versionNumber}`)
-                            .join(' · '),
-                        },
-                        'Era hiện có: {list}',
-                      )
-                    : t(
-                        'production.scriptTab.noEraDesc',
-                        'Nhân vật chưa được gán biến thể phù hợp cho chương này.',
-                      )}
-                </Alert>
+                </p>
               ) : (
-                <div className='space-y-4'>
-                  <div className='flex flex-wrap items-center gap-2'>
-                    <span className='font-bold text-xs text-studio-ink'>
-                      {t(
-                        'production.scriptTab.eraUsedForChapter',
-                        {
-                          number: chapterNumber,
-                          era:
-                            effectiveSelectedChar.variantLabel ||
-                            t('production.scriptTab.defaultEra', 'Mặc định'),
-                        },
-                        'Era dùng cho Ch.{number}: {era}',
-                      )}
-                    </span>
-                    {effectiveSelectedChar.status === 'canon_locked' ? (
-                      <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-studio-mint-soft text-studio-success'>
-                        <Check className='w-3 h-3' />
-                        {t('production.scriptTab.canonLockedBadge', 'Canon đã khoá')}
-                      </span>
-                    ) : (
-                      <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-studio-warning-soft text-studio-warning'>
-                        {t('production.scriptTab.pendingApprovalBadge', 'Chờ Editor xác nhận')}
-                      </span>
-                    )}
-                  </div>
+                <div
+                  className='space-y-1'
+                  role='radiogroup'
+                  aria-label={t('production.scriptTab.selectCharacterAria', 'Chọn nhân vật')}
+                >
+                  {characters.map((char) => {
+                    const isSelected =
+                      effectiveSelectedChar?.name.toLowerCase() === char.name.toLowerCase();
+                    const compliant = isCharacterCompliant(char);
 
-                  <div className='grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-4 items-start'>
-                    <div className='w-full aspect-[3/4] rounded-lg border border-studio-line-soft bg-studio-hover overflow-hidden flex items-center justify-center'>
-                      {effectiveSelectedChar.referenceImageUrl ? (
-                        <AuthenticatedImage
-                          src={effectiveSelectedChar.referenceImageUrl}
-                          alt={effectiveSelectedChar.name}
-                          className='w-full h-full object-cover'
-                        />
-                      ) : (
-                        <div className='text-center p-3 text-studio-ink-subtle'>
-                          <Users className='w-8 h-8 mx-auto mb-1 opacity-50' />
-                          <span className='text-xs'>
-                            {t('production.scriptTab.noConceptImg', 'Chưa có ảnh')}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className='space-y-2 text-xs'>
-                      {effectiveSelectedChar.summary && (
-                        <div>
-                          <span className='font-semibold text-studio-ink-muted block mb-0.5'>
-                            {t('production.scriptTab.appearanceTitle', 'Mô tả & Ngoại hình')}:
-                          </span>
-                          <p className='text-studio-ink-muted bg-studio-hover p-2.5 rounded-lg'>
-                            {effectiveSelectedChar.summary}
-                          </p>
-                        </div>
-                      )}
-
-                      {effectiveSelectedChar.status === 'pending_approval' && (
-                        <p className='text-xs text-studio-warning font-medium'>
-                          {t(
-                            'production.scriptTab.eraPendingWarning',
-                            'Era này đang chặn bắt đầu sản xuất cho tới khi Editor xác nhận.',
-                          )}
-                        </p>
-                      )}
-
-                      {effectiveSelectedChar.castItem?.availableRevisions &&
-                        effectiveSelectedChar.castItem.availableRevisions.length > 1 && (
-                          <div className='text-xs text-studio-ink-subtle pt-1'>
-                            <span>{t('production.scriptTab.otherErasLabel', 'Era khác')}: </span>
-                            <span>
-                              {effectiveSelectedChar.castItem.availableRevisions
-                                .filter(
-                                  (r) => r.revisionId !== effectiveSelectedChar.boundRevisionId,
-                                )
-                                .map((r) => r.variantLabel || `v${r.versionNumber}`)
-                                .join(' · ')}
-                            </span>
+                    return (
+                      <button
+                        key={char.name}
+                        type='button'
+                        role='radio'
+                        aria-checked={isSelected}
+                        onClick={() => onSelectCharacterName?.(char.name)}
+                        className={`max-md:min-h-10 w-full flex items-center justify-between p-2 rounded-none text-left text-xs transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'border border-studio-accent bg-studio-accent-soft/60 text-studio-ink font-semibold'
+                            : 'border border-transparent hover:bg-studio-hover text-studio-ink-muted'
+                        }`}
+                      >
+                        <div className='min-w-0 pr-2'>
+                          <div className='font-bold truncate'>{char.name}</div>
+                          <div className='text-xs text-studio-ink-subtle'>
+                            {t(
+                              'production.scriptTab.dialogueCount',
+                              { count: char.lineCount },
+                              '{count} lời thoại',
+                            )}
                           </div>
-                        )}
-                    </div>
-                  </div>
+                        </div>
+                        <div className='shrink-0'>
+                          <StatusText tone={compliant ? 'done' : 'todo'}>
+                            <span className='sr-only'>
+                              {compliant
+                                ? t('production.scriptTab.canonLockedTitle')
+                                : t('production.scriptTab.notCompliantTitle')}
+                            </span>
+                          </StatusText>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </Panel>
-          ) : (
-            <div className='p-6 text-center text-xs text-studio-ink-subtle'>
-              {t(
-                'production.scriptTab.selectACharacter',
-                'Chọn một nhân vật để xem chi tiết Bible.',
-              )}
-            </div>
-          )}
-        </div>
-      )}
 
-      {activeCategory !== 'characters' && (
-        <Panel
-          title={t(
-            'production.scriptTab.entriesUsedInChapter',
-            {
-              number: chapterNumber,
-              type: categoryTabItems.find((c) => c.id === activeCategory)?.name || '',
-            },
-            'Mục dùng trong Ch.{number}',
-          )}
-          className='p-4'
-        >
-          {otherCategoryEntries[activeCategory].length === 0 ? (
-            <div className='p-8 text-center text-xs text-studio-ink-subtle'>
-              <BookOpen className='w-8 h-8 mx-auto mb-2 text-studio-ink-subtle' />
-              <p>
-                {t(
-                  'production.scriptTab.emptyOtherCategory',
-                  {
-                    number: chapterNumber,
-                    type: (
-                      categoryTabItems.find((c) => c.id === activeCategory)?.name || ''
-                    ).toLowerCase(),
-                  },
-                  'Ch.{number} không dùng mục {type} nào.',
-                )}
-              </p>
-            </div>
-          ) : (
-            <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3'>
-              {otherCategoryEntries[activeCategory].map((entry) => (
-                <div
-                  key={entry.id}
-                  className='border-l border-studio-line py-1 pl-3 space-y-1 text-xs'
-                >
-                  <div className='flex items-center justify-between gap-1'>
-                    <span className='font-bold text-studio-ink truncate'>{entry.name}</span>
-                    {entry.code && (
-                      <span className='px-1.5 py-0.5 rounded text-xs font-mono bg-studio-hover text-studio-ink-muted shrink-0'>
-                        {entry.code}
-                      </span>
-                    )}
+            {effectiveSelectedChar ? (
+              <Panel emphasis='frame' className='[&>div:last-child]:space-y-4'>
+                <div className='flex flex-wrap items-start justify-between gap-3 border-b border-studio-line-soft pb-3'>
+                  <div>
+                    <h3 className='text-base font-bold text-studio-ink'>
+                      {effectiveSelectedChar.name}
+                    </h3>
+                    <p className='text-xs text-studio-ink-subtle mt-0.5'>
+                      {effectiveSelectedChar.bibleEntry?.subtitle ||
+                        effectiveSelectedChar.bibleEntry?.description ||
+                        t('production.scriptTab.characterDefaultSubtitle', 'Nhân vật')}
+                      {' · '}
+                      {t(
+                        'production.scriptTab.dialogueCountInChapter',
+                        { count: effectiveSelectedChar.lineCount },
+                        '{count} lời thoại trong chương',
+                      )}
+                      {' · '}
+                      {t(
+                        'production.scriptTab.firstAppearanceAt',
+                        { pos: formatScriptAppearance(effectiveSelectedChar.firstAppearance) },
+                        'xuất hiện {pos}',
+                      )}
+                    </p>
                   </div>
-                  {entry.description && (
-                    <p className='text-studio-ink-subtle line-clamp-2'>{entry.description}</p>
+
+                  {workspaceId && seriesId && effectiveSelectedChar.bibleEntryId && (
+                    <Link
+                      to={buildBibleUrl(workspaceId, seriesId, {
+                        entry: effectiveSelectedChar.bibleEntryId,
+                      })}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      className='max-md:min-h-10 focus-ring inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none border border-studio-line-soft hover:bg-studio-hover text-studio-ink-muted text-xs font-medium cursor-pointer transition-colors'
+                    >
+                      <span>{t('production.scriptTab.openBibleBtn', 'Mở Series Bible')}</span>
+                      <ExternalLink className='w-3.5 h-3.5' />
+                    </Link>
                   )}
                 </div>
-              ))}
-            </div>
-          )}
-        </Panel>
-      )}
+
+                {effectiveSelectedChar.isCrowd || effectiveSelectedChar.status === 'crowd' ? (
+                  <div className='space-y-4'>
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <span className='inline-flex items-center px-2 py-0.5 rounded-none text-xs font-medium bg-studio-hover text-studio-ink-muted'>
+                        {t('production.scriptTab.chipCrowd', 'Quần chúng')}
+                      </span>
+                    </div>
+
+                    <div className='grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-4 items-start'>
+                      <div className='w-full aspect-[3/4] rounded-none border border-studio-line-soft bg-studio-hover overflow-hidden flex items-center justify-center'>
+                        {effectiveSelectedChar.referenceImageUrl ? (
+                          <AuthenticatedImage
+                            src={effectiveSelectedChar.referenceImageUrl}
+                            alt={effectiveSelectedChar.name}
+                            className='w-full h-full object-cover'
+                          />
+                        ) : (
+                          <div className='text-center p-3 text-studio-ink-subtle'>
+                            <Users className='w-8 h-8 mx-auto mb-1 opacity-50' />
+                            <span className='text-xs'>
+                              {t('production.scriptTab.noConceptImg', 'Chưa có ảnh')}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className='space-y-2 text-xs'>
+                        {effectiveSelectedChar.summary && (
+                          <div>
+                            <span className='font-semibold text-studio-ink-muted block mb-0.5'>
+                              {t('production.scriptTab.appearanceTitle', 'Mô tả & Ngoại hình')}:
+                            </span>
+                            <p className='text-studio-ink-muted bg-studio-hover p-2.5 rounded-none'>
+                              {effectiveSelectedChar.summary}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : effectiveSelectedChar.status === 'missing_bible' ? (
+                  <Alert
+                    tone='danger'
+                    title={t(
+                      'production.scriptTab.missingBibleTitle',
+                      'Chưa có trong Series Bible',
+                    )}
+                  >
+                    {t(
+                      'production.scriptTab.missingBibleDesc',
+                      'Writer cần thêm nhân vật, Editor xác nhận canon trước khi bắt đầu sản xuất để Artist có thiết kế tham chiếu.',
+                    )}
+                  </Alert>
+                ) : effectiveSelectedChar.status === 'no_era' ? (
+                  <Alert
+                    tone='warning'
+                    title={t('production.scriptTab.noEraTitle', 'Chưa chọn biến thể')}
+                  >
+                    {effectiveSelectedChar.castItem?.availableRevisions &&
+                    effectiveSelectedChar.castItem.availableRevisions.length > 0
+                      ? t(
+                          'production.scriptTab.availableErasList',
+                          {
+                            list: effectiveSelectedChar.castItem.availableRevisions
+                              .map((r) => r.variantLabel || `v${r.versionNumber}`)
+                              .join(' · '),
+                          },
+                          'Era hiện có: {list}',
+                        )
+                      : t(
+                          'production.scriptTab.noEraDesc',
+                          'Nhân vật chưa được gán biến thể phù hợp cho chương này.',
+                        )}
+                  </Alert>
+                ) : (
+                  <div className='space-y-4'>
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <span className='font-bold text-xs text-studio-ink'>
+                        {t(
+                          'production.scriptTab.eraUsedForChapter',
+                          {
+                            number: chapterNumber,
+                            era:
+                              effectiveSelectedChar.variantLabel ||
+                              t('production.scriptTab.defaultEra', 'Mặc định'),
+                          },
+                          'Era dùng cho Ch.{number}: {era}',
+                        )}
+                      </span>
+                      {effectiveSelectedChar.status === 'canon_locked' ? (
+                        <StatusText tone='done'>
+                          {' '}
+                          {t('production.scriptTab.canonLockedBadge', 'Canon đã khoá')}
+                        </StatusText>
+                      ) : (
+                        <StatusText tone='waiting'>
+                          {' '}
+                          {t('production.scriptTab.pendingApprovalBadge', 'Chờ Editor xác nhận')}
+                        </StatusText>
+                      )}
+                    </div>
+
+                    <div className='grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-4 items-start'>
+                      <div className='w-full aspect-[3/4] rounded-none border border-studio-line-soft bg-studio-hover overflow-hidden flex items-center justify-center'>
+                        {effectiveSelectedChar.referenceImageUrl ? (
+                          <AuthenticatedImage
+                            src={effectiveSelectedChar.referenceImageUrl}
+                            alt={effectiveSelectedChar.name}
+                            className='w-full h-full object-cover'
+                          />
+                        ) : (
+                          <div className='text-center p-3 text-studio-ink-subtle'>
+                            <Users className='w-8 h-8 mx-auto mb-1 opacity-50' />
+                            <span className='text-xs'>
+                              {t('production.scriptTab.noConceptImg', 'Chưa có ảnh')}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className='space-y-2 text-xs'>
+                        {effectiveSelectedChar.summary && (
+                          <div>
+                            <span className='font-semibold text-studio-ink-muted block mb-0.5'>
+                              {t('production.scriptTab.appearanceTitle', 'Mô tả & Ngoại hình')}:
+                            </span>
+                            <p className='text-studio-ink-muted bg-studio-hover p-2.5 rounded-none'>
+                              {effectiveSelectedChar.summary}
+                            </p>
+                          </div>
+                        )}
+
+                        {effectiveSelectedChar.status === 'pending_approval' && (
+                          <p className='text-xs text-studio-ink-muted font-medium'>
+                            {t(
+                              'production.scriptTab.eraPendingWarning',
+                              'Era này đang chặn bắt đầu sản xuất cho tới khi Editor xác nhận.',
+                            )}
+                          </p>
+                        )}
+
+                        {effectiveSelectedChar.castItem?.availableRevisions &&
+                          effectiveSelectedChar.castItem.availableRevisions.length > 1 && (
+                            <div className='text-xs text-studio-ink-subtle pt-1'>
+                              <span>{t('production.scriptTab.otherErasLabel', 'Era khác')}: </span>
+                              <span>
+                                {effectiveSelectedChar.castItem.availableRevisions
+                                  .filter(
+                                    (r) => r.revisionId !== effectiveSelectedChar.boundRevisionId,
+                                  )
+                                  .map((r) => r.variantLabel || `v${r.versionNumber}`)
+                                  .join(' · ')}
+                              </span>
+                            </div>
+                          )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </Panel>
+            ) : null}
+          </div>
+        )}
+
+        {activeCategory !== 'characters' && (
+          <Panel
+            emphasis='frame'
+            title={t(
+              'production.scriptTab.entriesUsedInChapter',
+              {
+                number: chapterNumber,
+                type: categoryTabItems.find((c) => c.id === activeCategory)?.name || '',
+              },
+              'Mục dùng trong Ch.{number}',
+            )}
+          >
+            {otherCategoryEntries[activeCategory].length === 0 ? (
+              <div className='p-8 text-center text-xs text-studio-ink-subtle'>
+                <BookOpen className='w-8 h-8 mx-auto mb-2 text-studio-ink-subtle' />
+                <p>
+                  {t(
+                    'production.scriptTab.emptyOtherCategory',
+                    {
+                      number: chapterNumber,
+                      type: (
+                        categoryTabItems.find((c) => c.id === activeCategory)?.name || ''
+                      ).toLowerCase(),
+                    },
+                    'Ch.{number} không dùng mục {type} nào.',
+                  )}
+                </p>
+              </div>
+            ) : (
+              <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3'>
+                {otherCategoryEntries[activeCategory].map((entry) => (
+                  <div
+                    key={entry.id}
+                    className='border-l border-studio-line py-1 pl-3 space-y-1 text-xs'
+                  >
+                    <div className='flex items-center justify-between gap-1'>
+                      <span className='font-bold text-studio-ink truncate'>{entry.name}</span>
+                      {entry.code && (
+                        <span className='px-1.5 py-0.5 rounded-none text-xs font-mono bg-studio-hover text-studio-ink-muted shrink-0'>
+                          {entry.code}
+                        </span>
+                      )}
+                    </div>
+                    {entry.description && (
+                      <p className='text-studio-ink-subtle line-clamp-2'>{entry.description}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Panel>
+        )}
+      </div>
     </div>
   );
 };

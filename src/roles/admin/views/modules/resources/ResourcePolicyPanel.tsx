@@ -1,9 +1,10 @@
+import { Panel } from '@/shared/ui/dashboard/Panel';
 import React, { useCallback, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { Skeleton } from '@/shared/ui';
 import { GB, quotaService, QuotaPolicyDto } from '@/services/quota.service';
-import { Alert, Button, Card, Field } from '@/shared/ui';
+import { Alert, Button, Field } from '@/shared/ui';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import { useLocale } from './resourceFormat';
 import { AI_IMAGE_STUDIO_QUOTA_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
@@ -56,23 +57,23 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
 
   if (loadError)
     return (
-      <Card radius='2xl'>
+      <Panel emphasis='frame'>
         <div
           role='alert'
           className='flex flex-wrap items-center justify-between gap-3 text-sm text-studio-danger'
         >
           {loadError}
-          <Button radius='xl' density='comfortable' size='sm' onClick={load}>
+          <Button size='sm' onClick={load}>
             {t('admin.resources.retry')}
           </Button>
         </div>
-      </Card>
+      </Panel>
     );
   if (!form || !policy)
     return (
-      <Card radius='2xl'>
-        <Skeleton className='h-40 rounded-xl bg-studio-hover' aria-busy='true' />
-      </Card>
+      <Panel emphasis='frame'>
+        <Skeleton className='h-40 rounded-none bg-studio-hover' aria-busy='true' />
+      </Panel>
     );
 
   const dirty = JSON.stringify(form) !== JSON.stringify(toForm(policy));
@@ -128,7 +129,7 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
   };
 
   return (
-    <Card radius='2xl' title={t('admin.resources.policy.title')}>
+    <Panel emphasis='frame' title={t('admin.resources.policy.title')}>
       {policy.isFromSettings && (
         <Alert tone='info' className='mb-4'>
           {t('admin.resources.policy.notConfigured')}
@@ -249,23 +250,11 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
         <p className='text-xs text-studio-ink-subtle'>{t('admin.resources.policy.resetNote')}</p>
         {serverError && <Alert tone='danger'>{serverError}</Alert>}
         <div className='flex flex-wrap items-center gap-3'>
-          <Button
-            radius='xl'
-            density='comfortable'
-            type='submit'
-            variant='primary'
-            loading={saving}
-            disabled={!dirty}
-          >
+          <Button type='submit' variant='primary' loading={saving} disabled={!dirty}>
             {t('admin.resources.save')}
           </Button>
           {dirty && (
-            <Button
-              radius='xl'
-              density='comfortable'
-              onClick={() => setForm(toForm(policy))}
-              disabled={saving}
-            >
+            <Button onClick={() => setForm(toForm(policy))} disabled={saving}>
               {t('admin.resources.policy.discard')}
             </Button>
           )}
@@ -279,6 +268,6 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
           )}
         </div>
       </form>
-    </Card>
+    </Panel>
   );
 };

@@ -769,7 +769,7 @@
     },
     "messages": {
       "triesExhausted": "Trang {page} ({stage}) đã dùng hết {used}/{limit} lượt AI. Bạn vẫn có thể tải bản vẽ tay, hoặc nhờ Producer tăng giới hạn lượt của Series.",
-      "insufficientTokens": "Studio không đủ token để giữ chỗ lượt này (cần giữ ~{reserved} token, còn {remaining} token). Không trừ lượt của trang.",
+      "insufficientTokens": "Studio không còn đủ token AI cho lượt này (cần khoảng {reserved}, còn {remaining}). Producer thêm token để dùng tiếp, hoặc bạn vẽ tay. Không trừ lượt của trang.",
       "queueFullFallback": "Hàng đợi vẽ ảnh AI đã đầy. Chờ các lượt đang chạy hoàn tất rồi thử lại.",
       "sheetMissing": "{target} chưa được Editor khoá Canon hoặc thiếu ảnh concept. Chưa gọi AI và chưa trừ token. Nhờ Editor cập nhật model sheet hoặc vẽ tay trang này.",
       "sheetMissingFallbackTarget": "Biến thể Bible của trang",

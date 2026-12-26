@@ -4,8 +4,7 @@ import { useQuery, useQueries } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { SummaryBand, type SummaryBandItem } from '@/shared/ui/dashboard/SummaryBand';
-import { X, AlertTriangle, CalendarClock, CalendarX, CalendarCheck } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Button, Tabs } from '@/shared/ui';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { StudioBoardTabs } from '../components/StudioBoardTabs';
@@ -237,57 +236,36 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
   }, [chaptersQueries, renderNow]);
   const scheduleReady =
     !isSeriesLoading && !isSeriesError && chaptersQueries.every((q) => !q.isLoading);
-  const ofActive = (value: number) =>
-    scheduleReady && scheduleCounts.active > 0
-      ? {
-          value,
-          max: scheduleCounts.active,
-          label: t('producer.schedule.bandOfActive', { value, max: scheduleCounts.active }),
-        }
-      : undefined;
-  const bandValue = (value: number) => (scheduleReady ? value : '…');
-  const scheduleBandItems: SummaryBandItem[] = [
+  const scheduleBandItems = [
     {
       id: 'overdue',
-      icon: <AlertTriangle aria-hidden='true' />,
       label: t('producer.schedule.bandOverdue'),
-      value: bandValue(scheduleCounts.overdue),
+      value: scheduleCounts.overdue,
       tone: 'danger',
-      meter: ofActive(scheduleCounts.overdue),
-      muted: scheduleReady && scheduleCounts.overdue === 0,
       testId: 'schedule-band-overdue',
     },
     {
       id: 'due-soon',
-      icon: <CalendarClock aria-hidden='true' />,
       label: t('producer.schedule.bandDueSoon'),
-      value: bandValue(scheduleCounts.dueSoon),
+      value: scheduleCounts.dueSoon,
       tone: 'default',
-      meter: ofActive(scheduleCounts.dueSoon),
-      muted: scheduleReady && scheduleCounts.dueSoon === 0,
       testId: 'schedule-band-due-soon',
     },
     {
       id: 'no-due',
-      icon: <CalendarX aria-hidden='true' />,
       label: t('producer.schedule.bandNoDue'),
-      value: bandValue(scheduleCounts.noDue),
+      value: scheduleCounts.noDue,
       tone: 'warning',
-      meter: ofActive(scheduleCounts.noDue),
-      muted: scheduleReady && scheduleCounts.noDue === 0,
       testId: 'schedule-band-no-due',
     },
     {
       id: 'on-track',
-      icon: <CalendarCheck aria-hidden='true' />,
       label: t('producer.schedule.bandOnTrack'),
-      value: bandValue(scheduleCounts.onTrack),
+      value: scheduleCounts.onTrack,
       tone: 'default',
-      meter: ofActive(scheduleCounts.onTrack),
-      muted: scheduleReady && scheduleCounts.onTrack === 0,
       testId: 'schedule-band-on-track',
     },
-  ];
+  ].filter((item) => item.value > 0);
   const myDatedCount = React.useMemo(
     () =>
       scope === 'mine'
@@ -332,151 +310,130 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
       className='flex flex-col gap-3.5 px-7 pt-5 pb-10 min-w-0 max-md:p-4'
       data-testid='studio-schedule-view'
     >
-      <PageHeader
-        titleInTopbar={scope === 'studio'}
-        eyebrow={scope === 'studio' ? t('chapterBoard.eyebrow') : undefined}
-        title={t('producer.schedule.pageTitle')}
-        description={
-          scope === 'mine' && view === 'production' && !nothingHasDueDate
-            ? t('producer.schedule.subtitleMine')
-            : undefined
-        }
-        actions={
-          scope === 'studio' ? (
-            <StudioBoardTabs workspaceId={workspaceId} value='schedule' />
-          ) : undefined
-        }
-        accentRule
-      />
-
-      <Tabs
-        aria-label={t('producer.schedule.viewAria')}
-        value={view}
-        onChange={setView}
-        items={[
-          {
-            id: 'production',
-            label: t('producer.schedule.tabProduction'),
-            testId: 'schedule-tab-production',
-          },
-          {
-            id: 'release',
-            label: t('producer.schedule.tabRelease'),
-            testId: 'schedule-tab-release',
-          },
-        ]}
-      />
-
-      {showScheduleBand && (
-        <SummaryBand
-          variant='tinted'
-          aria-label={t('producer.schedule.bandLabel')}
-          data-testid='schedule-summary'
-          items={scheduleBandItems}
-        />
-      )}
-
-      {filteredSeries && (
-        <div
-          className='flex items-center gap-2 text-xs text-studio-ink-muted'
-          data-testid='schedule-series-filter'
-        >
-          <span>{t('producer.schedule.filteredBySeries', { title: filteredSeries.title })}</span>
-          <button
-            type='button'
-            onClick={clearSeriesFilter}
-            className='focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 border border-studio-line bg-studio-paper-pure px-2 py-0.5 font-medium text-studio-ink-muted hover:border-studio-ink hover:bg-studio-hover hover:text-studio-ink'
-          >
-            <X className='size-3.5' aria-hidden='true' />
-            {t('producer.schedule.clearSeriesFilter')}
-          </button>
-        </div>
-      )}
-
-      {!isSeriesLoading && !isSeriesError && seriesList.length === 0 && scope === 'mine' ? (
-        <EmptyState
-          title={t('producer.schedule.noMySeries')}
-          description={t('producer.schedule.noMySeriesHint')}
-          data-testid='schedule-no-my-series'
-        />
-      ) : view === 'release' ? (
-        <Panel emphasis='frame'>
-          {isSeriesLoading ? (
-            <div className='py-8 text-center text-sm text-studio-ink-subtle'>
-              {t('common.loading')}
-            </div>
-          ) : isSeriesError ? (
-            <div className='py-6 text-center text-sm text-studio-danger flex flex-col items-center gap-2'>
-              <span>{t('producer.schedule.loadError')}</span>
-              <Button size='sm' onClick={() => refetchSeries()}>
-                {t('common.retry')}
-              </Button>
-            </div>
-          ) : (
-            <StudioScheduleTab
-              seriesList={seriesList}
-              workspaceId={workspaceId}
-              isProducer
-              embedded
-            />
-          )}
-        </Panel>
-      ) : nothingHasDueDate ? (
-        <Panel
-          emphasis='frame'
-          flush={unreleasedChapterCount > 0}
-          title={t('producer.schedule.noDeadlinesTitle')}
-          data-testid='schedule-empty-dated'
-        >
-          {unreleasedChapterCount > 0 ? (
-            <GanttTimeline
-              seriesData={timelineSeriesData}
-              now={renderNow}
-              onSelectChapter={handleSelectChapter}
-              renderUndatedAction={
-                readOnly
-                  ? undefined
-                  : (seriesId, chapter) => (
-                      <ChapterDueDateForm seriesId={seriesId} chapter={chapter} />
-                    )
-              }
-            />
-          ) : (
-            <p className='text-sm text-studio-ink-muted'>
-              {t('producer.schedule.noDeadlinesDesc')}
-            </p>
-          )}
-        </Panel>
+      {scope === 'studio' ? (
+        <>
+          <h1 className='text-xl font-bold lg:sr-only'>{t('producer.schedule.pageTitle')}</h1>
+          <StudioBoardTabs
+            workspaceId={workspaceId}
+            value='schedule'
+            schedule={{ view, onChange: setView }}
+          />
+        </>
       ) : (
         <>
-          {scope === 'mine' && (
-            <MyDeadlinesPanel
-              workspaceId={workspaceId}
-              seriesId={filteredSeries?.id}
-              hideWhenEmpty
-            />
-          )}
+          <PageHeader
+            title={t('producer.schedule.pageTitle')}
+            description={
+              view === 'production' && !nothingHasDueDate
+                ? t('producer.schedule.subtitleMine')
+                : undefined
+            }
+          />
+          <Tabs
+            idPrefix='studio-schedule'
+            aria-label={t('producer.schedule.viewAria')}
+            value={view}
+            onChange={setView}
+            items={[
+              {
+                id: 'production',
+                label: t('producer.schedule.tabProduction'),
+                testId: 'schedule-tab-production',
+              },
+              {
+                id: 'release',
+                label: t('producer.schedule.tabRelease'),
+                testId: 'schedule-tab-release',
+              },
+            ]}
+          />
+        </>
+      )}
+      <div
+        role='tabpanel'
+        id={'studio-schedule-panel-' + view}
+        aria-labelledby={'studio-schedule-tab-' + view}
+        className='flex flex-col gap-3.5 min-w-0 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_select]:min-h-10 max-sm:[&_a]:min-h-10'
+      >
+        {showScheduleBand && scheduleReady && scheduleBandItems.length > 0 && (
+          <section
+            className='flex flex-wrap gap-x-5 gap-y-1 text-sm text-studio-ink-muted'
+            aria-label={t('producer.schedule.bandLabel')}
+            data-testid='schedule-summary'
+          >
+            {scheduleBandItems.map((item) => (
+              <span
+                key={item.id}
+                data-testid={item.testId}
+                className={item.tone === 'danger' ? 'text-studio-danger' : undefined}
+              >
+                <strong>{item.value}</strong> {item.label}
+              </span>
+            ))}
+          </section>
+        )}
 
+        {filteredSeries && (
+          <div
+            className='flex items-center gap-2 text-xs text-studio-ink-muted'
+            data-testid='schedule-series-filter'
+          >
+            <span>{t('producer.schedule.filteredBySeries', { title: filteredSeries.title })}</span>
+            <button
+              type='button'
+              onClick={clearSeriesFilter}
+              className='focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 border border-studio-line bg-studio-paper-pure px-2 py-0.5 font-medium text-studio-ink-muted hover:border-studio-ink hover:bg-studio-hover hover:text-studio-ink'
+            >
+              <X className='size-3.5' aria-hidden='true' />
+              {t('producer.schedule.clearSeriesFilter')}
+            </button>
+          </div>
+        )}
+
+        {!isSeriesLoading && !isSeriesError && seriesList.length === 0 && scope === 'mine' ? (
+          <EmptyState
+            title={t('producer.schedule.noMySeries')}
+            description={t('producer.schedule.noMySeriesHint')}
+            data-testid='schedule-no-my-series'
+          />
+        ) : view === 'release' ? (
           <Panel emphasis='frame'>
             {isSeriesLoading ? (
-              <div className='py-12 text-center text-sm text-studio-ink-subtle'>
+              <div className='py-8 text-center text-sm text-studio-ink-subtle'>
                 {t('common.loading')}
               </div>
             ) : isSeriesError ? (
-              <div className='py-8 text-center text-sm text-studio-danger flex flex-col items-center gap-2'>
+              <div className='py-6 text-center text-sm text-studio-danger flex flex-col items-center gap-2'>
                 <span>{t('producer.schedule.loadError')}</span>
                 <Button size='sm' onClick={() => refetchSeries()}>
                   {t('common.retry')}
                 </Button>
               </div>
             ) : (
+              <StudioScheduleTab
+                seriesList={seriesList}
+                workspaceId={workspaceId}
+                isProducer
+                embedded
+              />
+            )}
+          </Panel>
+        ) : nothingHasDueDate ? (
+          <Panel
+            emphasis='frame'
+            flush={unreleasedChapterCount > 0}
+            title={
+              showScheduleBand && scheduleReady && scheduleBandItems.length > 0
+                ? undefined
+                : t('producer.schedule.noDeadlinesTitle')
+            }
+            data-testid='schedule-empty-dated'
+          >
+            {unreleasedChapterCount > 0 ? (
               <GanttTimeline
                 seriesData={timelineSeriesData}
                 now={renderNow}
                 onSelectChapter={handleSelectChapter}
-                collapseUndated
-                highlightOverdue
-                autoExpandUndated={autoExpandUndated}
                 renderUndatedAction={
                   readOnly
                     ? undefined
@@ -485,62 +442,109 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
                       )
                 }
               />
+            ) : (
+              <p className='text-sm text-studio-ink-muted'>
+                {t('producer.schedule.noDeadlinesDesc')}
+              </p>
             )}
           </Panel>
+        ) : (
+          <>
+            {scope === 'mine' && (
+              <MyDeadlinesPanel
+                workspaceId={workspaceId}
+                seriesId={filteredSeries?.id}
+                hideWhenEmpty
+              />
+            )}
 
-          {attentionItems.length > 0 && (
-            <Panel
-              emphasis='frame'
-              flush
-              title={t('producer.schedule.attentionTitle')}
-              count={attentionItems.length}
-            >
-              <div className='divide-y divide-studio-line-soft' data-testid='attention-list'>
-                {attentionItems.map((item) => {
-                  const token = phaseTokens[item.phase] || phaseTokens.preProduction;
-                  const phaseLabel = t(token.fullLabelKey, token.defaultFullLabel);
-                  const actionLabel = item.isOverdue
-                    ? t('producer.schedule.overdue')
-                    : `${t('producer.schedule.duePrefix')} ${formatDayMonth(item.dueDate)}`;
-
-                  return (
-                    <div
-                      key={`${item.seriesId}-${item.chapter.id}`}
-                      className='grid grid-cols-[auto_1fr_auto] items-center gap-3 px-5 py-3 hover:bg-studio-hover'
-                    >
-                      <span
-                        className={`size-2 shrink-0 ${
-                          item.isOverdue ? 'bg-studio-danger' : 'bg-studio-accent'
-                        }`}
-                        aria-hidden='true'
-                      />
-
-                      <div className='min-w-0'>
-                        <div className='truncate text-sm font-bold text-studio-ink'>
-                          {item.seriesName} · Ch.{item.chapter.chapterNumber}
-                          {item.chapter.title ? ` · ${item.chapter.title}` : ''}
-                        </div>
-                        <div className='mt-0.5 truncate text-xs text-studio-ink-muted'>
-                          {phaseLabel} · {item.waitText}
-                        </div>
-                      </div>
-
-                      <Button
-                        size='sm'
-                        variant='secondary'
-                        className={`min-h-10 rounded-none ${item.isOverdue ? 'text-studio-danger' : ''}`}
-                        onClick={() => handleSelectChapter(item.seriesId, item.chapter, item.phase)}
-                      >
-                        {actionLabel}
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
+            <Panel emphasis='frame'>
+              {isSeriesLoading ? (
+                <div className='py-12 text-center text-sm text-studio-ink-subtle'>
+                  {t('common.loading')}
+                </div>
+              ) : isSeriesError ? (
+                <div className='py-8 text-center text-sm text-studio-danger flex flex-col items-center gap-2'>
+                  <span>{t('producer.schedule.loadError')}</span>
+                  <Button size='sm' onClick={() => refetchSeries()}>
+                    {t('common.retry')}
+                  </Button>
+                </div>
+              ) : (
+                <GanttTimeline
+                  seriesData={timelineSeriesData}
+                  now={renderNow}
+                  onSelectChapter={handleSelectChapter}
+                  collapseUndated
+                  highlightOverdue
+                  autoExpandUndated={autoExpandUndated}
+                  renderUndatedAction={
+                    readOnly
+                      ? undefined
+                      : (seriesId, chapter) => (
+                          <ChapterDueDateForm seriesId={seriesId} chapter={chapter} />
+                        )
+                  }
+                />
+              )}
             </Panel>
-          )}
-        </>
-      )}
+
+            {attentionItems.length > 0 && (
+              <Panel
+                emphasis='frame'
+                flush
+                title={t('producer.schedule.attentionTitle')}
+                count={attentionItems.length}
+              >
+                <div className='divide-y divide-studio-line-soft' data-testid='attention-list'>
+                  {attentionItems.map((item) => {
+                    const token = phaseTokens[item.phase] || phaseTokens.preProduction;
+                    const phaseLabel = t(token.fullLabelKey, token.defaultFullLabel);
+                    const actionLabel = item.isOverdue
+                      ? t('producer.schedule.overdue')
+                      : `${t('producer.schedule.duePrefix')} ${formatDayMonth(item.dueDate)}`;
+
+                    return (
+                      <div
+                        key={`${item.seriesId}-${item.chapter.id}`}
+                        className='grid grid-cols-[auto_1fr_auto] items-center gap-3 px-5 py-3 hover:bg-studio-hover'
+                      >
+                        <span
+                          className={`size-2 shrink-0 ${
+                            item.isOverdue ? 'bg-studio-danger' : 'bg-studio-accent'
+                          }`}
+                          aria-hidden='true'
+                        />
+
+                        <div className='min-w-0'>
+                          <div className='truncate text-sm font-bold text-studio-ink'>
+                            {item.seriesName} · Ch.{item.chapter.chapterNumber}
+                            {item.chapter.title ? ` · ${item.chapter.title}` : ''}
+                          </div>
+                          <div className='mt-0.5 truncate text-xs text-studio-ink-muted'>
+                            {phaseLabel} · {item.waitText}
+                          </div>
+                        </div>
+
+                        <Button
+                          size='sm'
+                          variant='secondary'
+                          className={`min-h-10 rounded-none ${item.isOverdue ? 'text-studio-danger' : ''}`}
+                          onClick={() =>
+                            handleSelectChapter(item.seriesId, item.chapter, item.phase)
+                          }
+                        >
+                          {actionLabel}
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Panel>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 };

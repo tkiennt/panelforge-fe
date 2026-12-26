@@ -72,6 +72,17 @@ const renderCard = () => {
 describe('StudioPlansCard', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('shows only the error and retry when the catalog fails', async () => {
+    vi.mocked(adminService.getStudioPlans)
+      .mockRejectedValueOnce(new Error('Mất kết nối'))
+      .mockResolvedValueOnce(catalog([STARTER]));
+    renderCard();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Mất kết nối');
+    expect(screen.queryByRole('button', { name: /Thêm gói/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByText('Khởi đầu')).toBeInTheDocument();
+  });
+
   it('lists plans with price, resources, status and sales', async () => {
     vi.mocked(adminService.getStudioPlans).mockResolvedValue(catalog([STARTER]));
     renderCard();

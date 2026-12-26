@@ -1,8 +1,9 @@
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React from 'react';
-import { ChevronRight, Shield } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { AdminUserItem } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, Pagination, TableStateRow } from '@/shared/ui';
+import { Button, Pagination, TableStateRow } from '@/shared/ui';
 import { adminTable } from './adminUiStyles';
 
 interface AdminUserTableProps {
@@ -61,7 +62,7 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
           message={t('admin.users.table.loadError')}
           action={
             onRetry && (
-              <Button radius='xl' density='comfortable' size='sm' onClick={onRetry}>
+              <Button size='sm' onClick={onRetry}>
                 {t('admin.users.table.retry')}
               </Button>
             )
@@ -108,7 +109,7 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
                     open();
                   }}
                   aria-label={t('admin.users.table.open', { name })}
-                  className='font-semibold text-studio-ink text-left break-words hover:text-studio-accent-text focus-visible:outline-2 focus-visible:outline-studio-accent rounded'
+                  className='font-semibold text-studio-ink text-left break-words hover:text-studio-accent-text focus-visible:outline-2 focus-visible:outline-studio-accent rounded-none'
                 >
                   {user.fullName || (
                     <span className='text-studio-ink-subtle font-normal'>
@@ -120,7 +121,7 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
               </div>
             </div>
           </td>
-          <td className={adminTable.td}>
+          <td data-label={t('admin.users.table.colRole')} className={adminTable.td}>
             {admin || user.canCreateStudio ? (
               <span className={admin ? 'font-medium text-studio-ink' : 'text-studio-ink-muted'}>
                 {t(`admin.users.roles.${admin ? 'admin' : 'producer'}`)}
@@ -133,28 +134,21 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
               </>
             )}
           </td>
-          <td className={adminTable.td}>
+          <td data-label={t('admin.users.table.colStatus')} className={adminTable.td}>
             {!user.isActive ? (
-              <Badge radius='md' wrap tone='danger'>
-                {t('admin.users.table.statusLocked')}
-              </Badge>
+              <StatusText tone='rework'>{t('admin.users.table.statusLocked')}</StatusText>
             ) : user.isEmailConfirmed ? (
               <span className='text-studio-ink-subtle'>
                 <span aria-hidden>—</span>
                 <span className='sr-only'>{t('admin.users.table.statusActive')}</span>
               </span>
             ) : (
-              <Badge radius='md' wrap tone='warning'>
-                {t('admin.users.table.statusUnverified')}
-              </Badge>
+              <StatusText tone='todo'>{t('admin.users.table.statusUnverified')}</StatusText>
             )}
           </td>
-          <td className={adminTable.td}>
+          <td data-label={t('admin.users.table.col2fa')} className={adminTable.td}>
             {user.twoFactorEnabled ? (
-              <span className='inline-flex items-center gap-1 whitespace-nowrap text-studio-success'>
-                <Shield className='size-3.5' aria-hidden />
-                {t('admin.users.table.twoFactorEnabled')}
-              </span>
+              <StatusText tone='done'> {t('admin.users.table.twoFactorEnabled')}</StatusText>
             ) : (
               <span className='text-studio-ink-subtle'>
                 <span aria-hidden>—</span>
@@ -162,15 +156,18 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
               </span>
             )}
           </td>
-          <td className={adminTable.td}>{renderProjectRoles(user)}</td>
-          <td className={`${adminTable.td} whitespace-nowrap tabular-nums text-studio-ink-subtle`}>
+          <td data-label={t('admin.users.table.colPlan')} className={adminTable.td}>
+            {renderProjectRoles(user)}
+          </td>
+          <td
+            data-label={t('admin.users.table.colRegisteredAt')}
+            className={`${adminTable.td} whitespace-nowrap tabular-nums text-studio-ink-subtle`}
+          >
             {user.createdAt ? new Date(user.createdAt).toLocaleDateString(locale) : '—'}
           </td>
           <td className={`${adminTable.td} text-right`}>
             <div className='flex items-center justify-end gap-1'>
               <Button
-                radius='xl'
-                density='comfortable'
                 size='sm'
                 onClick={(e) => {
                   e.stopPropagation();
@@ -191,9 +188,9 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
   };
 
   return (
-    <div>
+    <div className='border border-studio-ink bg-studio-paper-pure'>
       <div className={adminTable.wrap}>
-        <table className={adminTable.table}>
+        <table className={`${adminTable.table} admin-rows`}>
           <thead className={adminTable.thead}>
             <tr>
               <th className={adminTable.th}>{t('admin.users.table.colUser')}</th>

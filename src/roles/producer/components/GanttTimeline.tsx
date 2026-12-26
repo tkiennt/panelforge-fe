@@ -165,7 +165,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                 return (
                   <li
                     key={chapter.id}
-                    className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2.5 hover:bg-studio-hover'
+                    className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 max-sm:[&>button]:basis-full py-2.5 hover:bg-studio-hover'
                   >
                     <Pressable
                       onClick={() => onSelectChapter?.(series.id, chapter, phase)}
@@ -249,7 +249,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                     {onRetry && (
                       <Pressable
                         onClick={onRetry}
-                        className='focus-ring ml-2 inline-flex min-h-8 cursor-pointer items-center gap-1 border border-studio-line bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink hover:bg-studio-hover'
+                        className='focus-ring ml-2 inline-flex min-h-10 cursor-pointer items-center gap-1 border border-studio-line bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink hover:bg-studio-hover'
                       >
                         <RotateCw className='size-3' />
                         <span>{t('common.retry', 'Thử lại')}</span>
@@ -362,7 +362,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                           ) : null}
                         </Pressable>
 
-                        <div className='relative flex min-h-8 items-center'>
+                        <div className='relative flex min-h-10 items-center'>
                           {windowInfo.weeks.map((weekDate, i) => {
                             const pct = getTimelinePercent(
                               weekDate,
@@ -384,21 +384,31 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                           />
 
                           {bounds && (
-                            <Pressable
-                              onClick={() => onSelectChapter?.(series.id, chapter, phase)}
-                              className={cn(
-                                'focus-ring z-5 absolute top-2 h-3.5 cursor-pointer transition-opacity',
-                                highlightOverdue && overdue
-                                  ? 'bg-studio-danger hover:opacity-85'
-                                  : BAR_FILL[phase],
-                              )}
-                              style={{
-                                left: `${bounds.left}%`,
-                                width: `${bounds.width}%`,
-                              }}
-                              title={tooltipText}
-                              aria-label={ariaLabel}
-                            />
+                            <>
+                              <Pressable
+                                onClick={() => onSelectChapter?.(series.id, chapter, phase)}
+                                className='peer z-6 absolute inset-y-0 cursor-pointer bg-transparent'
+                                style={{
+                                  left: `${bounds.left}%`,
+                                  width: `${bounds.width}%`,
+                                }}
+                                title={tooltipText}
+                                aria-label={ariaLabel}
+                              />
+                              <span
+                                aria-hidden='true'
+                                className={cn(
+                                  'pointer-events-none z-5 absolute top-1/2 h-3.5 -translate-y-1/2 transition-opacity peer-hover:opacity-85',
+                                  highlightOverdue && overdue
+                                    ? 'bg-studio-danger'
+                                    : BAR_FILL[phase],
+                                )}
+                                style={{
+                                  left: `${bounds.left}%`,
+                                  width: `${bounds.width}%`,
+                                }}
+                              />
+                            </>
                           )}
                           {!dueDate && renderUndatedAction && isChapterEditable(chapter) && (
                             <div className='relative z-20 pl-2'>

@@ -9,6 +9,7 @@ import { SeriesCover } from '@/shared/components/SeriesCover';
 import { useTranslation } from '@/lib/i18n';
 import type { ReaderContextValue } from './readerContext';
 import { SiteHeader } from './SiteHeader';
+import { PendingInvitationBanner } from '../components/PendingInvitationBanner';
 import { SiteFooter } from '@/shared/components/SiteFooter';
 import { InkSearchInput } from '@/roles/guest/landing/homepage/Ink';
 import { useScrollActs } from '@/roles/guest/landing/homepage/useScrollActs';
@@ -146,6 +147,10 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
           animate={{ opacity: 1 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
         >
+          {/* Lời mời chờ: báo ở đầu mỗi trang, trừ trang Thông báo nơi nhận lời. */}
+          {userName && !pathname.startsWith('/catalog/notifications') && (
+            <PendingInvitationBanner />
+          )}
           <Outlet
             context={
               {

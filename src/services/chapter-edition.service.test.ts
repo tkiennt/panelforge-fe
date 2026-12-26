@@ -8,10 +8,10 @@ vi.mock('../api/axiosClient', async (importOriginal) => {
 });
 
 const post = vi.mocked(axiosClient.post);
-const reject = (status: number, code: string) =>
+const reject = (status: number, code: string, error = 'Admin chưa đặt API cho loại việc AI này.') =>
   post.mockRejectedValueOnce({
     message: 'Request failed',
-    response: { status, data: { code, error: 'Admin chưa đặt API cho loại việc AI này.' } },
+    response: { status, data: { code, error } },
   });
 
 describe('chapterEditionService AI translation errors', () => {
@@ -37,11 +37,11 @@ describe('chapterEditionService AI translation errors', () => {
   });
 
   it('maps AI_QUOTA_EXCEEDED and AI_DISABLED to shared AI error messages', async () => {
-    reject(429, 'AI_QUOTA_EXCEEDED');
+    reject(429, 'AI_QUOTA_EXCEEDED', 'Studio đã hết token AI.');
     const quotaErr = await chapterEditionService
       .requestTranslationBatch('c1', 'en', 'p1', ['e1'])
       .catch((e) => e);
-    expect(quotaErr.message).toMatch(/hạn mức sử dụng AI|AI usage quota exceeded/);
+    expect(quotaErr.message).toMatch(/hết token AI|out of AI tokens/);
 
     reject(403, 'AI_DISABLED');
     const disabledErr = await chapterEditionService
