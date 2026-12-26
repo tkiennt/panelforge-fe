@@ -139,8 +139,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
       if (landing?.suggestedLanding === 'AdminDashboard' || role === 'ADMINISTRATOR') {
         navigate('/admin');
       } else if (landing?.suggestedLanding === 'PublicCatalog') {
-        // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
-        navigate('/catalog');
+        // Plan 40 A+ (COL-20): Độc giả vừa đăng ký qua màn chọn khởi đầu.
+        navigate('/start');
       } else {
         navigate('/workspaces');
       }

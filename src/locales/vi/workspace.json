@@ -571,6 +571,27 @@
       "dutiesTitle": "Công việc của vai trò này",
       "afterAccept": "Sau khi nhận, tài khoản của bạn thành thành viên Studio. Bạn vẫn đọc truyện, giữ Ví và Thư viện như cũ."
     },
+    "start": {
+      "title": "Bạn muốn bắt đầu từ đâu?",
+      "subtitle": "Cả ba lối vẫn có trên thanh đầu trang để dùng sau.",
+      "write": {
+        "title": "Viết truyện ngay",
+        "desc": "Mở Bàn viết riêng, tạo Series và soạn kịch bản. Miễn phí, không cần mua gói.",
+        "action": "Viết truyện ngay"
+      },
+      "read": {
+        "title": "Đọc truyện",
+        "desc": "Xem thư viện truyện đã phát hành, mở khoá chương bằng Ví.",
+        "action": "Đọc truyện"
+      },
+      "studio": {
+        "title": "Mở Studio",
+        "desc": "Mua gói để lập Studio, tạo Series và mời ê-kíp sản xuất.",
+        "action": "Xem các gói"
+      },
+      "invited": "Được Studio mời?",
+      "viewInvitations": "Xem lời mời"
+    },
     "welcome": {
       "eyebrow": "Đã nhận lời mời",
       "title": "Chào mừng bạn đến {studio}",

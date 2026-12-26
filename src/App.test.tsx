@@ -281,6 +281,39 @@ describe('App Integration Smoke Test', () => {
     });
   });
 
+  it('plan 40 A+: Độc giả vừa đăng ký vào màn chọn khởi đầu /start, không vào /catalog', async () => {
+    window.history.pushState({}, '', '/register');
+    vi.spyOn(authService, 'register').mockResolvedValue({ message: 'ok' } as never);
+    vi.spyOn(authService, 'verifyEmail').mockResolvedValue({
+      user: { id: 'u-new', fullName: 'Người Mới', email: 'new@panelforge.com', role: 'User' },
+    } as never);
+    vi.spyOn(authService, 'getLandingContext').mockResolvedValue({
+      suggestedLanding: 'PublicCatalog',
+    } as never);
+    const { container } = renderApp();
+
+    const fill = async (sel: string, value: string) => {
+      const input = await waitFor(() => {
+        const el = container.ownerDocument.querySelector(sel) as HTMLInputElement | null;
+        expect(el).not.toBeNull();
+        return el!;
+      }, { timeout: 15000 });
+      fireEvent.change(input, { target: { value } });
+    };
+    await fill('#register-fullname', 'Người Mới');
+    await fill('#register-email', 'new@panelforge.com');
+    await fill('#register-password', 'Manga@2026');
+    await fill('#register-confirm-password', 'Manga@2026');
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký tài khoản' }));
+    await fill('#register-pin', '123456');
+    fireEvent.click(screen.getByRole('button', { name: /Xác thực/i }));
+
+    await waitFor(() => expect(window.location.pathname).toBe('/start'));
+    expect(
+      await screen.findByText('Bạn muốn bắt đầu từ đâu?', undefined, { timeout: 15000 }),
+    ).toBeInTheDocument();
+  }, 30000);
+
   it('BẢO MẬT: đăng xuất xoá cache TanStack Query để user đăng nhập sau trên cùng tab không thấy dữ liệu cũ', async () => {
     window.history.pushState({}, '', '/workspaces');
     localStorage.setItem('token', unsignedJwt('User'));
