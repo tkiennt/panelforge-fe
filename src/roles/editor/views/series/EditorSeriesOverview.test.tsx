@@ -177,15 +177,18 @@ describe('E04 · EditorSeriesOverview', () => {
     );
   });
 
-  it('KPI Chờ bạn duyệt chỉ đếm mục của series này và liệt kê loại có mặt', async () => {
+  it('không lặp thông tin series và danh sách chờ', async () => {
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(
       progress([chapter({ chapterId: 'ch-12', chapterNumber: 12, title: 'Cơn bão đầu mùa' })]),
     );
     renderView();
 
-    expect(await screen.findByText(/Manga/)).toBeInTheDocument();
-    expect(screen.getByText('Chờ bạn duyệt')).toBeInTheDocument();
-    expect(screen.getByText('Phác thảo · Trang')).toBeInTheDocument();
+    expect(await screen.findByTestId('kpi-link-waiting')).toHaveAttribute(
+      'href',
+      expect.stringContaining('review-queue'),
+    );
+    expect(screen.queryByText(/Manga/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Phác thảo · Trang')).not.toBeInTheDocument();
   });
 
   it('biến thể Editor không có nút “+ Chương” và không có lượt đọc', async () => {
@@ -193,7 +196,7 @@ describe('E04 · EditorSeriesOverview', () => {
       progress([chapter({ chapterId: 'ch-12', chapterNumber: 12 })]),
     );
     renderView();
-    await screen.findByText(/Manga/);
+    await screen.findByTestId('panel-stage-progress');
 
     expect(screen.queryByRole('button', { name: /chương/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Lượt đọc/i)).not.toBeInTheDocument();
@@ -344,7 +347,7 @@ describe('E04 · EditorSeriesOverview', () => {
       progress([chapter({ chapterId: 'ch-12', chapterNumber: 12, title: 'Cơn bão đầu mùa' })]),
     );
     renderView();
-    await screen.findByText(/Manga/);
+    await screen.findByTestId('panel-stage-progress');
     expect(await screen.findByText('Chưa phân loại')).toBeInTheDocument();
   });
 });

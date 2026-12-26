@@ -542,6 +542,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
             chapterInfo={{ chapter: selectedChapter, phase }}
             seriesId={seriesId}
             role='viewer'
+            contributorRole={role}
             currentPage={Number(searchParams.get('page')) || 1}
             onSelectPage={(page, options) =>
               setSearchParams(

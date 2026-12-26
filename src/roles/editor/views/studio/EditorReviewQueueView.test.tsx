@@ -213,17 +213,17 @@ describe('E02 · EditorReviewQueueView', () => {
     ).toBeInTheDocument();
 
     fireEvent.change(seriesSelect, { target: { value: 'ser-ttd' } });
-    expect(await screen.findByTestId('column-empty-PreProduction')).toBeInTheDocument();
-    expect(screen.getByTestId('column-empty-Production')).toBeInTheDocument();
+    expect(screen.queryByTestId('queue-column-PreProduction')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('queue-column-Production')).not.toBeInTheDocument();
     expect(screen.getByTestId('queue-card-q-trans-1')).toBeInTheDocument();
 
     fireEvent.change(seriesSelect, { target: { value: 'ser-ksg' } });
     expect(chapterSelect).not.toBeDisabled();
     // Ch.12 có 1 mục chờ bạn; Ch.13 chỉ có mục chờ người khác
     expect(within(chapterSelect).getByRole('option', { name: 'Ch.12 (1)' })).toBeInTheDocument();
-    expect(within(chapterSelect).getByRole('option', { name: 'Ch.13 (0)' })).toBeInTheDocument();
+    expect(within(chapterSelect).getByRole('option', { name: 'Ch.13' })).toBeInTheDocument();
     fireEvent.change(chapterSelect, { target: { value: 'ch-12' } });
-    expect(await screen.findByTestId('column-empty-PreProduction')).toBeInTheDocument();
+    expect(screen.queryByTestId('queue-column-PreProduction')).not.toBeInTheDocument();
     expect(screen.queryByTestId('waiting-others-PreProduction')).not.toBeInTheDocument();
     expect(screen.getByTestId('queue-card-q-page-1')).toBeInTheDocument();
 
@@ -239,7 +239,7 @@ describe('E02 · EditorReviewQueueView', () => {
     expect(screen.getByTestId('review-queue-kind-filter')).toHaveValue('Page');
   });
 
-  it('thời gian chờ đổi màu theo độ lâu: quá 2 ngày rose, dưới 1 ngày trung tính', async () => {
+  it('thời gian chờ đổi màu theo độ lâu: quá 2 ngày đỏ, dưới 1 ngày trung tính', async () => {
     renderView({
       queue: [
         {

@@ -159,13 +159,13 @@ describe('E07–E08 · ScriptTab', () => {
     expect(await screen.findByText('Writer chưa gửi bản thảo đầu tiên')).toBeInTheDocument();
   });
 
-  it('chip Series Bible đếm số mục chưa canon từ readiness', async () => {
+  it('chỉ nêu số mục chưa canon một lần cạnh tab Series Bible', async () => {
     renderTab(chapterOf({ scriptStatus: 'InReview' }));
     expect(
       await screen.findByText('3 mục Bible dùng trong chương chưa có canon'),
     ).toBeInTheDocument();
     const bibleTab = screen.getByRole('tab', { name: /Series Bible/ });
-    expect(bibleTab).toHaveTextContent('3');
+    expect(bibleTab).not.toHaveTextContent('3');
   });
 
   it('crowd entries are exempt: no "Chưa có Canon" chip in the chapter cast list', async () => {
@@ -336,13 +336,11 @@ describe('E07–E08 · ScriptTab', () => {
     expect(commentList.getByText('Fixed in v3 comment')).toBeInTheDocument();
     expect(commentList.queryByText('V3 open comment')).not.toBeInTheDocument();
 
-    // Changing version clears filter and updates counts (0 fixed is plain text, not a button)
+    // Changing version clears filter and updates counts (zero counts are hidden)
     fireEvent.change(screen.getByLabelText('Phiên bản'), { target: { value: 'ver-2' } });
     expect(screen.queryByTestId('script-comments-filter')).not.toBeInTheDocument();
     expect(screen.getByTestId('version-open-comments-btn')).toHaveTextContent('1 góp ý mở');
     expect(screen.queryByTestId('version-resolved-comments-btn')).not.toBeInTheDocument();
-    expect(screen.getByTestId('version-resolved-comments-count')).toHaveTextContent(
-      '0 góp ý đã sửa',
-    );
+    expect(screen.queryByText('0 góp ý đã sửa')).not.toBeInTheDocument();
   });
 });

@@ -1,9 +1,8 @@
 import React, { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookCheck, CheckCircle2 } from 'lucide-react';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { useTranslation } from '@/lib/i18n';
 import { Button } from '@/shared/ui/Button';
-import { cn } from '@/lib/utils';
 import { assignmentService } from '@/services/assignment.service';
 import { authService } from '@/services/auth.service';
 import { taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
@@ -87,29 +86,9 @@ export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
   return (
     <section
       data-testid='chapter-review-bar'
-      className={cn(
-        'flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 transition-colors',
-        isConfirmed
-          ? 'border-studio-success/40 bg-studio-mint-soft'
-          : allFinal
-            ? 'border-studio-accent-border bg-studio-accent-soft/80 shadow-xs'
-            : 'border-studio-line-soft bg-studio-paper-pure',
-      )}
+      className='flex flex-wrap items-center gap-3 border border-studio-ink bg-studio-paper-pure px-4 py-3'
     >
-      <span
-        className={cn(
-          'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-          isConfirmed
-            ? 'bg-studio-success text-studio-paper-pure'
-            : allFinal
-              ? 'bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover'
-              : 'bg-studio-hover text-studio-ink-muted',
-        )}
-        aria-hidden='true'
-      >
-        <BookCheck className='w-4 h-4' />
-      </span>
-      <div className='min-w-0 flex-1'>
+      <div className='min-w-0 flex-1 max-sm:basis-full'>
         <p className='text-sm font-semibold text-studio-ink'>
           {t('production.readTab.chapterReview.title')}
           <span className='ml-2 text-xs font-medium text-studio-ink-subtle'>
@@ -132,21 +111,24 @@ export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
         )}
       </div>
       {isConfirmed ? (
-        <span className='inline-flex items-center gap-1 text-xs font-semibold text-studio-success'>
-          <CheckCircle2 className='w-3.5 h-3.5' aria-hidden='true' />
-          {t('production.readTab.chapterReview.confirmed')}
-        </span>
+        <StatusText tone='done'>{t('production.readTab.chapterReview.confirmed')}</StatusText>
       ) : (
         <div className='flex items-center gap-2'>
           {onOpenReadTab && (
-            <Button size='sm' variant='secondary' onClick={onOpenReadTab}>
+            <Button
+              size='sm'
+              className='max-sm:min-h-10'
+              variant='secondary'
+              onClick={onOpenReadTab}
+            >
               {t('production.tabs.read', 'Đọc chương')}
             </Button>
           )}
           {canConfirm && !assignedToOther && (
             <Button
               size='sm'
-              variant='primary'
+              variant={!allFinal || confirm.isPending ? 'secondary' : 'primary'}
+              className='max-sm:min-h-10 disabled:border disabled:border-studio-line-control'
               loading={confirm.isPending}
               disabled={!allFinal || confirm.isPending}
               onClick={() => confirm.mutate()}

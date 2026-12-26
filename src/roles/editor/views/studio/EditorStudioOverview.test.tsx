@@ -111,7 +111,7 @@ describe('E01 · EditorStudioOverview', () => {
           entryName: 'Kai',
           title: 'Kai',
           subtitle: 'Thiết lập nhân vật',
-          waitingSince: new Date(Date.now() - 48 * 3600 * 1000).toISOString(), // 2 ngày trước
+          waitingSince: new Date(Date.now() - 49 * 3600 * 1000).toISOString(), // quá 48 giờ
           target: { screen: 'E05', entryId: 'kai-1' },
         },
         {
@@ -195,13 +195,11 @@ describe('E01 · EditorStudioOverview', () => {
 
     // 1. Header
     expect(screen.getByText(/Chào Lan Chi/i)).toBeInTheDocument();
-    expect(
-      await screen.findByText('1 Series cần chia việc Bible · 1 Series có việc chờ bạn duyệt'),
-    ).toBeInTheDocument();
+
     expect(screen.getByTestId('open-review-queue-btn')).toBeInTheDocument();
 
     // 2. KPI Cards
-    expect(screen.getByTestId('kpi-waiting-review')).toBeInTheDocument();
+    expect(screen.queryByTestId('kpi-waiting-review')).not.toBeInTheDocument();
     expect(screen.getByTestId('kpi-open-cr')).toBeInTheDocument();
     expect(screen.getByTestId('kpi-disputed')).toBeInTheDocument();
     expect(screen.getByTestId('kpi-avg-hours')).toBeInTheDocument();
@@ -221,9 +219,9 @@ describe('E01 · EditorStudioOverview', () => {
       'href',
       expect.stringContaining('/series/ser-ksg/bible?view=production'),
     );
-    expect(screen.getByTestId('series-work-review-ser-ksg')).toHaveTextContent(
-      'Ch.12 · 1 mục Bible',
-    );
+    expect(
+      within(screen.getByTestId('series-work-review-ser-ksg')).getByRole('link'),
+    ).toHaveAttribute('href', expect.stringContaining('review-queue'));
     expect(screen.getByTestId('series-work-review-ser-ttd')).toHaveTextContent('Không có');
     expect(screen.queryByText(/Series bạn phụ trách duyệt/i)).not.toBeInTheDocument();
   });
@@ -249,7 +247,7 @@ describe('E01 · EditorStudioOverview', () => {
     const items = within(panel).getAllByTestId(/^do-now-item-/);
     expect(items).toHaveLength(2);
 
-    // Mục 1 chờ 2 ngày (q-1) đứng trước mục 2 chờ 5 giờ (q-2)
+    // Mục 1 chờ 49 giờ (q-1) đứng trước mục 2 chờ 5 giờ (q-2)
     expect(items[0]).toHaveTextContent('Kai');
     expect(items[1]).toHaveTextContent('Ch.12 · Tr.1–3');
     expect(items[0]).toHaveAttribute('data-severity', 'bad');

@@ -27,12 +27,9 @@ import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { DataTable } from '@/shared/ui/DataTable';
-import { CountChip } from '@/shared/ui/CountChip';
 import {
   FilterChips,
   HBarList,
-  KpiCard,
-  KpiRow,
   Panel,
   PhaseBar,
   PhasePill,
@@ -47,10 +44,9 @@ import { chapterStatusToPhase } from '@/shared/lib/productionPhase';
 import { pipelineService } from '@/services/pipeline.service';
 import { getSeriesReviewStatsQueryKey, useEditorQueue } from '@/roles/editor/hooks';
 import { phasePercents } from '@/roles/editor/utils/chapterProgress';
-import { countQueueByKind, queueToNeedsYouItems } from '@/roles/editor/utils/queueNeedsYou';
+import { queueToNeedsYouItems } from '@/roles/editor/utils/queueNeedsYou';
 import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
 import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
-import { QueueKindRing } from '@/roles/editor/views/studio/QueueKindRing';
 import { NeedsYouPanel } from '@/shared/features/needs-you/NeedsYouPanel';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { StageGateMarker } from '@/shared/features/production/StageGateMarker';
@@ -58,9 +54,6 @@ import {
   buildPipelineSummary,
   type PipelineStageSummary,
 } from '@/shared/features/production/pipelineSummary';
-
-const KPI_LINK_CLASS = 'focus-ring block rounded-xl';
-const KPI_CARD_LINK_CLASS = 'h-full hover:border-studio-line-control';
 
 export interface EditorSeriesOverviewProps {
   workspaceRole?: string | null;
@@ -218,9 +211,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
 
   const [mountedAt] = useState(() => Date.now());
   const seriesQueue = editorQueue.queue.filter((q) => q.seriesId === seriesId);
-  const kindsPresent = Array.from(new Set(seriesQueue.map((q) => q.kind)));
-  const queueReady = !editorQueue.isLoading && !editorQueue.isError;
-  const allHandled = queueReady && seriesQueue.length === 0;
+
   const queueIncomplete = t('workspace.editorOverview.queueIncomplete');
   const needsYouItems = queueToNeedsYouItems(seriesQueue, {
     t,
@@ -230,7 +221,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
     actionLabel: t('production.seriesOverview.needsYou.open', 'Mở'),
     withSeriesTitle: false,
   });
-  const series = seriesQuery.data;
+
   const dashboard = dashboardQuery.data;
 
   const reasons = reviewReasons(reviewStatsQuery.data?.reasons, lang);
@@ -245,23 +236,6 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
   );
   const disputedCount = seriesQueue.filter((q) => q.kind === 'Dispute').length;
   const reviewQueueHref = buildSeriesReviewQueueUrl(workspaceId, seriesId);
-
-  const subtitle = [
-    series?.format,
-    series?.readingDirection != null
-      ? t(
-          `production.seriesOverview.direction.${String(series.readingDirection)}`,
-          String(series.readingDirection),
-        )
-      : null,
-    t(
-      'production.seriesOverview.activeChapters',
-      { count: chapters.length },
-      `${chapters.length} chương đang làm`,
-    ),
-  ]
-    .filter(Boolean)
-    .join(' · ');
 
   const openChapter = (chapter: ChapterRow) =>
     navigate(buildChapterProductionUrl(workspaceId, seriesId, { chapterId: chapter.chapterId }));
@@ -299,6 +273,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
 
   const renderStageBar = (stg: PipelineStageSummary, chapterId: string) => (
     <StageStackBar
+      className='[&_[data-status]]:rounded-none [&_[data-status=done]]:bg-studio-ink [&_[data-status=review]]:bg-studio-ink/70 [&_[data-status=doing]]:bg-studio-ink/40 [&_[data-status=todo]]:bg-studio-ink/15 max-sm:[&_[data-testid=stage-stack-track]]:h-10'
       key={stg.id}
       data-testid={`stage-bar-${stg.id}`}
       label={
@@ -306,7 +281,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           type='button'
           onClick={() => openStageGrid(chapterId, stg.id)}
           title={t('production.seriesOverview.openStageGrid', { stage: stg.name })}
-          className='focus-ring max-w-full cursor-pointer truncate rounded text-left hover:text-studio-ink hover:underline'
+          className='focus-ring min-h-10 min-w-10 max-w-full cursor-pointer truncate rounded-none text-left hover:text-studio-ink hover:underline'
         >
           {stg.name}
         </button>
@@ -353,8 +328,16 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
   }, [reviewStatsQuery.data, lang]);
   const weeklyTotal = weeklyDecisions.reduce((sum, d) => sum + (d.total ?? 0), 0);
   const weeklySeries: StackedBarSeries[] = [
-    { key: 'approved', label: t('production.seriesOverview.approved', 'Đạt'), tone: 'ok' },
-    { key: 'rejected', label: t('production.seriesOverview.rejected', 'Trả'), tone: 'bad' },
+    {
+      key: 'approved',
+      label: t('production.seriesOverview.approved', 'Đạt'),
+      className: 'fill-studio-ink',
+    },
+    {
+      key: 'rejected',
+      label: t('production.seriesOverview.rejected', 'Trả'),
+      className: 'fill-studio-line-control',
+    },
   ];
 
   const sortedChapters = useMemo(() => {
@@ -391,11 +374,12 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
     );
 
   return (
-    <div className='space-y-3.5 px-7 pb-10 pt-5 max-md:p-4' data-testid='editor-series-overview'>
-      {/* Tên series nằm trên SeriesHeader (RDS-V01); ở đây chỉ giữ dòng phụ. */}
-      <p className='text-xs text-studio-ink-muted'>{subtitle}</p>
-
+    <div
+      className='max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 space-y-3.5 px-7 pb-10 pt-5 max-md:p-4'
+      data-testid='editor-series-overview'
+    >
       <NeedsYouPanel
+        className='border border-studio-ink bg-studio-paper-pure px-4 py-3 [&_[data-testid=panel-count]]:rounded-none [&_[data-testid=panel-count]]:bg-transparent [&_li[data-severity=warn]>span:first-child]:text-studio-ink-muted'
         items={needsYouItems}
         isLoading={editorQueue.isLoading}
         error={editorQueue.isError ? { onRetry: () => void editorQueue.refetch() } : null}
@@ -426,71 +410,56 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
         }}
       />
 
-      <section
-        className='space-y-2'
-        aria-label={t('workspace.overviewScope.editorSeries')}
-        data-testid='overview-kpi-scope'
-      >
-        <KpiRow>
-          <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
-            <KpiCard
-              className={KPI_CARD_LINK_CLASS}
-              label={t('production.seriesOverview.kpi.waiting', 'Chờ bạn duyệt')}
-              value={queueReady ? seriesQueue.length : '—'}
-              subLine={
-                editorQueue.isError
-                  ? queueIncomplete
-                  : allHandled
-                    ? t('production.seriesOverview.allHandled', 'Đã xử lý hết')
-                    : kindsPresent
-                        .map((k) => t(`production.seriesOverview.kind.${k}`, k))
-                        .join(' · ')
-              }
-              subLineTone={allHandled ? 'ok' : 'muted'}
-              visual={queueReady && <QueueKindRing counts={countQueueByKind(seriesQueue)} />}
-            />
+      <div className='space-y-2 border border-studio-ink bg-studio-paper-pure px-4 py-3 [&_.group>div]:rounded-none [&_.group>div>div]:rounded-none [&_.group>div>div]:bg-studio-ink [&_h3]:text-sm'>
+        <section
+          className='flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-studio-ink-muted tabular-nums'
+          aria-label={t('workspace.overviewScope.editorSeries')}
+          data-testid='overview-kpi-scope'
+        >
+          <Link
+            to={reviewQueueHref}
+            className='focus-ring inline-flex min-h-10 items-center font-semibold text-studio-ink underline underline-offset-4'
+            data-testid='kpi-link-waiting'
+          >
+            {t('workspace.editorOverview.openQueue')}
+            {editorQueue.isError && ' · ' + queueIncomplete}
           </Link>
-          {!reviewStatsQuery.isError && (
-            <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-open-cr'>
-              <KpiCard
-                className={KPI_CARD_LINK_CLASS}
-                label={t('production.seriesOverview.kpi.openCr', 'Yêu cầu sửa đang mở')}
-                value={reviewStatsQuery.isPending ? '…' : openChangeRequests}
-                subLine={t('production.seriesOverview.kpi.wholeSeriesNote', 'tính cho cả Series')}
-                data-testid='kpi-open-cr'
-              />
+          {chapters.length > 0 && (
+            <span>{t('production.seriesOverview.activeChapters', { count: chapters.length })}</span>
+          )}
+          {!reviewStatsQuery.isError && openChangeRequests > 0 && (
+            <Link
+              to={reviewQueueHref}
+              className='focus-ring inline-flex min-h-10 items-center hover:underline'
+              data-testid='kpi-link-open-cr'
+            >
+              <span data-testid='kpi-open-cr'>
+                {t('production.seriesOverview.kpi.openCr')} <strong>{openChangeRequests}</strong>
+              </span>
             </Link>
           )}
           {aiMarksPending > 0 && (
-            <KpiCard
-              label={t('production.seriesOverview.kpi.aiMarksPending')}
-              value={<span className='text-violet-700 dark:text-violet-300'>{aiMarksPending}</span>}
-              subLine={t('production.seriesOverview.kpi.aiMarksPendingNote')}
+            <span
               data-testid='kpi-ai-marks-pending'
-            />
+              title={t('production.seriesOverview.kpi.aiMarksPendingNote')}
+            >
+              {t('production.seriesOverview.kpi.aiMarksPending')} <strong>{aiMarksPending}</strong>
+            </span>
           )}
-          {editorQueue.disputedCount != null && (
-            <KpiCard
-              label={t('production.seriesOverview.kpi.disputed', 'Đang tranh luận')}
-              value={
-                <span className={cn(disputedCount > 0 && 'text-studio-danger')}>
-                  {disputedCount}
-                </span>
-              }
-              subLineTone={disputedCount > 0 ? 'bad' : 'muted'}
-              data-testid='kpi-disputed'
-            />
+          {editorQueue.disputedCount != null && disputedCount > 0 && (
+            <span data-testid='kpi-disputed'>
+              {t('production.seriesOverview.kpi.disputed')} <strong>{disputedCount}</strong>
+            </span>
           )}
-          {dashboard?.avgRevisionRound != null && (
-            <KpiCard
-              label={t('production.seriesOverview.kpi.avgRound', 'Vòng sửa trung bình')}
-              value={numberFmt.format(dashboard.avgRevisionRound)}
-              subLine={t('production.seriesOverview.kpi.avgRoundNote', 'trên yêu cầu đang mở')}
-            />
+          {!!dashboard?.avgRevisionRound && (
+            <span title={t('production.seriesOverview.kpi.avgRoundNote')}>
+              {t('production.seriesOverview.kpi.avgRound')}{' '}
+              <strong>{numberFmt.format(dashboard.avgRevisionRound)}</strong>
+            </span>
           )}
-        </KpiRow>
-      </section>
-
+        </section>
+        {reviewStatsQuery.data && <ReviewInsights stats={reviewStatsQuery.data} />}
+      </div>
       {reviewStatsQuery.isError && (
         <Alert
           tone='warning'
@@ -504,9 +473,9 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
         />
       )}
 
-      {reviewStatsQuery.data && <ReviewInsights stats={reviewStatsQuery.data} />}
-      <div className='grid grid-cols-1 gap-3.5 lg:grid-cols-2'>
+      <div className='grid grid-cols-1 gap-3.5 lg:grid-cols-2 [&>*:only-child]:col-span-full'>
         <Panel
+          emphasis='frame'
           title={
             productionChapter
               ? t('production.seriesOverview.stageProgress', {
@@ -518,6 +487,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                   'Tiền sản xuất · điều kiện để Producer bắt đầu',
                 )
           }
+          className='[&_[data-testid=stage-gate-layout]]:text-studio-ink-muted'
           data-testid='panel-stage-progress'
         >
           {chaptersSource.isLoading ? (
@@ -561,7 +531,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                 {pipelineSummary.stagesAfterGate.map((stg) =>
                   renderStageBar(stg, productionChapter.chapterId),
                 )}
-                <StageLegend />
+                <StageLegend className='flex-wrap [&_span]:rounded-none [&>div>div:nth-child(1)>span:first-child]:bg-studio-ink [&>div>div:nth-child(2)>span:first-child]:bg-studio-ink/70 [&>div>div:nth-child(3)>span:first-child]:bg-studio-ink/40 [&>div>div:nth-child(5)>span:first-child]:bg-studio-ink/15' />
               </div>
             ) : (
               <p className='py-6 text-center text-xs text-studio-ink-subtle'>
@@ -582,14 +552,14 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                   <li key={c.chapterId}>
                     <Link
                       to={buildScriptReviewUrl(workspaceId, seriesId, c.chapterId)}
-                      className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-xs hover:bg-studio-hover'
+                      className='focus-ring flex flex-wrap items-center gap-3 min-h-10 px-2 py-1.5 text-xs hover:bg-studio-hover'
                     >
                       <span
                         className={cn(
-                          'h-2 w-2 rounded-full',
+                          'h-2 w-2 rounded-none',
                           passed === READINESS_GROUPS.length
-                            ? 'bg-studio-success'
-                            : 'bg-studio-warning',
+                            ? 'bg-studio-ink'
+                            : 'bg-studio-line-control',
                         )}
                         aria-hidden='true'
                       />
@@ -608,10 +578,10 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                             <span
                               key={g}
                               className={cn(
-                                'inline-flex items-center gap-0.5 rounded-full border px-1.5',
+                                'inline-flex items-center gap-0.5 px-1.5',
                                 groupPassed(checks, g)
-                                  ? 'border-studio-success/40 bg-studio-mint-soft text-studio-success'
-                                  : 'border-studio-warning-line bg-studio-warning-soft text-studio-warning',
+                                  ? 'text-studio-ink'
+                                  : 'text-studio-ink-muted',
                               )}
                             >
                               {groupPassed(checks, g) ? (
@@ -633,47 +603,41 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           )}
         </Panel>
 
-        <Panel
-          title={t('production.seriesOverview.weeklyDecisions', 'Lượt duyệt theo tuần · 4 tuần')}
-          note={t('production.seriesOverview.kpi.wholeSeriesNote', 'tính cho cả Series')}
-          data-testid='panel-weekly-decisions'
-        >
-          {reviewStatsQuery.isPending ? (
-            <Skeleton className='h-32 w-full' />
-          ) : reviewStatsQuery.isError ? (
-            <Alert
-              tone='danger'
-              title={t('production.seriesOverview.kpi.statsError', 'Không tải được số liệu duyệt')}
-              action={
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  onClick={() => void reviewStatsQuery.refetch()}
-                >
-                  {t('production.retry', 'Thử lại')}
-                </Button>
-              }
-            />
-          ) : weeklyTotal === 0 ? (
-            <p className='py-6 text-center text-xs text-studio-ink-subtle'>
-              {t('production.seriesOverview.noData', 'Chưa có dữ liệu')}
-            </p>
-          ) : (
-            <StackedBarChart data={weeklyDecisions} series={weeklySeries} height={150} />
-          )}
-        </Panel>
+        {!reviewStatsQuery.isError && (weeklyTotal > 0 || reviewStatsQuery.isPending) && (
+          <Panel
+            emphasis='frame'
+            title={t('production.seriesOverview.weeklyDecisions', 'Lượt duyệt theo tuần · 4 tuần')}
+            note={t('production.seriesOverview.kpi.wholeSeriesNote', 'tính cho cả Series')}
+            data-testid='panel-weekly-decisions'
+          >
+            {reviewStatsQuery.isPending ? (
+              <Skeleton className='h-32 w-full' />
+            ) : (
+              <StackedBarChart data={weeklyDecisions} series={weeklySeries} height={150} />
+            )}
+          </Panel>
+        )}
 
         {reasons.length > 0 && (
           <Panel
+            emphasis='frame'
             className='lg:col-span-2'
             title={t('production.seriesOverview.reasons', 'Lý do yêu cầu sửa · tháng này')}
           >
-            <HBarList items={reasons.map((r) => ({ label: r.label, value: r.value }))} />
+            <HBarList
+              items={reasons.map((r) => ({
+                label: r.label,
+                value: r.value,
+                className: 'bg-studio-ink',
+              }))}
+            />
           </Panel>
         )}
       </div>
 
       <Panel
+        emphasis='frame'
+        headerClassName='flex-wrap [&>div]:max-w-full'
         title={t(
           'production.seriesOverview.chaptersTitle',
           'Các chương đang làm · bấm để mở chương',
@@ -741,7 +705,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                         to={buildChapterProductionUrl(workspaceId, seriesId, {
                           chapterId: c.chapterId,
                         })}
-                        className='font-semibold text-studio-ink hover:underline'
+                        className='inline-flex min-h-10 items-center font-semibold text-studio-ink hover:underline'
                         onClick={(e) => e.stopPropagation()}
                       >
                         {`${t('production.chapterShort', 'Ch.')}${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
@@ -759,7 +723,10 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                     </td>
                     <td className='p-2'>
                       {c.progress ? (
-                        <PhaseBar phases={phasePercents(c.progress)} />
+                        <PhaseBar
+                          className='[&_[role=progressbar]>div]:bg-studio-ink [&_[role=progressbar]>div:nth-child(2)]:opacity-60 [&_[role=progressbar]>div:nth-child(3)]:opacity-30'
+                          phases={phasePercents(c.progress)}
+                        />
                       ) : (
                         <span className='text-studio-ink-subtle'>—</span>
                       )}
@@ -767,7 +734,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                     <td className='p-2 text-xs text-studio-ink-subtle'>{statusText(c)}</td>
                     <td className='p-2'>
                       {waiting > 0 ? (
-                        <CountChip>{waiting}</CountChip>
+                        <span className='text-sm font-semibold'>{waiting}</span>
                       ) : (
                         <span className='text-studio-ink-subtle'>—</span>
                       )}

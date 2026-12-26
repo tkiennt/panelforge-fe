@@ -73,7 +73,7 @@
     "lockedNote": "Artwork and layout are locked from original — only review text in bubbles.",
     "lettererLabel": "Letterer",
     "bubblesLabel": "Translated bubbles",
-    "bubbles": "Bubbles {done}/{total}",
+    "bubbles": "Translated bubbles {done}/{total}",
     "previousComment": "Previous revision comment:",
     "requestFix": "Request text fix…",
     "sendFix": "Request changes",
@@ -1354,9 +1354,9 @@
     "dialogue": "Dialogue",
     "commentsHeading": "Comments",
     "tabsAria": "Filter comments by status",
-    "tabOpen": "Open ({n})",
-    "tabClosed": "Closed ({n})",
-    "tabUnresolved": "Not handled ({n})"
+    "tabOpen": "Open",
+    "tabClosed": "Closed",
+    "tabUnresolved": "Not handled"
   },
   "scriptBible": {
     "castError": "Could not load the chapter cast",

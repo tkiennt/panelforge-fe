@@ -13,9 +13,10 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
-import { DataTable, ProgressBar } from '@/shared/ui';
-import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
-import { getLangToken, getLanguageName } from '@/shared/ui/dashboard/statusTokens';
+import { DataTable } from '@/shared/ui';
+import { Tabs } from '@/shared/ui/Tabs';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
+import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import { useToast } from '@/shared/context/ToastContext';
 import { editionPagesKey } from '@/shared/features/language-edition/editionFlow';
 import {
@@ -25,7 +26,7 @@ import {
 import {
   TranslationBalloonFixForm,
   pickableBalloons,
-  sourceBalloonKey,
+  hasTranslatedText,
   translationBalloonKey,
   type BalloonPicks,
 } from './TranslationBalloonFixForm';
@@ -156,7 +157,7 @@ const PageWithText: React.FC<{
         {caption}
       </figcaption>
       <div
-        className='relative w-full overflow-hidden rounded-lg border border-studio-line-soft bg-studio-paper-pure'
+        className='relative w-full overflow-hidden rounded-none border border-studio-line-soft bg-studio-paper-pure'
         style={{ aspectRatio: `${w} / ${h}` }}
       >
         {artQuery.isLoading ? (
@@ -211,7 +212,7 @@ const PageWithText: React.FC<{
                   aria-pressed={Boolean(picked && b.pickKey in picked)}
                   onClick={() => onTogglePick(b.pickKey!)}
                   className={cn(
-                    'absolute cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-studio-accent',
+                    'absolute cursor-pointer rounded-none outline-none focus-visible:ring-2 focus-visible:ring-studio-accent',
                     picked && b.pickKey in picked
                       ? 'bg-studio-danger/15 ring-2 ring-studio-danger/40'
                       : 'hover:ring-2 hover:ring-studio-danger/40',
@@ -373,8 +374,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
       workspaceQuery.data?.pages &&
       workspaceQuery.data.pages.some(
         (p) =>
-          p.sourceElements.some((el) => Boolean(el.text)) ||
-          p.elements.some((el) => Boolean(el.text)),
+          p.sourceElements.some((el) => Boolean(el.text)) || p.elements.some(hasTranslatedText),
       ),
     );
   }, [workspaceQuery.data]);
@@ -397,12 +397,18 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
 
   const bubbleStats = useMemo(() => {
     let total = 0;
-    let untranslated = 0;
+    let done = 0;
+    const incompletePages = new Set<string>();
     for (const p of pages) {
       total += p.sourceElements.length;
-      untranslated += p.untranslatedSourceElementIds.length;
+      // A translation row may exist before the letterer has entered text.
+      const filled = new Set(p.elements.filter(hasTranslatedText).map((el) => el.sourceElementId));
+      const translated = p.sourceElements.filter((src) => filled.has(src.elementId)).length;
+      if (translated < p.sourceElements.length || p.elements.some((el) => !hasTranslatedText(el)))
+        incompletePages.add(p.pageId);
+      done += translated;
     }
-    return { total, done: total - untranslated };
+    return { total, done, incompletePages };
   }, [pages]);
 
   if (!isMultiLanguage) {
@@ -417,7 +423,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
     );
   }
 
-  if (editionsQuery.isLoading) return <Skeleton className='h-48 w-full rounded-xl' />;
+  if (editionsQuery.isLoading) return <Skeleton className='h-48 w-full rounded-none' />;
 
   if (editionsQuery.isError) {
     return (
@@ -425,7 +431,12 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
         tone='danger'
         title={t('production.translationsTab.loadError', 'Không tải được bản dịch')}
         action={
-          <Button size='sm' variant='secondary' onClick={() => void editionsQuery.refetch()}>
+          <Button
+            size='sm'
+            className='max-sm:min-h-10'
+            variant='secondary'
+            onClick={() => void editionsQuery.refetch()}
+          >
             {t('production.retry', 'Thử lại')}
           </Button>
         }
@@ -452,18 +463,18 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
       case 'InReview':
         return {
           label: t('production.translationsTab.status.inReview', 'Chờ bạn duyệt'),
-          className: 'border-studio-warning-line bg-studio-warning-soft text-studio-warning',
+          tone: 'todo' as const,
         };
       case 'EditorApproved':
       case 'Approved':
         return {
           label: t('production.translationsTab.status.approved', 'Đã duyệt · chờ phát hành'),
-          className: 'border-studio-success/40 bg-studio-mint-soft text-studio-success',
+          tone: 'done' as const,
         };
       case 'Published':
         return {
           label: t('production.translationsTab.status.published', 'Đã phát hành'),
-          className: 'border-studio-info/30 bg-studio-info/10 text-studio-info',
+          tone: 'done' as const,
         };
       case 'Draft':
       default:
@@ -472,7 +483,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
             e.translatorUserId || e.assigneeUserId
               ? t('production.translationsTab.status.editing', 'Letterer đang sửa chữ')
               : t('production.translationsTab.status.notStarted', 'Chưa bắt đầu'),
-          className: 'border-studio-line-soft bg-studio-hover text-studio-ink-muted',
+          tone: 'waiting' as const,
         };
     }
   };
@@ -527,37 +538,45 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
   };
 
   // Số bóng theo danh sách chọn, để nhãn trên tranh khớp nhãn trong form yêu cầu sửa.
-  const balloonNumbers = new Map(page ? pickableBalloons(page).map((b) => [b.key, b.number]) : []);
+  const balloons = page ? pickableBalloons(page) : [];
+  const balloonNumbers = new Map(balloons.map((b) => [b.key, b.number]));
   const pickLabel = (key: string) =>
     t('production.translationsTab.balloonFix.balloonLabel', { n: balloonNumbers.get(key) ?? 0 });
 
-  // Bóng gốc chỉ chọn được khi chưa có bản dịch (người dịch bỏ sót câu).
+  // Source-linked blanks are picked on the original, using the same key as the checklist.
   const sourceBoxes = (p: TranslationWorkspacePageDto): TextBox[] =>
-    p.sourceElements
-      .filter((el) => Boolean(el.text))
-      .map((el) => {
-        const pickKey = p.untranslatedSourceElementIds.includes(el.elementId)
-          ? sourceBalloonKey(el.elementId)
-          : undefined;
-        return {
-          id: el.elementId,
-          x: el.x,
-          y: el.y,
-          width: el.width,
-          height: el.height,
-          text: el.text ?? '',
-          elementType: el.elementType,
-          rotation: el.rotation,
-          zIndex: el.zIndex,
-          style: textStyleOf(el.style),
-          pickKey,
-          label: pickKey ? pickLabel(pickKey) : undefined,
-        };
-      });
+    p.sourceElements.map((el, index) => {
+      const balloon = balloons[index];
+      const hiddenSfx =
+        sfxView === 'original' &&
+        p.elements.some(
+          (row) =>
+            row.elementId === balloon.elementId && row.elementType.toUpperCase().includes('SOUND'),
+        );
+      const pickKey = balloon.untranslated || hiddenSfx ? balloon.key : undefined;
+      return {
+        id: el.elementId,
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        text: el.text ?? '',
+        elementType: el.elementType,
+        rotation: el.rotation,
+        zIndex: el.zIndex,
+        style: textStyleOf(el.style),
+        pickKey,
+        label: pickKey ? pickLabel(pickKey) : undefined,
+      };
+    });
 
   const targetBoxes = (p: TranslationWorkspacePageDto): TextBox[] =>
     p.elements
-      .filter((el) => Boolean(el.text))
+      .filter(
+        (el) =>
+          hasTranslatedText(el) ||
+          !p.sourceElements.some((src) => src.elementId === el.sourceElementId),
+      )
       .map((el) => ({
         id: el.elementId,
         x: el.x,
@@ -587,8 +606,12 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
   const targetName = getLanguageName(selected.languageCode, uiLang);
 
   return (
-    <div className='space-y-3' data-testid='editor-translations-tab'>
-      <SegTabs
+    <div
+      className='space-y-3 max-sm:[&_button:not(.absolute)]:min-h-10 max-sm:[&_button:not(.absolute)]:min-w-10'
+      data-testid='editor-translations-tab'
+    >
+      <Tabs
+        idPrefix='edition'
         aria-label={t('production.translationsTab.languages', 'Ngôn ngữ')}
         value={selected.languageCode}
         onChange={(code) => {
@@ -605,24 +628,25 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
         }}
         items={translations.map((e) => ({
           id: e.languageCode,
-          label: (
-            <span className='inline-flex items-center gap-1.5'>
-              <span
-                className={cn('h-2.5 w-2.5 rounded-sm', getLangToken(e.languageCode).colorClass)}
-              />
-              {getLanguageName(e.languageCode, uiLang)}
-              {e.status === 'InReview' && (
-                <span className='text-xs text-studio-warning'>
-                  {t('production.translationsTab.waitingYou', '· chờ bạn')}
-                </span>
-              )}
-            </span>
-          ),
+          label:
+            e.status === 'InReview' ? (
+              <StatusText tone='todo'>
+                {getLanguageName(e.languageCode, uiLang)}
+                {e !== selected && ' ' + t('production.translationsTab.waitingYou')}
+              </StatusText>
+            ) : (
+              getLanguageName(e.languageCode, uiLang)
+            ),
         }))}
       />
 
-      <div className='grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_320px]'>
-        <section className='border-t border-studio-line pt-4 min-w-0 space-y-3'>
+      <div
+        role='tabpanel'
+        id={`edition-panel-${selected.languageCode}`}
+        aria-labelledby={`edition-tab-${selected.languageCode}`}
+        className='grid grid-cols-1 border border-studio-ink bg-studio-paper-pure lg:grid-cols-[minmax(0,1fr)_300px]'
+      >
+        <section className='min-w-0 space-y-3 p-4'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <h3 className='text-sm font-bold text-studio-ink'>
               {page
@@ -634,7 +658,8 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                 : targetName}
             </h3>
             {modeItems.length > 1 && (
-              <SegTabs
+              <Tabs
+                idPrefix='edition-mode'
                 aria-label={t('production.translationsTab.mode', 'Cách xem')}
                 value={mode}
                 onChange={(m) => setMode(m as 'compare' | 'table')}
@@ -643,174 +668,169 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
             )}
           </div>
 
-          {workspaceQuery.isLoading ? (
-            <Skeleton className='h-64 w-full' />
-          ) : workspaceQuery.isError ? (
-            <Alert
-              tone='danger'
-              title={t(
-                'production.translationsTab.workspaceError',
-                'Không tải được nội dung bản dịch',
-              )}
-              action={
-                <Button size='sm' variant='secondary' onClick={() => void workspaceQuery.refetch()}>
-                  {t('production.retry', 'Thử lại')}
-                </Button>
-              }
-            >
-              {errorText(workspaceQuery.error, '')}
-            </Alert>
-          ) : !page ? (
-            <EmptyState
-              title={t('production.translationsTab.noPages', 'Chưa có trang')}
-              description={t(
-                'production.translationsTab.noPagesDesc',
-                'Bản dịch này chưa có trang nào để hiển thị.',
-              )}
-            />
-          ) : (
-            <>
-              <div className='flex gap-1 overflow-x-auto pb-1'>
-                {pages.map((p, idx) => (
-                  <button
-                    key={p.pageId}
-                    type='button'
-                    aria-pressed={idx === pageIdx}
-                    onClick={() => handleSelectPage(idx)}
-                    className={cn(
-                      'min-w-8 rounded-md border px-2 py-1 text-xs font-medium transition-colors',
-                      idx === pageIdx
-                        ? 'border-studio-accent bg-studio-accent-soft/50 font-bold text-studio-ink'
-                        : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover',
-                      p.untranslatedSourceElementIds.length > 0 && 'border-b-2 border-b-rose-400',
-                    )}
-                  >
-                    {p.pageNumber}
-                  </button>
-                ))}
-              </div>
-
-              {mode === 'compare' &&
-                page.sourceElements.some((el) =>
-                  el.elementType.toUpperCase().includes('SOUND'),
-                ) && (
-                  <div
-                    role='radiogroup'
-                    aria-label={t('production.lettererTranslate.sfxView.label')}
-                    className='flex items-center gap-1'
-                  >
-                    {(['original', 'translated', 'overlay'] as const).map((m) => (
-                      <Button
-                        key={m}
-                        size='sm'
-                        role='radio'
-                        aria-checked={sfxView === m}
-                        variant={sfxView === m ? 'primary' : 'ghost'}
-                        onClick={() => setSfxView(m)}
-                      >
-                        {t(`production.lettererTranslate.sfxView.${m}`)}
-                      </Button>
-                    ))}
-                  </div>
+          <div
+            className='space-y-3'
+            role={modeItems.length > 1 ? 'tabpanel' : undefined}
+            id={`edition-mode-panel-${mode}`}
+            aria-labelledby={modeItems.length > 1 ? `edition-mode-tab-${mode}` : undefined}
+          >
+            {workspaceQuery.isLoading ? (
+              <Skeleton className='h-64 w-full' />
+            ) : workspaceQuery.isError ? (
+              <Alert
+                tone='danger'
+                title={t(
+                  'production.translationsTab.workspaceError',
+                  'Không tải được nội dung bản dịch',
                 )}
-              {mode === 'compare' ? (
-                <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
-                  <PageWithText
-                    chapterId={chapter.id}
-                    page={page}
-                    boxes={sourceBoxes(page)}
-                    caption={sourceName}
-                    lang={originalLanguage}
-                    picked={picks}
-                    onTogglePick={togglePick}
-                  />
-                  {(() => {
-                    const view = applySfxView(sourceBoxes(page), targetBoxes(page), sfxView);
-                    return (
-                      <PageWithText
-                        chapterId={chapter.id}
-                        page={page}
-                        boxes={view.boxes}
-                        underlay={view.underlay}
-                        underlayLang={originalLanguage}
-                        caption={targetName}
-                        lang={selected.languageCode}
-                        picked={picks}
-                        onTogglePick={togglePick}
-                      />
-                    );
-                  })()}
-                </div>
-              ) : (
-                <DataTable minWidth={480} density='compact'>
-                  <thead>
-                    <tr>
-                      <th className='font-medium'>
-                        {t('production.translationsTab.bubble', 'Bóng')}
-                      </th>
-                      <th className='font-medium'>{sourceName}</th>
-                      <th className='font-medium'>{targetName}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {page.sourceElements.map((src, idx) => {
-                      const translated = page.elements.find(
-                        (el) => el.sourceElementId === src.elementId,
-                      );
-                      return (
-                        <tr
-                          key={src.elementId}
-                          className='border-b border-studio-line-soft align-top'
-                        >
-                          <td className='p-2 text-xs text-studio-ink-subtle'>{idx + 1}</td>
-                          <td className='p-2 text-studio-ink'>
-                            {src.text || <span className='text-studio-ink-subtle'>—</span>}
-                          </td>
-                          <td className='p-2'>
-                            {translated?.text ? (
-                              <span className='text-studio-ink'>{translated.text}</span>
-                            ) : (
-                              <span className='text-xs text-studio-ink-subtle'>
-                                {t('production.translationsTab.notEdited', '— chưa sửa')}
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </DataTable>
-              )}
-              <p className='text-xs text-studio-ink-subtle'>
-                {t(
-                  'production.translationsTab.lockedNote',
-                  'Tranh và bố cục đã khoá từ bản gốc — chỉ duyệt chữ trong bóng thoại.',
-                )}
-              </p>
-            </>
-          )}
-        </section>
-
-        <aside className='space-y-3 lg:sticky lg:top-3'>
-          <div className='flex items-center justify-between gap-2'>
-            <div className='flex items-center gap-1.5'>
-              <span
-                className={cn(
-                  'h-2.5 w-2.5 rounded-sm',
-                  getLangToken(selected.languageCode).colorClass,
+                action={
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    onClick={() => void workspaceQuery.refetch()}
+                  >
+                    {t('production.retry', 'Thử lại')}
+                  </Button>
+                }
+              >
+                {errorText(workspaceQuery.error, '')}
+              </Alert>
+            ) : !page ? (
+              <EmptyState
+                title={t('production.translationsTab.noPages', 'Chưa có trang')}
+                description={t(
+                  'production.translationsTab.noPagesDesc',
+                  'Bản dịch này chưa có trang nào để hiển thị.',
                 )}
               />
-              <h3 className='text-sm font-bold text-studio-ink'>{targetName}</h3>
-            </div>
-            <span
-              className={cn(
-                'rounded-full border px-2 py-0.5 text-xs font-medium',
-                statusToken(selected).className,
-              )}
-            >
-              {statusToken(selected).label}
-            </span>
+            ) : (
+              <>
+                <div className='flex gap-1 overflow-x-auto pb-1'>
+                  {pages.map((p, idx) => (
+                    <button
+                      key={p.pageId}
+                      type='button'
+                      aria-pressed={idx === pageIdx}
+                      onClick={() => handleSelectPage(idx)}
+                      className={cn(
+                        'focus-ring min-w-10 min-h-10 border px-2 py-1 text-xs font-medium transition-colors',
+                        idx === pageIdx
+                          ? 'border-studio-ink bg-studio-ink font-bold text-studio-paper-pure'
+                          : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover',
+                        bubbleStats.incompletePages.has(p.pageId) &&
+                          'border-b-2 border-b-studio-accent',
+                      )}
+                    >
+                      {p.pageNumber}
+                    </button>
+                  ))}
+                </div>
+
+                {mode === 'compare' &&
+                  page.sourceElements.some((el) =>
+                    el.elementType.toUpperCase().includes('SOUND'),
+                  ) && (
+                    <div
+                      role='radiogroup'
+                      aria-label={t('production.lettererTranslate.sfxView.label')}
+                      className='flex flex-wrap items-center gap-1'
+                    >
+                      {(['original', 'translated', 'overlay'] as const).map((m) => (
+                        <Button
+                          key={m}
+                          size='sm'
+                          role='radio'
+                          aria-checked={sfxView === m}
+                          variant='secondary'
+                          className='aria-checked:border-studio-ink aria-checked:bg-studio-ink aria-checked:text-studio-paper-pure'
+                          onClick={() => setSfxView(m)}
+                        >
+                          {t(`production.lettererTranslate.sfxView.${m}`)}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                {mode === 'compare' ? (
+                  <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+                    <PageWithText
+                      chapterId={chapter.id}
+                      page={page}
+                      boxes={sourceBoxes(page)}
+                      caption={sourceName}
+                      lang={originalLanguage}
+                      picked={picks}
+                      onTogglePick={togglePick}
+                    />
+                    {(() => {
+                      const view = applySfxView(sourceBoxes(page), targetBoxes(page), sfxView);
+                      return (
+                        <PageWithText
+                          chapterId={chapter.id}
+                          page={page}
+                          boxes={view.boxes}
+                          underlay={view.underlay}
+                          underlayLang={originalLanguage}
+                          caption={targetName}
+                          lang={selected.languageCode}
+                          picked={picks}
+                          onTogglePick={togglePick}
+                        />
+                      );
+                    })()}
+                  </div>
+                ) : (
+                  <DataTable minWidth={480} density='compact'>
+                    <thead>
+                      <tr>
+                        <th className='font-medium'>
+                          {t('production.translationsTab.bubble', 'Bóng')}
+                        </th>
+                        <th className='font-medium'>{sourceName}</th>
+                        <th className='font-medium'>{targetName}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {page.sourceElements.map((src, idx) => {
+                        const translated = page.elements.find(
+                          (el) => el.sourceElementId === src.elementId,
+                        );
+                        return (
+                          <tr
+                            key={src.elementId}
+                            className='border-b border-studio-line-soft align-top'
+                          >
+                            <td className='p-2 text-xs text-studio-ink-subtle'>{idx + 1}</td>
+                            <td className='p-2 text-studio-ink'>
+                              {src.text || <span className='text-studio-ink-subtle'>—</span>}
+                            </td>
+                            <td className='p-2'>
+                              {translated && hasTranslatedText(translated) ? (
+                                <span className='text-studio-ink'>{translated.text}</span>
+                              ) : (
+                                <span className='text-xs text-studio-ink-subtle'>
+                                  {t('production.translationsTab.notEdited', '— chưa sửa')}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </DataTable>
+                )}
+                <p className='text-xs text-studio-ink-subtle'>
+                  {t(
+                    'production.translationsTab.lockedNote',
+                    'Tranh và bố cục đã khoá từ bản gốc — chỉ duyệt chữ trong bóng thoại.',
+                  )}
+                </p>
+              </>
+            )}
           </div>
+        </section>
+
+        <aside className='space-y-3 max-lg:row-start-1 max-lg:border-b lg:border-l border-studio-line-soft p-4 lg:self-start lg:sticky lg:top-3'>
+          <StatusText tone={statusToken(selected).tone}>{statusToken(selected).label}</StatusText>
 
           {(selected.translatorName || selected.assigneeName) && (
             <div className='flex items-center justify-between text-xs text-studio-ink-muted'>
@@ -824,26 +844,12 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
           )}
 
           {bubbleStats.total > 0 && (
-            <div className='space-y-1.5'>
-              <div className='flex items-center justify-between text-xs text-studio-ink-muted'>
-                <span className='text-studio-ink-subtle'>
-                  {t('production.translationsTab.bubblesLabel', 'Bóng thoại')}
-                </span>
-                <span className='font-bold text-studio-ink'>
-                  {bubbleStats.done}/{bubbleStats.total}
-                </span>
-              </div>
-              <ProgressBar
-                value={bubbleStats.done}
-                max={bubbleStats.total}
-                tone='success'
-                label={t('production.translationsTab.bubbles', {
-                  done: bubbleStats.done,
-                  total: bubbleStats.total,
-                })}
-                className='w-full'
-              />
-            </div>
+            <p className='text-sm font-medium tabular-nums'>
+              {t('production.translationsTab.bubbles', {
+                done: bubbleStats.done,
+                total: bubbleStats.total,
+              })}
+            </p>
           )}
 
           {selected.lastReviewComment && selected.status === 'Draft' && (
@@ -901,7 +907,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
           {canDecide ? (
             <div className='space-y-2.5 pt-2 border-t border-studio-line-soft/80'>
               <Button
-                variant='success'
+                variant='primary'
                 className='w-full'
                 disabled={busy}
                 onClick={() => void decide('Approve')}
@@ -913,7 +919,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                 open={fixOpen || Object.keys(picks).length > 0}
                 onToggle={(e) => setFixOpen(e.currentTarget.open)}
               >
-                <summary className='cursor-pointer font-semibold text-studio-danger hover:text-studio-danger'>
+                <summary className='min-h-10 py-2 cursor-pointer font-semibold text-studio-danger hover:text-studio-danger'>
                   {t('production.translationsTab.requestFix', 'Yêu cầu sửa chữ…')}
                 </summary>
                 <div className='mt-2'>

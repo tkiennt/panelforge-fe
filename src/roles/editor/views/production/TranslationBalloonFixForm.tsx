@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import type {
   EditionBalloonRequestItem,
   TranslationWorkspacePageDto,
+  TranslationElementDto,
 } from '@/services/chapter-edition.service';
 import { Button } from '@/shared/ui/Button';
 import { Field, Textarea } from '@/shared/ui/Field';
@@ -16,20 +17,22 @@ export interface PickableBalloon {
   sourceElementId?: string;
   sourceText: string;
   targetText: string;
+  untranslated: boolean;
 }
 
 export const translationBalloonKey = (elementId: string) => `el:${elementId}`;
 export const sourceBalloonKey = (sourceElementId: string) => `src:${sourceElementId}`;
 
+// A blank translation row has an ID for review, but no translated text.
+export const hasTranslatedText = (row: Pick<TranslationElementDto, 'text'> | undefined) =>
+  Boolean(row?.text?.trim());
+
 /** Danh sách bóng theo thứ tự bóng gốc, rồi các bóng chỉ có ở bản dịch. */
 export function pickableBalloons(page: TranslationWorkspacePageDto): PickableBalloon[] {
-  const untranslated = new Set(page.untranslatedSourceElementIds);
   const list: PickableBalloon[] = [];
   const usedElements = new Set<string>();
   page.sourceElements.forEach((src) => {
-    const translated = untranslated.has(src.elementId)
-      ? undefined
-      : page.elements.find((el) => el.sourceElementId === src.elementId);
+    const translated = page.elements.find((el) => el.sourceElementId === src.elementId);
     if (translated) usedElements.add(translated.elementId);
     list.push({
       key: translated
@@ -40,6 +43,7 @@ export function pickableBalloons(page: TranslationWorkspacePageDto): PickableBal
       sourceElementId: translated ? undefined : src.elementId,
       sourceText: src.text ?? '',
       targetText: translated?.text ?? '',
+      untranslated: !hasTranslatedText(translated),
     });
   });
   page.elements
@@ -51,6 +55,7 @@ export function pickableBalloons(page: TranslationWorkspacePageDto): PickableBal
         elementId: el.elementId,
         sourceText: el.sourceText ?? '',
         targetText: el.text ?? '',
+        untranslated: !hasTranslatedText(el),
       }),
     );
   return list;
@@ -131,7 +136,7 @@ export const TranslationBalloonFixForm: React.FC<TranslationBalloonFixFormProps>
                   : 'border-studio-line-soft',
               )}
             >
-              <label className='flex cursor-pointer items-start gap-2 text-xs'>
+              <label className='flex min-h-10 cursor-pointer items-start gap-2 text-xs'>
                 <input
                   type='checkbox'
                   checked={picked}
@@ -142,7 +147,7 @@ export const TranslationBalloonFixForm: React.FC<TranslationBalloonFixFormProps>
                 <span className='min-w-0 flex-1 space-y-0.5'>
                   <span className='block font-semibold text-studio-ink'>
                     {label}
-                    {b.sourceElementId && (
+                    {b.untranslated && (
                       <span className='ml-1.5 font-normal text-studio-danger'>
                         {t('production.translationsTab.balloonFix.untranslated')}
                       </span>
@@ -151,7 +156,7 @@ export const TranslationBalloonFixForm: React.FC<TranslationBalloonFixFormProps>
                   {b.sourceText && (
                     <span className='block truncate text-studio-ink-subtle'>{b.sourceText}</span>
                   )}
-                  {b.targetText && (
+                  {!b.untranslated && (
                     <span className='block truncate text-studio-ink'>{b.targetText}</span>
                   )}
                 </span>

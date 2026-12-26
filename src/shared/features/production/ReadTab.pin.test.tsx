@@ -150,6 +150,47 @@ describe('ReadTab – ghim góp ý khi đọc liền cả chương (Q31)', () =>
     expect(screen.queryByTestId('read-pin-draft')).not.toBeInTheDocument();
   });
 
+  it.each(['ARTIST', 'LETTERER'] as const)(
+    'không tải hay hiển thị ghi chú cho %s',
+    async (contributorRole) => {
+      renderTab(
+        <ReadTab
+          chapterInfo={chapterInfo}
+          role='viewer'
+          contributorRole={contributorRole}
+          currentPage={2}
+          onNavigateTab={vi.fn()}
+        />,
+      );
+      await screen.findByRole('tabpanel');
+      expect(pageCommentService.listBySeries).not.toHaveBeenCalled();
+      await waitFor(() => expect(screen.queryByText('Nhận xét')).not.toBeInTheDocument());
+      expect(screen.queryByText(pinnedComment.message)).not.toBeInTheDocument();
+      expect(screen.queryByText('Không thể tải ghi chú')).not.toBeInTheDocument();
+    },
+  );
+  it('Writer vẫn đọc được ghi chú', async () => {
+    renderTab(
+      <ReadTab
+        chapterInfo={chapterInfo}
+        role='viewer'
+        contributorRole='WRITER'
+        currentPage={2}
+        onNavigateTab={vi.fn()}
+      />,
+    );
+    expect(await screen.findByText(pinnedComment.message)).toBeInTheDocument();
+  });
+  it.each([403, 500])('vai chưa rõ chỉ ẩn lỗi ghi chú 403, mã %i', async (status) => {
+    vi.mocked(pageCommentService.listBySeries).mockRejectedValueOnce(
+      Object.assign(new Error('notes'), { status }),
+    );
+    renderTab(<ReadTab chapterInfo={chapterInfo} role='viewer' onNavigateTab={vi.fn()} />);
+    await screen.findByRole('tabpanel');
+    expect(pageCommentService.listBySeries).toHaveBeenCalledTimes(1);
+    if (status === 403) expect(screen.queryByText('Không thể tải ghi chú')).not.toBeInTheDocument();
+    else expect(await screen.findByText('Không thể tải ghi chú')).toBeInTheDocument();
+  });
   it('vai chỉ đọc (viewer) không có nút ghim và không có khu xử lý góp ý', async () => {
     const renderPageNotes = vi.fn(() => <div data-testid='notes-slot' />);
     renderTab(
@@ -162,6 +203,8 @@ describe('ReadTab – ghim góp ý khi đọc liền cả chương (Q31)', () =>
       />,
     );
     await screen.findByTestId('read-page-figure-1');
+    expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(screen.queryByTestId('read-pin-mode')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('read-mode-page'));
     await screen.findByTestId('read-mode-page');

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
+import { StatusText, type StatusTextTone } from '@/shared/ui/dashboard/StatusText';
 import { cn } from '@/lib/utils';
 import type { ChangeRequestDto } from '@/types/pipeline';
 import type { PageCommentDto, PageCommentStatus } from '@/services/pageComment.service';
@@ -13,30 +13,30 @@ export interface PageCommentListProps {
   /** Hiện dòng "chưa có nhận xét" khi danh sách rỗng. */
   showEmpty?: boolean;
   emptyText?: string;
-  /** Chip theo trạng thái ghi chú thay cho chip "Ghi chú" chung. */
+  /** Trạng thái ghi chú thay cho nhãn "Ghi chú" chung. */
   showStatus?: boolean;
   renderCommentActions?: (comment: PageCommentDto) => React.ReactNode;
   className?: string;
 }
 
-const COMMENT_STATUS_CHIP: Record<
+const COMMENT_STATUS: Record<
   PageCommentStatus,
-  { key: string; fallback: string; chip: string }
+  { key: string; fallback: string; tone: StatusTextTone }
 > = {
   Open: {
     key: 'production.readTab.commentStatusOpen',
     fallback: 'Đang mở',
-    chip: toneTokens.warn.chip,
+    tone: 'todo',
   },
   Resolved: {
     key: 'production.readTab.commentStatusResolved',
     fallback: 'Đã đóng',
-    chip: toneTokens.ok.chip,
+    tone: 'done',
   },
   ConvertedToRework: {
     key: 'production.readTab.commentStatusConverted',
     fallback: 'Đã thành yêu cầu sửa',
-    chip: toneTokens.bad.chip,
+    tone: 'rework',
   },
 };
 
@@ -79,42 +79,35 @@ export const PageCommentList: React.FC<PageCommentListProps> = ({
 
         const headerText = layerLabel ? `${panelCode} · ${layerLabel}` : panelCode;
 
-        let chipText = t('production.readTab.commentLabel', 'Ghi chú');
-        let chipClass = toneTokens.todo.chip;
+        let statusText = t('production.readTab.commentLabel', 'Ghi chú');
+        let tone: StatusTextTone = 'waiting';
 
         if (cr.status === 'Open' && cr.objectionReason) {
-          chipText = t('production.readTab.disputeSimple', 'Phản đối');
-          chipClass = toneTokens.bad.chip;
+          statusText = t('production.readTab.disputeSimple', 'Phản đối');
+          tone = 'rework';
         } else if (cr.status === 'Open') {
-          chipText = t('production.readTab.reworkDoing', 'Đang sửa');
-          chipClass = toneTokens.doing.chip;
+          statusText = t('production.readTab.reworkDoing', 'Đang sửa');
+          tone = 'waiting';
         } else if (cr.status === 'Resolved') {
-          chipText = t('production.readTab.reworkResolved', 'Đã nộp lại');
-          chipClass = toneTokens.warn.chip;
+          statusText = t('production.readTab.reworkResolved', 'Đã nộp lại');
+          tone = 'todo';
         } else if (cr.status === 'Verified') {
-          chipText = t('production.readTab.reworkVerified', 'Đã xác nhận');
-          chipClass = toneTokens.ok.chip;
+          statusText = t('production.readTab.reworkVerified', 'Đã xác nhận');
+          tone = 'done';
         } else if (cr.status === 'Rejected') {
-          chipText = t('production.readTab.reworkRejected', 'Đã bác');
-          chipClass = toneTokens.todo.chip;
+          statusText = t('production.readTab.reworkRejected', 'Đã bác');
+          tone = 'done';
         }
 
         return (
           <div key={cr.id} className='border-l border-studio-line py-1 pl-3 text-xs'>
             <div className='flex items-center justify-between gap-2 mb-1'>
               <span className='font-bold text-studio-ink'>{headerText}</span>
-              <span
-                className={cn(
-                  'font-medium text-xs rounded-full px-2 py-0.5 border whitespace-nowrap',
-                  chipClass,
-                )}
-              >
-                {chipText}
-              </span>
+              <StatusText tone={tone}>{statusText}</StatusText>
             </div>
             <div className='text-xs text-studio-ink my-1 leading-relaxed'>{cr.description}</div>
             {cr.objectionReason && (
-              <div className='text-xs text-studio-ink-muted mt-1.5 pl-2 border-l-2 border-studio-danger bg-studio-danger-soft py-0.5 rounded-r'>
+              <div className='text-xs text-studio-ink-muted mt-1.5 pl-2 border-l-2 border-studio-danger bg-studio-danger-soft py-0.5'>
                 {cr.objectionReason}
               </div>
             )}
@@ -123,7 +116,7 @@ export const PageCommentList: React.FC<PageCommentListProps> = ({
       })}
 
       {comments.map((comment) => {
-        const statusChip = showStatus ? COMMENT_STATUS_CHIP[comment.status] : null;
+        const status = showStatus ? COMMENT_STATUS[comment.status] : null;
         return (
           <div
             key={comment.id}
@@ -136,16 +129,11 @@ export const PageCommentList: React.FC<PageCommentListProps> = ({
                   ? `K${comment.panelNumber} · ${t('production.readTab.commentLabel', 'Ghi chú')}`
                   : t('production.readTab.pageCommentHeader', 'Ghi chú trang')}
               </span>
-              <span
-                className={cn(
-                  'font-medium text-xs rounded-full px-2 py-0.5 border whitespace-nowrap',
-                  statusChip ? statusChip.chip : toneTokens.todo.chip,
-                )}
-              >
-                {statusChip
-                  ? t(statusChip.key, statusChip.fallback)
+              <StatusText tone={status?.tone ?? 'waiting'}>
+                {status
+                  ? t(status.key, status.fallback)
                   : t('production.readTab.commentLabel', 'Ghi chú')}
-              </span>
+              </StatusText>
             </div>
             <div className='text-xs text-studio-ink my-1 leading-relaxed'>{comment.message}</div>
             {comment.authorName && (

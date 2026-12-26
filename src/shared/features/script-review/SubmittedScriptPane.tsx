@@ -18,7 +18,7 @@ import { renderQuotedHighlight } from '@/shared/features/script-review/renderQuo
 import type { ChapterCastDto } from '@/services/chapterCast.service';
 import type { BibleEntryDto } from '@/services/bible.service';
 import { getCharacterStatusTone, BIBLE_STATUS_STYLES } from '@/shared/lib/bibleColoring';
-import { Badge, Button, EmptyState, Pressable } from '@/shared/ui';
+import { Button, EmptyState, Pressable } from '@/shared/ui';
 
 type RowWithLegacySpeaker = ScriptVersionRow & { character?: string | null };
 
@@ -143,16 +143,14 @@ interface SubmittedScriptPaneProps {
   /** Bấm tên nhân vật (đã có trong Bible) để mở mục đó; không truyền thì tên chỉ để xem. */
   onSelectEntity?: (entryId: string) => void;
   /** `embedded`: màn cha đã có lề. */
-  variant?: 'standalone' | 'embedded';
+  variant?: 'standalone' | 'embedded' | 'review';
 }
 
-/** Màu tên nhân vật theo token để đọc rõ ở cả nền sáng và nền tối. */
 const SPEAKER_COLOR: Record<string, string> = {
   approved_artwork: 'var(--studio-status-success)',
   defined_no_artwork: 'var(--studio-status-warning)',
   undefined_no_artwork: 'var(--studio-accent-text)',
 };
-
 // Một màu = một nghĩa: vàng = có góp ý, cam = phát hiện nhất quán.
 const markerClass = (m: LineMarks | undefined) => {
   if (!m) return 'border-transparent';
@@ -181,6 +179,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
 }) => {
   // Artwork status styles read their current colors while rendering.
   useThemeColors();
+  const inReview = variant === 'review';
   const { t } = useTranslation('review');
 
   const pages = useMemo(() => [...new Set(rows.map((r) => r.page))].sort((a, b) => a - b), [rows]);
@@ -301,9 +300,13 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                 aria-current={n === page ? 'page' : undefined}
                 onClick={() => setPickedPage(n)}
                 className={cn(
-                  'min-w-8 shrink-0 rounded-full border px-2 py-1 font-mono text-xs',
+                  inReview
+                    ? 'focus-ring min-w-10 min-h-10 shrink-0 border px-2 py-1 text-xs'
+                    : 'min-w-8 shrink-0 rounded-full border px-2 py-1 font-mono text-xs',
                   n === page
-                    ? 'border-studio-accent-border bg-studio-accent-soft font-bold text-studio-accent-text'
+                    ? inReview
+                      ? 'border-studio-ink bg-studio-ink font-bold text-studio-paper-pure'
+                      : 'border-studio-accent-border bg-studio-accent-soft font-bold text-studio-accent-text'
                     : 'border-studio-line bg-studio-raised text-studio-ink-muted hover:bg-studio-hover',
                 )}
               >
@@ -313,7 +316,12 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
           </div>
         </nav>
       )}
-      <div className='rounded-xl border border-studio-line bg-studio-raised px-6 py-6 text-sm leading-relaxed text-studio-ink sm:px-8'>
+      <div
+        className={cn(
+          'text-sm leading-relaxed text-studio-ink sm:px-8',
+          inReview ? 'py-2' : 'rounded-xl border border-studio-line bg-studio-raised px-6 py-6',
+        )}
+      >
         {blocks.map((block) => {
           if (block.kind === 'page') {
             return (
@@ -350,7 +358,13 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
               }
             >
               <div>
-                <h4 className='font-mono text-xs font-bold uppercase text-studio-accent-text'>
+                <h4
+                  className={
+                    inReview
+                      ? 'text-sm font-bold text-studio-ink'
+                      : 'font-mono text-xs font-bold uppercase text-studio-accent-text'
+                  }
+                >
                   {t('production.scriptTab.pageHeading', { page: panelRow.page })} ·{' '}
                   {t('production.lettererScript.panel', { n: panelRow.panel })}
                 </h4>
@@ -403,7 +417,8 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                     >
                       <div
                         className={cn(
-                          'group flex items-start gap-3 rounded-md border border-l-2 border-transparent px-2 py-1.5',
+                          'group flex items-start gap-3 border border-l-2 border-transparent px-2 py-1.5',
+                          !inReview && 'rounded-md',
                           markerClass(m),
                           isActive && 'border-studio-warning-line bg-studio-warning-soft',
                         )}
@@ -423,8 +438,12 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                                           },
                                         }
                                       : {})}
-                                    style={{ color: SPEAKER_COLOR[tone ?? ''] ?? style.textColor }}
-                                    className={`font-bold uppercase text-left break-words ${
+                                    style={
+                                      inReview
+                                        ? undefined
+                                        : { color: SPEAKER_COLOR[tone ?? ''] ?? style.textColor }
+                                    }
+                                    className={`${inReview ? 'font-semibold text-studio-ink' : 'font-bold uppercase'} text-left break-words ${
                                       tone === 'crowd' ? 'opacity-85' : ''
                                     } ${
                                       ChipTag === 'button'
@@ -435,7 +454,12 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                                   >
                                     <span>{cleanName}</span>
                                     {eraText && (
-                                      <span className='font-medium text-xs normal-case text-studio-accent-text'>
+                                      <span
+                                        className={cn(
+                                          'font-medium text-xs normal-case',
+                                          inReview ? 'text-studio-ink' : 'text-studio-accent-text',
+                                        )}
+                                      >
                                         {' '}
                                         ({eraText})
                                       </span>
@@ -471,10 +495,20 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                             </div>
                           ) : isSfx ? (
                             <div className='grid grid-cols-1 items-baseline gap-x-3 sm:grid-cols-[auto_minmax(0,1fr)]'>
-                              <span className='font-extrabold uppercase text-studio-accent-text'>
+                              <span
+                                className={cn(
+                                  'font-extrabold uppercase',
+                                  inReview ? 'text-studio-ink' : 'text-studio-accent-text',
+                                )}
+                              >
                                 {t('production.lettererScript.kind.sfx', 'SFX')}:
                               </span>
-                              <span className='font-bold text-studio-accent-text break-words'>
+                              <span
+                                className={cn(
+                                  'font-bold break-words',
+                                  inReview ? 'text-studio-ink' : 'text-studio-accent-text',
+                                )}
+                              >
                                 {renderQuotedHighlight(
                                   stripDuplicatePrefix(text, row),
                                   highlightedQuery,
@@ -490,19 +524,21 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
 
                         <div className='flex shrink-0 items-center gap-1.5 '>
                           {(m?.comments ?? 0) > 0 && (
-                            <Badge
-                              tone='neutral'
-                              size='sm'
+                            <span
+                              className='inline-flex items-center gap-1 text-xs font-medium tabular-nums text-studio-ink-muted'
                               title={t('scriptReview.manuscript.noteCount', {
                                 count: m!.comments,
                               })}
                             >
                               <MessageSquare
-                                className='h-3 w-3 text-studio-accent-text'
+                                className={cn(
+                                  'h-3 w-3',
+                                  inReview ? 'text-studio-ink' : 'text-studio-accent-text',
+                                )}
                                 aria-hidden='true'
                               />
                               {m!.comments}
-                            </Badge>
+                            </span>
                           )}
                           {canComment && (
                             <Button
@@ -526,7 +562,13 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                       </div>
 
                       {canComment && isTarget && onSaveComment && (
-                        <div className='my-2 rounded-lg border border-studio-line bg-studio-zone p-3'>
+                        <div
+                          className={
+                            inReview
+                              ? 'my-2 border-t border-studio-line-soft py-3'
+                              : 'my-2 rounded-lg border border-studio-line bg-studio-zone p-3'
+                          }
+                        >
                           <ScriptCommentComposer
                             initialText={composer.initialText}
                             quotedText={composer.quotedText}

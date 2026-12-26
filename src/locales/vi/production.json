@@ -73,7 +73,7 @@
     "lockedNote": "Tranh và bố cục đã khoá từ bản gốc — chỉ duyệt chữ trong bóng thoại.",
     "lettererLabel": "Sửa chữ",
     "bubblesLabel": "Bóng đã dịch",
-    "bubbles": "Bóng thoại {done}/{total}",
+    "bubbles": "Bóng đã dịch {done}/{total}",
     "previousComment": "Ghi chú sửa lần trước:",
     "requestFix": "Yêu cầu sửa chữ…",
     "sendFix": "Yêu cầu sửa",
@@ -1354,9 +1354,9 @@
     "dialogue": "Thoại",
     "commentsHeading": "Góp ý",
     "tabsAria": "Lọc góp ý theo tình trạng",
-    "tabOpen": "Đang mở ({n})",
-    "tabClosed": "Đã đóng ({n})",
-    "tabUnresolved": "Không xử lý ({n})"
+    "tabOpen": "Đang mở",
+    "tabClosed": "Đã đóng",
+    "tabUnresolved": "Không xử lý"
   },
   "scriptBible": {
     "castError": "Không tải được nhân vật của chương",

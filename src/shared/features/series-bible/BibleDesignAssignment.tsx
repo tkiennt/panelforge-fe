@@ -124,7 +124,8 @@ export const BibleAssigneeRow: React.FC<{
         />
         <Button
           size='sm'
-          variant='primary'
+          variant={compact ? 'secondary' : 'primary'}
+          className='max-sm:min-h-10'
           disabled={disabled || busy || !userId || !changed}
           onClick={() => void save(userId)}
           data-testid={`${testId}-save`}

@@ -296,9 +296,44 @@ describe('E12 · TranslationsTab', () => {
     const table = await screen.findByRole('table');
     expect(within(table).getByText('The storm is coming.')).toBeInTheDocument();
     expect(within(table).getByText('— chưa sửa')).toBeInTheDocument();
-    expect(screen.getByText('1/2')).toBeInTheDocument();
+    expect(screen.getByText(/1\/2/)).toBeInTheDocument();
   });
 
+  it.each(['', '   '])(
+    'bóng có bản dịch trống %j chỉ chọn một lần và gửi elementId',
+    async (text) => {
+      const en = edition({ languageCode: 'en', status: 'InReview' });
+      const data = workspace(en);
+      data.pages[0].untranslatedSourceElementIds = [];
+      data.pages[0].elements[0].text = text;
+      vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([en]);
+      vi.mocked(chapterEditionService.getTranslationWorkspace).mockResolvedValueOnce(data);
+      renderTab();
+      expect(await screen.findByText(/0\/2/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '1' })).toHaveClass('border-b-studio-accent');
+      const fix = await screen.findByTestId('translation-balloon-fix');
+      expect(within(fix).getAllByRole('checkbox', { hidden: true })).toHaveLength(2);
+      expect(within(fix).getAllByText('chưa dịch')).toHaveLength(2);
+      fireEvent.click(screen.getByRole('button', { name: 'Bóng 1' }));
+      expect(within(fix).getByRole('checkbox', { name: 'Bóng 1', hidden: true })).toBeChecked();
+      fireEvent.change(
+        within(fix).getByRole('textbox', { name: 'Nhận xét cho bóng 1', hidden: true }),
+        { target: { value: 'Dịch câu này' } },
+      );
+      fireEvent.click(
+        within(fix).getByRole('button', { name: 'Yêu cầu sửa 1 bóng', hidden: true }),
+      );
+      await waitFor(() =>
+        expect(chapterEditionService.reviewEditionPage).toHaveBeenCalledWith('ch-12', 'en', 'p-1', {
+          action: 'ReworkRequired',
+          note: undefined,
+          balloons: [
+            { pageId: 'p-1', elementId: 'el-1', sourceElementId: null, comment: 'Dịch câu này' },
+          ],
+        }),
+      );
+    },
+  );
   it('đổi ngôn ngữ: page bị xoá khỏi URL (về trang 1)', async () => {
     vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
       edition({ languageCode: 'en', status: 'InReview' }),

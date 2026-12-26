@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { useTranslation } from '@/lib/i18n';
 import {
   bibleService,
@@ -9,7 +10,6 @@ import {
 } from '@/services/bible.service';
 import {
   Alert,
-  Badge,
   Button,
   Card,
   CardBody,
@@ -23,10 +23,7 @@ import {
   formatDueDate,
 } from '@/shared/features/series-bible/BibleDesignAssignment';
 import { useSeriesArtists } from '@/shared/features/series-bible/bibleDesignAssignee';
-import {
-  BibleProductionStatus,
-  bibleProductionStatus,
-} from '@/shared/features/series-bible/BibleProductionStatus';
+import { bibleProductionStatus } from '@/shared/features/series-bible/BibleProductionStatus';
 import { indexBibleDesignQueue } from '@/shared/features/series-bible/BibleOverviewQuickFilters';
 
 interface Props {
@@ -105,14 +102,19 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     }
   }
 
-  if (query.isLoading) return <Skeleton className='h-48 w-full rounded-xl' />;
+  if (query.isLoading) return <Skeleton className='h-48 w-full rounded-none' />;
   if (query.isError)
     return (
       <Alert
         tone='danger'
         title={t('production.scriptBible.bibleError')}
         action={
-          <Button size='sm' variant='secondary' onClick={() => void query.refetch()}>
+          <Button
+            size='sm'
+            className='max-sm:min-h-10'
+            variant='secondary'
+            onClick={() => void query.refetch()}
+          >
             {t('production.retry')}
           </Button>
         }
@@ -162,6 +164,7 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     const name = stage
       ? stage.variantLabel || stage.stageName || t(`${label}.defaultEra`)
       : entry.name;
+    const stageStatus = stage ? bibleProductionStatus(stage) : null;
     const hasCanon = stage
       ? stage.hasLockedCanon
       : entry.effectiveRevision?.isLocked || stages.some((item) => item.hasLockedCanon);
@@ -171,7 +174,7 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
       <tr
         key={rowId}
         data-emphasis={canAssign && !artistId ? 'turn' : undefined}
-        className={stage ? 'bg-studio-paper-pure' : 'bg-studio-hover'}
+        className='bg-studio-paper-pure hover:bg-studio-hover max-sm:grid max-sm:grid-cols-2 max-sm:items-center max-sm:[&>td:first-child]:col-span-2 max-sm:[&>td:last-child]:col-span-2 max-sm:[&>td[colspan]]:col-span-2'
       >
         <td>
           {stage ? (
@@ -207,7 +210,7 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
               )}
               <span
                 aria-hidden='true'
-                className='inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-studio-accent-soft text-xs font-bold text-studio-accent-text'
+                className='inline-flex size-6 shrink-0 items-center justify-center rounded-none bg-studio-hover text-xs font-bold text-studio-ink'
               >
                 {entry.name.trim().charAt(0).toUpperCase() || '?'}
               </span>
@@ -241,9 +244,7 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
             />
             {stage?.inheritsAssignment && stage.assignedArtistName && (
               <p className='mt-1 flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-muted'>
-                <Badge size='sm' tone='neutral'>
-                  {t(label + '.inherited')}
-                </Badge>
+                <span>{t(label + '.inherited')}</span>
                 {stage.assignedArtistName}
                 {due && <span>· {formatDueDate(due)}</span>}
               </p>
@@ -252,6 +253,7 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
         ) : (
           <>
             <td className='text-xs text-studio-ink'>
+              <span className='sm:hidden text-studio-ink-muted'>{t(`${label}.artist`)} · </span>
               <span>
                 {isSummaryRow
                   ? summaryArtists || '—'
@@ -259,48 +261,50 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
               </span>
               {stage?.inheritsAssignment && (
                 <span className='mt-0.5 block'>
-                  <Badge size='sm' tone='neutral'>
-                    {t(`${label}.inherited`)}
-                  </Badge>
+                  <span>{t(`${label}.inherited`)}</span>
                 </span>
               )}
             </td>
             <td className='text-xs text-studio-ink-muted whitespace-nowrap'>
+              <span className='sm:hidden text-studio-ink-muted'>{t(`${label}.deadline`)} · </span>
               {!isSummaryRow && due ? formatDueDate(due) : '—'}
             </td>
           </>
         )}
         <td>
           <div className='flex flex-wrap items-center gap-1.5'>
-            {stage ? (
-              <BibleProductionStatus item={stage} />
+            {stageStatus ? (
+              <StatusText
+                tone={
+                  stageStatus === 'completed'
+                    ? 'done'
+                    : stageStatus === 'submitted' || (stageStatus === 'unassigned' && canAssign)
+                      ? 'todo'
+                      : stageStatus === 'rework'
+                        ? 'rework'
+                        : 'waiting'
+                }
+              >
+                {t(`bible.productionBoard.status.${stageStatus}`)}
+              </StatusText>
             ) : stages.length ? (
               <div className='flex items-center gap-2'>
                 <div
-                  className='h-1.5 w-14 overflow-hidden rounded-full bg-studio-line-soft'
+                  className='h-1.5 w-14 overflow-hidden rounded-none bg-studio-line-soft'
                   aria-hidden='true'
                 >
-                  <div
-                    className={`h-full rounded-full transition-all ${
-                      submitted === stages.length ? 'bg-studio-success' : 'bg-studio-accent'
-                    }`}
-                    style={{ width: `${pct}%` }}
-                  />
+                  <div className='h-full bg-studio-ink' style={{ width: `${pct}%` }} />
                 </div>
                 <span className='text-xs text-studio-ink-muted whitespace-nowrap'>
                   {t(`${label}.progress`, { submitted, total: stages.length })}
                 </span>
               </div>
             ) : (
-              <Badge size='sm'>
+              <StatusText tone={entry.isStub ? 'waiting' : 'todo'}>
                 {t(`${label}.status.${entry.isStub ? 'undefined' : 'unassigned'}`)}
-              </Badge>
+              </StatusText>
             )}
-            {hasCanon && (
-              <Badge size='sm' tone='success'>
-                {t(`${label}.locked`)}
-              </Badge>
-            )}
+            {hasCanon && <StatusText tone='done'>{t(`${label}.locked`)}</StatusText>}
           </div>
         </td>
       </tr>
@@ -317,9 +321,9 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
   ];
 
   return (
-    <Card>
+    <Card className='border border-studio-ink bg-studio-paper-pure max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_input]:min-h-10 max-sm:[&_select]:min-h-10'>
       {error && <Alert tone='danger'>{error}</Alert>}
-      <CardBody className='flex flex-wrap items-center justify-between gap-3 border-b border-studio-line-soft/70'>
+      <CardBody className='flex flex-wrap px-3! items-center justify-between gap-3 border-b border-studio-line-soft/70'>
         <div
           className='flex flex-wrap items-center gap-1.5'
           role='group'
@@ -333,21 +337,21 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
                 type='button'
                 aria-pressed={active}
                 onClick={() => handleFilterClick(chip.key)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                className={`focus-ring inline-flex items-center min-h-10 gap-1.5 border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                   active
-                    ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text font-semibold'
+                    ? 'border-studio-ink bg-studio-ink text-studio-paper-pure font-semibold'
                     : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:border-studio-line hover:text-studio-ink'
                 }`}
               >
                 <span>{chip.text}</span>
-                <strong className='font-mono'>{chip.count}</strong>
+                {chip.count > 0 && <strong>{chip.count}</strong>}
               </button>
             );
           })}
         </div>
 
-        <div className='flex items-center gap-2'>
-          <div className='w-48'>
+        <div className='flex flex-wrap items-center gap-2'>
+          <div className='w-48 max-w-full'>
             <SearchInput
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -382,7 +386,11 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
           {t('production.seriesBible.emptyCategory')}
         </div>
       ) : (
-        <DataTable density='compact' minWidth={700} aria-label={t(`${label}.title`)}>
+        <DataTable
+          density='compact'
+          className='sm:min-w-[700px] max-sm:[&_thead]:sr-only max-sm:[&_tbody]:block max-sm:[&_td]:min-w-0'
+          aria-label={t(`${label}.title`)}
+        >
           <thead>
             <tr>
               {['item', 'artist', 'deadline', 'progressColumn'].map((key) => (
