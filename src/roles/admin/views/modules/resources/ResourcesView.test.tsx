@@ -90,9 +90,9 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
 
   it('hiển thị số liệu thật và trạng thái không chỉ bằng màu', async () => {
     renderAt();
-    expect(await screen.findByRole('row', { name: /Studio Alpha/ })).toBeInTheDocument();
-    expect(screen.getByText('90.0%')).toBeInTheDocument();
-    expect(screen.getByText('100.0%')).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /Studio Alpha/ })).toHaveTextContent('90%');
+    expect(screen.getByRole('row', { name: /Studio Beta/ })).toHaveTextContent('100%');
+    expect(screen.getByText('1 gần hết · 1 đã hết')).toBeInTheDocument();
     expect(screen.getByText('Gần hết')).toBeInTheDocument();
     expect(screen.getByText('Đã hết quota')).toBeInTheDocument();
   });

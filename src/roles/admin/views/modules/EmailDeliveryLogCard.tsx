@@ -1,7 +1,9 @@
+import { Panel } from '@/shared/ui/dashboard/Panel';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React, { useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Mail, Search, Send } from 'lucide-react';
+import { Search } from 'lucide-react';
 import {
   adminService,
   EMAIL_LOGS_QUERY_KEY,
@@ -10,7 +12,7 @@ import {
   type EmailMailType,
 } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import { SummaryBand, Badge, Button, Card, Pagination, TableStateRow } from '@/shared/ui';
+import { SummaryBand, Button, Pagination, TableStateRow } from '@/shared/ui';
 import { adminFieldClass, adminTable } from '../components/adminUiStyles';
 
 const PAGE_SIZE = 20;
@@ -86,47 +88,42 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
   const totalPages = data ? Math.ceil(data.totalCount / PAGE_SIZE) : 1;
 
   return (
-    <div className='space-y-6'>
+    <div className='space-y-4'>
       {data && (
         <SummaryBand
-          layout='anchor'
-          columns={3}
+          className='admin-metrics'
           items={[
             {
-              label: t('admin.emailLogs.title'),
+              visible: Boolean(data.totalCount),
+              label: t('admin.emailLogs.total'),
               value: data.totalCount.toLocaleString(lang),
-              icon: <Mail className='size-5' />,
             },
+
             {
-              label: t('admin.emailLogs.failed24h', { count: data.failedLast24h }),
-              value: data.failedLast24h.toLocaleString(lang),
-              tone: data.failedLast24h > 0 ? 'danger' : 'default',
-              icon: <AlertTriangle className='size-5' />,
-            },
-            {
+              visible: Boolean(data.items.length),
               label: t('admin.emailLogs.colResult'),
               value: `${data.items.filter((i) => i.succeeded).length}/${data.items.length}`,
-              icon: <Send className='size-5' />,
             },
-          ]}
+          ].filter((item) => item.visible)}
         />
       )}
 
-      <Card
-        radius='2xl'
+      <Panel
+        emphasis='frame'
         title={t('admin.emailLogs.title')}
-        bodyClassName='p-0'
+        flush
         actions={
-          data && (
-            <Badge radius='md' wrap tone={data.failedLast24h > 0 ? 'danger' : 'success'}>
-              {t('admin.emailLogs.failed24h', { count: data.failedLast24h })}
-            </Badge>
+          data &&
+          data.failedLast24h > 0 && (
+            <StatusText tone='rework'>
+              {t('admin.emailLogs.failed24h', { count: data.failedLast24h.toLocaleString(lang) })}
+            </StatusText>
           )
         }
       >
         <form
           role='search'
-          className='flex flex-col gap-3 px-5 py-4 border-b border-studio-line md:flex-row md:items-center'
+          className='flex flex-wrap items-center gap-3 p-4 border-b border-studio-line'
           onSubmit={(e) => {
             e.preventDefault();
             setSearch(searchDraft.trim());
@@ -211,8 +208,6 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
               className={adminFieldClass}
             />
             <Button
-              radius='xl'
-              density='comfortable'
               type='submit'
               variant='secondary'
               size='icon'
@@ -223,7 +218,7 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
         </form>
 
         <div className={adminTable.wrap}>
-          <table className={adminTable.table}>
+          <table className={`${adminTable.table} admin-rows`}>
             <thead className={adminTable.thead}>
               <tr>
                 <th className={adminTable.th}>{t('admin.emailLogs.colTime')}</th>
@@ -248,7 +243,7 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
                   kind='error'
                   message={(error as Error).message}
                   action={
-                    <Button radius='xl' density='comfortable' size='sm' onClick={() => refetch()}>
+                    <Button size='sm' onClick={() => refetch()}>
                       {t('admin.emailLogs.retry')}
                     </Button>
                   }
@@ -266,19 +261,30 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
                     <td className={`${adminTable.td} whitespace-nowrap tabular-nums`}>
                       {dateTime.format(new Date(log.createdAt))}
                     </td>
-                    <td className={`${adminTable.td} break-all`}>{log.toEmail}</td>
-                    <td className={`${adminTable.td} whitespace-nowrap`}>
+                    <td
+                      data-label={t('admin.emailLogs.colRecipient')}
+                      className={`${adminTable.td} break-all`}
+                    >
+                      {log.toEmail}
+                    </td>
+                    <td
+                      data-label={t('admin.emailLogs.colType')}
+                      className={`${adminTable.td} whitespace-nowrap`}
+                    >
                       {t(
                         `admin.emailLogs.type.${MAIL_TYPE_ALIASES[log.mailType] ?? log.mailType}`,
                         log.mailType,
                       )}
                     </td>
-                    <td className={adminTable.td}>
-                      <Badge radius='md' wrap tone={log.succeeded ? 'success' : 'danger'}>
+                    <td data-label={t('admin.emailLogs.colResult')} className={adminTable.td}>
+                      <StatusText tone={log.succeeded ? 'done' : 'rework'}>
                         {log.succeeded ? t('admin.emailLogs.sent') : t('admin.emailLogs.failed')}
-                      </Badge>
+                      </StatusText>
                     </td>
-                    <td className={`${adminTable.td} max-w-md`}>
+                    <td
+                      data-label={t('admin.emailLogs.colReason')}
+                      className={`${adminTable.td} max-w-md`}
+                    >
                       {log.failureReason ? (
                         <div className='space-y-1'>
                           <div>
@@ -315,7 +321,7 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
             onPageChange={setPage}
           />
         )}
-      </Card>
+      </Panel>
     </div>
   );
 };

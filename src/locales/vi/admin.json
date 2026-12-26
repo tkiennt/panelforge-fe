@@ -875,6 +875,8 @@
       "UNREACHABLE": "Không kết nối được.",
       "SERVICE_KEY_MISSING": "Dịch vụ chạy nhưng Backend chưa có khoá dịch vụ AI, mọi việc AI sẽ bị từ chối."
     },
+    "warning": "Cảnh báo",
+    "waiting": "Đang chờ",
     "signalsTitle": "Việc nền",
     "noSignals": "Không đọc được cơ sở dữ liệu nên chưa đếm được việc nền.",
     "colOldest": "Cũ nhất",
@@ -1125,6 +1127,7 @@
     }
   },
   "emailLogs": {
+    "total": "Tổng số email",
     "title": "Nhật ký gửi email",
     "failed24h": "{count} thư lỗi trong 24 giờ",
     "filterResult": "Lọc theo kết quả",

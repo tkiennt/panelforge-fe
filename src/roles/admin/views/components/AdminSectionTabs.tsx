@@ -1,9 +1,9 @@
 import React from 'react';
-import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard';
+import { Tabs } from '@/shared/ui';
 
 export interface AdminSectionTabsProps {
   group: string;
-  items: SegTabItem[];
+  items: { id: string; label: string }[];
   value: string;
   onChange: (id: string) => void;
 }
@@ -17,15 +17,15 @@ export const AdminSectionTabs: React.FC<AdminSectionTabsProps> = ({
 }) => (
   <div
     data-testid='admin-section-tabs'
-    className='sticky top-0 z-20 -mx-4 -mt-6 mb-2 flex items-end border-b border-studio-line bg-studio-paper px-4 pt-2 md:-mx-8 md:-mt-8 md:px-8 md:pt-3'
+    className='sticky top-0 z-20 -mt-4 bg-studio-paper-pure md:-mt-5'
   >
-    <SegTabs
+    <Tabs
+      idPrefix='admin'
       aria-label={group}
-      appearance='underline'
       value={value}
       onChange={onChange}
       items={items}
-      className='min-w-0 flex-1 border-b-0'
+      className='flex-wrap gap-x-4 border-studio-ink'
     />
   </div>
 );

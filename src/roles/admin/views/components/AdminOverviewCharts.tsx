@@ -27,7 +27,7 @@ export function AdminOverviewCharts({
   });
   if (salesLoading || salesFailed || !packageSales) {
     return (
-      <Card radius='2xl'>
+      <Card className='admin-frame'>
         {salesLoading ? (
           <p role='status' className='text-sm text-studio-ink-subtle'>
             {t('overview.attention.loading')}
@@ -37,7 +37,7 @@ export function AdminOverviewCharts({
             <p role='alert' className='text-sm text-studio-ink-subtle'>
               {t('overview.charts.revenueUnavailable')}
             </p>
-            <Button radius='xl' density='comfortable' size='sm' onClick={onRetrySales}>
+            <Button size='sm' onClick={onRetrySales}>
               {t('overview.retry')}
             </Button>
           </div>
@@ -74,7 +74,7 @@ export function AdminOverviewCharts({
   return (
     <div className='grid gap-4 lg:grid-cols-2'>
       <Card
-        radius='2xl'
+        className='admin-frame'
         title={t('overview.charts.revenueTitle')}
         description={t('overview.charts.revenueDescription')}
       >
@@ -88,7 +88,7 @@ export function AdminOverviewCharts({
               formatValue={(amount) => compact.format(amount)}
             />
             <details className='text-sm text-studio-ink-subtle'>
-              <summary className='focus-ring w-fit cursor-pointer rounded'>
+              <summary className='focus-ring w-fit cursor-pointer rounded-none'>
                 {t('overview.charts.revenueValues')}
               </summary>
               <ul className='mt-2 space-y-1 tabular-nums'>
@@ -107,7 +107,7 @@ export function AdminOverviewCharts({
           <p className='text-sm text-studio-ink-subtle'>{t('overview.charts.revenueEmpty')}</p>
         )}
       </Card>
-      <Card radius='2xl' title={t('overview.charts.plansTitle')}>
+      <Card className='admin-frame' title={t('overview.charts.plansTitle')}>
         {planBars.length > 0 ? (
           <>
             <div data-testid='admin-plan-revenue-chart'>

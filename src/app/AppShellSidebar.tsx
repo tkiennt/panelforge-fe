@@ -426,8 +426,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     return 'member';
   })();
   const memberProfile = profileAppearance && currentUser.role === 'USER';
-  const isAdminRoute = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
-  const isPanelSidebar = !isAdminRoute && !(profileAppearance && !memberProfile);
+  const isPanelSidebar = !(profileAppearance && !memberProfile);
   const showBrandHeader = profileAppearance || accountLevel || studioHome;
   const savedArtwork =
     currentUser.role === 'USER' && !artworkUrl ? readStudioSidebarArtwork() : null;

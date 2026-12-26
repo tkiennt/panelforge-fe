@@ -9,7 +9,7 @@ import {
 import { getApiErrorMessage } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { Button, Card, PageHeader } from '@/shared/ui';
+import { Button, Card } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../components/adminUiStyles';
 
 type Form = { bankBin: string; accountNo: string; accountName: string; twoFactorCode: string };
@@ -120,35 +120,30 @@ export const PaymentSettings: React.FC = () => {
 
   return (
     <>
-      <PageHeader
-        accentRule={false}
-        title={t('admin.nav.items.bank')}
-        actions={
-          <Button
-            radius='xl'
-            density='comfortable'
-            onClick={fetchAccount}
-            loading={loading}
-            leadingIcon={<RefreshCw className='w-4 h-4' />}
-          >
-            {t('admin.payments.refresh')}
-          </Button>
-        }
-      />
+      <header className='flex flex-wrap items-center justify-end gap-2'>
+        <h1 className='sr-only'>{t('admin.nav.items.bank')}</h1>
+        <Button
+          onClick={fetchAccount}
+          loading={loading}
+          leadingIcon={<RefreshCw className='w-4 h-4' />}
+        >
+          {t('admin.payments.refresh')}
+        </Button>
+      </header>
 
       {loadError ? (
-        <Card radius='2xl'>
+        <Card className='admin-frame'>
           <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-studio-danger'>
             {t('admin.payments.loadError')}
-            <Button radius='xl' density='comfortable' size='sm' onClick={fetchAccount}>
+            <Button size='sm' onClick={fetchAccount}>
               {t('admin.payments.retry')}
             </Button>
           </div>
         </Card>
       ) : (
-        <div className='space-y-6'>
+        <div className='space-y-4'>
           {!current && (
-            <Card radius='2xl' title={t('admin.payments.currentTitle')}>
+            <Card className='admin-frame' title={t('admin.payments.currentTitle')}>
               <p className='text-sm text-studio-ink-subtle py-4 text-center'>
                 {t('admin.payments.loading')}
               </p>
@@ -156,7 +151,11 @@ export const PaymentSettings: React.FC = () => {
           )}
 
           <form onSubmit={handleSave} noValidate>
-            <Card radius='2xl' title={t('admin.payments.formTitle')} description={currentSummary}>
+            <Card
+              className='admin-frame'
+              title={t('admin.payments.formTitle')}
+              description={currentSummary}
+            >
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                 <div>
                   <label htmlFor='pay-bankBin' className='block text-sm font-semibold mb-1'>
@@ -244,22 +243,10 @@ export const PaymentSettings: React.FC = () => {
                 </div>
               </div>
               <div className='flex justify-end gap-2 mt-5'>
-                <Button
-                  radius='xl'
-                  density='comfortable'
-                  onClick={fetchAccount}
-                  disabled={saving || loading}
-                >
+                <Button onClick={fetchAccount} disabled={saving || loading}>
                   {t('admin.payments.reset')}
                 </Button>
-                <Button
-                  radius='xl'
-                  density='comfortable'
-                  type='submit'
-                  variant='primary'
-                  loading={saving}
-                  disabled={loading}
-                >
+                <Button type='submit' variant='primary' loading={saving} disabled={loading}>
                   {t('admin.payments.save')}
                 </Button>
               </div>
@@ -267,7 +254,7 @@ export const PaymentSettings: React.FC = () => {
           </form>
 
           {data && data.history.length > 0 && (
-            <Card radius='2xl' title={t('admin.payments.historyTitle')}>
+            <Card className='admin-frame' title={t('admin.payments.historyTitle')}>
               <ul className='divide-y divide-studio-line text-sm'>
                 {data.history.map((h, i) => (
                   <li

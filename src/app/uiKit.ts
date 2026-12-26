@@ -39,9 +39,8 @@ export const applyUiKit = (kit: UiKit) => {
 export const applyUiKitForPath = (pathname: string) => {
   const kit = isReaderSitePath(pathname) ? READER_UI_KIT : selectedKit;
   applyUiKit(kit);
-  // Nút kiểu "Khung tranh" cho cả Studio; cổng quản trị giữ kiểu cũ.
-  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
-  document.documentElement.toggleAttribute('data-panel-ui', kit === 'v3' && !isAdmin);
+  // Nút kiểu "Khung tranh" cho cả Studio và cổng quản trị.
+  document.documentElement.toggleAttribute('data-panel-ui', kit === 'v3');
 };
 
 export const initUiKit = (): UiKit => {

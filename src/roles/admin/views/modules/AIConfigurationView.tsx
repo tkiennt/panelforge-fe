@@ -1,3 +1,4 @@
+import { Tabs } from '@/shared/ui';
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
@@ -7,8 +8,8 @@ import {
 } from '@/services/admin.service';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { useTranslation } from '@/lib/i18n';
-import { SegTabs } from '@/shared/ui';
-import { Button, PageHeader } from '@/shared/ui';
+
+import { Button } from '@/shared/ui';
 import { useAdminToast } from '../components/adminUiStyles';
 import { AiProvidersPanel, type ShowToast } from './ai-config/AiProvidersPanel';
 import { AiRoutesPanel } from './ai-config/AiRoutesPanel';
@@ -46,9 +47,9 @@ const ApiTab: React.FC<{ showToast: ShowToast }> = ({ showToast }) => {
   const routed = jobs.filter((job) => primaryUses.has(job as AiCapability)).length;
 
   return (
-    <div className='space-y-6'>
+    <div className='space-y-4'>
       {routed < jobs.length && (
-        <p className='text-sm text-studio-warning' role='status'>
+        <p className='text-sm text-studio-danger' role='status'>
           {t('admin.aiConfig.summary.routed')}: {routed} / {jobs.length}
         </p>
       )}
@@ -88,10 +89,9 @@ export const AIConfigurationView: React.FC<{
 
   return (
     <>
-      <PageHeader
-        accentRule={false}
-        title={
-          onView
+      <header className='flex flex-wrap items-center justify-end gap-2'>
+        <h1 className='sr-only'>
+          {onView
             ? t(
                 activeSubTab === 'routes'
                   ? 'admin.nav.items.aiRoutes'
@@ -99,22 +99,19 @@ export const AIConfigurationView: React.FC<{
                     ? 'admin.nav.items.aiUsage'
                     : 'admin.nav.items.aiProviders',
               )
-            : t('admin.aiConfig.title')
-        }
-        actions={
-          <Button
-            radius='xl'
-            density='comfortable'
-            onClick={() => setReloadKey((k) => k + 1)}
-            leadingIcon={<RefreshCw className='w-4 h-4' />}
-          >
-            {t('admin.aiConfig.refresh')}
-          </Button>
-        }
-      />
+            : t('admin.aiConfig.title')}
+        </h1>
+        <Button
+          onClick={() => setReloadKey((k) => k + 1)}
+          leadingIcon={<RefreshCw className='w-4 h-4' />}
+        >
+          {t('admin.aiConfig.refresh')}
+        </Button>
+      </header>
 
       {!onView && (
-        <SegTabs
+        <Tabs
+          idPrefix='ai'
           aria-label={t('admin.aiConfig.tabs.ariaLabel')}
           value={activeSubTab}
           onChange={(id) => setActiveSubTab(id as SubTab)}
@@ -122,9 +119,23 @@ export const AIConfigurationView: React.FC<{
         />
       )}
 
-      {activeSubTab === 'credentials' && <ApiTab key={reloadKey} showToast={showToast} />}
-      {activeSubTab === 'routes' && <AiRoutesPanel key={reloadKey} showToast={showToast} />}
-      {activeSubTab === 'reports' && <AiUsageReportsPanel key={reloadKey} showToast={showToast} />}
+      <div
+        className='space-y-4'
+        {...(!onView
+          ? {
+              role: 'tabpanel',
+              id: `ai-panel-${activeSubTab}`,
+              'aria-labelledby': `ai-tab-${activeSubTab}`,
+            }
+          : {})}
+      >
+        {' '}
+        {activeSubTab === 'credentials' && <ApiTab key={reloadKey} showToast={showToast} />}
+        {activeSubTab === 'routes' && <AiRoutesPanel key={reloadKey} showToast={showToast} />}
+        {activeSubTab === 'reports' && (
+          <AiUsageReportsPanel key={reloadKey} showToast={showToast} />
+        )}
+      </div>
     </>
   );
 };

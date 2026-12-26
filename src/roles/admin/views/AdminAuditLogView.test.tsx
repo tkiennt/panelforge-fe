@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { AdminAuditLogView } from './AdminAuditLogView';
 import { adminService } from '@/services/admin.service';
 
@@ -149,7 +149,9 @@ describe('AdminAuditLogView Component', () => {
     await waitFor(() => {
       expect(screen.getByText('Chi tiết bản ghi')).toBeInTheDocument();
       expect(screen.getAllByText(/Đăng nhập \(LOGIN\)/i).length).toBeGreaterThan(0);
-      expect(screen.getAllByText('Phiên đăng nhập (Session)').length).toBeGreaterThan(1);
+      expect(
+        within(screen.getByRole('dialog')).getByText('Phiên đăng nhập (Session)'),
+      ).toBeInTheDocument();
     });
   });
 });

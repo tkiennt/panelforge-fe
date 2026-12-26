@@ -1,7 +1,8 @@
-import { useThemeColors } from '@/shared/lib/themeColors';
+import { Panel } from '@/shared/ui/dashboard/Panel';
+
 import React, { useEffect, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { BookOpen, Coins, Download, Layers, X } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import {
   adminService,
@@ -11,8 +12,13 @@ import {
 import { EmptyState, Pagination, useClientPagination } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
-import { SummaryBand, Button, Card, PageHeader } from '@/shared/ui';
-import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
+import { SummaryBand, Button } from '@/shared/ui';
+import {
+  adminChartColors,
+  adminFieldClass,
+  adminTable,
+  useAdminToast,
+} from './components/adminUiStyles';
 import { resolveLocale } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 
@@ -39,25 +45,15 @@ const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: 
   const { t } = useTranslation();
   const rows = [...studio.byLanguage].sort((a, b) => b.revenueVnd - a.revenueVnd);
   const total = rows.reduce((n, l) => n + l.revenueVnd, 0);
-  const colors = useThemeColors();
-  const languageColors = [
-    colors.chartAccent,
-    '#3B82F6',
-    colors.chartResource,
-    colors.chartViolet,
-    colors.chartAmber,
-  ];
   const label = (code: string) => t(`admin.studioRevenue.languages.${code.toLowerCase()}`, code);
   return (
-    <Card
-      radius='2xl'
+    <Panel
+      emphasis='frame'
       title={t('admin.studioRevenue.languageCard.title', { name: studio.workspaceName })}
       className='h-full'
       actions={
         <Button
-          radius='xl'
-          density='comfortable'
-          variant='ghost'
+          variant='secondary'
           size='sm'
           onClick={onClose}
           aria-label={t('admin.studioRevenue.languageCard.close')}
@@ -89,13 +85,19 @@ const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: 
                   isAnimationActive={false}
                 >
                   {rows.map((l, i) => (
-                    <Cell key={l.language} fill={languageColors[i % languageColors.length]} />
+                    <Cell key={l.language} fill={adminChartColors[i % adminChartColors.length]} />
                   ))}
                 </Pie>
                 <Tooltip
                   isAnimationActive={false}
                   formatter={(v, name) => [formatVnd(Number(v)), label(String(name))]}
-                  contentStyle={{ borderRadius: 8, fontSize: 12 }}
+                  contentStyle={{
+                    borderRadius: 0,
+                    backgroundColor: 'var(--studio-paper-pure)',
+                    color: 'var(--studio-ink)',
+                    border: '1px solid var(--studio-ink)',
+                    fontSize: 12,
+                  }}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -105,8 +107,8 @@ const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: 
               <li key={l.language} className='flex items-center gap-3 py-2'>
                 <span
                   aria-hidden
-                  className='size-2.5 shrink-0 rounded-full'
-                  style={{ background: languageColors[i % languageColors.length] }}
+                  className='size-2.5 shrink-0 rounded-none'
+                  style={{ background: adminChartColors[i % adminChartColors.length] }}
                 />
                 <span className='min-w-0 flex-1 truncate font-medium text-studio-ink'>
                   {label(l.language)}
@@ -122,7 +124,7 @@ const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: 
           </ul>
         </div>
       )}
-    </Card>
+    </Panel>
   );
 };
 
@@ -211,26 +213,10 @@ export const AdminStudioRevenueView: React.FC = () => {
   };
 
   return (
-    <div className='space-y-6'>
-      <PageHeader
-        accentRule={false}
-        title={t('admin.studioRevenue.title')}
-        actions={
-          <Button
-            radius='xl'
-            density='comfortable'
-            variant='secondary'
-            size='sm'
-            onClick={handleExport}
-            disabled={exporting || loading}
-            leadingIcon={<Download className='size-4' />}
-          >
-            {t('admin.studioRevenue.actions.export')}
-          </Button>
-        }
-      />
-
-      <div className='flex flex-wrap items-center gap-3'>
+    <div className='space-y-4'>
+      <h1 className='sr-only'>{t('admin.studioRevenue.title')}</h1>
+      <div className='flex items-center flex-wrap gap-3'>
+        {' '}
         <label className='flex items-center gap-2 text-xs text-studio-ink-subtle'>
           <span>{t('admin.studioRevenue.filters.month')}</span>
           <input
@@ -255,6 +241,16 @@ export const AdminStudioRevenueView: React.FC = () => {
             ))}
           </select>
         </div>
+        <Button
+          variant='primary'
+          className='sm:ml-auto'
+          size='sm'
+          onClick={handleExport}
+          disabled={exporting || loading}
+          leadingIcon={<Download className='size-4' />}
+        >
+          {t('admin.studioRevenue.actions.export')}
+        </Button>
       </div>
 
       {error ? (
@@ -263,32 +259,31 @@ export const AdminStudioRevenueView: React.FC = () => {
         <>
           {data && (
             <SummaryBand
-              layout='anchor'
-              columns={3}
+              className='admin-metrics'
               items={[
                 {
+                  visible: Boolean(data.totalRevenueVnd),
                   label: t('admin.studioRevenue.metrics.totalRevenue'),
                   value: formatVnd(data.totalRevenueVnd),
-                  icon: <Coins className='size-5' />,
                 },
                 {
+                  visible: Boolean(data.totalUnlocks),
                   label: t('admin.studioRevenue.metrics.totalUnlocks'),
                   value: data.totalUnlocks.toLocaleString(resolveLocale()),
-                  icon: <BookOpen className='size-5' />,
                 },
                 {
+                  visible: Boolean(data.studios.length),
                   label: t('admin.studioRevenue.metrics.studiosWithRevenue'),
                   value: data.studios.length.toLocaleString(resolveLocale()),
-                  icon: <Layers className='size-5' />,
                 },
-              ]}
+              ].filter((item) => item.visible)}
             />
           )}
 
           {data && data.studios.length > 0 && (
-            <div className='grid gap-6 grid-cols-1 lg:grid-cols-12'>
+            <div className='grid gap-4 grid-cols-1 lg:grid-cols-12'>
               <div className={selected ? 'lg:col-span-7' : 'lg:col-span-12'}>
-                <Card radius='2xl' title={t('admin.studioRevenue.chart.title')}>
+                <Panel emphasis='frame' title={t('admin.studioRevenue.chart.title')}>
                   <StatBarChart
                     data={studioBars}
                     variant='ranked'
@@ -296,7 +291,7 @@ export const AdminStudioRevenueView: React.FC = () => {
                     formatValue={compactVnd}
                     ariaLabel={t('admin.studioRevenue.chart.ariaLabel')}
                   />
-                </Card>
+                </Panel>
               </div>
               {selected && (
                 <div className='lg:col-span-5'>
@@ -309,9 +304,9 @@ export const AdminStudioRevenueView: React.FC = () => {
           {!loading && data?.studios.length === 0 ? (
             <EmptyState title={t('admin.studioRevenue.empty')} />
           ) : (
-            <Card radius='2xl' bodyClassName='p-0'>
+            <Panel emphasis='frame' flush>
               <div className={adminTable.wrap}>
-                <table className={adminTable.table}>
+                <table className={`${adminTable.table} admin-rows`}>
                   <thead className={adminTable.thead}>
                     <tr>
                       <th className={adminTable.th}>{t('admin.studioRevenue.table.studio')}</th>
@@ -348,18 +343,27 @@ export const AdminStudioRevenueView: React.FC = () => {
                               {r.workspaceName}
                             </button>
                           </td>
-                          <td className={adminTable.td}>
+                          <td
+                            data-label={t('admin.studioRevenue.table.owner')}
+                            className={adminTable.td}
+                          >
                             <div className='text-xs'>
                               <div className='text-studio-ink-muted'>{r.ownerName}</div>
                               <div className='text-studio-ink-subtle'>{r.ownerEmail}</div>
                             </div>
                           </td>
-                          <td className={`${adminTable.td} tabular-nums`}>
+                          <td
+                            data-label={t('admin.studioRevenue.table.unlocks')}
+                            className={`${adminTable.td} tabular-nums`}
+                          >
                             {r.unlockCount.toLocaleString(resolveLocale())}
                           </td>
-                          <td className={adminTable.td}>
-                            <div className='flex items-center gap-3 min-w-[180px]'>
-                              <div className='h-2 flex-1 rounded-xs bg-studio-line/60 overflow-hidden'>
+                          <td
+                            data-label={t('admin.studioRevenue.table.revenue')}
+                            className={adminTable.td}
+                          >
+                            <div className='flex items-center gap-3 min-w-0'>
+                              <div className='h-2 flex-1 rounded-none bg-studio-line/60 overflow-hidden'>
                                 <div
                                   className='h-full bg-studio-accent'
                                   style={{ width: `${pct}%` }}
@@ -386,7 +390,7 @@ export const AdminStudioRevenueView: React.FC = () => {
                   onPageChange={setPage}
                 />
               )}
-            </Card>
+            </Panel>
           )}
         </>
       )}

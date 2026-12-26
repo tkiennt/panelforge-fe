@@ -1,16 +1,8 @@
+import { Panel } from '@/shared/ui/dashboard/Panel';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Building2,
-  Cpu,
-  HardDrive,
-  Layers,
-  Package,
-  Pencil,
-  Plus,
-  ShoppingBag,
-  Star,
-} from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import {
   adminService,
   type AdminStudioPlanDto,
@@ -21,8 +13,8 @@ import {
 import { formatBytes } from '@/services/quota.service';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { SummaryBand, Badge, Button, Card, Field, Modal, TableStateRow } from '@/shared/ui';
-import { adminFieldClass, adminTable } from './adminUiStyles';
+import { Button, Field, Modal } from '@/shared/ui';
+import { adminFieldClass } from './adminUiStyles';
 
 const QUERY_KEY = ['adminStudioPlans'];
 const GB = 1024 ** 3;
@@ -61,9 +53,10 @@ const toDraft = (plan: AdminStudioPlanDto | null, kind: StudioPlanKind): Draft =
  * gói mua thêm cộng token AI kịch bản và dung lượng vào kho. Admin chỉ đặt giá bán, không cấp tài nguyên cho ai (C7).
  */
 export const StudioPlansCard: React.FC<{
+  children?: React.ReactNode;
   onSaved: (message: string) => void;
   onError: (message: string) => void;
-}> = ({ onSaved, onError }) => {
+}> = ({ children, onSaved, onError }) => {
   const { t, lang } = useTranslation();
   const queryClient = useQueryClient();
   const money = useMemo(
@@ -72,7 +65,7 @@ export const StudioPlansCard: React.FC<{
     [lang],
   );
   const count = useMemo(() => new Intl.NumberFormat(lang), [lang]);
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: adminService.getStudioPlans,
   });
@@ -151,22 +144,29 @@ export const StudioPlansCard: React.FC<{
   const plans = data?.plans ?? [];
   const kindKey = (kind: StudioPlanKind) => (kind === 'OpenStudio' ? 'openStudio' : 'topUp');
 
+  if (isError) {
+    return (
+      <div role='alert' className='flex flex-wrap items-center gap-3'>
+        <p className='text-studio-danger text-sm'>{(error as Error).message}</p>
+        <Button onClick={() => void refetch()}>{t('admin.overview.retry')}</Button>
+      </div>
+    );
+  }
+
   const renderSection = (kind: StudioPlanKind) => {
     const rows = plans.filter((p) => p.kind === kind);
     const key = kindKey(kind);
     return (
-      <Card
+      <Panel
+        emphasis='frame'
+        headingLevel='h2'
         as='section'
-        radius='2xl'
         key={kind}
         title={t(`admin.studioPlans.${key}.title`)}
-        description={t(`admin.studioPlans.${key}.hint`)}
         actions={
           <Button
-            radius='xl'
-            density='comfortable'
             size='sm'
-            variant={kind === 'OpenStudio' ? 'primary' : 'secondary'}
+            variant={kind === 'OpenStudio' && !editing ? 'primary' : 'secondary'}
             leadingIcon={<Plus className='w-3.5 h-3.5' />}
             onClick={() => open(null, kind)}
             disabled={isLoading}
@@ -179,75 +179,39 @@ export const StudioPlansCard: React.FC<{
           <div className='py-8 text-center text-sm text-studio-ink-subtle'>
             {t('admin.studioPlans.loading')}
           </div>
-        ) : isError ? (
-          <div className='py-8 text-center text-sm text-studio-danger'>
-            {(error as Error).message}
-          </div>
         ) : rows.length === 0 ? (
-          <div className='rounded-xl border border-dashed border-studio-line bg-studio-paper-pure/50 py-10 text-center'>
+          <div className='py-6 text-center'>
             <p className='text-sm font-medium text-studio-ink'>
               {t(`admin.studioPlans.${key}.empty`)}
             </p>
-            <p className='mt-1 text-xs text-studio-ink-subtle'>
-              {t(`admin.studioPlans.${key}.emptyHint`)}
-            </p>
           </div>
         ) : (
-          <ul
-            className={cn(
-              'grid items-stretch gap-5',
-              rows.length === 1 ? 'max-w-sm' : 'sm:grid-cols-2',
-              rows.length >= 3 && 'lg:grid-cols-3',
-            )}
-          >
+          <ul className='divide-y divide-studio-line-soft'>
             {rows.map((plan) => (
               <li
                 key={plan.id}
-                className={cn(
-                  'border-t border-studio-line pt-4 relative flex flex-col transition-shadow',
-                  plan.isHighlighted
-                    ? 'border-t-2 border-studio-accent-dark'
-                    : 'border-studio-line',
-                  (!plan.isActive || plan.priceVnd === 0) && 'opacity-70',
-                )}
+                className='grid min-w-0 items-center gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(9rem,auto)_auto]'
               >
-                <div className='flex items-start justify-between gap-2'>
-                  <h4 className='font-serif text-2xl font-bold text-studio-ink'>{plan.name}</h4>
-                  <div className='flex flex-wrap items-center justify-end gap-1.5 shrink-0'>
+                <div className='min-w-0 [overflow-wrap:anywhere]'>
+                  <div className='flex flex-wrap items-center gap-2'>
+                    <h3 className='font-bold text-sm'>{plan.name}</h3>
                     {plan.isHighlighted && (
-                      <Badge radius='md' wrap tone='brand'>
-                        <Star className='w-3 h-3 fill-current' aria-hidden />
-                        {t('admin.studioPlans.highlighted')}
-                      </Badge>
+                      <StatusText tone='done'>{t('admin.studioPlans.highlighted')}</StatusText>
                     )}
                     {(!plan.isActive || plan.priceVnd === 0) && (
-                      <Badge radius='md' wrap tone='neutral'>
-                        {t('admin.studioPlans.hidden')}
-                      </Badge>
+                      <StatusText tone='waiting'>{t('admin.studioPlans.hidden')}</StatusText>
                     )}
                   </div>
+                  {plan.description && (
+                    <p className='mt-1 text-xs leading-relaxed text-studio-ink-subtle'>
+                      {plan.description}
+                    </p>
+                  )}
                 </div>
-
-                <p className='mt-2 font-serif text-3xl font-bold tabular-nums text-studio-accent-text'>
-                  {plan.priceVnd === 0 ? t('admin.studioPlans.free') : money.format(plan.priceVnd)}
-                </p>
-                <p className='mt-1 text-xs text-studio-ink-subtle tabular-nums'>
-                  <span>{count.format(plan.purchaseCount)}</span>{' '}
-                  {t('admin.studioPlans.colSold').toLowerCase()}
-                </p>
-
-                {plan.description && (
-                  <p className='mt-3 text-sm leading-relaxed text-studio-ink-subtle'>
-                    {plan.description}
-                  </p>
-                )}
-
-                <ul className='mt-5 space-y-2.5 border-t border-studio-line/80 pt-4 text-sm text-studio-ink-muted'>
+                <ul className='space-y-1 text-xs text-studio-ink-muted'>
+                  {' '}
                   {plan.maxStudios != null && (
                     <li className='flex items-center gap-3'>
-                      <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-studio-mint-soft text-studio-success'>
-                        <Building2 className='w-4 h-4' aria-hidden='true' />
-                      </span>
                       <span className='font-medium text-studio-ink'>
                         {t('admin.studioPlans.studios', { count: plan.maxStudios })}
                       </span>
@@ -255,17 +219,11 @@ export const StudioPlansCard: React.FC<{
                   )}
                   {plan.storageBytes > 0 && (
                     <li className='flex items-center gap-3'>
-                      <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-studio-hover text-studio-ink-muted'>
-                        <HardDrive className='w-4 h-4' aria-hidden='true' />
-                      </span>
                       <span>{formatBytes(plan.storageBytes, lang)}</span>
                     </li>
                   )}
                   {plan.aiTokens > 0 && (
                     <li className='flex items-center gap-3'>
-                      <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700'>
-                        <Cpu className='w-4 h-4' aria-hidden='true' />
-                      </span>
                       <span>
                         {t('admin.studioPlans.tokens', { amount: count.format(plan.aiTokens) })}
                       </span>
@@ -273,13 +231,25 @@ export const StudioPlansCard: React.FC<{
                   )}
                 </ul>
 
-                <div className='mt-auto pt-6'>
+                <div className='xl:text-right'>
+                  <p className='text-base font-bold tabular-nums'>
+                    {' '}
+                    {plan.priceVnd === 0
+                      ? t('admin.studioPlans.free')
+                      : money.format(plan.priceVnd)}
+                  </p>
+                  {plan.purchaseCount > 0 && (
+                    <p className='mt-1 text-xs text-studio-ink-subtle tabular-nums'>
+                      <span>{count.format(plan.purchaseCount)}</span>{' '}
+                      {t('admin.studioPlans.colSold').toLowerCase()}
+                    </p>
+                  )}
+                </div>
+                <div>
                   <Button
-                    radius='xl'
-                    density='comfortable'
                     size='sm'
-                    variant={plan.isHighlighted ? 'primary' : 'secondary'}
-                    className='w-full'
+                    variant='secondary'
+                    className='max-sm:w-full'
                     leadingIcon={<Pencil className='w-3.5 h-3.5' />}
                     onClick={() => open(plan, plan.kind)}
                   >
@@ -290,18 +260,19 @@ export const StudioPlansCard: React.FC<{
             ))}
           </ul>
         )}
-      </Card>
+      </Panel>
     );
   };
 
   return (
-    <div className='space-y-6'>
+    <div className='space-y-4'>
       {KINDS.map(renderSection)}
+      {children}
 
       {editing && (
         <Modal
           isOpen={true}
-          className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
+          className='pf-admin bg-studio-paper-pure border border-studio-ink text-studio-ink-muted'
           size='lg'
           title={t(editing.plan ? 'admin.studioPlans.editTitle' : 'admin.studioPlans.addTitle')}
           description={
@@ -313,8 +284,6 @@ export const StudioPlansCard: React.FC<{
           footer={
             <>
               <Button
-                radius='xl'
-                density='comfortable'
                 variant='secondary'
                 onClick={() => setEditing(null)}
                 disabled={save.isPending}
@@ -322,8 +291,6 @@ export const StudioPlansCard: React.FC<{
                 {t('admin.studioPlans.cancel')}
               </Button>
               <Button
-                radius='xl'
-                density='comfortable'
                 type='submit'
                 form='studio-plan-form'
                 variant='primary'
@@ -347,7 +314,7 @@ export const StudioPlansCard: React.FC<{
                     <label
                       key={kind}
                       className={cn(
-                        'flex min-h-10 items-center gap-2.5 rounded-xl border px-3.5 py-2 transition-colors',
+                        'flex min-h-10 items-center gap-2.5 rounded-none border px-3.5 py-2 transition-colors',
                         selected
                           ? 'border-studio-accent bg-studio-accent-soft text-studio-ink font-medium'
                           : 'border-studio-line bg-studio-paper-pure text-studio-ink-muted',
@@ -363,7 +330,7 @@ export const StudioPlansCard: React.FC<{
                         checked={selected}
                         disabled={editing.plan !== null}
                         onChange={() => set('kind', kind)}
-                        className='size-4 accent-[#EA580C]'
+                        className='size-4 accent-studio-accent'
                       />
                       {t(`admin.studioPlans.${kindKey(kind)}.title`)}
                     </label>
@@ -520,7 +487,7 @@ export const StudioPlansCard: React.FC<{
                   type='checkbox'
                   checked={draft.isHighlighted}
                   onChange={(e) => set('isHighlighted', e.target.checked)}
-                  className='size-4 accent-[#EA580C]'
+                  className='size-4 accent-studio-accent'
                 />
                 {t('admin.studioPlans.highlightLabel')}
               </label>
@@ -529,7 +496,7 @@ export const StudioPlansCard: React.FC<{
                   type='checkbox'
                   checked={draft.isActive}
                   onChange={(e) => set('isActive', e.target.checked)}
-                  className='size-4 accent-[#EA580C]'
+                  className='size-4 accent-studio-accent'
                 />
                 {t('admin.studioPlans.activeLabel')}
               </label>

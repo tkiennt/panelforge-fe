@@ -1,4 +1,4 @@
-/* Nút trong trang Studio theo kiểu "Khung tranh" (trừ /admin và trang độc giả, xem uiKit.ts).
+/* Nút trong trang Studio theo kiểu "Khung tranh" và cổng quản trị (trừ trang độc giả, xem uiKit.ts).
    Chỉ nút chính có bóng cứng; nút khác vuông góc, viền mực mảnh để màn nhiều nút không rối. */
 :root[data-panel-ui]
   :is(button, a):is([data-variant], [class*='btn-cta-'], .bg-studio-action, .bg-studio-ink),

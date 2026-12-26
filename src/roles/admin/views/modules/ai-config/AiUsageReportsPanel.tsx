@@ -1,5 +1,6 @@
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Activity, AlertTriangle, Coins, DollarSign, Download, RefreshCw } from 'lucide-react';
+import { Download } from 'lucide-react';
 import {
   adminService,
   type AiUsageReportItemDto,
@@ -14,7 +15,6 @@ import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart
 import { hasAnyValue } from '@/shared/ui/charts/chartData';
 import {
   SummaryBand,
-  Badge,
   Button,
   Card,
   Field,
@@ -22,7 +22,7 @@ import {
   TableStateRow,
   type SurfaceTone,
 } from '@/shared/ui';
-import { adminFieldClass, adminFocusRing, adminTable } from '../../components/adminUiStyles';
+import { adminFieldClass, adminTable } from '../../components/adminUiStyles';
 import type { ShowToast } from './AiProvidersPanel';
 
 const STATUS_OPTIONS: { value: string; labelKey: string; tone: SurfaceTone }[] = [
@@ -181,68 +181,73 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
   return (
     <>
       <SummaryBand
-        layout='anchor'
+        className='admin-metrics'
         items={[
           {
+            visible: Boolean(sum('callCount')),
             label: t('admin.aiConfig.reports.statCalls'),
             value: fmt(sum('callCount')),
             hint: t('admin.aiConfig.reports.statCallsHint', { count: fmt(sum('succeededCount')) }),
-            icon: <Activity className='size-5' />,
           },
           {
+            visible: Boolean(sum('totalTokens')),
             label: t('admin.aiConfig.reports.statTokens'),
             value: fmt(sum('totalTokens')),
-            icon: <Coins className='size-5' />,
           },
           {
+            visible: Boolean(sum('totalCostUsd')),
             label: t('admin.aiConfig.reports.statCost'),
             value: `$${sum('totalCostUsd').toFixed(4)}`,
             hint: t('admin.aiConfig.reports.statCostHint'),
-            icon: <DollarSign className='size-5' />,
           },
           {
+            visible: Boolean(sum('blockedCount') || sum('failedCount')),
             label: t('admin.aiConfig.reports.statBlockedFailed'),
-            value: `${fmt(sum('blockedCount'))} / ${fmt(sum('failedCount'))}`,
-            icon: <AlertTriangle className='size-5' />,
-            tone: sum('blockedCount') + sum('failedCount') > 0 ? 'warning' : 'default',
+            value: (
+              <StatusText
+                className='text-[length:inherit] font-semibold text-studio-ink'
+                tone={sum('failedCount') ? 'rework' : 'todo'}
+              >{`${fmt(sum('blockedCount'))} / ${fmt(sum('failedCount'))}`}</StatusText>
+            ),
           },
-        ]}
+        ].filter((item) => item.visible)}
       />
 
-      {hasAnyValue(callsChartData) && (
-        <Card>
-          <CardHeader title={t('admin.aiConfig.reports.callsChartTitle')} />
-          <CardBody>
-            <StatBarChart
-              data={callsChartData}
-              variant='ranked'
-              valueLabel={t('admin.aiConfig.reports.statCalls')}
-              formatValue={(n) => fmt(n)}
-              ariaLabel={t('admin.aiConfig.reports.callsChartTitle')}
-            />
-          </CardBody>
-        </Card>
-      )}
+      <div className='grid gap-4 xl:grid-cols-2 xl:[&>*:only-child]:col-span-2 empty:hidden'>
+        {hasAnyValue(callsChartData) && (
+          <Card className='admin-frame'>
+            <CardHeader title={t('admin.aiConfig.reports.callsChartTitle')} />
+            <CardBody>
+              <StatBarChart
+                data={callsChartData}
+                variant='ranked'
+                valueLabel={t('admin.aiConfig.reports.statCalls')}
+                formatValue={(n) => fmt(n)}
+                ariaLabel={t('admin.aiConfig.reports.callsChartTitle')}
+              />
+            </CardBody>
+          </Card>
+        )}
 
-      {hasAnyValue(quotaChartData) && (
-        <Card>
-          <CardHeader
-            title={t('admin.aiConfig.reports.quotaChartTitle')}
-            subtitle={t('admin.aiConfig.reports.quotaChartSubtitle')}
-          />
-          <CardBody>
-            <StatBarChart
-              data={quotaChartData}
-              variant='ranked'
-              valueLabel={t('admin.aiConfig.reports.quotaChartValueLabel')}
-              formatValue={(n) => `${n}%`}
-              ariaLabel={t('admin.aiConfig.reports.quotaChartAriaLabel')}
+        {hasAnyValue(quotaChartData) && (
+          <Card className='admin-frame'>
+            <CardHeader
+              title={t('admin.aiConfig.reports.quotaChartTitle')}
+              subtitle={t('admin.aiConfig.reports.quotaChartSubtitle')}
             />
-          </CardBody>
-        </Card>
-      )}
-
-      <Card radius='2xl' bodyClassName='p-0'>
+            <CardBody>
+              <StatBarChart
+                data={quotaChartData}
+                variant='ranked'
+                valueLabel={t('admin.aiConfig.reports.quotaChartValueLabel')}
+                formatValue={(n) => `${n}%`}
+                ariaLabel={t('admin.aiConfig.reports.quotaChartAriaLabel')}
+              />
+            </CardBody>
+          </Card>
+        )}
+      </div>
+      <Card className='admin-frame admin-frame-flush' bodyClassName='p-0'>
         <form
           onSubmit={handleApplyFilter}
           className='px-5 py-3.5 border-b border-studio-line flex flex-wrap items-end gap-3'
@@ -311,18 +316,10 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
             </Field>
           </div>
           <div className='flex flex-wrap justify-end gap-2 ml-auto'>
-            <Button
-              radius='xl'
-              density='comfortable'
-              variant='ghost'
-              onClick={handleResetFilter}
-              disabled={!isFiltered}
-            >
+            <Button variant='secondary' onClick={handleResetFilter} disabled={!isFiltered}>
               {t('admin.aiConfig.reports.resetFilter')}
             </Button>
             <Button
-              radius='xl'
-              density='comfortable'
               onClick={handleExportCsv}
               loading={exportingCsv}
               disabled={loadingRecords}
@@ -330,13 +327,13 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
             >
               {t('admin.aiConfig.reports.exportCsv')}
             </Button>
-            <Button radius='xl' density='comfortable' type='submit' variant='primary'>
+            <Button type='submit' variant='primary'>
               {t('admin.aiConfig.reports.applyFilter')}
             </Button>
           </div>
         </form>
         <div className={adminTable.wrap}>
-          <table className={adminTable.table}>
+          <table className={`${adminTable.table} admin-rows`}>
             <thead className={adminTable.thead}>
               <tr>
                 <th className={adminTable.th}>{t('admin.aiConfig.reports.colTime')}</th>
@@ -366,7 +363,7 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                   kind='error'
                   message={t('admin.aiConfig.reports.loadError')}
                   action={
-                    <Button radius='xl' density='comfortable' size='sm' onClick={fetchRecords}>
+                    <Button size='sm' onClick={fetchRecords}>
                       {t('admin.aiConfig.reports.retry')}
                     </Button>
                   }
@@ -400,7 +397,10 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                           {new Date(rec.occurredAtUtc).toLocaleDateString(locale)}
                         </div>
                       </td>
-                      <td className={adminTable.td}>
+                      <td
+                        data-label={t('admin.aiConfig.reports.colFeature')}
+                        className={adminTable.td}
+                      >
                         <div className='font-medium'>{rec.feature}</div>
                         {rec.workspaceId && (
                           <div
@@ -411,13 +411,19 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                           </div>
                         )}
                       </td>
-                      <td className={adminTable.td}>
+                      <td
+                        data-label={t('admin.aiConfig.reports.colProviderModel')}
+                        className={adminTable.td}
+                      >
                         <div className='font-medium'>{rec.provider}</div>
                         <div className='text-xs text-studio-ink-subtle font-mono'>
                           {rec.model || '—'}
                         </div>
                       </td>
-                      <td className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}>
+                      <td
+                        data-label={t('admin.aiConfig.reports.colTokens')}
+                        className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}
+                      >
                         <div className='font-medium'>{fmt(rec.totalTokens)}</div>
                         <div className='text-xs text-studio-ink-subtle'>
                           {t('admin.aiConfig.reports.tokensBreakdown', {
@@ -426,7 +432,10 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                           })}
                         </div>
                       </td>
-                      <td className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}>
+                      <td
+                        data-label={t('admin.aiConfig.reports.colCost')}
+                        className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}
+                      >
                         ${(rec.costUsd || 0).toFixed(5)}
                         {rec.durationMs ? (
                           <div className='text-xs text-studio-ink-subtle'>
@@ -434,13 +443,26 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                           </div>
                         ) : null}
                       </td>
-                      <td className={adminTable.td}>
-                        <Badge radius='md' wrap tone={st?.tone ?? 'neutral'}>
+                      <td
+                        data-label={t('admin.aiConfig.reports.colStatus')}
+                        className={adminTable.td}
+                      >
+                        <StatusText
+                          tone={
+                            st?.tone === 'danger'
+                              ? 'rework'
+                              : st?.tone === 'warning'
+                                ? 'todo'
+                                : st?.tone === 'success'
+                                  ? 'done'
+                                  : 'waiting'
+                          }
+                        >
                           {st ? t(st.labelKey) : rec.status}
-                        </Badge>
+                        </StatusText>
                         {rec.errorMessage && (
                           <div
-                            className='mt-1 text-xs text-studio-danger max-w-xs line-clamp-2 break-words'
+                            className='mt-1 text-xs text-studio-danger max-w-xs [overflow-wrap:anywhere]'
                             title={rec.errorMessage}
                           >
                             {rec.errorMessage}

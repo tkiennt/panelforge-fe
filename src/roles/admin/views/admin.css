@@ -1,0 +1,160 @@
+.pf-admin [role='tablist'] {
+  flex-wrap: wrap;
+  column-gap: 1rem;
+  overflow: visible;
+}
+.pf-admin [role='tab'][aria-selected='true'] {
+  color: var(--studio-ink);
+}
+.pf-admin [role='tab'][aria-selected='true']::after {
+  border-color: var(--studio-ink);
+}
+.pf-admin :is([role='tabpanel'], .grid > *, form, fieldset) {
+  min-width: 0;
+}
+.pf-admin .admin-frame:not(.admin-frame-flush) {
+  padding: 1rem 1.25rem;
+}
+.pf-admin .admin-frame-flush > header {
+  padding: 0.875rem 1.25rem;
+}
+.pf-admin .admin-frame {
+  min-width: 0;
+  border: 1px solid var(--studio-ink);
+  background: var(--studio-paper-pure);
+}
+.pf-admin .admin-frame h2 {
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+.pf-admin .admin-metrics:has(> .grid:empty) {
+  display: none;
+}
+.pf-admin .admin-metrics > .grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border: 1px solid var(--studio-ink);
+  background: var(--studio-paper-pure);
+}
+.pf-admin .admin-metrics > .grid > div {
+  flex: 1 1 10rem;
+  padding: 0.875rem 1rem;
+  border: 0;
+  border-inline-start: 1px solid var(--studio-line-soft);
+  overflow-wrap: anywhere;
+}
+.pf-admin .admin-metrics > .grid > div:first-child {
+  border-inline-start: 0;
+}
+dialog.pf-admin {
+  border-radius: 0;
+  border: 1px solid var(--studio-ink);
+  color: var(--studio-ink);
+  background: var(--studio-paper-pure);
+}
+.pf-admin :is(label, button, dd) {
+  overflow-wrap: anywhere;
+}
+.pf-admin .recharts-default-tooltip {
+  color: var(--studio-ink);
+}
+.pf-admin [data-emphasis='frame'] > div:first-child.flex.border-b,
+.pf-admin [data-emphasis='frame'] > div:first-child.flex.border-b > div {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+@media (max-width: 639px) {
+  .pf-admin :is(button, a, summary, select, input:not([type='checkbox']):not([type='radio'])) {
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+  }
+  .pf-admin label:has(:is(input[type='checkbox'], input[type='radio'])) {
+    min-height: 2.5rem;
+    align-items: center;
+  }
+  .pf-admin :is(input, select, textarea, button) {
+    max-width: 100%;
+  }
+  .pf-admin .admin-frame:not(.admin-frame-flush) {
+    padding: 1rem;
+  }
+  .pf-admin .admin-metrics > .grid > div {
+    flex-basis: 100%;
+    border: 0;
+    border-top: 1px solid var(--studio-line-soft);
+    padding: 0.625rem 1rem;
+  }
+  .pf-admin .admin-metrics > .grid > div:first-child {
+    border-top: 0;
+  }
+  .pf-admin [role='tablist'] {
+    column-gap: 0.75rem;
+  }
+  .pf-admin [role='tab'] {
+    font-size: 0.75rem;
+    padding-inline: 0.125rem;
+  }
+
+  .pf-admin .admin-metrics > .grid > div > span {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .pf-admin .admin-metrics > .grid > div > span > span:nth-child(2) {
+    font-size: 1rem;
+    margin: 0;
+  }
+  .pf-admin .admin-metrics > .grid > div > span > span:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .pf-admin [data-testid='admin-section-tabs'] [role='tablist']:has(> button:nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pf-admin .admin-rows,
+  .pf-admin .admin-rows :is(tbody, tr, th, td) {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .pf-admin .admin-rows thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pf-admin .admin-rows tr:has(> td:not([colspan])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.375rem;
+    padding: 0.85rem 1rem;
+  }
+  .pf-admin .admin-rows td:not([colspan]) {
+    max-width: 100%;
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .pf-admin .admin-rows td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(5rem, 32%) minmax(0, 1fr);
+    gap: 0 0.5rem;
+    align-items: baseline;
+  }
+  .pf-admin .admin-rows td[data-label]::before {
+    content: attr(data-label);
+    grid-column: 1;
+    grid-row: 1;
+    color: var(--studio-ink-subtle);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+  .pf-admin .admin-rows td[data-label] > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+}

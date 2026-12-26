@@ -1,18 +1,12 @@
+import { Panel } from '@/shared/ui/dashboard/Panel';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
+import { Tabs } from '@/shared/ui';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { resolveLocale } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import {
-  BookOpen,
-  CheckCircle2,
-  Layers,
-  Download,
-  Package,
-  RefreshCw,
-  Search,
-  Wallet,
-} from 'lucide-react';
+import { Download, RefreshCw, Search } from 'lucide-react';
 import {
   adminService,
   type PaymentExceptionDto,
@@ -20,8 +14,8 @@ import {
 } from '@/services/admin.service';
 import { paymentService, type WorkspacePaymentsPagedResult } from '@/services/payment.service';
 import { EmptyState, Modal } from '@/shared/ui';
-import { DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
-import { SummaryBand, Badge, Button, Card, PageHeader } from '@/shared/ui';
+import { DashboardErrorState } from '@/shared/ui/dashboard';
+import { SummaryBand, Button } from '@/shared/ui';
 import { SalesInflowCard, periodTotals, useYearSummary } from './components/SalesCharts';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 
@@ -31,7 +25,7 @@ const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const TX_STATUS_META: Record<string, { tone: 'success' | 'warning' | 'danger' | 'neutral' }> = {
   Approved: { tone: 'success' },
   Pending: { tone: 'warning' },
-  Expired: { tone: 'neutral' },
+  Expired: { tone: 'danger' },
   Rejected: { tone: 'danger' },
   Cancelled: { tone: 'neutral' },
 };
@@ -243,462 +237,475 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
   const totals = periodTotals(chartData.summary, chartMonth);
 
   return (
-    <div className='space-y-6'>
-      <PageHeader
-        accentRule={false}
-        title={t('admin.sales.title')}
-        actions={
-          activeTab === 'ledger' ? (
-            <Button
-              radius='xl'
-              density='comfortable'
-              variant='secondary'
-              size='sm'
-              onClick={handleExport}
-              disabled={exporting}
-              leadingIcon={<Download className='size-4' />}
-            >
-              {t('admin.sales.actions.exportCsv')}
-            </Button>
-          ) : activeTab === 'reconciliation' ? (
-            <Button
-              radius='xl'
-              density='comfortable'
-              variant='primary'
-              size='sm'
-              onClick={handleRunReconciliation}
-              disabled={busy}
-              leadingIcon={<RefreshCw className='size-4' />}
-            >
-              {t('admin.sales.actions.runReconciliation')}
-            </Button>
-          ) : null
-        }
-      />
+    <div className='space-y-4'>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        <h1 className='sr-only'>{t('admin.sales.title')}</h1>{' '}
+        <Tabs
+          idPrefix='sales'
+          aria-label={t('admin.sales.tabs.ariaLabel')}
+          value={activeTab}
+          onChange={setTab}
+          items={[
+            { id: 'ledger', label: t('admin.sales.tabs.ledger') },
+            { id: 'exceptions', label: t('admin.sales.tabs.exceptions') },
+            { id: 'reconciliation', label: t('admin.sales.tabs.reconciliation') },
+          ]}
+        />{' '}
+        {activeTab === 'ledger' ? (
+          <Button
+            variant='secondary'
+            size='sm'
+            onClick={handleExport}
+            disabled={exporting}
+            leadingIcon={<Download className='size-4' />}
+          >
+            {t('admin.sales.actions.exportCsv')}
+          </Button>
+        ) : activeTab === 'reconciliation' ? (
+          <Button
+            variant='primary'
+            size='sm'
+            onClick={handleRunReconciliation}
+            disabled={busy}
+            leadingIcon={<RefreshCw className='size-4' />}
+          >
+            {t('admin.sales.actions.runReconciliation')}
+          </Button>
+        ) : null}
+      </div>
+      <div
+        className='space-y-4'
+        role='tabpanel'
+        id={`sales-panel-${activeTab}`}
+        aria-labelledby={`sales-tab-${activeTab}`}
+      >
+        {activeTab === 'ledger' && (
+          <>
+            {ledgerError ? (
+              <DashboardErrorState description={ledgerError} onRetry={() => loadLedger()} />
+            ) : (
+              <>
+                {!chartData.loading && !chartData.error && (
+                  <SummaryBand
+                    className='admin-metrics'
+                    items={[
+                      {
+                        visible: Boolean(totals.packagesVnd),
+                        label: t('admin.sales.kpi.studioPackages'),
+                        value: formatVnd(totals.packagesVnd),
+                      },
+                      {
+                        visible: Boolean(totals.resourcesVnd),
+                        label: t('admin.sales.kpi.resources'),
+                        value: formatVnd(totals.resourcesVnd),
+                      },
+                      {
+                        visible: Boolean(totals.unlocksVnd),
+                        label: t('admin.sales.kpi.chapterRevenue'),
+                        value: formatVnd(totals.unlocksVnd),
+                      },
+                    ].filter((item) => item.visible)}
+                  />
+                )}
 
-      <SegTabs
-        aria-label={t('admin.sales.tabs.ariaLabel')}
-        sliding
-        value={activeTab}
-        onChange={setTab}
-        items={[
-          { id: 'ledger', label: t('admin.sales.tabs.ledger') },
-          { id: 'exceptions', label: t('admin.sales.tabs.exceptions') },
-          { id: 'reconciliation', label: t('admin.sales.tabs.reconciliation') },
-        ]}
-      />
-
-      {activeTab === 'ledger' && (
-        <>
-          {ledgerError ? (
-            <DashboardErrorState description={ledgerError} onRetry={() => loadLedger()} />
-          ) : (
-            <>
-              {!chartData.loading && !chartData.error && (
-                <SummaryBand
-                  layout='anchor'
-                  items={[
-                    {
-                      label: t('admin.sales.kpi.topups'),
-                      value: formatVnd(totals.topupsVnd),
-                      icon: <Wallet className='size-5' />,
-                    },
-                    {
-                      label: t('admin.sales.kpi.studioPackages'),
-                      value: formatVnd(totals.packagesVnd),
-                      icon: <Package className='size-5' />,
-                    },
-                    {
-                      label: t('admin.sales.kpi.resources'),
-                      value: formatVnd(totals.resourcesVnd),
-                      icon: <Layers className='size-5' />,
-                    },
-                    {
-                      label: t('admin.sales.kpi.chapterRevenue'),
-                      value: formatVnd(totals.unlocksVnd),
-                      icon: <BookOpen className='size-5' />,
-                    },
-                  ]}
+                <SalesInflowCard
+                  period={{
+                    year: chartYear,
+                    month: chartMonth,
+                    onYear: setChartYear,
+                    onMonth: setChartMonth,
+                    data: chartData,
+                  }}
                 />
-              )}
 
-              <SalesInflowCard
-                period={{
-                  year: chartYear,
-                  month: chartMonth,
-                  onYear: setChartYear,
-                  onMonth: setChartMonth,
-                  data: chartData,
-                }}
-              />
-
-              <Card radius='2xl' bodyClassName='p-0'>
-                <div className='flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-studio-line'>
-                  <div className='relative flex-1 min-w-[200px] max-w-xs'>
-                    <Search
-                      className='size-4 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
-                      aria-hidden
-                    />
-                    <input
-                      type='search'
-                      value={search}
+                <Panel emphasis='frame' flush>
+                  <div className='flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-studio-line'>
+                    <div className='relative flex-1 min-w-[200px] max-w-xs'>
+                      <Search
+                        className='size-4 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
+                        aria-hidden
+                      />
+                      <input
+                        type='search'
+                        value={search}
+                        onChange={(e) => {
+                          setSearch(e.target.value);
+                          setPageIndex(1);
+                        }}
+                        placeholder={t('admin.sales.filters.searchPlaceholder')}
+                        className={cn(adminFieldClass, 'pl-9')}
+                      />
+                    </div>
+                    <select
+                      aria-label={t('admin.sales.filters.periodAriaLabel')}
+                      value={daysPreset}
                       onChange={(e) => {
-                        setSearch(e.target.value);
+                        setDaysPreset(e.target.value);
                         setPageIndex(1);
                       }}
-                      placeholder={t('admin.sales.filters.searchPlaceholder')}
-                      className={cn(adminFieldClass, 'pl-9')}
-                    />
-                  </div>
-                  <select
-                    aria-label={t('admin.sales.filters.periodAriaLabel')}
-                    value={daysPreset}
-                    onChange={(e) => {
-                      setDaysPreset(e.target.value);
-                      setPageIndex(1);
-                    }}
-                    className={cn(adminFieldClass, 'w-auto min-w-[120px]')}
-                  >
-                    <option value='7'>{t('admin.sales.filters.days', { count: 7 })}</option>
-                    <option value='30'>{t('admin.sales.filters.days', { count: 30 })}</option>
-                    <option value='90'>{t('admin.sales.filters.days', { count: 90 })}</option>
-                    <option value='all'>{t('admin.sales.common.all')}</option>
-                  </select>
-                  <select
-                    aria-label={t('admin.sales.filters.typeAriaLabel')}
-                    value={txType}
-                    onChange={(e) => {
-                      setTxType(e.target.value);
-                      setPageIndex(1);
-                    }}
-                    className={cn(adminFieldClass, 'w-auto min-w-[160px]')}
-                  >
-                    <option value=''>{t('admin.sales.filters.allTypes')}</option>
-                    {['Topup', 'StudioPackage', 'StudioResources', 'ChapterUnlock', 'Refund'].map(
-                      (type) => (
-                        <option key={type} value={type}>
-                          {t(`admin.sales.type.${type}`, type)}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                  <select
-                    aria-label={t('admin.sales.filters.statusAriaLabel')}
-                    value={txStatus}
-                    onChange={(e) => {
-                      setTxStatus(e.target.value);
-                      setPageIndex(1);
-                    }}
-                    className={cn(adminFieldClass, 'w-auto min-w-[155px]')}
-                  >
-                    <option value=''>{t('admin.sales.filters.allStatuses')}</option>
-                    {['Approved', 'Pending', 'Rejected', 'Expired'].map((status) => (
-                      <option key={status} value={status}>
-                        {t(`admin.details.user.txStatus.${status}`, status)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {!ledgerLoading && ledger?.items.length === 0 ? (
-                  <div className='p-6'>
-                    <EmptyState title={t('admin.sales.common.noData')} />
-                  </div>
-                ) : (
-                  <div className={adminTable.wrap}>
-                    <table className={adminTable.table}>
-                      <thead className={adminTable.thead}>
-                        <tr>
-                          <th className={adminTable.th}>{t('admin.sales.table.orderCode')}</th>
-                          <th className={adminTable.th}>{t('admin.sales.table.user')}</th>
-                          <th className={adminTable.th}>{t('admin.sales.table.type')}</th>
-                          <th className={`${adminTable.th} text-right`}>
-                            {t('admin.sales.table.amount')}
-                          </th>
-                          <th className={adminTable.th}>{t('admin.sales.table.status')}</th>
-                          <th className={`${adminTable.th} text-right`}>
-                            {t('admin.sales.table.time')}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className={adminTable.tbody}>
-                        {(ledger?.items ?? []).map((r) => {
-                          const statusMeta = TX_STATUS_META[r.status] ?? {
-                            tone: 'neutral' as const,
-                          };
-                          return (
-                            <tr key={r.id} className={adminTable.tr}>
-                              <td
-                                className={`${adminTable.td} font-mono text-xs font-semibold text-studio-ink whitespace-nowrap`}
-                              >
-                                {r.orderCode}
-                              </td>
-                              <td className={adminTable.td}>
-                                <div className='font-medium text-studio-ink'>{r.readerName}</div>
-                                <div className='text-xs text-studio-ink-subtle'>
-                                  {r.readerEmail}
-                                </div>
-                              </td>
-                              <td className={adminTable.td}>
-                                <Badge radius='md' wrap tone='neutral'>
-                                  {t(`admin.sales.type.${r.type}`, r.type)}
-                                </Badge>
-                              </td>
-                              <td
-                                className={`${adminTable.td} text-right tabular-nums font-semibold text-studio-ink whitespace-nowrap`}
-                              >
-                                {formatVnd(r.amountVnd)}
-                              </td>
-                              <td className={adminTable.td}>
-                                <Badge radius='md' wrap tone={statusMeta.tone}>
-                                  {t(`admin.details.user.txStatus.${r.status}`, r.status)}
-                                </Badge>
-                              </td>
-                              <td
-                                className={`${adminTable.td} text-right text-xs tabular-nums text-studio-ink-subtle whitespace-nowrap`}
-                              >
-                                {new Date(r.confirmedAt ?? r.createdAt).toLocaleString(
-                                  resolveLocale(),
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </Card>
-            </>
-          )}
-        </>
-      )}
-
-      {activeTab === 'exceptions' && (
-        <Card radius='2xl' bodyClassName='p-0'>
-          <div className='flex items-center gap-3 px-5 py-3.5 border-b border-studio-line'>
-            <select
-              aria-label={t('admin.sales.exceptions.statusAriaLabel')}
-              value={exStatus}
-              onChange={(e) => setExStatus(e.target.value)}
-              className={cn(adminFieldClass, 'w-auto min-w-[160px]')}
-            >
-              <option value='Open'>{t('admin.sales.exceptions.status.Open')}</option>
-              <option value='Resolved'>{t('admin.sales.exceptions.status.Resolved')}</option>
-              <option value='All'>{t('admin.sales.common.all')}</option>
-            </select>
-          </div>
-          {exError ? (
-            <div className='p-5'>
-              <DashboardErrorState description={exError} onRetry={() => loadExceptions()} />
-            </div>
-          ) : !exLoading && exceptions.length === 0 ? (
-            <div className='p-6'>
-              <EmptyState title={t('admin.sales.exceptions.empty')} />
-            </div>
-          ) : (
-            <div className={adminTable.wrap}>
-              <table className={adminTable.table}>
-                <thead className={adminTable.thead}>
-                  <tr>
-                    <th className={adminTable.th}>{t('admin.sales.table.orderCode')}</th>
-                    <th className={adminTable.th}>{t('admin.sales.table.user')}</th>
-                    <th className={adminTable.th}>{t('admin.sales.table.reason')}</th>
-                    <th className={`${adminTable.th} text-right`}>
-                      {t('admin.sales.table.amount')}
-                    </th>
-                    <th className={adminTable.th}>{t('admin.sales.table.details')}</th>
-                    <th className={`${adminTable.th} text-right`}>
-                      {t('admin.sales.table.actions')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className={adminTable.tbody}>
-                  {exceptions.map((r) => (
-                    <tr key={r.id} className={adminTable.tr}>
-                      <td
-                        className={`${adminTable.td} font-mono text-xs font-semibold text-studio-ink whitespace-nowrap`}
-                      >
-                        {r.orderCode}
-                      </td>
-                      <td className={adminTable.td}>
-                        <div className='font-medium text-studio-ink'>{r.userName ?? '—'}</div>
-                        <div className='text-xs text-studio-ink-subtle'>{r.userEmail ?? '—'}</div>
-                      </td>
-                      <td className={adminTable.td}>{r.reason}</td>
-                      <td
-                        className={`${adminTable.td} text-right tabular-nums font-semibold text-studio-ink whitespace-nowrap`}
-                      >
-                        {formatVnd(r.amountVnd)}
-                      </td>
-                      <td className={`${adminTable.td} text-xs text-studio-ink-subtle`}>
-                        {r.details ?? '—'}
-                      </td>
-                      <td className={`${adminTable.td} text-right`}>
-                        {r.status === 'Open' ? (
-                          <div className='flex items-center justify-end gap-2'>
-                            {r.userId && (
-                              <Button
-                                radius='xl'
-                                density='comfortable'
-                                size='sm'
-                                variant='primary'
-                                disabled={busy}
-                                onClick={() => {
-                                  setRefundTarget(r);
-                                  setRefundAmount(String(r.amountVnd));
-                                  setRefundReason(
-                                    t('admin.sales.refund.defaultReason', {
-                                      orderCode: r.orderCode,
-                                    }),
-                                  );
-                                }}
-                              >
-                                {t('admin.sales.actions.refundToWallet')}
-                              </Button>
-                            )}
-                            <Button
-                              radius='xl'
-                              density='comfortable'
-                              size='sm'
-                              variant='secondary'
-                              disabled={busy}
-                              onClick={() => void handleResolveException(r)}
-                            >
-                              {t('admin.sales.actions.resolved')}
-                            </Button>
-                          </div>
-                        ) : (
-                          <span className='text-xs text-studio-ink-subtle'>
-                            {r.refundOrderCode ?? t('admin.sales.actions.resolved')}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-      )}
-
-      {activeTab === 'reconciliation' && (
-        <Card radius='2xl' bodyClassName='p-0'>
-          <div className='flex items-center gap-3 px-5 py-3.5 border-b border-studio-line'>
-            <label className='flex items-center gap-2 whitespace-nowrap text-xs text-studio-ink-subtle'>
-              <span>{t('admin.sales.reconciliation.dateLabel')}</span>
-              <input
-                type='date'
-                value={reconDate}
-                onChange={(e) => setReconDate(e.target.value)}
-                className={cn(adminFieldClass, 'w-auto tabular-nums')}
-              />
-            </label>
-          </div>
-          {reconError ? (
-            <div className='p-5'>
-              <DashboardErrorState description={reconError} onRetry={() => loadReconciliation()} />
-            </div>
-          ) : !reconLoading && reconDays.length === 0 ? (
-            <div className='p-6'>
-              <EmptyState title={t('admin.sales.common.noData')} />
-            </div>
-          ) : (
-            <div className={adminTable.wrap}>
-              <table className={adminTable.table}>
-                <thead className={adminTable.thead}>
-                  <tr>
-                    <th className={adminTable.th}>{t('admin.sales.table.date')}</th>
-                    <th className={`${adminTable.th} text-right`}>
-                      {t('admin.sales.table.system')}
-                    </th>
-                    <th className={`${adminTable.th} text-right`}>
-                      {t('admin.sales.table.sepay')}
-                    </th>
-                    <th className={`${adminTable.th} text-right`}>
-                      {t('admin.sales.table.difference')}
-                    </th>
-                    <th className={adminTable.th}>{t('admin.sales.table.status')}</th>
-                    <th className={adminTable.th}>{t('admin.sales.table.notes')}</th>
-                  </tr>
-                </thead>
-                <tbody className={adminTable.tbody}>
-                  {reconDays.map((r) => (
-                    <tr
-                      key={r.id}
-                      className={cn(
-                        adminTable.tr,
-                        'border-l-4',
-                        r.status === 'Matched'
-                          ? 'border-l-transparent'
-                          : r.status === 'Mismatch'
-                            ? 'border-l-studio-warning'
-                            : 'border-l-studio-danger',
-                      )}
+                      className={cn(adminFieldClass, 'w-auto min-w-[120px]')}
                     >
-                      <td
-                        className={`${adminTable.td} tabular-nums font-semibold text-studio-ink whitespace-nowrap`}
-                      >
-                        {new Date(`${r.date}T00:00:00`).toLocaleDateString(resolveLocale(), {
-                          weekday: 'short',
-                          day: '2-digit',
-                          month: '2-digit',
-                        })}
-                      </td>
-                      <td className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}>
-                        {formatVnd(r.systemTotalVnd)}
-                      </td>
-                      <td className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}>
-                        {formatVnd(r.sepayTotalVnd)}
-                      </td>
-                      <td
-                        className={cn(
-                          adminTable.td,
-                          'text-right tabular-nums font-semibold whitespace-nowrap',
-                          r.differenceVnd === 0
-                            ? 'text-studio-ink-subtle'
-                            : r.differenceVnd < 0
-                              ? 'text-studio-danger'
-                              : 'text-studio-warning',
-                        )}
-                      >
-                        {r.differenceVnd > 0 ? '+' : ''}
-                        {formatVnd(r.differenceVnd)}
-                      </td>
-                      <td className={adminTable.td}>
-                        <Badge
-                          radius='md'
-                          wrap
-                          tone={
-                            r.status === 'Matched'
-                              ? 'success'
-                              : r.status === 'Mismatch'
-                                ? 'warning'
-                                : 'danger'
-                          }
-                          title={t(`admin.sales.reconciliation.status.${r.status}`, r.status)}
-                        >
-                          {t(`admin.sales.reconciliation.status.${r.status}`, r.status)}
-                        </Badge>
-                      </td>
-                      <td className={`${adminTable.td} text-xs text-studio-ink-subtle`}>
-                        {r.errorMessage ??
-                          (r.discrepancies.length > 0
-                            ? t('admin.sales.reconciliation.discrepancies', {
-                                count: r.discrepancies.length,
-                              })
-                            : null)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-      )}
+                      <option value='7'>{t('admin.sales.filters.days', { count: 7 })}</option>
+                      <option value='30'>{t('admin.sales.filters.days', { count: 30 })}</option>
+                      <option value='90'>{t('admin.sales.filters.days', { count: 90 })}</option>
+                      <option value='all'>{t('admin.sales.common.all')}</option>
+                    </select>
+                    <select
+                      aria-label={t('admin.sales.filters.typeAriaLabel')}
+                      value={txType}
+                      onChange={(e) => {
+                        setTxType(e.target.value);
+                        setPageIndex(1);
+                      }}
+                      className={cn(adminFieldClass, 'w-auto min-w-[160px]')}
+                    >
+                      <option value=''>{t('admin.sales.filters.allTypes')}</option>
+                      {['Topup', 'StudioPackage', 'StudioResources', 'ChapterUnlock', 'Refund'].map(
+                        (type) => (
+                          <option key={type} value={type}>
+                            {t(`admin.sales.type.${type}`, type)}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                    <select
+                      aria-label={t('admin.sales.filters.statusAriaLabel')}
+                      value={txStatus}
+                      onChange={(e) => {
+                        setTxStatus(e.target.value);
+                        setPageIndex(1);
+                      }}
+                      className={cn(adminFieldClass, 'w-auto min-w-[155px]')}
+                    >
+                      <option value=''>{t('admin.sales.filters.allStatuses')}</option>
+                      {['Approved', 'Pending', 'Rejected', 'Expired'].map((status) => (
+                        <option key={status} value={status}>
+                          {t(`admin.details.user.txStatus.${status}`, status)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
+                  {!ledgerLoading && ledger?.items.length === 0 ? (
+                    <div className='p-6'>
+                      <EmptyState title={t('admin.sales.common.noData')} />
+                    </div>
+                  ) : (
+                    <div className={adminTable.wrap}>
+                      <table className={`${adminTable.table} admin-rows`}>
+                        <thead className={adminTable.thead}>
+                          <tr>
+                            <th className={adminTable.th}>{t('admin.sales.table.orderCode')}</th>
+                            <th className={adminTable.th}>{t('admin.sales.table.user')}</th>
+                            <th className={adminTable.th}>{t('admin.sales.table.type')}</th>
+                            <th className={`${adminTable.th} text-right`}>
+                              {t('admin.sales.table.amount')}
+                            </th>
+                            <th className={adminTable.th}>{t('admin.sales.table.status')}</th>
+                            <th className={`${adminTable.th} text-right`}>
+                              {t('admin.sales.table.time')}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className={adminTable.tbody}>
+                          {(ledger?.items ?? []).map((r) => {
+                            const statusMeta = TX_STATUS_META[r.status] ?? {
+                              tone: 'neutral' as const,
+                            };
+                            return (
+                              <tr key={r.id} className={adminTable.tr}>
+                                <td
+                                  className={`${adminTable.td} font-mono text-xs font-semibold text-studio-ink whitespace-nowrap`}
+                                >
+                                  {r.orderCode}
+                                </td>
+                                <td
+                                  data-label={t('admin.sales.table.user')}
+                                  className={adminTable.td}
+                                >
+                                  <div className='font-medium text-studio-ink'>{r.readerName}</div>
+                                  <div className='text-xs text-studio-ink-subtle'>
+                                    {r.readerEmail}
+                                  </div>
+                                </td>
+                                <td
+                                  data-label={t('admin.sales.table.type')}
+                                  className={adminTable.td}
+                                >
+                                  {t(`admin.sales.type.${r.type}`, r.type)}
+                                </td>
+                                <td
+                                  data-label={t('admin.sales.table.amount')}
+                                  className={`${adminTable.td} text-right tabular-nums font-semibold text-studio-ink whitespace-nowrap`}
+                                >
+                                  {formatVnd(r.amountVnd)}
+                                </td>
+                                <td
+                                  data-label={t('admin.sales.table.status')}
+                                  className={adminTable.td}
+                                >
+                                  <StatusText
+                                    tone={
+                                      statusMeta.tone === 'danger'
+                                        ? 'rework'
+                                        : statusMeta.tone === 'success'
+                                          ? 'done'
+                                          : statusMeta.tone === 'warning'
+                                            ? 'todo'
+                                            : 'waiting'
+                                    }
+                                  >
+                                    {' '}
+                                    {t(`admin.details.user.txStatus.${r.status}`, r.status)}
+                                  </StatusText>
+                                  {r.rejectionReason && (
+                                    <p className='mt-1 text-xs text-studio-danger [overflow-wrap:anywhere]'>
+                                      {r.rejectionReason}
+                                    </p>
+                                  )}
+                                </td>
+                                <td
+                                  data-label={t('admin.sales.table.time')}
+                                  className={`${adminTable.td} text-right text-xs tabular-nums text-studio-ink-subtle whitespace-nowrap`}
+                                >
+                                  {new Date(r.confirmedAt ?? r.createdAt).toLocaleString(
+                                    resolveLocale(),
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </Panel>
+              </>
+            )}
+          </>
+        )}
+
+        {activeTab === 'exceptions' && (
+          <Panel emphasis='frame' flush>
+            <div className='flex items-center gap-3 px-5 py-3.5 border-b border-studio-line'>
+              <select
+                aria-label={t('admin.sales.exceptions.statusAriaLabel')}
+                value={exStatus}
+                onChange={(e) => setExStatus(e.target.value)}
+                className={cn(adminFieldClass, 'w-auto min-w-[160px]')}
+              >
+                <option value='Open'>{t('admin.sales.exceptions.status.Open')}</option>
+                <option value='Resolved'>{t('admin.sales.exceptions.status.Resolved')}</option>
+                <option value='All'>{t('admin.sales.common.all')}</option>
+              </select>
+            </div>
+            {exError ? (
+              <div className='p-5'>
+                <DashboardErrorState description={exError} onRetry={() => loadExceptions()} />
+              </div>
+            ) : !exLoading && exceptions.length === 0 ? (
+              <div className='p-6'>
+                <EmptyState title={t('admin.sales.exceptions.empty')} />
+              </div>
+            ) : (
+              <div className={adminTable.wrap}>
+                <table className={`${adminTable.table} admin-rows`}>
+                  <thead className={adminTable.thead}>
+                    <tr>
+                      <th className={adminTable.th}>{t('admin.sales.table.orderCode')}</th>
+                      <th className={adminTable.th}>{t('admin.sales.table.user')}</th>
+                      <th className={adminTable.th}>{t('admin.sales.table.reason')}</th>
+                      <th className={`${adminTable.th} text-right`}>
+                        {t('admin.sales.table.amount')}
+                      </th>
+                      <th className={adminTable.th}>{t('admin.sales.table.details')}</th>
+                      <th className={`${adminTable.th} text-right`}>
+                        {t('admin.sales.table.actions')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className={adminTable.tbody}>
+                    {exceptions.map((r) => (
+                      <tr key={r.id} className={adminTable.tr}>
+                        <td
+                          className={`${adminTable.td} font-mono text-xs font-semibold text-studio-ink whitespace-nowrap`}
+                        >
+                          {r.orderCode}
+                        </td>
+                        <td data-label={t('admin.sales.table.user')} className={adminTable.td}>
+                          <div className='font-medium text-studio-ink'>{r.userName ?? '—'}</div>
+                          <div className='text-xs text-studio-ink-subtle'>{r.userEmail ?? '—'}</div>
+                        </td>
+                        <td data-label={t('admin.sales.table.reason')} className={adminTable.td}>
+                          <StatusText tone={r.status === 'Open' ? 'rework' : 'done'}>
+                            {r.reason}
+                          </StatusText>
+                        </td>
+                        <td
+                          data-label={t('admin.sales.table.amount')}
+                          className={`${adminTable.td} text-right tabular-nums font-semibold text-studio-ink whitespace-nowrap`}
+                        >
+                          {formatVnd(r.amountVnd)}
+                        </td>
+                        <td
+                          data-label={t('admin.sales.table.details')}
+                          className={`${adminTable.td} text-xs text-studio-ink-subtle`}
+                        >
+                          {r.details ?? '—'}
+                        </td>
+                        <td className={`${adminTable.td} text-right`}>
+                          {r.status === 'Open' ? (
+                            <div className='flex flex-wrap items-center justify-end gap-2'>
+                              {r.userId && (
+                                <Button
+                                  size='sm'
+                                  variant='secondary'
+                                  disabled={busy}
+                                  onClick={() => {
+                                    setRefundTarget(r);
+                                    setRefundAmount(String(r.amountVnd));
+                                    setRefundReason(
+                                      t('admin.sales.refund.defaultReason', {
+                                        orderCode: r.orderCode,
+                                      }),
+                                    );
+                                  }}
+                                >
+                                  {t('admin.sales.actions.refundToWallet')}
+                                </Button>
+                              )}
+                              <Button
+                                size='sm'
+                                variant='secondary'
+                                disabled={busy}
+                                onClick={() => void handleResolveException(r)}
+                              >
+                                {t('admin.sales.actions.resolved')}
+                              </Button>
+                            </div>
+                          ) : (
+                            <span className='text-xs text-studio-ink-subtle'>
+                              {r.refundOrderCode ?? t('admin.sales.actions.resolved')}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+        )}
+
+        {activeTab === 'reconciliation' && (
+          <Panel emphasis='frame' flush>
+            <div className='flex items-center gap-3 px-5 py-3.5 border-b border-studio-line'>
+              <label className='flex items-center gap-2 whitespace-nowrap text-xs text-studio-ink-subtle'>
+                <span>{t('admin.sales.reconciliation.dateLabel')}</span>
+                <input
+                  type='date'
+                  value={reconDate}
+                  onChange={(e) => setReconDate(e.target.value)}
+                  className={cn(adminFieldClass, 'w-auto tabular-nums')}
+                />
+              </label>
+            </div>
+            {reconError ? (
+              <div className='p-5'>
+                <DashboardErrorState
+                  description={reconError}
+                  onRetry={() => loadReconciliation()}
+                />
+              </div>
+            ) : !reconLoading && reconDays.length === 0 ? (
+              <div className='p-6'>
+                <EmptyState title={t('admin.sales.common.noData')} />
+              </div>
+            ) : (
+              <div className={adminTable.wrap}>
+                <table className={`${adminTable.table} admin-rows`}>
+                  <thead className={adminTable.thead}>
+                    <tr>
+                      <th className={adminTable.th}>{t('admin.sales.table.date')}</th>
+                      <th className={`${adminTable.th} text-right`}>
+                        {t('admin.sales.table.system')}
+                      </th>
+                      <th className={`${adminTable.th} text-right`}>
+                        {t('admin.sales.table.sepay')}
+                      </th>
+                      <th className={`${adminTable.th} text-right`}>
+                        {t('admin.sales.table.difference')}
+                      </th>
+                      <th className={adminTable.th}>{t('admin.sales.table.status')}</th>
+                      <th className={adminTable.th}>{t('admin.sales.table.notes')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className={adminTable.tbody}>
+                    {reconDays.map((r) => (
+                      <tr key={r.id} className={adminTable.tr}>
+                        <td
+                          className={`${adminTable.td} tabular-nums font-semibold text-studio-ink whitespace-nowrap`}
+                        >
+                          {new Date(`${r.date}T00:00:00`).toLocaleDateString(resolveLocale(), {
+                            weekday: 'short',
+                            day: '2-digit',
+                            month: '2-digit',
+                          })}
+                        </td>
+                        <td
+                          data-label={t('admin.sales.table.system')}
+                          className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}
+                        >
+                          {formatVnd(r.systemTotalVnd)}
+                        </td>
+                        <td
+                          data-label={t('admin.sales.table.sepay')}
+                          className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}
+                        >
+                          {formatVnd(r.sepayTotalVnd)}
+                        </td>
+                        <td
+                          data-label={t('admin.sales.table.difference')}
+                          className={cn(
+                            adminTable.td,
+                            'text-right tabular-nums font-semibold whitespace-nowrap',
+                            r.differenceVnd === 0
+                              ? 'text-studio-ink-subtle'
+                              : r.differenceVnd < 0
+                                ? 'text-studio-danger'
+                                : 'text-studio-danger',
+                          )}
+                        >
+                          {r.differenceVnd > 0 ? '+' : ''}
+                          {formatVnd(r.differenceVnd)}
+                        </td>
+                        <td data-label={t('admin.sales.table.status')} className={adminTable.td}>
+                          <StatusText tone={r.status === 'Matched' ? 'done' : 'rework'}>
+                            {' '}
+                            {t(`admin.sales.reconciliation.status.${r.status}`, r.status)}
+                          </StatusText>
+                        </td>
+                        <td
+                          data-label={t('admin.sales.table.notes')}
+                          className={`${adminTable.td} text-xs text-studio-ink-subtle`}
+                        >
+                          {r.errorMessage ??
+                            (r.discrepancies.length > 0
+                              ? t('admin.sales.reconciliation.discrepancies', {
+                                  count: r.discrepancies.length,
+                                })
+                              : null)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+        )}
+      </div>
       <Modal
         isOpen={!!refundTarget}
         className='pf-admin'
@@ -741,8 +748,6 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
           </div>
           <div className='flex justify-end gap-2'>
             <Button
-              radius='xl'
-              density='comfortable'
               type='button'
               variant='secondary'
               size='sm'
@@ -750,14 +755,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
             >
               {t('admin.sales.actions.cancel')}
             </Button>
-            <Button
-              radius='xl'
-              density='comfortable'
-              type='submit'
-              variant='primary'
-              size='sm'
-              disabled={busy}
-            >
+            <Button type='submit' variant='primary' size='sm' disabled={busy}>
               {t('admin.sales.actions.confirmRefund')}
             </Button>
           </div>

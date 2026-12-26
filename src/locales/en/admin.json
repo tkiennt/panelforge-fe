@@ -875,6 +875,8 @@
       "UNREACHABLE": "Could not connect.",
       "SERVICE_KEY_MISSING": "The service is up but the backend has no AI service key, so every AI job will be rejected."
     },
+    "warning": "Warning",
+    "waiting": "Waiting",
     "signalsTitle": "Background work",
     "noSignals": "The database could not be read, so background work was not counted.",
     "colOldest": "Oldest",
@@ -1125,6 +1127,7 @@
     }
   },
   "emailLogs": {
+    "total": "Total emails",
     "title": "Email delivery log",
     "failed24h": "{count} failed in the last 24 hours",
     "filterResult": "Filter by result",
