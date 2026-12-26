@@ -171,7 +171,8 @@
       "noEntries": "No Bible entries linked",
       "beats": "Beats",
       "legend": "Beat legend",
-      "notAttached": "Not attached yet"
+      "notAttached": "Not attached yet",
+      "inArc": "Threads in this arc"
     },
     "due": {
       "title": "Close {title}?",
