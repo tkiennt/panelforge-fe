@@ -31,6 +31,8 @@ interface SiteHeaderProps {
   /** Màn hẹp: giữ ba mục điều hướng ở hàng thứ hai thay vì ẩn đi. */
   keepNav?: boolean;
   ref?: Ref<HTMLElement>;
+  /** Plan 40 A+: mở Bàn viết; chưa viết ở đâu thì tạo không gian viết riêng. Chỉ hiện khi đã đăng nhập. */
+  onStartWriting?: () => Promise<void>;
 }
 
 /** Thanh đầu trang duy nhất của trang chủ và mọi trang độc giả. */
@@ -41,8 +43,15 @@ export function SiteHeader({
   search,
   keepNav,
   ref,
+  onStartWriting,
 }: SiteHeaderProps) {
   const { t } = useTranslation();
+  const [openingDesk, setOpeningDesk] = useState(false);
+  const openDesk = () => {
+    if (!onStartWriting || openingDesk) return;
+    setOpeningDesk(true);
+    void onStartWriting().finally(() => setOpeningDesk(false));
+  };
   const navigate = useNavigate();
   const { pathname, search: queryString } = useLocation();
   const [params] = useSearchParams();
@@ -121,6 +130,19 @@ export function SiteHeader({
         </Link>
         {signedIn ? (
           <>
+            {onStartWriting && (
+              <button
+                type='button'
+                className='login'
+                onClick={openDesk}
+                disabled={openingDesk}
+                aria-busy={openingDesk || undefined}
+                data-testid='open-writing-desk'
+              >
+                {t('workspace.personal.desk')}
+                <InkUnderline />
+              </button>
+            )}
             <Link
               className='icon alerts'
               to='/catalog/notifications'

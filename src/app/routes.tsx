@@ -679,6 +679,8 @@ export interface AppRoutesProps {
   onReaderJoinedStudio: (invitation: PendingInvitation) => Promise<void>;
   /** Độc giả vừa mua gói mở Studio (D11), hoặc tài khoản đã có quyền tạo Studio. */
   onStudioUnlocked: () => Promise<void>;
+  /** Plan 40 A+: mở Bàn viết, tạo không gian viết riêng khi chưa viết ở đâu (`startWriting` ở `App.tsx`). */
+  onStartWriting?: () => Promise<void>;
 }
 
 const resolveUserAvatar = (
@@ -730,6 +732,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   isReader,
   onReaderJoinedStudio,
   onStudioUnlocked,
+  onStartWriting,
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -819,6 +822,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       onLogin={readerLoginHandler}
       onLogout={handleLogout}
       studioPath={studioPath}
+      onStartWriting={onStartWriting}
     />
   );
 
@@ -837,6 +841,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 userId={currentUserInfo?.id ?? firebaseUser?.uid}
                 studioPath={studioPath}
                 onLogout={handleLogout}
+                onStartWriting={onStartWriting}
               />
             )
           }
@@ -938,6 +943,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               <ReaderPricingView
                 canCreateStudio={!!currentUserInfo?.canCreateStudio}
                 onStudioUnlocked={onStudioUnlocked}
+                onStartWriting={isAuthenticated ? onStartWriting : undefined}
               />
             }
           />

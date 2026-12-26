@@ -147,4 +147,34 @@ describe('StudioSwitcher component', () => {
     fireEvent.click(screen.getByTestId('studio-switcher-create-btn'));
     expect(handleCreate).toHaveBeenCalled();
   });
+
+  // Plan 40 A+ P2-5: Writer có không gian riêng đi sang Bàn viết từ thanh chuyển Studio.
+  it('shows the writing desk entry only for writers and opens /writer', async () => {
+    (workspaceService.getMyWorkspaces as any).mockResolvedValue([
+      ...mockWorkspaces,
+      { ...mockWorkspaces[0], id: 'ws-p', name: 'Personal', kind: 'Personal', isOwner: true },
+    ]);
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1']}>
+        <Routes>
+          <Route path='/workspaces/ws-1' element={<StudioSwitcher activeWorkspaceId='ws-1' />} />
+          <Route path='/writer' element={<div>writer desk page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByTestId('studio-switcher-trigger'));
+    fireEvent.click(await screen.findByTestId('studio-switcher-writing-desk-btn'));
+    expect(await screen.findByText('writer desk page')).toBeInTheDocument();
+  });
+
+  it('hides the writing desk entry for non-writers', async () => {
+    render(
+      <BrowserRouter>
+        <StudioSwitcher activeWorkspaceId='ws-1' />
+      </BrowserRouter>,
+    );
+    fireEvent.click(screen.getByTestId('studio-switcher-trigger'));
+    expect(await screen.findByTestId('studio-option-ws-2')).toBeInTheDocument();
+    expect(screen.queryByTestId('studio-switcher-writing-desk-btn')).not.toBeInTheDocument();
+  });
 });

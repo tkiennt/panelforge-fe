@@ -1986,6 +1986,9 @@
     "subtitleSoon": "{count} due in 7 days"
   },
   "personal": {
+    "desk": "Writing desk",
+    "openFailed": "Could not open the writing desk",
+    "freeNote": "Writing scripts only is free. The writing desk needs no plan.",
     "create": "Write alone",
     "newSeries": "Create series",
     "createSeries": {
@@ -2093,7 +2096,7 @@
     "noPersonal": "Open a personal writing space to write your own series.",
     "clearSearch": "Clear search",
     "title": "Overview",
-    "work": "Writing to continue",
+    "work": "To do",
     "workEmpty": "You have no open writing work.",
     "showAllWork": "Show all {count} tasks"
   },

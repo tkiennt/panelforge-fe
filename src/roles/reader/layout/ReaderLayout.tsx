@@ -48,6 +48,8 @@ interface ReaderLayoutProps {
   onLogout?: () => void;
   /** Thành viên Studio: đường về Studio; độc giả: trang mua gói. */
   studioPath?: string;
+  /** Mở Bàn viết (plan 40 A+). */
+  onStartWriting?: () => Promise<void>;
 }
 
 const tabClass = (active: boolean) =>
@@ -69,6 +71,7 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
   onLogin,
   onLogout,
   studioPath = '/catalog/open-studio',
+  onStartWriting,
 }) => {
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
@@ -121,6 +124,7 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
         signedIn={!!userName}
         studioPath={studioPath}
         onLogout={onLogout}
+        onStartWriting={onStartWriting}
         search={
           <InkSearchInput
             label={t('landing.home.search')}
