@@ -43,7 +43,7 @@ describe('UI kit scope', () => {
     expect(kit()).toBe('v3');
     expect(document.documentElement).toHaveAttribute('data-panel-ui');
     act(() => void navigate('/admin/users'));
-    expect(document.documentElement).not.toHaveAttribute('data-panel-ui');
+    expect(document.documentElement).toHaveAttribute('data-panel-ui');
     act(() => void navigate('/catalog'));
     expect(kit()).toBeUndefined();
     expect(document.documentElement).not.toHaveAttribute('data-panel-ui');

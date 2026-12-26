@@ -51,7 +51,7 @@ export const AdminAssignRoleModal: React.FC<AdminAssignRoleModalProps> = ({
   return (
     <Modal
       isOpen={true}
-      className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
+      className='pf-admin bg-studio-paper-pure border border-studio-ink text-studio-ink-muted'
       title={t('admin.users.assignModal.title')}
       description={
         <span className='break-all'>
@@ -62,12 +62,10 @@ export const AdminAssignRoleModal: React.FC<AdminAssignRoleModalProps> = ({
       onClose={onClose}
       footer={
         <>
-          <Button radius='xl' density='comfortable' onClick={onClose} disabled={isSubmitting}>
+          <Button onClick={onClose} disabled={isSubmitting}>
             {t('admin.users.assignModal.cancel')}
           </Button>
           <Button
-            radius='xl'
-            density='comfortable'
             type='submit'
             form='admin-assign-role-form'
             variant='primary'
@@ -89,7 +87,7 @@ export const AdminAssignRoleModal: React.FC<AdminAssignRoleModalProps> = ({
               <label
                 key={r.key}
                 className={cn(
-                  'flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors',
+                  'flex items-start gap-3 p-3 rounded-none border cursor-pointer transition-colors',
                   'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-studio-accent',
                   isSelected
                     ? 'border-studio-accent bg-studio-accent-soft'
@@ -99,7 +97,7 @@ export const AdminAssignRoleModal: React.FC<AdminAssignRoleModalProps> = ({
                 <input
                   type='radio'
                   name='roleOption'
-                  className='mt-0.5 w-4 h-4 accent-[#F97316] cursor-pointer'
+                  className='mt-0.5 w-4 h-4 accent-studio-accent cursor-pointer'
                   checked={isSelected}
                   onChange={() => setSelectedNewRoles([r.key])}
                 />

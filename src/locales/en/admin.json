@@ -875,6 +875,8 @@
       "UNREACHABLE": "Could not connect.",
       "SERVICE_KEY_MISSING": "The service is up but the backend has no AI service key, so every AI job will be rejected."
     },
+    "warning": "Warning",
+    "waiting": "Waiting",
     "signalsTitle": "Background work",
     "noSignals": "The database could not be read, so background work was not counted.",
     "colOldest": "Oldest",
@@ -1125,6 +1127,7 @@
     }
   },
   "emailLogs": {
+    "total": "Total emails",
     "title": "Email delivery log",
     "failed24h": "{count} failed in the last 24 hours",
     "filterResult": "Filter by result",
@@ -1328,6 +1331,13 @@
     "measuredAt": "Measured at {time}",
     "txTitle": "Recent transactions",
     "ledger": "Transaction ledger",
-    "txEmpty": "No transactions yet."
+    "txEmpty": "No transactions yet.",
+    "aiChart": {
+      "title": "AI calls",
+      "summary": "{calls} calls · {failed} unsuccessful",
+      "period": "12 weeks to today, 7 days per bar",
+      "empty": "No AI calls in the last 12 weeks.",
+      "error": "Could not load AI calls."
+    }
   }
 }

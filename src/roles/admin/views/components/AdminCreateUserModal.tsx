@@ -78,18 +78,16 @@ export const AdminCreateUserModal: React.FC<{
   return (
     <Modal
       isOpen={true}
-      className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
+      className='pf-admin bg-studio-paper-pure border border-studio-ink text-studio-ink-muted'
       title={t('admin.users.createModal.title')}
       description={t('admin.users.createModal.description')}
       onClose={onClose}
       footer={
         <>
-          <Button radius='xl' density='comfortable' onClick={onClose} disabled={create.isPending}>
+          <Button onClick={onClose} disabled={create.isPending}>
             {t('admin.users.assignModal.cancel')}
           </Button>
           <Button
-            radius='xl'
-            density='comfortable'
             type='submit'
             form='admin-create-user-form'
             variant='primary'
@@ -156,12 +154,12 @@ export const AdminCreateUserModal: React.FC<{
           {roles.map((r) => (
             <label
               key={r.key}
-              className='flex items-start gap-3 p-3 rounded-xl border border-studio-line bg-studio-paper-pure cursor-pointer has-[:checked]:border-studio-accent has-[:checked]:bg-studio-accent-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-studio-accent'
+              className='flex items-start gap-3 p-3 rounded-none border border-studio-line bg-studio-paper-pure cursor-pointer has-[:checked]:border-studio-accent has-[:checked]:bg-studio-accent-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-studio-accent'
             >
               <input
                 type='radio'
                 name='createUserRole'
-                className='mt-0.5 w-4 h-4 accent-[#F97316] cursor-pointer'
+                className='mt-0.5 w-4 h-4 accent-studio-accent cursor-pointer'
                 checked={draft.role === r.key}
                 onChange={() => setDraft({ ...draft, role: r.key })}
               />

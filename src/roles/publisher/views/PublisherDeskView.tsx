@@ -1,18 +1,8 @@
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { publisherPaths } from '../lib/publisherPaths';
-import {
-  Send,
-  CheckCircle2,
-  BookOpen,
-  History,
-  RefreshCw,
-  FileStack,
-  Briefcase,
-  BookMarked,
-  Languages,
-  X,
-} from 'lucide-react';
+import { Send, BookOpen, History, RefreshCw, FileStack, BookMarked, X } from 'lucide-react';
 import {
   publisherService,
   PublisherChapterDto,
@@ -27,8 +17,8 @@ import { ChapterReviewsModal } from '@/shared/modals/ChapterReviewsModal';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, PageHeader, Pagination, SearchInput, SegTabs, Spinner } from '@/shared/ui';
-import { formatWorkDeadline } from '@/shared/lib/workDisplay';
+import { Button, Pagination, SearchInput, Tabs, Spinner } from '@/shared/ui';
+import { workDeadlineBucket, formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 
 const CHAPTER_PAGE_SIZE = 20;
@@ -74,6 +64,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
   const [loadError, setLoadError] = useState(false);
   const chapterRequest = useRef(0);
   const [activeTab, setActiveTab] = useState<DeskTab>(initialTab);
+  useEffect(() => setActiveTab(initialTab), [initialTab]);
   const [page, setPage] = useState(1);
   const [pageInfo, setPageInfo] = useState({ totalCount: 0, totalPages: 1 });
   const [tabTotals, setTabTotals] = useState({ approved: 0, published: 0 });
@@ -191,7 +182,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
             (edition) => edition.languageCode.toLowerCase() === selectedLanguage,
           );
         });
-  const countLabel = (count: number) => (loading || loadError ? '—' : count);
+  const countLabel = (count: number) => (loading || loadError || !count ? '' : ' (' + count + ')');
 
   const formatDate = (isoString?: string | null) => {
     if (!isoString) return t('desk.dateUnknown');
@@ -216,318 +207,348 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
   };
 
   return (
-    <div className='min-h-full w-full space-y-6 px-8 py-8'>
-      {/* Header Banner */}
-      <PageHeader
-        title={t(isSchedulePage ? 'desk.scheduleTitle' : 'desk.title')}
-        actions={
-          <div className='flex items-center gap-2.5 flex-wrap'>
-            <Button
-              variant='secondary'
-              size='sm'
-              onClick={fetchChapters}
-              loading={loading}
-              leadingIcon={<RefreshCw className='w-3.5 h-3.5' />}
-            >
-              {t('shared.refresh')}
-            </Button>
-            <Button
-              variant='secondary'
-              size='sm'
-              onClick={() =>
-                navigate(
-                  scopedWorkspaceId ? publisherPaths.overview(scopedWorkspaceId) : '/workspaces',
-                )
-              }
-              leadingIcon={<BookMarked className='w-3.5 h-3.5' />}
-            >
-              {t('desk.manageSeries')}
-            </Button>
-          </div>
-        }
-      />
-
-      {/* Chapters Table */}
+    <div className='min-w-0 space-y-4 px-4 py-4 md:px-7 md:pt-5 md:pb-10 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_a]:min-h-10 max-sm:[&_input:not([type=checkbox]):not([type=radio])]:min-h-10 max-sm:[&_select]:min-h-10'>
+      <header className='flex flex-wrap items-center justify-between gap-2'>
+        <h1 className='text-xl font-bold'>
+          {t(isSchedulePage ? 'desk.scheduleTitle' : 'desk.title')}
+        </h1>
+        <div className='flex items-center gap-2.5 flex-wrap'>
+          <Button
+            variant='secondary'
+            size='sm'
+            onClick={fetchChapters}
+            loading={loading}
+            leadingIcon={<RefreshCw className='w-3.5 h-3.5' />}
+          >
+            {t('shared.refresh')}
+          </Button>
+          <Button
+            variant='secondary'
+            size='sm'
+            onClick={() =>
+              navigate(
+                scopedWorkspaceId ? publisherPaths.overview(scopedWorkspaceId) : '/workspaces',
+              )
+            }
+            leadingIcon={<BookMarked className='w-3.5 h-3.5' />}
+          >
+            {t('desk.manageSeries')}
+          </Button>
+        </div>
+      </header>
       <section
         aria-label={t('desk.tableTitleAll')}
         data-testid='publisher-desk-release-queue'
-        className='border-t border-studio-line'
+        className='border border-studio-ink bg-studio-paper-pure'
       >
-        <div className='p-4 border-b border-studio-line flex items-center justify-between flex-wrap gap-2'>
-          <h2 className='text-base font-semibold text-studio-ink'>
-            {activeTab === 'approved'
-              ? t('desk.tableTitleApproved')
-              : activeTab === 'published'
-                ? t('desk.tableTitlePublished')
-                : t('desk.tableTitleAll')}
-          </h2>
+        <Tabs
+          idPrefix='desk'
+          className='px-3 max-sm:[&_button]:px-1.5 max-sm:[&_button]:text-xs'
+          aria-label={t('desk.tableTitleAll')}
+          value={activeTab}
+          onChange={(id) => setActiveTab(id as typeof activeTab)}
+          items={[
+            {
+              id: 'approved',
+              label: t('desk.tabPending') + countLabel(tabTotals.approved),
+            },
+            {
+              id: 'published',
+              label: t('desk.tabPublished') + countLabel(tabTotals.published),
+            },
+            {
+              id: 'all',
+              label: t('desk.tabAll') + countLabel(tabTotals.approved + tabTotals.published),
+            },
+          ]}
+        />
+        <div
+          role='tabpanel'
+          id={`desk-panel-${activeTab}`}
+          aria-labelledby={`desk-tab-${activeTab}`}
+        >
+          <details className='border-b border-studio-line-soft px-4 py-2'>
+            <summary className='focus-ring w-fit cursor-pointer text-sm font-medium text-studio-ink max-sm:min-h-10 max-sm:py-2.5'>
+              {t(hasFilters ? 'desk.activeFilters' : 'desk.filters')}
+            </summary>
+            <div className='flex flex-wrap items-center gap-3 pt-3'>
+              {/* Studio Filter */}
+              {!scopedWorkspaceId && (
+                <div className='max-w-full'>
+                  <select
+                    aria-label={t('desk.studioFilter')}
+                    value={selectedWorkspaceId}
+                    onChange={(e) => {
+                      setSelectedWorkspaceId(e.target.value);
+                      setSelectedSeriesId('');
+                    }}
+                    className='text-xs font-medium max-w-full bg-studio-paper-pure border border-studio-line-control px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
+                  >
+                    <option value=''>{t('desk.studioFilter')}</option>
+                    {workspaces.map((ws) => (
+                      <option key={ws.id} value={ws.id}>
+                        {ws.name}{' '}
+                        {ws.approvedChaptersCount > 0
+                          ? t('desk.studioPendingCount', { count: ws.approvedChaptersCount })
+                          : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
-          <SegTabs
-            aria-label={t('desk.tableTitleAll')}
-            value={activeTab}
-            onChange={(id) => setActiveTab(id as typeof activeTab)}
-            items={[
-              {
-                id: 'approved',
-                label: t('desk.tabPending', { count: countLabel(tabTotals.approved) }),
-              },
-              {
-                id: 'published',
-                label: t('desk.tabPublished', { count: countLabel(tabTotals.published) }),
-              },
-              {
-                id: 'all',
-                label: t('desk.tabAll', {
-                  count: countLabel(tabTotals.approved + tabTotals.published),
-                }),
-              },
-            ]}
-          />
-        </div>
-
-        <details className='border-b border-studio-line-soft px-4 py-2'>
-          <summary className='focus-ring w-fit cursor-pointer rounded text-sm font-medium text-studio-ink'>
-            {t(hasFilters ? 'desk.activeFilters' : 'desk.filters')}
-          </summary>
-          <div className='flex flex-wrap items-center gap-3 pt-3'>
-            {/* Studio Filter */}
-            {!scopedWorkspaceId && (
-              <div className='flex items-center gap-1.5'>
-                <Briefcase className='w-4 h-4 text-studio-accent-text shrink-0' />
+              {/* Series Filter */}
+              <div className='max-w-full'>
                 <select
-                  value={selectedWorkspaceId}
-                  onChange={(e) => {
-                    setSelectedWorkspaceId(e.target.value);
-                    setSelectedSeriesId('');
-                  }}
-                  className='text-xs font-medium bg-studio-hover border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
+                  aria-label={t('desk.seriesFilter')}
+                  value={selectedSeriesId}
+                  onChange={(e) => setSelectedSeriesId(e.target.value)}
+                  className='text-xs font-medium max-w-full bg-studio-paper-pure border border-studio-line-control px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[180px]'
                 >
-                  <option value=''>{t('desk.studioFilter')}</option>
-                  {workspaces.map((ws) => (
-                    <option key={ws.id} value={ws.id}>
-                      {ws.name}{' '}
-                      {ws.approvedChaptersCount > 0
-                        ? t('desk.studioPendingCount', { count: ws.approvedChaptersCount })
-                        : ''}
+                  <option value=''>{t('desk.seriesFilter')}</option>
+                  {seriesList.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title} ({s.workspaceName})
                     </option>
                   ))}
                 </select>
               </div>
-            )}
 
-            {/* Series Filter */}
-            <div className='flex items-center gap-1.5'>
-              <BookOpen className='w-4 h-4 text-studio-accent-text shrink-0' />
-              <select
-                value={selectedSeriesId}
-                onChange={(e) => setSelectedSeriesId(e.target.value)}
-                className='text-xs font-medium bg-studio-hover border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[180px]'
-              >
-                <option value=''>{t('desk.seriesFilter')}</option>
-                {seriesList.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.title} ({s.workspaceName})
-                  </option>
-                ))}
-              </select>
+              {/* Content Language Filter */}
+              <div className='max-w-full'>
+                <select
+                  aria-label={t('matrix.filterByLanguage')}
+                  value={selectedLanguage}
+                  onChange={(e) => setSelectedLanguage(e.target.value)}
+                  className='text-xs font-medium max-w-full bg-studio-paper-pure border border-studio-line-control px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
+                >
+                  <option value='all'>{t('matrix.allLanguages')}</option>
+                  {CONTENT_LANGUAGES.map((code) => (
+                    <option key={code} value={code}>
+                      {formatContentLanguageName(code, lang)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Keyword Search */}
+              <SearchInput
+                type='text'
+                aria-label={t('desk.searchPlaceholder')}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('desk.searchPlaceholder')}
+                clearLabel={t('common.clear')}
+                className='flex-1 min-w-[200px]'
+              />
+
+              {hasFilters && (
+                <Button
+                  size='sm'
+                  onClick={clearFilters}
+                  title={t('desk.clearFilterTooltip')}
+                  leadingIcon={<X />}
+                >
+                  {t('shared.clearFilter')}
+                </Button>
+              )}
             </div>
+          </details>
 
-            {/* Content Language Filter */}
-            <div className='flex items-center gap-1.5'>
-              <Languages className='w-4 h-4 text-studio-accent-text shrink-0' />
-              <select
-                aria-label={t('matrix.filterByLanguage')}
-                value={selectedLanguage}
-                onChange={(e) => setSelectedLanguage(e.target.value)}
-                className='text-xs font-medium bg-studio-hover border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
-              >
-                <option value='all'>{t('matrix.allLanguages')}</option>
-                {CONTENT_LANGUAGES.map((code) => (
-                  <option key={code} value={code}>
-                    {formatContentLanguageName(code, lang)}
-                  </option>
-                ))}
-              </select>
+          {loading ? (
+            <div className='flex justify-center p-6' aria-busy='true'>
+              <Spinner />
             </div>
-
-            {/* Keyword Search */}
-            <SearchInput
-              type='text'
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('desk.searchPlaceholder')}
-              clearLabel={t('common.clear')}
-              className='flex-1 min-w-[200px]'
+          ) : loadError ? (
+            <InlineRetry
+              className='px-4 py-2'
+              block
+              message={t('desk.loadErrorTitle')}
+              onRetry={() => void fetchChapters()}
             />
-
-            {hasFilters && (
-              <Button
-                size='sm'
-                onClick={clearFilters}
-                title={t('desk.clearFilterTooltip')}
-                leadingIcon={<X />}
-              >
-                {t('shared.clearFilter')}
-              </Button>
-            )}
-          </div>
-        </details>
-
-        {loading ? (
-          <div className='flex justify-center p-6' aria-busy='true'>
-            <Spinner />
-          </div>
-        ) : loadError ? (
-          <InlineRetry
-            block
-            message={t('desk.loadErrorTitle')}
-            onRetry={() => void fetchChapters()}
-          />
-        ) : filteredChapters.length === 0 ? (
-          <div className='p-12 text-center text-studio-ink-muted space-y-2'>
-            <CheckCircle2 className='w-8 h-8 text-studio-ink-subtle mx-auto' />
-            <div className='font-serif font-bold text-sm text-studio-ink'>
-              {activeTab === 'approved' ? t('desk.emptyApprovedTitle') : t('desk.emptyOtherTitle')}
+          ) : filteredChapters.length === 0 ? (
+            <div className='p-12 text-center text-studio-ink-muted space-y-2'>
+              <div className='text-sm'>
+                {activeTab === 'approved'
+                  ? t('desk.emptyApprovedTitle')
+                  : t('desk.emptyOtherTitle')}
+              </div>
             </div>
-            <p className='text-xs text-studio-ink-muted max-w-sm mx-auto'>
-              {activeTab === 'approved' ? t('desk.emptyApprovedDesc') : t('desk.emptyOtherDesc')}
-            </p>
-          </div>
-        ) : (
-          <>
-            <ul className='divide-y divide-studio-line-soft'>
-              {filteredChapters.map((chap) => {
-                const isPending = chap.status === 'ChapterApproved';
-                const isScheduled = chap.publishedAt && new Date(chap.publishedAt) > new Date();
-                const editions = editionsByChapterId[chap.id] || [];
-                const facts = [
-                  chap.seriesTitle,
-                  !scopedWorkspaceId && chap.workspaceName,
-                  t('desk.pagesLine', { count: chap.pagesCount || 0 }),
-                  chap.isMonetizationConfigured === false
-                    ? t('payments.chapterPricing.notConfigured')
-                    : chap.isLocked
-                      ? `${new Intl.NumberFormat(lang).format(chap.priceVnd ?? 0)}đ`
-                      : t('payments.chapterPricing.free'),
-                  chap.targetReleaseDate &&
-                    t('desk.targetReleaseDate', {
-                      date: formatWorkDeadline(chap.targetReleaseDate, lang),
-                    }),
-                  chap.publishedAt &&
-                    (isScheduled
-                      ? t('desk.scheduledLine', { date: formatDate(chap.publishedAt) })
-                      : t('desk.publishedAt', { date: formatDate(chap.publishedAt) })),
-                ].filter(Boolean);
+          ) : (
+            <>
+              <ul className='divide-y divide-studio-line-soft'>
+                {filteredChapters.map((chap) => {
+                  const isPending = chap.status === 'ChapterApproved';
+                  const isScheduled = chap.publishedAt && new Date(chap.publishedAt) > new Date();
+                  const editions = editionsByChapterId[chap.id] || [];
+                  const facts = [
+                    chap.seriesTitle,
+                    !scopedWorkspaceId && chap.workspaceName,
+                    t('desk.pagesLine', { count: chap.pagesCount || 0 }),
+                    chap.isMonetizationConfigured === false
+                      ? t('payments.chapterPricing.notConfigured')
+                      : chap.isLocked
+                        ? `${new Intl.NumberFormat(lang).format(chap.priceVnd ?? 0)}đ`
+                        : t('payments.chapterPricing.free'),
+                  ].filter(Boolean);
 
-                return (
-                  <li
-                    key={chap.id}
-                    className='flex flex-col justify-between gap-3 px-4 py-3.5 md:flex-row md:items-center md:gap-4'
-                  >
-                    <div className='min-w-0 space-y-1'>
-                      <div className='flex flex-wrap items-center gap-2'>
-                        <h3 className='min-w-0 break-words text-sm font-semibold text-studio-ink'>
-                          {t('desk.chapterNumber', { number: chap.chapterNumber })}
-                          {' · '}
-                          {chap.title || t('desk.untitled')}
-                        </h3>
-                        {isPending && (
-                          <Badge tone='brand' size='sm'>
-                            {t('desk.badgePending')}
-                          </Badge>
+                  return (
+                    <li
+                      key={chap.id}
+                      className='flex flex-wrap items-center justify-between gap-3 px-4 py-3.5'
+                    >
+                      <div className='min-w-0 flex-[1_1_19rem] space-y-1 [overflow-wrap:anywhere]'>
+                        <div className='flex flex-wrap items-center gap-2'>
+                          <h3 className='min-w-0 break-words text-sm font-semibold text-studio-ink'>
+                            {t('desk.chapterNumber', { number: chap.chapterNumber })}
+                            {' · '}
+                            {chap.title || t('desk.untitled')}
+                          </h3>
+                          {isPending && (
+                            <StatusText
+                              tone={
+                                workDeadlineBucket(chap.targetReleaseDate) === 'overdue'
+                                  ? 'rework'
+                                  : 'todo'
+                              }
+                            >
+                              {t('desk.badgePending')}
+                            </StatusText>
+                          )}
+                          {chap.publishedAt && (
+                            <StatusText tone={isScheduled ? 'waiting' : 'done'}>
+                              {isScheduled
+                                ? t('desk.scheduledLine', { date: formatDate(chap.publishedAt) })
+                                : t('desk.publishedAt', { date: formatDate(chap.publishedAt) })}
+                            </StatusText>
+                          )}
+                        </div>
+                        <p className='text-xs text-studio-ink-muted tabular-nums'>
+                          {facts.join(' · ')}
+                          {chap.targetReleaseDate && (
+                            <span
+                              className={
+                                isPending &&
+                                workDeadlineBucket(chap.targetReleaseDate) === 'overdue'
+                                  ? 'text-studio-danger'
+                                  : undefined
+                              }
+                            >
+                              {' '}
+                              ·{' '}
+                              {t('desk.targetReleaseDate', {
+                                date: formatWorkDeadline(chap.targetReleaseDate, lang),
+                              })}
+                            </span>
+                          )}
+                        </p>
+                        {editions.length > 0 && (
+                          <p className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs'>
+                            {editions.map((ed) => {
+                              const st = getEditionStatusDisplay(ed, lang);
+                              const returned = !ed.isHandedOver && ed.sendBackReason;
+                              const label = returned
+                                ? t('payments.edition.sendBack.sentNote', { reason: returned })
+                                : st.label;
+                              return (
+                                <Link
+                                  key={ed.id}
+                                  to={`${publisherPaths.chapter(chap.workspaceId, chap.seriesId, chap.id)}?section=editions&lang=${ed.languageCode.toLowerCase()}`}
+                                  title={`${formatContentLanguageName(ed.languageCode, lang)}: ${label}`}
+                                  aria-label={`${formatContentLanguageName(ed.languageCode, lang)}: ${label}`}
+                                  className='focus-ring inline-flex items-center gap-1.5 rounded-none text-studio-ink-muted hover:text-studio-accent-text'
+                                >
+                                  <StatusText
+                                    tone={
+                                      returned
+                                        ? 'rework'
+                                        : st.key === 'published'
+                                          ? 'done'
+                                          : st.key === 'approved'
+                                            ? 'todo'
+                                            : 'waiting'
+                                    }
+                                  >
+                                    {ed.languageCode.toUpperCase()} · {label}
+                                  </StatusText>
+                                </Link>
+                              );
+                            })}
+                          </p>
+                        )}
+                        {chap.outline && (
+                          <p className='line-clamp-1 text-xs italic text-studio-ink-muted'>
+                            {t('desk.outline', { outline: chap.outline })}
+                          </p>
                         )}
                       </div>
-                      <p className='text-xs text-studio-ink-muted tabular-nums'>
-                        {facts.join(' · ')}
-                      </p>
-                      {editions.length > 0 && (
-                        <p className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs'>
-                          {editions.map((ed) => {
-                            const st = getEditionStatusDisplay(ed, lang);
-                            return (
-                              <Link
-                                key={ed.id}
-                                to={`${publisherPaths.chapter(chap.workspaceId, chap.seriesId, chap.id)}?section=editions&lang=${ed.languageCode.toLowerCase()}`}
-                                title={`${formatContentLanguageName(ed.languageCode, lang)}: ${st.label}`}
-                                aria-label={`${formatContentLanguageName(ed.languageCode, lang)}: ${st.label}`}
-                                className='focus-ring inline-flex items-center gap-1.5 rounded text-studio-ink-muted hover:text-studio-accent-text'
-                              >
-                                <span
-                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${st.dotClass}`}
-                                  aria-hidden='true'
-                                />
-                                {ed.languageCode.toUpperCase()}
-                              </Link>
-                            );
-                          })}
-                        </p>
-                      )}
-                      {chap.outline && (
-                        <p className='line-clamp-1 text-xs italic text-studio-ink-muted'>
-                          {t('desk.outline', { outline: chap.outline })}
-                        </p>
-                      )}
-                    </div>
 
-                    <div className='flex shrink-0 flex-wrap items-center gap-1.5'>
-                      <Button
-                        size='sm'
-                        variant='ghost'
-                        onClick={() => setReviewingChapter(chap)}
-                        title={t('desk.historyTooltip')}
-                        leadingIcon={<History />}
-                      >
-                        {t('detail.reviewHistory')}
-                      </Button>
-                      <Button
-                        size='sm'
-                        variant='ghost'
-                        onClick={() => setSnapshotChapter(chap)}
-                        title={t('desk.manifestTooltip')}
-                        leadingIcon={<FileStack />}
-                      >
-                        {t('detail.viewManifest')}
-                      </Button>
-                      {chap.status === 'HandedOffAndPublished' && (
+                      <div className='flex max-w-full flex-wrap items-center gap-2 max-sm:[&_button]:grow'>
                         <Button
                           size='sm'
-                          variant='ghost'
-                          onClick={() => setReadingChapter(chap)}
-                          title={t('desk.readPreviewTooltip')}
-                          leadingIcon={<BookOpen />}
+                          variant='secondary'
+                          onClick={() => setReviewingChapter(chap)}
+                          title={t('desk.historyTooltip')}
+                          leadingIcon={<History />}
                         >
-                          {t('desk.readPreview')}
+                          {t('detail.reviewHistory')}
                         </Button>
-                      )}
-                      {isPending && (
                         <Button
                           size='sm'
-                          variant='primary'
-                          onClick={() => setPublishingChapter(chap)}
-                          title={t('desk.publishScheduleTooltip')}
-                          leadingIcon={<Send />}
+                          variant='secondary'
+                          onClick={() => setSnapshotChapter(chap)}
+                          title={t('desk.manifestTooltip')}
+                          leadingIcon={<FileStack />}
                         >
-                          {t('desk.publishSchedule')}
+                          {t('detail.viewManifest')}
                         </Button>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-            {pageInfo.totalPages > 1 && (
-              <Pagination
-                page={page}
-                totalPages={pageInfo.totalPages}
-                onPageChange={setPage}
-                shown={chapters.length}
-                total={pageInfo.totalCount}
-                unit={t('matrix.chapterUnit')}
-                disabled={loading}
-              />
-            )}
-          </>
-        )}
+                        {chap.status === 'HandedOffAndPublished' && (
+                          <Button
+                            size='sm'
+                            variant='secondary'
+                            onClick={() => setReadingChapter(chap)}
+                            title={t('desk.readPreviewTooltip')}
+                            leadingIcon={<BookOpen />}
+                          >
+                            {t('desk.readPreview')}
+                          </Button>
+                        )}
+                        {isPending && (
+                          <Button
+                            size='sm'
+                            variant={
+                              chap ===
+                                filteredChapters.find((c) => c.status === 'ChapterApproved') &&
+                              !publishingChapter
+                                ? 'primary'
+                                : 'secondary'
+                            }
+                            onClick={() => setPublishingChapter(chap)}
+                            title={t('desk.publishScheduleTooltip')}
+                            leadingIcon={<Send />}
+                          >
+                            {t('desk.publishSchedule')}
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {pageInfo.totalPages > 1 && (
+                <Pagination
+                  page={page}
+                  totalPages={pageInfo.totalPages}
+                  onPageChange={setPage}
+                  shown={chapters.length}
+                  total={pageInfo.totalCount}
+                  unit={t('matrix.chapterUnit')}
+                  disabled={loading}
+                />
+              )}
+            </>
+          )}
+        </div>
       </section>
 
       {/* Modals */}

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import axios from 'axios';
-import { getApiErrorMessage, isPageApprovedError } from './api-error';
+import { getAiQuotaError, getApiErrorMessage, isPageApprovedError } from './api-error';
 
 describe('getApiErrorMessage utility', () => {
   it('dịch mã lỗi chuẩn (code) từ Backend response sang tiếng Việt', () => {
@@ -20,6 +20,28 @@ describe('getApiErrorMessage utility', () => {
 
     const message = getApiErrorMessage(error);
     expect(message).toBe('Không tìm thấy truyện. Truyện không tồn tại hoặc đã bị gỡ.');
+  });
+
+  it('mã chung không đè lý do cụ thể của Backend, trừ khi câu đó chứa mã ID', () => {
+    vi.spyOn(axios, 'isAxiosError').mockReturnValue(true);
+    const conflict = (error?: string) => ({
+      isAxiosError: true,
+      response: { status: 409, data: { code: 'CONFLICT', error } },
+    });
+    const locked = 'Bản v2 đã khoá Canon nên không sửa được. Muốn đổi, Writer tạo thời kỳ mới.';
+    expect(getApiErrorMessage(conflict(locked))).toBe(locked);
+    const generic = getApiErrorMessage(conflict());
+    expect(generic).toContain('Tải lại trang');
+    expect(getApiErrorMessage(conflict('Ô 132e9f84-cd54-4c59-8b8c-4410884ced51 đã đổi.'))).toBe(
+      generic,
+    );
+  });
+
+  it('chỉ báo hết token khi thật sự hết token', () => {
+    expect(getAiQuotaError().outOfTokens).toBe(true);
+    expect(getAiQuotaError('Studio không còn đủ token AI cho lượt này.').outOfTokens).toBe(true);
+    const tooFast = 'Studio đang gọi AI quá nhanh. Thử lại sau 20 giây.';
+    expect(getAiQuotaError(tooFast)).toEqual({ message: tooFast, outOfTokens: false });
   });
 
   it('fallback về data.error của backend nếu code chưa có trong từ điển', () => {

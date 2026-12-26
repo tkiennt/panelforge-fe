@@ -5,10 +5,10 @@ import {
 } from '@/shared/lib/chapterQueryKeys';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { CheckCircle2 } from 'lucide-react';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { formatDate } from '@/shared/ui/dashboard/format';
-import { Badge } from '@/shared/ui';
+
 import { CheckRow } from './CheckRow';
 import { chapterService } from '@/services/chapter.service';
 import { chapterCastService } from '@/services/chapterCast.service';
@@ -69,48 +69,41 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
     return (
       <div className='space-y-4'>
         <Panel
+          emphasis='frame'
           title={t('production.preTab.panelTitle', 'Tiền sản xuất')}
           actions={
-            <Badge tone='success' size='sm' dot>
+            <StatusText tone='done'>
+              {' '}
               {t('production.preTab.completedChip', 'Đã hoàn tất')}
-            </Badge>
+            </StatusText>
           }
         >
           <div className='divide-y divide-studio-line-soft text-xs'>
             <div className='py-2.5 flex items-center justify-between'>
-              <div className='flex items-center gap-2'>
-                <CheckCircle2 className='w-4 h-4 text-studio-success shrink-0' aria-hidden='true' />
-                <span className='font-semibold text-studio-ink'>
-                  {t('production.preTab.checkScript', 'Kịch bản')}
-                </span>
-              </div>
-              <span className='text-studio-ink-subtle'>
-                {t('production.preTab.scriptLocked', 'Đã khóa')}
+              <span className='font-semibold text-studio-ink'>
+                {t('production.preTab.checkScript', 'Kịch bản')}
               </span>
+              <StatusText tone='done'> {t('production.preTab.scriptLocked', 'Đã khóa')}</StatusText>
             </div>
 
             <div className='py-2.5 flex items-center justify-between'>
-              <div className='flex items-center gap-2'>
-                <CheckCircle2 className='w-4 h-4 text-studio-success shrink-0' aria-hidden='true' />
-                <span className='font-semibold text-studio-ink'>
-                  {t('production.preTab.checkBible', 'Series Bible')}
-                </span>
-              </div>
-              <span className='text-studio-ink-subtle'>
+              <span className='font-semibold text-studio-ink'>
+                {t('production.preTab.checkBible', 'Series Bible')}
+              </span>
+              <StatusText tone='done'>
+                {' '}
                 {t('production.preTab.bibleLocked', 'Canon đã khóa')}
-              </span>
+              </StatusText>
             </div>
 
             <div className='py-2.5 flex items-center justify-between'>
-              <div className='flex items-center gap-2'>
-                <CheckCircle2 className='w-4 h-4 text-studio-success shrink-0' aria-hidden='true' />
-                <span className='font-semibold text-studio-ink'>
-                  {t('production.preTab.checkAssignment', 'Phân công')}
-                </span>
-              </div>
-              <span className='text-studio-ink-subtle'>
-                {t('production.preTab.assignmentComplete', 'Đủ công đoạn')}
+              <span className='font-semibold text-studio-ink'>
+                {t('production.preTab.checkAssignment', 'Phân công')}
               </span>
+              <StatusText tone='done'>
+                {' '}
+                {t('production.preTab.assignmentComplete', 'Đủ công đoạn')}
+              </StatusText>
             </div>
           </div>
 
@@ -119,7 +112,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
             <button
               type='button'
               onClick={() => onNavigateTab('script')}
-              className='px-2.5 py-1 rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover font-medium cursor-pointer transition-colors'
+              className='px-2.5 py-1 max-md:min-h-10 rounded-none border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover font-medium cursor-pointer transition-colors'
             >
               {t('production.preTab.viewLockedScriptBtn', 'Xem kịch bản')}
             </button>
@@ -158,7 +151,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
         <button
           type='button'
           onClick={() => onNavigateTab('script')}
-          className='px-2.5 py-1 rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover text-xs font-medium cursor-pointer transition-colors shrink-0'
+          className='px-2.5 py-1 max-md:min-h-10 rounded-none border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover text-xs font-medium cursor-pointer transition-colors shrink-0'
         >
           {t('production.preTab.viewScriptBtn', 'Xem kịch bản')}
         </button>
@@ -178,7 +171,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
         <button
           type='button'
           onClick={() => onNavigateTab('script')}
-          className='px-2.5 py-1 rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover text-xs font-medium cursor-pointer transition-colors shrink-0'
+          className='px-2.5 py-1 max-md:min-h-10 rounded-none border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover text-xs font-medium cursor-pointer transition-colors shrink-0'
         >
           {t('production.preTab.viewBibleBtn', 'Xem Bible')}
         </button>
@@ -198,7 +191,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
         <button
           type='button'
           onClick={() => onNavigateTab('grid')}
-          className='px-2.5 py-1 rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover text-xs font-medium cursor-pointer transition-colors shrink-0'
+          className='px-2.5 py-1 max-md:min-h-10 rounded-none border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover text-xs font-medium cursor-pointer transition-colors shrink-0'
         >
           {t('production.preTab.viewGridBtn', 'Phân công')}
         </button>
@@ -228,6 +221,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
     <div className='grid grid-cols-1 min-[901px]:grid-cols-[1.6fr_1fr] gap-4 items-start'>
       {/* Cột trái: Điều kiện bắt đầu sản xuất */}
       <Panel
+        emphasis='frame'
         title={t('production.preTab.conditionsTitle', 'Điều kiện')}
         note={t(
           'production.preTab.conditionsCountNote',
@@ -251,7 +245,11 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
       </Panel>
 
       {/* Cột phải: Quyết định */}
-      <Panel title={t('production.preTab.decisionTitle', 'Quyết định')} className='self-start'>
+      <Panel
+        emphasis='frame'
+        title={t('production.preTab.decisionTitle', 'Quyết định')}
+        className='self-start'
+      >
         <div className='text-xs space-y-3.5'>
           {!canStartProduction && unmetConditions.length > 0 && blockers.length === 0 ? (
             <p className='text-studio-ink-muted leading-relaxed'>
@@ -296,7 +294,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
             type='button'
             disabled={!canStartProduction}
             onClick={() => setStartModalOpen(true)}
-            className='w-full py-2 px-3 rounded-lg bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover font-semibold text-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm'
+            className='max-md:min-h-10 w-full py-2 px-3 rounded-none bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover font-semibold text-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm'
           >
             {t('production.preTab.startProductionBtn', 'Bắt đầu sản xuất')}
           </button>

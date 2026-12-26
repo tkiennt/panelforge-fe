@@ -1,3 +1,5 @@
+import { Panel } from '@/shared/ui/dashboard/Panel';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React, { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound } from 'lucide-react';
@@ -9,7 +11,7 @@ import {
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useDebounce } from '@/hooks/common/useDebounce';
-import { Badge, Button, Card, Field } from '@/shared/ui';
+import { Button, Field } from '@/shared/ui';
 import { adminFieldClass, adminFocusRing } from '../components/adminUiStyles';
 
 const QUERY_KEY = ['adminEmailTemplates'];
@@ -187,7 +189,7 @@ export const EmailTemplatesCard: React.FC<{
   };
 
   return (
-    <Card radius='2xl' title={t('admin.emailSettings.templates.title')}>
+    <Panel emphasis='frame' title={t('admin.emailSettings.templates.title')}>
       {isLoading ? (
         <p className='text-sm text-studio-ink-subtle'>
           {t('admin.emailSettings.templates.loading')}
@@ -195,7 +197,7 @@ export const EmailTemplatesCard: React.FC<{
       ) : isError || !template || !draft || !errors ? (
         <div className='flex flex-wrap items-center gap-3' role='alert'>
           <p className='text-sm text-studio-danger'>{(error as Error | null)?.message}</p>
-          <Button radius='xl' density='comfortable' size='sm' onClick={() => refetch()}>
+          <Button size='sm' onClick={() => refetch()}>
             {t('admin.emailSettings.templates.retry')}
           </Button>
         </div>
@@ -215,10 +217,10 @@ export const EmailTemplatesCard: React.FC<{
                         setTouched(false);
                       }}
                       className={cn(
-                        'w-full text-left px-3 py-2 rounded-xl border transition-colors cursor-pointer',
+                        'w-full text-left px-3 py-2 rounded-none border transition-colors cursor-pointer',
                         adminFocusRing,
                         active
-                          ? 'border-studio-accent bg-studio-accent-soft'
+                          ? 'border-studio-ink bg-studio-hover'
                           : 'border-studio-line bg-studio-paper-pure hover:bg-studio-hover',
                       )}
                     >
@@ -227,9 +229,9 @@ export const EmailTemplatesCard: React.FC<{
                           {t(`admin.emailSettings.templates.keys.${x.key}`, x.key)}
                         </span>
                         {(x.isCustomized || drafts[x.key]) && (
-                          <Badge radius='md' wrap tone='brand'>
+                          <StatusText tone='done'>
                             {t('admin.emailSettings.templates.customized')}
-                          </Badge>
+                          </StatusText>
                         )}
                       </span>
                       {active && (
@@ -267,7 +269,7 @@ export const EmailTemplatesCard: React.FC<{
               </div>
               {renderField(FIELDS[2])}
               {template.hasCode && (
-                <div className='flex items-center gap-2.5 px-3 py-2 rounded-xl border border-dashed border-studio-line bg-studio-hover'>
+                <div className='flex items-center gap-2.5 px-3 py-2 rounded-none border border-dashed border-studio-line bg-studio-hover'>
                   <KeyRound className='w-4 h-4 text-studio-ink-subtle shrink-0' aria-hidden />
                   <span className='text-xs font-semibold text-studio-ink-muted'>
                     {t('admin.emailSettings.templates.codeBox')}
@@ -285,8 +287,6 @@ export const EmailTemplatesCard: React.FC<{
                 <div className='flex flex-wrap gap-2'>
                   {template.placeholders.map((p) => (
                     <Button
-                      radius='xl'
-                      density='comfortable'
                       key={p}
                       size='sm'
                       onMouseDown={(e) => e.preventDefault()}
@@ -306,17 +306,10 @@ export const EmailTemplatesCard: React.FC<{
               </div>
 
               <div className='flex flex-wrap justify-end gap-2 pt-2'>
-                <Button
-                  radius='xl'
-                  density='comfortable'
-                  onClick={() => setDraft(template.defaultContent)}
-                  disabled={save.isPending}
-                >
+                <Button onClick={() => setDraft(template.defaultContent)} disabled={save.isPending}>
                   {t('admin.emailSettings.templates.useDefault')}
                 </Button>
                 <Button
-                  radius='xl'
-                  density='comfortable'
                   onClick={() =>
                     guard(() => sendTest.mutate({ key: template.key, content: draft }))
                   }
@@ -324,13 +317,7 @@ export const EmailTemplatesCard: React.FC<{
                 >
                   {t('admin.emailSettings.templates.sendTest')}
                 </Button>
-                <Button
-                  radius='xl'
-                  density='comfortable'
-                  type='submit'
-                  variant='primary'
-                  loading={save.isPending}
-                >
+                <Button type='submit' variant='secondary' loading={save.isPending}>
                   {t('admin.emailSettings.templates.save')}
                 </Button>
               </div>
@@ -345,7 +332,7 @@ export const EmailTemplatesCard: React.FC<{
                   {t('admin.emailSettings.templates.previewHint')}
                 </p>
               </div>
-              <div className='rounded-xl border border-studio-line bg-studio-paper-pure overflow-hidden'>
+              <div className='rounded-none border border-studio-line bg-studio-paper-pure overflow-hidden'>
                 {preview.data ? (
                   <>
                     <p className='px-4 py-2 border-b border-studio-line text-sm font-semibold text-studio-ink break-all'>
@@ -355,7 +342,10 @@ export const EmailTemplatesCard: React.FC<{
                       title={t('admin.emailSettings.templates.previewTitle')}
                       sandbox=''
                       srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:16px">${preview.data.bodyHtml}</body>`}
-                      className={cn('w-full h-80 bg-white', preview.isFetching && 'opacity-60')}
+                      className={cn(
+                        'pf-paper-light w-full h-80 bg-studio-paper-pure',
+                        preview.isFetching && 'opacity-60',
+                      )}
                     />
                   </>
                 ) : (
@@ -370,6 +360,6 @@ export const EmailTemplatesCard: React.FC<{
           </div>
         </div>
       )}
-    </Card>
+    </Panel>
   );
 };

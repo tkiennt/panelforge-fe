@@ -6,7 +6,8 @@ import type { ChapterDto } from '@/services/chapter.service';
 import { fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import { useTranslation } from '@/lib/i18n';
 import { buildChapterProductionUrl } from '@/app/routePaths';
-import { Alert, Badge, Skeleton } from '@/shared/ui';
+import { Alert, Skeleton } from '@/shared/ui';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 
 export interface StudioScheduleTabProps {
   seriesList: SeriesDto[];
@@ -128,17 +129,17 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
   const renderSummary = () => (
     <>
       {overdue.length > 0 && (
-        <span className='inline-flex items-center gap-1.5 rounded-full border border-studio-danger/30 bg-studio-danger-soft px-2.5 py-1 font-semibold text-studio-danger'>
-          <AlertTriangle className='size-3.5' aria-hidden='true' />
+        <StatusText tone='rework' className='text-studio-danger'>
+          {' '}
           {t('members.schedule.summaryOverdue', { count: overdue.length })}
-        </span>
+        </StatusText>
       )}
-      <span className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1 text-studio-ink-muted'>
-        {t('members.schedule.summaryThisWeek', { count: thisWeekCount })}
-      </span>
-      <span className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1 text-studio-ink-muted'>
-        {t('members.schedule.summaryUnscheduled', { count: unscheduled.length })}
-      </span>
+      {thisWeekCount > 0 && (
+        <span> {t('members.schedule.summaryThisWeek', { count: thisWeekCount })}</span>
+      )}
+      {unscheduled.length > 0 && (
+        <span> {t('members.schedule.summaryUnscheduled', { count: unscheduled.length })}</span>
+      )}
     </>
   );
 
@@ -160,18 +161,18 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
           },
         )}
         title={chapter.title ? `${statusLabel} · ${chapter.title}` : statusLabel}
-        className={`focus-ring inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-studio cursor-pointer ${
+        className={`focus-ring inline-flex max-sm:min-h-10 max-w-full items-center gap-1.5 rounded-none border px-2.5 py-1 text-xs transition-studio cursor-pointer ${
           late
             ? 'border-studio-danger/30 bg-studio-danger-soft text-studio-danger hover:border-studio-danger/30'
-            : 'border-studio-line-soft/80 bg-studio-paper-pure text-studio-ink-muted hover:border-head-line'
+            : 'border-studio-line-soft/80 bg-studio-paper-pure text-studio-ink-muted hover:border-studio-line'
         }`}
       >
         <span
-          className={`size-2 shrink-0 rounded-full ${STATUS_DOT[status] ?? STATUS_DOT.PreProduction}`}
+          className={`size-2 shrink-0 rounded-none ${STATUS_DOT[status] ?? STATUS_DOT.PreProduction}`}
           aria-hidden='true'
         />
         {showSeries && (
-          <span className='truncate font-semibold text-accent-dark'>{series.title}</span>
+          <span className='truncate font-semibold text-studio-ink'>{series.title}</span>
         )}
         <span className='shrink-0 font-semibold tabular-nums'>
           {t('members.schedule.chapterLabel', { number: chapter.chapterNumber })}
@@ -191,7 +192,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
   if (seriesList.length === 0) {
     return (
       <div className='py-6 text-center space-y-2'>
-        <Calendar className='size-5 text-accent-dark mx-auto' aria-hidden='true' />
+        <Calendar className='size-5 text-studio-ink mx-auto' aria-hidden='true' />
         <h3 className='text-sm font-bold text-studio-ink'>{t('members.schedule.empty')}</h3>
         <p className='text-xs text-studio-ink-muted max-w-md mx-auto'>
           {t('members.schedule.emptyDesc')}
@@ -211,9 +212,9 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
 
   return (
     <div
-      role='tabpanel'
-      id='tabpanel-schedule'
-      aria-labelledby='tab-schedule'
+      {...(embedded
+        ? {}
+        : { role: 'tabpanel', id: 'tabpanel-schedule', 'aria-labelledby': 'tab-schedule' })}
       className='flex flex-col gap-3'
     >
       <div className='flex flex-wrap items-center justify-between gap-3'>
@@ -235,7 +236,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
               value={seriesFilter}
               onChange={(e) => setSeriesFilter(e.target.value)}
               aria-label={t('members.schedule.seriesFilterLabel')}
-              className='focus-ring min-h-9 cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-3 pr-8 text-xs font-medium text-studio-ink-muted shadow-2xs'
+              className='focus-ring min-h-10 cursor-pointer rounded-none border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-3 pr-8 text-xs font-medium text-studio-ink-muted'
             >
               <option value='ALL'>{t('members.schedule.allSeries')}</option>
               {seriesList.map((s) => (
@@ -245,13 +246,13 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
               ))}
             </select>
           )}
-          <div className='inline-flex items-center rounded-lg border border-studio-line-soft bg-studio-paper-pure shadow-2xs'>
+          <div className='inline-flex items-center rounded-none border border-studio-line-soft bg-studio-paper-pure'>
             <button
               type='button'
               onClick={() => setAnchor((a) => addDays(a, -7 * WEEKS_SHOWN))}
               aria-label={t('members.schedule.prevWeeks')}
               title={t('members.schedule.prevWeeks')}
-              className='focus-ring grid size-9 place-items-center rounded-l-lg text-studio-ink-muted hover:bg-studio-hover cursor-pointer'
+              className='focus-ring grid size-10 place-items-center rounded-none text-studio-ink-muted hover:bg-studio-hover cursor-pointer'
             >
               <ChevronLeft className='size-4' aria-hidden='true' />
             </button>
@@ -263,7 +264,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
               onClick={() => setAnchor((a) => addDays(a, 7 * WEEKS_SHOWN))}
               aria-label={t('members.schedule.nextWeeks')}
               title={t('members.schedule.nextWeeks')}
-              className='focus-ring grid size-9 place-items-center rounded-r-lg text-studio-ink-muted hover:bg-studio-hover cursor-pointer'
+              className='focus-ring grid size-10 place-items-center rounded-none text-studio-ink-muted hover:bg-studio-hover cursor-pointer'
             >
               <ChevronRight className='size-4' aria-hidden='true' />
             </button>
@@ -272,7 +273,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
             type='button'
             onClick={() => setAnchor(startOfWeek(today))}
             disabled={anchor.getTime() === thisWeekStart.getTime()}
-            className='focus-ring min-h-9 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink-muted shadow-2xs hover:bg-studio-hover disabled:opacity-50 cursor-pointer'
+            className='focus-ring min-h-10 rounded-none border border-studio-line-soft bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover disabled:opacity-50 cursor-pointer'
           >
             {t('members.schedule.todayBtn')}
           </button>
@@ -299,15 +300,15 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
             <li
               key={week.from.toISOString()}
               aria-label={range}
-              className={`grid grid-cols-[8.5rem_1fr] items-center gap-3 px-3 ${
+              className={`grid sm:grid-cols-[12rem_1fr] items-center gap-1 sm:gap-3 px-3 ${
                 isEmpty ? 'py-1.5' : 'py-2.5'
-              } ${week.isCurrent ? 'bg-accent-soft/60' : ''}`}
+              } ${week.isCurrent ? 'bg-studio-hover/60' : ''}`}
             >
               <span className='flex items-center gap-1.5'>
                 <span
                   className={`text-xs font-semibold tabular-nums ${
                     week.isCurrent
-                      ? 'text-accent-dark'
+                      ? 'text-studio-ink'
                       : isEmpty
                         ? 'text-studio-ink-subtle'
                         : 'text-studio-ink-muted'
@@ -316,14 +317,12 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
                   {range}
                 </span>
                 {week.isCurrent && (
-                  <Badge tone='brand' appearance='solid' size='sm'>
-                    {t('members.schedule.thisWeek')}
-                  </Badge>
+                  <StatusText tone='todo'> {t('members.schedule.thisWeek')}</StatusText>
                 )}
               </span>
               {loading ? (
                 <span className='inline-flex items-center'>
-                  <Skeleton width={192} height={24} className='rounded-full' />
+                  <Skeleton width={192} height={24} className='rounded-none' />
                   <span className='sr-only'>{t('members.schedule.loading')}</span>
                 </span>
               ) : isEmpty ? (
@@ -342,7 +341,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
 
       {!loading && unscheduledBySeries.length > 0 && (
         <section
-          className='rounded-xl border border-dashed border-studio-line bg-studio-paper-pure/60 px-3 py-2.5'
+          className='border-t border-studio-line-soft px-3 py-2.5'
           aria-labelledby='schedule-unscheduled-heading'
         >
           <h3
@@ -351,14 +350,11 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
           >
             <CalendarX className='size-3.5 shrink-0 text-studio-ink-subtle' aria-hidden='true' />
             {t('members.schedule.unscheduled')}
-            <span className='font-normal text-studio-ink-subtle tabular-nums'>
-              ({unscheduled.length})
-            </span>
           </h3>
           <ul className='mt-2 space-y-1.5'>
             {unscheduledBySeries.map(({ series, items: seriesItems }) => (
               <li key={series.id} className='flex flex-wrap items-center gap-1.5'>
-                <span className='mr-1 text-xs font-semibold text-accent-dark'>{series.title}</span>
+                <span className='mr-1 text-xs font-semibold text-studio-ink'>{series.title}</span>
                 {seriesItems.map((item) => renderChapter(item, false, false))}
               </li>
             ))}
@@ -370,8 +366,8 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
 };
 
 const STATUS_DOT: Record<string, string> = {
-  PreProduction: 'bg-violet-500',
-  InProduction: 'bg-studio-info',
-  ChapterApproved: 'bg-studio-success',
-  HandedOffAndPublished: 'bg-studio-ink-faint',
+  PreProduction: 'bg-studio-line-control',
+  InProduction: 'bg-studio-accent',
+  ChapterApproved: 'bg-studio-ink',
+  HandedOffAndPublished: 'bg-studio-ink',
 };

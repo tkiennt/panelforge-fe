@@ -1,10 +1,11 @@
+import { Panel } from '@/shared/ui/dashboard/Panel';
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Files, HardDrive, HelpCircle, RefreshCw, Trash2 } from 'lucide-react';
+import { RefreshCw, Trash2 } from 'lucide-react';
 import { adminService, type StorageUsageDto } from '@/services/admin.service';
 import { quotaService } from '@/services/quota.service';
 import { Alert, ConfirmDialog, EmptyState, Pagination, useClientPagination } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
-import { SummaryBand, Button, Card, PageHeader } from '@/shared/ui';
+import { SummaryBand, Button } from '@/shared/ui';
 import { adminTable, useAdminToast } from './components/adminUiStyles';
 import { resolveLocale } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
@@ -90,40 +91,33 @@ export const AdminStorageUsageView: React.FC = () => {
   } = useClientPagination(data?.workspaces ?? [], 20);
 
   return (
-    <div className='space-y-6'>
-      <PageHeader
-        accentRule={false}
-        title={t('admin.storageUsage.title')}
-        actions={
-          <div className='flex items-center gap-2'>
-            {(data?.orphanBytes ?? 0) > 0 && (
-              <Button
-                radius='xl'
-                density='comfortable'
-                variant='danger'
-                size='sm'
-                onClick={() => setConfirmOrphanOpen(true)}
-                disabled={deletingOrphans}
-                leadingIcon={<Trash2 className='size-4' />}
-              >
-                {t('admin.storageUsage.actions.deleteOrphans')}
-              </Button>
-            )}
+    <div className='space-y-4'>
+      <header className='flex flex-wrap items-center justify-end gap-2'>
+        <h1 className='sr-only'>{t('admin.storageUsage.title')}</h1>
+        <div className='flex flex-wrap items-center gap-2'>
+          {(data?.orphanBytes ?? 0) > 0 && (
             <Button
-              radius='xl'
-              density='comfortable'
-              variant='primary'
+              variant='danger'
               size='sm'
-              onClick={handleRefresh}
-              disabled={refreshing || data?.isRefreshing}
-              loading={refreshing}
-              leadingIcon={<RefreshCw className='size-4' />}
+              onClick={() => setConfirmOrphanOpen(true)}
+              disabled={deletingOrphans}
+              leadingIcon={<Trash2 className='size-4' />}
             >
-              {t('admin.storageUsage.actions.refresh')}
+              {t('admin.storageUsage.actions.deleteOrphans')}
             </Button>
-          </div>
-        }
-      />
+          )}
+          <Button
+            variant={confirmOrphanOpen ? 'secondary' : 'primary'}
+            size='sm'
+            onClick={handleRefresh}
+            disabled={refreshing || data?.isRefreshing}
+            loading={refreshing}
+            leadingIcon={<RefreshCw className='size-4' />}
+          >
+            {t('admin.storageUsage.actions.refresh')}
+          </Button>
+        </div>
+      </header>
 
       {error ? (
         <DashboardErrorState description={error} onRetry={() => load()} />
@@ -131,34 +125,36 @@ export const AdminStorageUsageView: React.FC = () => {
         <>
           {data && (
             <SummaryBand
-              layout='anchor'
+              className='admin-metrics'
               items={[
                 {
+                  visible: Boolean(data.totalBytes),
                   label: t('admin.storageUsage.metrics.totalStorage'),
                   value: formatBytes(data.totalBytes),
                   hint: measuredLabel,
-                  icon: <HardDrive className='size-5' />,
                 },
                 {
+                  visible: Boolean(data.objectCount),
                   label: t('admin.storageUsage.metrics.objectCount'),
                   value: data.objectCount.toLocaleString(resolveLocale()),
-                  icon: <Files className='size-5' />,
                 },
                 {
+                  visible: Boolean(data.orphanBytes),
                   label: t('admin.storageUsage.metrics.orphanFiles'),
                   value: formatBytes(data.orphanBytes),
-                  tone: data.orphanBytes > 0 ? 'warning' : 'default',
-                  icon: <AlertCircle className='size-5' />,
                 },
                 {
+                  visible: Boolean(data.unattributedBytes),
                   label: t('admin.storageUsage.metrics.unattributed'),
                   value: formatBytes(data.unattributedBytes),
-                  icon: <HelpCircle className='size-5' />,
                 },
-              ]}
+              ].filter((item) => item.visible)}
             />
           )}
 
+          {data && !data.totalBytes && (
+            <p className='text-sm text-studio-ink-muted'>{measuredLabel}</p>
+          )}
           {data?.lastError && (
             <Alert tone='danger'>
               {t('admin.storageUsage.lastError', { error: data.lastError })}
@@ -168,9 +164,9 @@ export const AdminStorageUsageView: React.FC = () => {
           {!loading && (!data || data.workspaces.length === 0) ? (
             <EmptyState title={t('admin.storageUsage.empty')} />
           ) : (
-            <Card radius='2xl' bodyClassName='p-0'>
+            <Panel emphasis='frame' flush>
               <div className={adminTable.wrap}>
-                <table className={adminTable.table}>
+                <table className={`${adminTable.table} admin-rows`}>
                   <thead className={adminTable.thead}>
                     <tr>
                       <th className={adminTable.th}>{t('admin.storageUsage.table.studio')}</th>
@@ -186,16 +182,28 @@ export const AdminStorageUsageView: React.FC = () => {
                         <td className={`${adminTable.td} font-medium text-studio-ink`}>
                           {r.workspaceName}
                         </td>
-                        <td className={`${adminTable.td} tabular-nums`}>
+                        <td
+                          data-label={t('admin.storageUsage.table.onR2')}
+                          className={`${adminTable.td} tabular-nums`}
+                        >
                           {formatBytes(r.r2Bytes)}
                         </td>
-                        <td className={`${adminTable.td} tabular-nums text-studio-ink-subtle`}>
+                        <td
+                          data-label={t('admin.storageUsage.table.inSystem')}
+                          className={`${adminTable.td} tabular-nums text-studio-ink-subtle`}
+                        >
                           {formatBytes(r.dbBytes)}
                         </td>
-                        <td className={`${adminTable.td} tabular-nums`}>
+                        <td
+                          data-label={t('admin.storageUsage.table.difference')}
+                          className={`${adminTable.td} tabular-nums`}
+                        >
                           {r.diffBytes === 0 ? '0 B' : formatBytes(r.diffBytes)}
                         </td>
-                        <td className={`${adminTable.td} tabular-nums`}>
+                        <td
+                          data-label={t('admin.storageUsage.table.orphanFiles')}
+                          className={`${adminTable.td} tabular-nums`}
+                        >
                           {formatBytes(r.orphanBytes)}
                         </td>
                       </tr>
@@ -213,7 +221,7 @@ export const AdminStorageUsageView: React.FC = () => {
                   onPageChange={setPage}
                 />
               )}
-            </Card>
+            </Panel>
           )}
         </>
       )}

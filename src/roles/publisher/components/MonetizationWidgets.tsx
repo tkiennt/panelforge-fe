@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { useMoney } from './useMoney';
-import { SegTabs, SummaryBand, type SummaryBandItem } from '@/shared/ui';
+import { Tabs, type SummaryBandItem } from '@/shared/ui';
 import {
   CONTENT_LANGUAGES,
   type ContentLanguage,
@@ -14,7 +14,9 @@ export const LanguageFilter: React.FC<{
 }> = ({ value, onChange }) => {
   const { t } = useTranslation('payments');
   return (
-    <SegTabs
+    <Tabs
+      idPrefix='language'
+      className='max-sm:[&_button]:px-1.5 max-sm:[&_button]:text-xs'
       aria-label={t('insights.filterLabel')}
       value={value || 'all'}
       onChange={(id) => onChange(id === 'all' ? '' : (id as ContentLanguage))}
@@ -26,7 +28,6 @@ export const LanguageFilter: React.FC<{
   );
 };
 
-/** Số liệu tổng của series hoặc chương: một dải `SummaryBand`, số 0 làm mờ (plan 27, tối đa 5 số). */
 export const StatCards: React.FC<{ stats: InsightStatsDto; showRating?: boolean }> = ({
   stats,
   showRating = true,
@@ -67,5 +68,21 @@ export const StatCards: React.FC<{ stats: InsightStatsDto; showRating?: boolean 
       muted: stats.revenueVnd === 0,
     },
   ];
-  return <SummaryBand variant='tinted' aria-label={t('insights.statsLabel')} items={items} />;
+  const visible = items.filter((item) => !item.muted);
+  return visible.length ? (
+    <dl
+      aria-label={t('insights.statsLabel')}
+      className='grid border border-studio-ink bg-studio-paper-pure max-sm:divide-y sm:grid-flow-col sm:auto-cols-fr sm:divide-x divide-studio-line-soft text-sm text-studio-ink-muted'
+    >
+      {visible.map((item) => (
+        <div key={item.id} className='min-w-0 px-4 py-3 [overflow-wrap:anywhere]'>
+          <dt>{item.label}</dt>
+          <dd className='text-xl font-bold tabular-nums text-studio-ink'>{item.value}</dd>
+          <dd className='text-xs'>{item.hint}</dd>
+        </div>
+      ))}
+    </dl>
+  ) : (
+    <p className='py-6 text-sm text-studio-ink-muted'>{t('publisher.noActivity')}</p>
+  );
 };

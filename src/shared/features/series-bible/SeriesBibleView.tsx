@@ -1,3 +1,4 @@
+import type { ToastOptions } from '@/shared/context/ToastContext';
 import React, { useState, useMemo, useEffect, useCallback, useId, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
@@ -112,7 +113,7 @@ interface SeriesBibleViewProps {
   onAddEntity?: (entity: BibleEntity) => void;
   onEditEntity?: (entity: BibleEntity) => void;
   onSelectSeries?: (project: MangaProject) => void;
-  onShowToast: (title: string, desc: string) => void;
+  onShowToast: (title: string, desc: string, options?: ToastOptions) => void;
 }
 
 const mapEntryToBibleEntity = (entry: BibleEntryDto): BibleEntity => {
@@ -909,24 +910,31 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             err.message.toLowerCase().includes('locked') ||
             err.message.toLowerCase().includes('canon'));
 
-        onShowToast(
-          isLockedConflict
-            ? t('bible.view.conflictTitleLocked', 'Phiên bản đã khoá Canon (409)')
-            : t('bible.view.conflictTitleGeneric', 'Xung đột phiên bản (409 CONFLICT)'),
-          isLockedConflict
-            ? err.message ||
-                t(
-                  'bible.view.conflictDescLocked',
-                  'Phiên bản hiện tại đã khoá Canon. Muốn đổi thiết kế hãy tạo thời kỳ mới.',
-                )
-            : err.message ||
-                t(
-                  'bible.view.conflictDescGeneric',
-                  'Nhãn biến thể đã tồn tại hoặc mục này vừa được người khác cập nhật. Hãy chọn nhãn khác rồi thử lại.',
-                ),
-        );
         if (isLockedConflict) {
-          setAddRevModalOpen(false);
+          onShowToast(
+            t('bible.view.conflictTitleLocked'),
+            err.message || t('bible.view.conflictDescLocked'),
+            canCreateDraft && revisionTarget
+              ? {
+                  tone: 'warning',
+                  duration: 12000,
+                  action: {
+                    label: t('bible.detailModal.newEraFromLockedBtn'),
+                    onClick: () =>
+                      void handleOpenAddRevision(revisionTarget, false, undefined, false, true),
+                  },
+                }
+              : { tone: 'warning' },
+          );
+        } else {
+          onShowToast(
+            t('bible.view.conflictTitleGeneric'),
+            err.message || t('bible.view.conflictDescGeneric'),
+          );
+        }
+        if (isLockedConflict) setAddRevModalOpen(false);
+        // Writer đã có nút Tạo thời kỳ mới trong thông báo; cửa sổ lịch sử sẽ che mất nút đó.
+        if (isLockedConflict && !canCreateDraft) {
           setHistoryEntity(revisionTarget);
           setHistoryEntityName(revisionTarget.name);
           setHistoryModalOpen(true);

@@ -55,7 +55,7 @@ describe('SummaryBand', () => {
     expect(region.className).not.toContain('surface-ink');
     const cell = screen.getByTestId('cell-r');
     expect(cell.className).not.toMatch(/\bbg-|rounded/);
-    expect(cell.firstElementChild).toHaveClass('bg-rose-100');
+    expect(cell.firstElementChild).toHaveClass('bg-studio-danger-soft');
   });
 
   it('renders a meter with its ratio and a free visual slot', () => {

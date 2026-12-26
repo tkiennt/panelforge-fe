@@ -1,3 +1,4 @@
+import './admin.css';
 import React, { useEffect, useRef } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
@@ -135,13 +136,21 @@ export const AdminDashboard: React.FC = () => {
       return (
         <>
           {usersTabs}
-          <AdminUserManagementView
-            initial={userFilters.current}
-            onOpenUser={(id, filters) => {
-              userFilters.current = filters;
-              navigate(`/admin/users/${encodeURIComponent(id)}`);
-            }}
-          />
+          <div
+            className='space-y-4 min-w-0'
+            role='tabpanel'
+            id={`admin-panel-${segments[0]}`}
+            aria-labelledby={`admin-tab-${segments[0]}`}
+          >
+            {' '}
+            <AdminUserManagementView
+              initial={userFilters.current}
+              onOpenUser={(id, filters) => {
+                userFilters.current = filters;
+                navigate(`/admin/users/${encodeURIComponent(id)}`);
+              }}
+            />
+          </div>
         </>
       );
     }
@@ -160,9 +169,17 @@ export const AdminDashboard: React.FC = () => {
       return (
         <>
           {usersTabs}
-          <ResourcesView
-            onOpenStudio={(id) => navigate(`/admin/studios/${encodeURIComponent(id)}`)}
-          />
+          <div
+            className='space-y-4 min-w-0'
+            role='tabpanel'
+            id={`admin-panel-${segments[0]}`}
+            aria-labelledby={`admin-tab-${segments[0]}`}
+          >
+            {' '}
+            <ResourcesView
+              onOpenStudio={(id) => navigate(`/admin/studios/${encodeURIComponent(id)}`)}
+            />
+          </div>
         </>
       );
     }
@@ -170,7 +187,7 @@ export const AdminDashboard: React.FC = () => {
     if (['plans', 'transactions', 'studio-revenue', 'bank-account'].includes(segments[0])) {
       const financeTab = segments[0];
       return (
-        <div className='space-y-6'>
+        <div className='space-y-4'>
           <AdminSectionTabs
             group={t('admin.nav.groups.business')}
             value={financeTab}
@@ -182,15 +199,23 @@ export const AdminDashboard: React.FC = () => {
               { id: 'bank-account', label: t('admin.nav.items.bank') },
             ]}
           />
-          {financeTab === 'plans' && <AdminPlansView />}
-          {financeTab === 'transactions' && (
-            <AdminSalesView
-              key={searchParams.toString()}
-              pending={searchParams.get('status') === 'Pending'}
-            />
-          )}
-          {financeTab === 'studio-revenue' && <AdminStudioRevenueView />}
-          {financeTab === 'bank-account' && <PaymentSettings />}
+          <div
+            className='space-y-4 min-w-0'
+            role='tabpanel'
+            id={`admin-panel-${financeTab}`}
+            aria-labelledby={`admin-tab-${financeTab}`}
+          >
+            {' '}
+            {financeTab === 'plans' && <AdminPlansView />}
+            {financeTab === 'transactions' && (
+              <AdminSalesView
+                key={searchParams.toString()}
+                pending={searchParams.get('status') === 'Pending'}
+              />
+            )}
+            {financeTab === 'studio-revenue' && <AdminStudioRevenueView />}
+            {financeTab === 'bank-account' && <PaymentSettings />}
+          </div>
         </div>
       );
     }
@@ -198,7 +223,7 @@ export const AdminDashboard: React.FC = () => {
     if (segments[0] === 'ai') {
       const aiTab = segments[1] === 'routes' || segments[1] === 'usage' ? segments[1] : 'providers';
       return (
-        <div className='space-y-6'>
+        <div className='space-y-4'>
           <AdminSectionTabs
             group={t('admin.nav.groups.ai')}
             value={aiTab}
@@ -209,14 +234,22 @@ export const AdminDashboard: React.FC = () => {
               { id: 'usage', label: t('admin.nav.items.aiUsage') },
             ]}
           />
-          <AIConfigurationView
-            view={aiTab === 'usage' ? 'reports' : aiTab}
-            onView={(nextView) =>
-              navigate(
-                `/admin/ai/${nextView === 'reports' ? 'usage' : nextView === 'routes' ? 'routes' : 'providers'}`,
-              )
-            }
-          />
+          <div
+            className='space-y-4 min-w-0'
+            role='tabpanel'
+            id={`admin-panel-${aiTab}`}
+            aria-labelledby={`admin-tab-${aiTab}`}
+          >
+            {' '}
+            <AIConfigurationView
+              view={aiTab === 'usage' ? 'reports' : aiTab}
+              onView={(nextView) =>
+                navigate(
+                  `/admin/ai/${nextView === 'reports' ? 'usage' : nextView === 'routes' ? 'routes' : 'providers'}`,
+                )
+              }
+            />
+          </div>
         </div>
       );
     }
@@ -224,7 +257,7 @@ export const AdminDashboard: React.FC = () => {
     if (['storage', 'email', 'policies'].includes(segments[0])) {
       const sysTab = segments[0];
       return (
-        <div className='space-y-6'>
+        <div className='space-y-4'>
           <AdminSectionTabs
             group={t('admin.nav.groups.system')}
             value={sysTab}
@@ -235,23 +268,33 @@ export const AdminDashboard: React.FC = () => {
               { id: 'policies', label: t('admin.nav.items.sessionPolicy') },
             ]}
           />
-          {sysTab === 'storage' && <AdminStorageUsageView />}
-          {sysTab === 'email' && <EmailSettingsView onLogs={() => navigate('/admin/email-logs')} />}
-          {sysTab === 'policies' && (
-            <SessionPolicySettings
-              initialStudio={searchParams.get('studio')}
-              onSelect={(studio) =>
-                navigate(`/admin/policies?studio=${encodeURIComponent(studio)}`)
-              }
-            />
-          )}
+          <div
+            className='space-y-4 min-w-0'
+            role='tabpanel'
+            id={`admin-panel-${sysTab}`}
+            aria-labelledby={`admin-tab-${sysTab}`}
+          >
+            {' '}
+            {sysTab === 'storage' && <AdminStorageUsageView />}
+            {sysTab === 'email' && (
+              <EmailSettingsView onLogs={() => navigate('/admin/email-logs')} />
+            )}
+            {sysTab === 'policies' && (
+              <SessionPolicySettings
+                initialStudio={searchParams.get('studio')}
+                onSelect={(studio) =>
+                  navigate(`/admin/policies?studio=${encodeURIComponent(studio)}`)
+                }
+              />
+            )}
+          </div>
         </div>
       );
     }
     if (['health', 'email-logs', 'audit'].includes(segments[0])) {
       const monTab = segments[0];
       return (
-        <div className='space-y-6'>
+        <div className='space-y-4'>
           <AdminSectionTabs
             group={t('admin.nav.groups.monitoring')}
             value={monTab}
@@ -262,16 +305,24 @@ export const AdminDashboard: React.FC = () => {
               { id: 'audit', label: t('admin.nav.items.audit') },
             ]}
           />
-          {monTab === 'health' && <SystemHealthView onNavigate={handleLegacyNavigate} />}
-          {monTab === 'email-logs' && (
-            <EmailLogsView
-              key={searchParams.toString()}
-              failed={searchParams.get('result') === 'failed'}
-            />
-          )}
-          {monTab === 'audit' && (
-            <AdminAuditLogView key={auditUserEmail} initialUserEmail={auditUserEmail} />
-          )}
+          <div
+            className='space-y-4 min-w-0'
+            role='tabpanel'
+            id={`admin-panel-${monTab}`}
+            aria-labelledby={`admin-tab-${monTab}`}
+          >
+            {' '}
+            {monTab === 'health' && <SystemHealthView onNavigate={handleLegacyNavigate} />}
+            {monTab === 'email-logs' && (
+              <EmailLogsView
+                key={searchParams.toString()}
+                failed={searchParams.get('result') === 'failed'}
+              />
+            )}
+            {monTab === 'audit' && (
+              <AdminAuditLogView key={auditUserEmail} initialUserEmail={auditUserEmail} />
+            )}
+          </div>
         </div>
       );
     }
@@ -280,8 +331,8 @@ export const AdminDashboard: React.FC = () => {
   };
 
   return (
-    <div className='pf-admin flex-1 bg-studio-canvas text-studio-ink-muted antialiased'>
-      <div className='w-full max-w-[1600px] mx-auto px-4 py-6 md:px-8 md:py-8 space-y-6'>
+    <div className='pf-admin min-w-0 flex-1 bg-studio-paper-pure text-studio-ink antialiased'>
+      <div className='mx-auto w-full max-w-[1600px] min-w-0 space-y-4 px-4 pt-4 pb-10 md:px-7 md:pt-5'>
         {renderContent()}
       </div>
     </div>

@@ -119,7 +119,7 @@ describe('AddEntityModal UX/UI improvements', () => {
   it('displays draft banner and submit button as "Tạo bản nháp mới" when isProducer is false', async () => {
     render(<AddEntityModal {...defaultProps} isProducer={false} />);
 
-    expect(screen.getByText(/Bản nháp \(Hướng B\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/lưu dưới dạng Bản nháp/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Tạo bản nháp mới/i })).toBeInTheDocument();
   });
 

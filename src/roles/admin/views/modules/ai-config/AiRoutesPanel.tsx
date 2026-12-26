@@ -1,3 +1,5 @@
+import { Panel } from '@/shared/ui/dashboard/Panel';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   adminService,
@@ -7,7 +9,7 @@ import {
   type AiRouteDto,
 } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Badge, Button, Card, Field } from '@/shared/ui';
+import { Button, Field } from '@/shared/ui';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import type { ShowToast } from './AiProvidersPanel';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
@@ -145,14 +147,10 @@ const RouteRow: React.FC<{
           {t(`admin.aiConfig.routes.capability.${capability}`)}
         </h3>
         {!route.primary && (
-          <Badge radius='md' wrap tone='warning'>
-            {t('admin.aiConfig.routes.notConfigured')}
-          </Badge>
+          <StatusText tone='todo'>{t('admin.aiConfig.routes.notConfigured')}</StatusText>
         )}
         {route.primary && !enabled && (
-          <Badge radius='md' wrap tone='danger'>
-            {t('admin.aiConfig.routes.disabledBadge')}
-          </Badge>
+          <StatusText tone='rework'>{t('admin.aiConfig.routes.disabledBadge')}</StatusText>
         )}
       </div>
       <p className='mt-0.5 text-sm text-studio-ink-subtle'>
@@ -166,7 +164,7 @@ const RouteRow: React.FC<{
             checked={enabled}
             disabled={toggling}
             onChange={(e) => void handleToggle(e.target.checked)}
-            className='mt-0.5 w-4 h-4 accent-[#F97316]'
+            className='mt-0.5 w-4 h-4 accent-studio-accent'
           />
           <span>
             <span className='block text-sm font-medium text-studio-ink-muted'>
@@ -225,14 +223,7 @@ const RouteRow: React.FC<{
               ))}
           </select>
         </Field>
-        <Button
-          radius='xl'
-          density='comfortable'
-          variant='primary'
-          onClick={handleSave}
-          loading={saving}
-          disabled={!dirty}
-        >
+        <Button variant='secondary' onClick={handleSave} loading={saving} disabled={!dirty}>
           {t('admin.aiConfig.routes.save')}
         </Button>
       </div>
@@ -292,7 +283,7 @@ export const AiRoutesPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
     };
 
   return (
-    <Card radius='2xl' title={t('admin.aiConfig.routes.cardTitle')}>
+    <Panel emphasis='frame' title={t('admin.aiConfig.routes.cardTitle')}>
       {loading ? (
         <p className='py-6 text-center text-sm text-studio-ink-subtle'>
           {t('admin.aiConfig.routes.loading')}
@@ -300,21 +291,12 @@ export const AiRoutesPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
       ) : error ? (
         <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-studio-danger'>
           {t('admin.aiConfig.routes.loadError')}
-          <Button radius='xl' density='comfortable' size='sm' onClick={load}>
+          <Button size='sm' onClick={load}>
             {t('admin.aiConfig.routes.retry')}
           </Button>
         </div>
       ) : (
         <>
-          {!loading && CAPABILITIES.some((c) => !routeFor(c).primary) && (
-            <Alert tone='warning' className='mb-4'>
-              {t('admin.aiConfig.routes.missingRoutes', {
-                names: CAPABILITIES.filter((c) => !routeFor(c).primary)
-                  .map((c) => t(`admin.aiConfig.routes.capability.${c}`))
-                  .join(', '),
-              })}
-            </Alert>
-          )}
           <ul className='divide-y divide-studio-line'>
             {CAPABILITIES.map((c) => (
               <RouteRow
@@ -331,6 +313,6 @@ export const AiRoutesPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
           </ul>
         </>
       )}
-    </Card>
+    </Panel>
   );
 };
