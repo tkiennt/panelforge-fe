@@ -162,7 +162,9 @@ describe('panelService', () => {
       boundingBox: '{"x": 10, "y": 10, "width": 80, "height": 40}',
     });
 
-    await expect(fallback).rejects.toThrow('Chưa sửa được: phần này thuộc việc của người khác hoặc đang chờ duyệt.');
+    await expect(fallback).rejects.toThrow(
+      'Chưa sửa được: phần này thuộc việc của người khác hoặc đang chờ duyệt.',
+    );
     await expect(fallback).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
   });
 
