@@ -452,7 +452,8 @@ describe('PreviewLinksModal', () => {
 
     await waitFor(() => {
       expect(previewLinkService.getPreviewFeedback).toHaveBeenCalledTimes(1);
-      expect(screen.getByTestId('tab-preview-feedback')).toHaveTextContent('Phản Hồi Độc Giả (0)');
+      expect(screen.getByTestId('tab-preview-feedback')).toHaveTextContent('Phản hồi');
+      expect(screen.getByTestId('tab-preview-feedback')).not.toHaveTextContent('0');
     });
 
     // Người nhận gửi phản hồi mới trong lúc modal đang mở ở tab Link
@@ -476,7 +477,7 @@ describe('PreviewLinksModal', () => {
     await waitFor(() => {
       expect(previewLinkService.getPreviewFeedback).toHaveBeenCalledTimes(2);
       expect(previewLinkService.getPreviewFeedback).toHaveBeenLastCalledWith('chap-101', undefined);
-      expect(screen.getByTestId('tab-preview-feedback')).toHaveTextContent('Phản Hồi Độc Giả (1)');
+      expect(screen.getByTestId('tab-preview-feedback')).toHaveTextContent(/Phản hồi\s*1/);
       expect(screen.getByTestId('feedback-item-fb-live-1')).toHaveTextContent(
         'Phản hồi vừa gửi khi modal đang mở',
       );

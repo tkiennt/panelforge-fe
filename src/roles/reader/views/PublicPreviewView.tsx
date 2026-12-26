@@ -13,21 +13,18 @@ import {
   ChevronRight,
   ShieldAlert,
   MessageSquare,
-  Sparkles,
   Send,
   CheckCircle2,
   AlertTriangle,
   Maximize2,
   Minimize2,
-  BookOpen,
-  Info,
   X,
   Smartphone,
-  ShieldCheck,
   Rows3,
   FileImage,
 } from 'lucide-react';
 import { Spinner } from '@/shared/ui';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { ReviewHandoffModal } from '@/shared/modals/ReviewHandoffModal';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 
@@ -38,6 +35,91 @@ interface SentFeedback {
   createdAt: string;
 }
 
+interface PreviewErrorInfo {
+  message: string | null;
+  status?: number;
+  code?: string;
+}
+
+type PreviewErrorKind = 'missing' | 'expired' | 'revoked' | 'viewLimit' | 'invalid';
+
+function classifyPreviewError(
+  token: string | undefined,
+  err: PreviewErrorInfo | null,
+): PreviewErrorKind {
+  if (!token) return 'missing';
+  const raw = `${err?.code ?? ''} ${err?.message ?? ''}`.toLowerCase();
+  const hasExpired = /expired|hết hạn/.test(raw);
+  const hasRevoked = /revoked|thu hồi|vô hiệu/.test(raw);
+  const hasLimit = err?.status === 429 || /limit|giới hạn|lượt xem|quá lượt/.test(raw);
+  if (hasExpired && hasRevoked) return 'invalid';
+  if (hasExpired) return 'expired';
+  if (hasRevoked) return 'revoked';
+  if (hasLimit) return 'viewLimit';
+  return 'invalid';
+}
+
+function formatDateTime(iso: string, locale: string): string {
+  return new Date(iso).toLocaleString(locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
+function formatTime(iso: string, locale: string): string {
+  return new Date(iso).toLocaleTimeString(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function isRedundantErrorDetail(kind: PreviewErrorKind, detail: string, heading: string): boolean {
+  const norm = (s: string) =>
+    s
+      .trim()
+      .toLowerCase()
+      .replace(/[.。]+$/, '');
+  const d = norm(detail);
+  if (!d) return true;
+  if (d === norm(heading)) return true;
+  if (kind === 'expired') {
+    return (
+      /^(link|liên kết)\s+(xem thử\s+)?đã hết hạn$/.test(d) ||
+      /^(preview\s+)?link\s+(has\s+)?expired$/.test(d)
+    );
+  }
+  if (kind === 'revoked') {
+    return (
+      /^(link|liên kết)\s+(xem thử\s+)?đã bị thu hồi$/.test(d) ||
+      /^(preview\s+)?link\s+(has\s+been\s+)?revoked$/.test(d)
+    );
+  }
+  if (kind === 'viewLimit') {
+    return /lượt xem/.test(d) || /view\s+limit/.test(d);
+  }
+  if (kind === 'invalid') {
+    return (
+      /^(link|liên kết)\s+(xem thử\s+)?không hợp lệ$/.test(d) ||
+      /^(preview\s+)?link\s+is\s+(invalid|unavailable)$/.test(d)
+    );
+  }
+  return false;
+}
+
 export const PublicPreviewView: React.FC = () => {
   const { t, lang } = useTranslation();
   const dateLocale = lang === 'en' ? 'en-US' : 'vi-VN';
@@ -46,7 +128,7 @@ export const PublicPreviewView: React.FC = () => {
   // Dữ liệu bản xem thử (Chỉ lưu trong React State, TUYỆT ĐỐI KHÔNG lưu vào localStorage lâu dài)
   const [chapterData, setChapterData] = useState<PreviewChapterDto | null>(null);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorInfo, setErrorInfo] = useState<PreviewErrorInfo | null>(null);
 
   // Điều hướng trang
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
@@ -55,9 +137,33 @@ export const PublicPreviewView: React.FC = () => {
   // 403 Image retry flag: chỉ gọi lại /open đúng MỘT lần khi ảnh bị lỗi 403 / hết hạn
   const hasRetriedImageRef = useRef(false);
   const [imageReloadCount, setImageReloadCount] = useState(0);
+  const messageInputRef = useRef<HTMLTextAreaElement>(null);
+  const successBannerRef = useRef<HTMLDivElement>(null);
+  const successTimerRef = useRef<number | null>(null);
+  const [isCompactViewport, setIsCompactViewport] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    return window.matchMedia('(max-width: 767px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e: MediaQueryListEvent) => setIsCompactViewport(e.matches);
+    setIsCompactViewport(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current !== null) {
+        window.clearTimeout(successTimerRef.current);
+      }
+    };
+  }, []);
 
   // Phản hồi độc giả
-  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(true);
   const [feedbackScope, setFeedbackScope] = useState<'chapter' | 'page' | 'panel'>('page');
   const [selectedPanel, setSelectedPanel] = useState<PreviewPanelDto | null>(null);
   const [message, setMessage] = useState('');
@@ -74,19 +180,30 @@ export const PublicPreviewView: React.FC = () => {
   const fetchChapter = useCallback(async () => {
     if (!token) {
       setChapterData(null);
-      setErrorMsg(null);
+      setErrorInfo(null);
       setLoading(false);
       return;
     }
     setLoading(true);
-    setErrorMsg(null);
+    setErrorInfo(null);
     try {
       const data = await previewLinkService.openPreview(token);
       setChapterData(data);
       setViewMode(data.readerLayout === 'VerticalScroll' ? 'scroll' : 'single');
-    } catch (err: any) {
+      if ((data.pages?.length ?? 0) === 0) {
+        setFeedbackScope('chapter');
+        setSelectedPanel(null);
+      }
+    } catch (err: unknown) {
+      const e = err as {
+        response?: { status?: number; data?: { error?: string; message?: string; code?: string } };
+      };
       setChapterData(null);
-      setErrorMsg(err?.response?.data?.error || err?.response?.data?.message || null);
+      setErrorInfo({
+        message: e?.response?.data?.error || e?.response?.data?.message || null,
+        status: e?.response?.status,
+        code: e?.response?.data?.code,
+      });
     } finally {
       setLoading(false);
     }
@@ -131,8 +248,8 @@ export const PublicPreviewView: React.FC = () => {
   // Bắt phím điều hướng (hỗ trợ đọc RTL: lật phải -> trái)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Nếu đang gõ feedback thì không bắt phím điều hướng
-      if ((e.target as HTMLElement)?.tagName === 'TEXTAREA') return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
 
       if (e.key === 'ArrowRight') {
         if (isRTL) handlePrevPage();
@@ -157,6 +274,7 @@ export const PublicPreviewView: React.FC = () => {
     if (!token || !message.trim()) return;
 
     setSubmittingFeedback(true);
+    setFeedbackSuccess(false);
     setFeedbackError(null);
     try {
       const pageId = feedbackScope === 'chapter' ? null : currentPage?.pageId || null;
@@ -191,13 +309,21 @@ export const PublicPreviewView: React.FC = () => {
       ]);
       setFeedbackSuccess(true);
       setMessage('');
-      setTimeout(() => {
+      if (successTimerRef.current !== null) {
+        window.clearTimeout(successTimerRef.current);
+      }
+      successTimerRef.current = window.setTimeout(() => {
+        successTimerRef.current = null;
+        if (successBannerRef.current?.contains(document.activeElement)) {
+          messageInputRef.current?.focus();
+        }
         setFeedbackSuccess(false);
       }, 4000);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { error?: string; message?: string } } };
       const msg =
-        err?.response?.data?.error ||
-        err?.response?.data?.message ||
+        e?.response?.data?.error ||
+        e?.response?.data?.message ||
         t('workspace.reader.preview.feedbackSubmitError');
       setFeedbackError(msg);
     } finally {
@@ -219,53 +345,68 @@ export const PublicPreviewView: React.FC = () => {
   if (loading) {
     return (
       <div
-        className='min-h-screen bg-[#0E0E10] text-white flex flex-col items-center justify-center p-6'
+        className='min-h-dvh bg-studio-canvas text-studio-ink flex flex-col items-center justify-center p-4 sm:p-6'
         data-testid='preview-loading-screen'
       >
-        <Spinner size='xl' tone='brand' className='mb-3' />
-        <h2 className='text-sm font-semibold text-stone-300'>
-          {t('workspace.reader.preview.loadingTitle')}
-        </h2>
-        <p className='text-xs text-stone-500 mt-1 font-mono'>
-          {t('workspace.reader.preview.loadingSubtitle')}
-        </p>
+        <div className='max-w-sm w-full border border-studio-ink bg-studio-paper-pure p-6 sm:p-8 flex flex-col items-center text-center gap-3 rounded-none'>
+          <Spinner size='lg' tone='brand' />
+          <h1 className='text-sm font-semibold text-studio-ink'>
+            {t('workspace.reader.preview.loadingTitle')}
+          </h1>
+          <p className='text-xs text-studio-ink-muted'>
+            {t('workspace.reader.preview.loadingSubtitle')}
+          </p>
+          <LanguageSwitcher className='mt-2 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10' />
+        </div>
       </div>
     );
   }
 
-  // Màn hình Lỗi (403: Hết hạn / Thu hồi / Token sai)
-  if (errorMsg || !chapterData) {
+  // Màn hình Lỗi (403: Hết hạn / Thu hồi / Hết lượt / Token sai / Thiếu token)
+  if (errorInfo || !chapterData) {
+    const errorKind = classifyPreviewError(token, errorInfo);
+    const heading =
+      errorKind === 'expired'
+        ? t('workspace.reader.preview.errorExpiredHeading')
+        : errorKind === 'revoked'
+          ? t('workspace.reader.preview.errorRevokedHeading')
+          : errorKind === 'viewLimit'
+            ? t('workspace.reader.preview.errorViewLimitHeading')
+            : t('workspace.reader.preview.errorHeading');
+    const fallbackDetail =
+      errorKind === 'missing'
+        ? t('workspace.reader.preview.missingToken')
+        : errorKind === 'invalid'
+          ? t('workspace.reader.preview.invalidOrExpired')
+          : null;
+    const rawDetail = errorInfo?.message?.trim() || fallbackDetail;
+    const detailText =
+      rawDetail && !isRedundantErrorDetail(errorKind, rawDetail, heading) ? rawDetail : null;
+
     return (
       <div
-        className='min-h-screen bg-[#0E0E10] text-white flex flex-col items-center justify-center p-6'
+        className='min-h-dvh bg-studio-canvas text-studio-ink flex flex-col items-center justify-center p-4 sm:p-6'
         data-testid='preview-error-screen'
       >
-        <div className='max-w-md w-full bg-[#18181B] border border-red-900/50 rounded-2xl p-8 text-center shadow-2xl space-y-4'>
-          <div className='w-14 h-14 rounded-2xl bg-red-950/60 border border-red-800 text-red-400 flex items-center justify-center mx-auto shadow-inner'>
-            <ShieldAlert className='w-7 h-7' />
-          </div>
-          <div>
-            <h1 className='text-lg font-bold text-white'>
-              {t('workspace.reader.preview.errorHeading')}
-            </h1>
-            <p className='text-xs text-red-300 mt-2 bg-red-950/40 p-2.5 rounded-lg border border-red-900/40'>
-              {errorMsg ||
-                t(
-                  token
-                    ? 'workspace.reader.preview.invalidOrExpired'
-                    : 'workspace.reader.preview.missingToken',
-                )}
+        <div className='max-w-md w-full border border-studio-ink bg-studio-paper-pure p-6 sm:p-8 space-y-4 rounded-none'>
+          <div className='space-y-2'>
+            <div className='flex items-center gap-2.5'>
+              <ShieldAlert className='size-5 text-studio-danger shrink-0' aria-hidden='true' />
+              <h1 className='text-lg font-bold text-studio-ink'>{heading}</h1>
+            </div>
+            {detailText && <p className='text-sm text-studio-danger'>{detailText}</p>}
+            <p className='text-xs text-studio-ink-muted'>
+              {t('workspace.reader.preview.errorDesc')}
             </p>
           </div>
-          <p className='text-xs text-stone-400'>{t('workspace.reader.preview.errorDesc')}</p>
-          <LanguageSwitcher />
-          <div className='pt-2'>
+          <div className='flex flex-wrap items-center justify-between gap-3 border-t border-studio-line-soft pt-4'>
             <Link
               to='/'
-              className='inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-200 transition-colors'
+              className='min-h-10 min-w-10 px-4 border border-studio-ink bg-studio-paper-pure hover:bg-studio-hover text-studio-ink text-xs font-semibold inline-flex items-center justify-center rounded-none focus-ring'
             >
               {t('workspace.reader.preview.backHome')}
             </Link>
+            <LanguageSwitcher className='max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10' />
           </div>
         </div>
       </div>
@@ -275,7 +416,8 @@ export const PublicPreviewView: React.FC = () => {
   // Một trang + khung tranh + watermark bắt buộc (BR-16) — dùng cho cả chế độ Từng trang và Cuộn dọc.
   const renderPageCanvas = (page: PreviewPageDto, index: number) => (
     <div
-      className='relative inline-block w-full max-w-[850px] aspect-[2/3]'
+      key={page.pageId}
+      className='relative inline-block w-full max-w-[850px] aspect-[2/3] bg-studio-paper-pure'
       data-testid={`preview-page-image-wrapper-${page.pageId}`}
     >
       <img
@@ -293,8 +435,9 @@ export const PublicPreviewView: React.FC = () => {
           const box = parseBoundingBox(p.boundingBox, 100, 100);
           const isSelected = index === currentPageIndex && selectedPanel?.panelId === p.panelId;
           return (
-            <div
+            <button
               key={p.panelId}
+              type='button'
               onClick={(e) => {
                 e.stopPropagation();
                 setCurrentPageIndex(index);
@@ -307,24 +450,25 @@ export const PublicPreviewView: React.FC = () => {
                 width: `${box.percentW}%`,
                 height: `${box.percentH}%`,
               }}
-              className={`border transition-all cursor-pointer z-30 group ${
+              className={`rounded-none transition-studio cursor-pointer z-30 group focus-ring ${
                 isSelected
-                  ? 'border-orange-500 bg-orange-500/20 shadow-lg'
-                  : 'border-transparent hover:border-orange-400/80 hover:bg-orange-400/10'
+                  ? 'border-2 border-studio-accent bg-studio-accent/15'
+                  : 'border border-transparent hover:border-studio-accent hover:bg-studio-accent/10'
               }`}
+              aria-label={t('workspace.reader.preview.panelTooltip', { number: p.panelNumber })}
               title={t('workspace.reader.preview.panelTooltip', { number: p.panelNumber })}
               data-testid={`preview-panel-box-${p.panelId}`}
             >
               <span
-                className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-xs font-mono font-bold transition-opacity ${
+                className={`absolute top-1 left-1 px-1.5 py-0.5 rounded-none text-xs font-mono font-semibold transition-opacity ${
                   isSelected
-                    ? 'bg-orange-500 text-white opacity-100'
-                    : 'bg-black/70 text-orange-300 opacity-0 group-hover:opacity-100'
+                    ? 'bg-studio-action text-studio-accent-ink opacity-100'
+                    : 'bg-studio-ink text-studio-paper-pure opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
                 }`}
               >
                 {t('workspace.reader.preview.panelBadge', { number: p.panelNumber })}
               </span>
-            </div>
+            </button>
           );
         })}
 
@@ -334,90 +478,88 @@ export const PublicPreviewView: React.FC = () => {
         style={{ pointerEvents: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
         data-testid='watermark-overlay'
       >
-        {/* SVG Repeating Diagonal Background */}
-        <div
-          className='w-full h-full opacity-25'
-          style={{
-            backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' height='140px' width='280px'><text transform='translate(20, 110) rotate(-28)' fill='rgba(255,255,255,0.35)' font-size='14' font-family='monospace' font-weight='900'>${encodeURIComponent(chapterData.watermarkText || 'PANELFORGE CONFIDENTIAL PREVIEW')}</text></svg>")`,
-            backgroundRepeat: 'repeat',
-          }}
-        />
+        {(() => {
+          const wmText = chapterData.watermarkText || 'PANELFORGE CONFIDENTIAL PREVIEW';
+          const safeWmText = escapeXml(wmText);
+          const approxCharW = 6.2;
+          const textW = Math.max(180, Math.ceil(wmText.length * approxCharW));
+          const angleDeg = 20;
+          const angleRad = (angleDeg * Math.PI) / 180;
+          const pad = 26;
+          const tileW = Math.ceil(textW * Math.cos(angleRad) + pad * 2);
+          const tileH = Math.ceil(textW * Math.sin(angleRad) + 76);
+          const cx = Math.round(tileW / 2);
+          const cy = Math.round(tileH / 2);
+          const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${tileW} ${tileH}' width='${tileW}' height='${tileH}'><text x='${cx}' y='${cy}' text-anchor='middle' dominant-baseline='central' transform='rotate(-${angleDeg} ${cx} ${cy})' fill='rgba(28,25,23,0.18)' stroke='rgba(255,255,255,0.5)' stroke-width='0.6' paint-order='stroke' font-size='11' font-family='sans-serif' font-weight='700'>${safeWmText}</text></svg>`;
+          return (
+            <div
+              className='w-full h-full opacity-90'
+              style={{
+                backgroundImage: `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`,
+                backgroundRepeat: 'repeat',
+                backgroundPosition: 'center top',
+                backgroundSize: `min(100%, ${tileW}px) auto`,
+              }}
+            />
+          );
+        })()}
       </div>
     </div>
   );
 
   return (
     <div
-      className='min-h-screen bg-[#0A0A0C] text-stone-100 flex flex-col select-none'
+      className='min-h-dvh bg-studio-canvas text-studio-ink flex flex-col select-none'
       data-testid='public-preview-view'
     >
-      {/* Top Header */}
-      <header className='h-14 bg-[#141416] border-b border-stone-800/80 px-4 flex items-center justify-between sticky top-0 z-40'>
-        <div className='flex items-center gap-3 min-w-0'>
-          <div className='w-8 h-8 rounded-lg bg-orange-950/60 border border-orange-700/50 flex items-center justify-center text-[#F97316] shrink-0'>
-            <BookOpen className='w-4 h-4' />
-          </div>
-          <div className='min-w-0'>
-            <div className='flex min-w-0 items-center gap-2'>
-              <h1 className='text-xs sm:text-sm font-bold text-white truncate max-w-[200px] sm:max-w-md'>
-                {chapterData.seriesTitle}
-              </h1>
-              <span className='hidden px-1.5 py-0.5 rounded bg-orange-950/80 text-orange-400 border border-orange-800 text-xs font-mono shrink-0 sm:inline'>
-                {isRTL
-                  ? t('workspace.reader.preview.rtlBadge')
-                  : t('workspace.reader.preview.ltrBadge')}
-              </span>
-            </div>
-            <div className='text-xs text-stone-400 font-mono truncate'>
-              {t('workspace.reader.preview.chapterMeta', { number: chapterData.chapterNumber })}
-              {chapterData.chapterTitle ? `: ${chapterData.chapterTitle}` : ''} •{' '}
-              {t('workspace.reader.preview.recipientLabel')}{' '}
-              <span className='text-stone-300'>{chapterData.recipientEmail}</span>
-            </div>
-          </div>
+      {/* Top Header (1 line) */}
+      <header className='sticky top-0 z-40 bg-studio-paper-pure border-b border-studio-ink px-3 sm:px-5 py-2 flex items-center justify-between gap-2 sm:gap-4 min-h-14'>
+        <div className='flex min-w-0 flex-1 items-baseline gap-1.5 overflow-hidden'>
+          <h1 className='truncate text-sm font-bold text-studio-ink'>{chapterData.seriesTitle}</h1>
+          <span className='shrink-0 text-studio-ink-subtle' aria-hidden='true'>
+            ·
+          </span>
+          <span className='shrink-0 sm:shrink sm:truncate text-xs text-studio-ink-muted'>
+            {t('workspace.reader.preview.chapterMeta', { number: chapterData.chapterNumber })}
+            {!isCompactViewport && chapterData.chapterTitle ? `: ${chapterData.chapterTitle}` : ''}
+          </span>
+          {!isCompactViewport && chapterData.recipientEmail && (
+            <span className='truncate text-xs text-studio-ink-subtle'>
+              · {chapterData.recipientEmail}
+            </span>
+          )}
         </div>
 
         {/* Right actions */}
-        <div className='flex items-center gap-2 shrink-0'>
-          <LanguageSwitcher className='shrink-0' />
-          <div className='hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-lg bg-stone-900 border border-stone-800 text-xs font-mono text-stone-400'>
-            <span>{t('workspace.reader.preview.expiresLabel')}</span>
-            <span className='text-amber-400 font-semibold'>
-              {new Date(chapterData.expiresAt).toLocaleString(dateLocale)}
-            </span>
-          </div>
-
-          <span
-            className='hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-950/60 border border-emerald-800 text-xs font-bold text-emerald-300'
-            data-testid='watermark-badge'
-          >
-            <ShieldCheck className='w-3.5 h-3.5' />
-            {t('workspace.reader.preview.watermarkBadge')}
-          </span>
+        <div className='flex items-center gap-1.5 sm:gap-2 shrink-0'>
+          <LanguageSwitcher className='shrink-0 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10' />
 
           <button
             type='button'
             onClick={() => setShowHandoff(true)}
-            className='px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 cursor-pointer'
+            className='rounded-none border border-studio-ink bg-studio-paper-pure text-studio-ink hover:bg-studio-hover min-h-9 min-w-9 max-sm:min-h-10 max-sm:min-w-10 px-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-medium cursor-pointer focus-ring'
             data-testid='open-handoff-btn'
-            title={t('workspace.reader.preview.handoffTitle')}
+            aria-label={t('workspace.reader.preview.handoffLabel')}
+            title={t('workspace.reader.preview.handoffLabel')}
           >
-            <Smartphone className='w-3.5 h-3.5' />
-            <span className='hidden sm:inline'>{t('workspace.reader.preview.handoffLabel')}</span>
+            <Smartphone className='size-4 shrink-0' aria-hidden='true' />
+            <span className='hidden lg:inline'>{t('workspace.reader.preview.handoffLabel')}</span>
           </button>
 
           <button
             type='button'
-            onClick={() => setIsFeedbackOpen(!isFeedbackOpen)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+            onClick={() => setIsFeedbackOpen((prev) => !prev)}
+            aria-pressed={isFeedbackOpen}
+            aria-controls='preview-feedback-panel'
+            className={`rounded-none border border-studio-ink min-h-9 min-w-9 max-sm:min-h-10 max-sm:min-w-10 px-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer focus-ring ${
               isFeedbackOpen
-                ? 'bg-studio-accent text-studio-accent-ink shadow-xs'
-                : 'bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700'
+                ? 'bg-studio-ink text-studio-paper-pure'
+                : 'bg-studio-paper-pure text-studio-ink hover:bg-studio-hover'
             }`}
             data-testid='toggle-feedback-panel'
             title={t('workspace.reader.preview.feedbackToggleTitle')}
           >
-            <MessageSquare className='w-3.5 h-3.5' />
+            <MessageSquare className='size-4 shrink-0' aria-hidden='true' />
             <span className='sr-only sm:not-sr-only'>
               {t('workspace.reader.preview.feedbackToggleLabel')}
             </span>
@@ -426,175 +568,242 @@ export const PublicPreviewView: React.FC = () => {
           <button
             type='button'
             onClick={toggleFullscreen}
-            className='p-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 border border-stone-800 text-stone-400 hover:text-white transition-colors cursor-pointer hidden sm:flex'
+            className='hidden sm:inline-flex rounded-none border border-studio-line-control hover:border-studio-ink bg-studio-paper-pure text-studio-ink min-h-9 min-w-9 items-center justify-center cursor-pointer focus-ring'
+            aria-label={
+              isFullscreen
+                ? t('workspace.reader.preview.exitFullscreen')
+                : t('workspace.reader.preview.enterFullscreen')
+            }
             title={
               isFullscreen
                 ? t('workspace.reader.preview.exitFullscreen')
                 : t('workspace.reader.preview.enterFullscreen')
             }
           >
-            {isFullscreen ? <Minimize2 className='w-4 h-4' /> : <Maximize2 className='w-4 h-4' />}
+            {isFullscreen ? (
+              <Minimize2 className='size-4' aria-hidden='true' />
+            ) : (
+              <Maximize2 className='size-4' aria-hidden='true' />
+            )}
           </button>
         </div>
       </header>
 
+      {isCompactViewport && (chapterData.chapterTitle || chapterData.recipientEmail) && (
+        <div
+          className='border-b border-studio-line-soft bg-studio-paper-pure px-3 py-1.5 text-xs text-studio-ink-muted flex flex-wrap items-center gap-x-2 gap-y-0.5'
+          data-testid='preview-mobile-meta'
+        >
+          {chapterData.chapterTitle && (
+            <span className='font-medium text-studio-ink'>{chapterData.chapterTitle}</span>
+          )}
+          {chapterData.chapterTitle && chapterData.recipientEmail && (
+            <span className='text-studio-ink-subtle' aria-hidden='true'>
+              ·
+            </span>
+          )}
+          {chapterData.recipientEmail && (
+            <span className='break-all'>
+              {t('workspace.reader.preview.recipientLabel')} {chapterData.recipientEmail}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Main Reader Content */}
-      <div className='flex-1 flex overflow-hidden relative'>
+      <div className='flex-1 flex flex-col lg:flex-row min-h-0'>
         {/* Page Viewer Area */}
-        <main className='flex-1 flex flex-col items-center justify-between p-2 sm:p-4 overflow-y-auto custom-scrollbar relative'>
+        <main className='flex-1 min-w-0 flex flex-col items-center bg-studio-zone px-3 py-4 sm:px-6 sm:py-5'>
           {/* Navigation Controls Bar */}
-          <div className='w-full max-w-4xl flex items-center justify-between mb-2 text-xs font-mono text-stone-400 px-2'>
-            <div className='flex items-center gap-1.5'>
-              <span>{t('workspace.reader.preview.pageLabel')}</span>
-              <span className='text-white font-bold text-sm'>
-                {currentPageIndex + 1} / {totalPages}
-              </span>
-              {currentPage && (
-                <span className='text-xs text-stone-500'>
-                  {t('workspace.reader.preview.versionBadge', {
-                    version: currentPage.versionNumber,
-                  })}
+          {totalPages > 0 && (
+            <div className='w-full max-w-[850px] flex flex-wrap items-center justify-between gap-2 pb-3 text-xs text-studio-ink-muted'>
+              <div className='flex flex-wrap items-center gap-1.5 min-w-0'>
+                <span className='font-semibold tabular-nums text-studio-ink'>
+                  {currentPageIndex + 1} / {totalPages}
                 </span>
-              )}
-            </div>
-
-            <div className='flex items-center gap-2'>
-              <div
-                className='flex rounded-lg border border-stone-800 overflow-hidden'
-                role='group'
-                aria-label={t('workspace.reader.preview.viewModeAria')}
-              >
-                <button
-                  type='button'
-                  onClick={() => setViewMode('single')}
-                  aria-pressed={viewMode === 'single'}
-                  className={`px-2 py-1 flex items-center gap-1 cursor-pointer ${viewMode === 'single' ? 'bg-stone-700 text-white' : 'bg-stone-900 text-stone-400 hover:text-white'}`}
-                  data-testid='view-mode-single'
-                >
-                  <FileImage className='w-3.5 h-3.5' />
-                  <span className='hidden sm:inline'>
-                    {t('workspace.reader.preview.viewModeSingle')}
+                {currentPage && (
+                  <span className='text-studio-ink-subtle'>
+                    ·{' '}
+                    {t('workspace.reader.preview.versionBadge', {
+                      version: currentPage.versionNumber,
+                    })}
                   </span>
-                </button>
-                <button
-                  type='button'
-                  onClick={() => setViewMode('scroll')}
-                  aria-pressed={viewMode === 'scroll'}
-                  className={`px-2 py-1 flex items-center gap-1 cursor-pointer ${viewMode === 'scroll' ? 'bg-stone-700 text-white' : 'bg-stone-900 text-stone-400 hover:text-white'}`}
-                  data-testid='view-mode-scroll'
-                >
-                  <Rows3 className='w-3.5 h-3.5' />
-                  <span className='hidden sm:inline'>
-                    {t('workspace.reader.preview.viewModeScroll')}
-                  </span>
-                </button>
+                )}
+                <span className='text-studio-ink-subtle'>
+                  ·{' '}
+                  {isRTL
+                    ? t('workspace.reader.preview.rtlBadge')
+                    : t('workspace.reader.preview.ltrBadge')}
+                </span>
               </div>
-              {/* Lật trang theo hướng đọc */}
-              <button
-                type='button'
-                onClick={isRTL ? handleNextPage : handlePrevPage}
-                disabled={isRTL ? currentPageIndex >= totalPages - 1 : currentPageIndex <= 0}
-                className='px-2.5 py-1 rounded bg-stone-800 hover:bg-stone-700 disabled:opacity-30 disabled:cursor-not-allowed text-white flex items-center gap-1 transition-colors cursor-pointer'
-                data-testid='nav-prev-btn'
-                title={
-                  isRTL
-                    ? t('workspace.reader.preview.nextPageRtlTitle')
-                    : t('workspace.reader.preview.prevPageTitle')
-                }
-              >
-                <ChevronLeft className='w-3.5 h-3.5' />
-                <span>
-                  {isRTL
-                    ? t('workspace.reader.preview.nextPageRtl')
-                    : t('workspace.reader.preview.prevPage')}
-                </span>
-              </button>
 
-              <button
-                type='button'
-                onClick={isRTL ? handlePrevPage : handleNextPage}
-                disabled={isRTL ? currentPageIndex <= 0 : currentPageIndex >= totalPages - 1}
-                className='px-2.5 py-1 rounded bg-stone-800 hover:bg-stone-700 disabled:opacity-30 disabled:cursor-not-allowed text-white flex items-center gap-1 transition-colors cursor-pointer'
-                data-testid='nav-next-btn'
-                title={
-                  isRTL
-                    ? t('workspace.reader.preview.prevPageRtlTitle')
-                    : t('workspace.reader.preview.nextPageTitle')
-                }
-              >
-                <span>
-                  {isRTL
-                    ? t('workspace.reader.preview.prevPageRtl')
-                    : t('workspace.reader.preview.nextPage')}
-                </span>
-                <ChevronRight className='w-3.5 h-3.5' />
-              </button>
+              <div className='flex items-center gap-2'>
+                <div
+                  className='inline-flex border border-studio-ink bg-studio-paper-pure divide-x divide-studio-ink rounded-none'
+                  role='group'
+                  aria-label={t('workspace.reader.preview.viewModeAria')}
+                >
+                  <button
+                    type='button'
+                    onClick={() => setViewMode('single')}
+                    aria-pressed={viewMode === 'single'}
+                    aria-label={t('workspace.reader.preview.viewModeSingle')}
+                    className={`min-h-9 min-w-9 max-sm:min-h-10 max-sm:min-w-10 px-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-none cursor-pointer focus-ring ${
+                      viewMode === 'single'
+                        ? 'bg-studio-ink text-studio-paper-pure'
+                        : 'bg-studio-paper-pure text-studio-ink hover:bg-studio-hover'
+                    }`}
+                    data-testid='view-mode-single'
+                  >
+                    <FileImage className='size-4 shrink-0' aria-hidden='true' />
+                    <span className='hidden sm:inline'>
+                      {t('workspace.reader.preview.viewModeSingle')}
+                    </span>
+                  </button>
+                  <button
+                    type='button'
+                    onClick={() => setViewMode('scroll')}
+                    aria-pressed={viewMode === 'scroll'}
+                    aria-label={t('workspace.reader.preview.viewModeScroll')}
+                    className={`min-h-9 min-w-9 max-sm:min-h-10 max-sm:min-w-10 px-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-none cursor-pointer focus-ring ${
+                      viewMode === 'scroll'
+                        ? 'bg-studio-ink text-studio-paper-pure'
+                        : 'bg-studio-paper-pure text-studio-ink hover:bg-studio-hover'
+                    }`}
+                    data-testid='view-mode-scroll'
+                  >
+                    <Rows3 className='size-4 shrink-0' aria-hidden='true' />
+                    <span className='hidden sm:inline'>
+                      {t('workspace.reader.preview.viewModeScroll')}
+                    </span>
+                  </button>
+                </div>
+
+                {viewMode === 'single' && (
+                  <div className='inline-flex items-center gap-1.5'>
+                    <button
+                      type='button'
+                      onClick={isRTL ? handleNextPage : handlePrevPage}
+                      disabled={isRTL ? currentPageIndex >= totalPages - 1 : currentPageIndex <= 0}
+                      className='min-h-9 min-w-9 max-sm:min-h-10 max-sm:min-w-10 px-2.5 border border-studio-ink bg-studio-paper-pure text-studio-ink hover:bg-studio-hover disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center gap-1 text-xs font-medium rounded-none cursor-pointer focus-ring'
+                      data-testid='nav-prev-btn'
+                      title={
+                        isRTL
+                          ? t('workspace.reader.preview.nextPageRtlTitle')
+                          : t('workspace.reader.preview.prevPageTitle')
+                      }
+                    >
+                      <ChevronLeft className='size-4 shrink-0' aria-hidden='true' />
+                      <span className='hidden sm:inline'>
+                        {isRTL
+                          ? t('workspace.reader.preview.nextPageRtl')
+                          : t('workspace.reader.preview.prevPage')}
+                      </span>
+                    </button>
+
+                    <button
+                      type='button'
+                      onClick={isRTL ? handlePrevPage : handleNextPage}
+                      disabled={isRTL ? currentPageIndex <= 0 : currentPageIndex >= totalPages - 1}
+                      className='min-h-9 min-w-9 max-sm:min-h-10 max-sm:min-w-10 px-2.5 border border-studio-ink bg-studio-paper-pure text-studio-ink hover:bg-studio-hover disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center gap-1 text-xs font-medium rounded-none cursor-pointer focus-ring'
+                      data-testid='nav-next-btn'
+                      title={
+                        isRTL
+                          ? t('workspace.reader.preview.prevPageRtlTitle')
+                          : t('workspace.reader.preview.nextPageTitle')
+                      }
+                    >
+                      <span className='hidden sm:inline'>
+                        {isRTL
+                          ? t('workspace.reader.preview.prevPageRtl')
+                          : t('workspace.reader.preview.nextPage')}
+                      </span>
+                      <ChevronRight className='size-4 shrink-0' aria-hidden='true' />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Page Image Container with Panels & Mandatory Diagonal Repeating Watermark */}
           <div
-            className='relative max-w-4xl w-full flex items-center justify-center bg-[#111114] border border-stone-800/80 rounded-xl overflow-hidden shadow-2xl'
+            className='pf-paper-light relative w-full max-w-[850px] border border-studio-ink bg-studio-paper-pure text-studio-ink overflow-hidden rounded-none flex items-center justify-center'
             data-testid='preview-page-container'
           >
             {viewMode === 'scroll' && totalPages > 0 ? (
-              <div className='w-full flex flex-col items-center gap-4 py-2'>
+              <div className='w-full flex flex-col items-center divide-y divide-studio-line-soft'>
                 {chapterData.pages.map((page, index) => renderPageCanvas(page, index))}
               </div>
             ) : currentPage ? (
               renderPageCanvas(currentPage, currentPageIndex)
             ) : (
-              <div className='py-20 text-center text-stone-500'>
-                <Info className='w-8 h-8 mx-auto mb-2 text-stone-600' />
-                <p className='text-xs'>{t('workspace.reader.preview.emptyChapter')}</p>
+              <div className='min-h-[320px] flex flex-col items-center justify-center p-8 text-center gap-1.5'>
+                <FileImage className='size-6 text-studio-ink-muted mb-1' aria-hidden='true' />
+                <p className='text-sm font-semibold text-studio-ink'>
+                  {t('workspace.reader.preview.emptyChapter')}
+                </p>
+                <p className='text-xs text-studio-ink-muted'>
+                  {t('workspace.reader.preview.emptyChapterHint')}
+                </p>
               </div>
             )}
           </div>
 
-          {/* Reading hint */}
-          <div className='mt-2 text-xs text-stone-500 font-mono text-center'>
-            {t('workspace.reader.preview.readingHint')}
+          {/* Quiet reader footer */}
+          <div className='w-full max-w-[850px] mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-studio-ink-subtle'>
+            {totalPages > 0 && <span>{t('workspace.reader.preview.readingHint')}</span>}
+            <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+              <span>
+                {t('workspace.reader.preview.expiresLabel')}{' '}
+                <span className='tabular-nums text-studio-ink-muted'>
+                  {formatDateTime(chapterData.expiresAt, dateLocale)}
+                </span>
+              </span>
+              <span data-testid='watermark-badge'>
+                {t('workspace.reader.preview.watermarkBadge')}
+              </span>
+            </div>
           </div>
         </main>
 
-        {/* Feedback Sidebar / Drawer */}
+        {/* Quiet Feedback Column (beside on desktop, below on phone) */}
         {isFeedbackOpen && (
           <aside
-            className='w-80 sm:w-96 bg-[#141416] border-l border-stone-800 p-4 flex flex-col z-30 animate-in slide-in-from-right duration-200 shrink-0'
+            id='preview-feedback-panel'
+            className='w-full lg:w-[360px] xl:w-[380px] shrink-0 bg-studio-paper-pure border-t lg:border-t-0 lg:border-l border-studio-ink p-4 sm:p-5 flex flex-col lg:sticky lg:top-14 lg:max-h-[calc(100dvh-3.5rem)] lg:overflow-y-auto'
             data-testid='feedback-drawer'
           >
-            <div className='flex items-center justify-between border-b border-stone-800 pb-3 mb-4'>
-              <div className='flex items-center gap-2'>
-                <MessageSquare className='w-4 h-4 text-studio-accent' />
-                <h2 className='text-xs font-bold text-white uppercase tracking-wider'>
-                  {t('workspace.reader.preview.feedbackHeading')}
-                </h2>
-              </div>
+            <div className='flex items-center justify-between border-b border-studio-line-soft pb-3 mb-4'>
+              <h2 className='text-sm font-bold text-studio-ink'>
+                {t('workspace.reader.preview.feedbackHeading')}
+              </h2>
               <button
                 type='button'
                 onClick={() => setIsFeedbackOpen(false)}
-                className='w-6 h-6 rounded hover:bg-stone-800 flex items-center justify-center text-stone-400 hover:text-white cursor-pointer'
+                aria-label={t('common.actions.close')}
+                className='size-8 max-sm:min-h-10 max-sm:min-w-10 rounded-none border border-studio-line-control hover:border-studio-ink inline-flex items-center justify-center text-studio-ink-muted hover:text-studio-ink cursor-pointer focus-ring'
               >
-                <X className='w-3.5 h-3.5' />
+                <X className='size-4' aria-hidden='true' />
               </button>
             </div>
 
             {/* Scope selector */}
             <div className='mb-3'>
-              <label className='block text-xs font-semibold text-stone-300 mb-1.5'>
+              <span className='block text-xs font-semibold text-studio-ink mb-1.5'>
                 {t('workspace.reader.preview.scopeLabel')}
-              </label>
-              <div className='grid grid-cols-3 gap-1 bg-stone-900 p-1 rounded-lg border border-stone-800 text-xs font-mono'>
+              </span>
+              <div className='grid grid-cols-3 border border-studio-ink bg-studio-paper-pure divide-x divide-studio-ink text-xs rounded-none'>
                 <button
                   type='button'
                   onClick={() => {
                     setFeedbackScope('chapter');
                     setSelectedPanel(null);
                   }}
-                  className={`py-1.5 rounded text-center transition-colors cursor-pointer ${
+                  className={`min-h-9 max-sm:min-h-10 px-1.5 text-center rounded-none cursor-pointer focus-ring ${
                     feedbackScope === 'chapter'
-                      ? 'bg-stone-800 text-[#F97316] font-bold shadow-xs'
-                      : 'text-stone-400 hover:text-white'
+                      ? 'bg-studio-ink text-studio-paper-pure font-semibold'
+                      : 'bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink'
                   }`}
                   data-testid='scope-chapter-btn'
                 >
@@ -602,26 +811,30 @@ export const PublicPreviewView: React.FC = () => {
                 </button>
                 <button
                   type='button'
+                  disabled={totalPages === 0}
                   onClick={() => {
                     setFeedbackScope('page');
                     setSelectedPanel(null);
                   }}
-                  className={`py-1.5 rounded text-center transition-colors cursor-pointer ${
+                  className={`min-h-9 max-sm:min-h-10 px-1.5 text-center rounded-none cursor-pointer focus-ring disabled:opacity-40 disabled:cursor-not-allowed ${
                     feedbackScope === 'page'
-                      ? 'bg-stone-800 text-[#F97316] font-bold shadow-xs'
-                      : 'text-stone-400 hover:text-white'
+                      ? 'bg-studio-ink text-studio-paper-pure font-semibold'
+                      : 'bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink'
                   }`}
                   data-testid='scope-page-btn'
                 >
-                  {t('workspace.reader.preview.scopeBtnPage', { number: currentPageIndex + 1 })}
+                  {totalPages > 1
+                    ? t('workspace.reader.preview.scopeBtnPageGeneric')
+                    : t('workspace.reader.preview.scopeBtnPage', { number: currentPageIndex + 1 })}
                 </button>
                 <button
                   type='button'
+                  disabled={totalPages === 0}
                   onClick={() => setFeedbackScope('panel')}
-                  className={`py-1.5 rounded text-center transition-colors cursor-pointer ${
+                  className={`min-h-9 max-sm:min-h-10 px-1.5 text-center rounded-none cursor-pointer focus-ring disabled:opacity-40 disabled:cursor-not-allowed ${
                     feedbackScope === 'panel'
-                      ? 'bg-stone-800 text-[#F97316] font-bold shadow-xs'
-                      : 'text-stone-400 hover:text-white'
+                      ? 'bg-studio-ink text-studio-paper-pure font-semibold'
+                      : 'bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink'
                   }`}
                   data-testid='scope-panel-btn'
                 >
@@ -634,75 +847,85 @@ export const PublicPreviewView: React.FC = () => {
               </div>
             </div>
 
-            {/* Scope details badge */}
-            <div className='mb-3 p-2 rounded-lg bg-stone-900/80 border border-stone-800 text-xs text-stone-300 flex items-start gap-1.5'>
-              <Sparkles className='w-3.5 h-3.5 text-studio-accent shrink-0 mt-0.5' />
-              <div>
-                {feedbackScope === 'chapter' && (
-                  <span>{t('workspace.reader.preview.scopeHintChapter')}</span>
-                )}
-                {feedbackScope === 'page' && (
-                  <span>
-                    {t('workspace.reader.preview.scopeHintPagePrefix')}{' '}
-                    <strong>
-                      {t('workspace.reader.preview.scopeHintPageName', {
-                        number: currentPageIndex + 1,
-                      })}
-                    </strong>{' '}
-                    {t('workspace.reader.preview.scopeHintPageVersion', {
-                      version: currentPage?.versionNumber ?? '',
-                    })}
+            {/* Scope hint (only when no other control already names the target) */}
+            {(feedbackScope === 'chapter' || (feedbackScope === 'panel' && !selectedPanel)) && (
+              <p className='mb-3 text-xs text-studio-ink-muted'>
+                {feedbackScope === 'chapter' ? (
+                  t('workspace.reader.preview.scopeHintChapter')
+                ) : (
+                  <span className='text-studio-accent-text'>
+                    {t('workspace.reader.preview.scopeHintPanelSelect')}
                   </span>
                 )}
-                {feedbackScope === 'panel' && (
-                  <span>
-                    {selectedPanel ? (
-                      <>
-                        {t('workspace.reader.preview.scopeHintPanelPrefix')}{' '}
-                        <strong>
-                          {t('workspace.reader.preview.scopeHintPanelName', {
-                            panel: selectedPanel.panelNumber,
-                          })}
-                        </strong>{' '}
-                        {t('workspace.reader.preview.scopeHintPanelPage', {
-                          page: currentPageIndex + 1,
-                        })}
-                      </>
-                    ) : (
-                      <span className='text-amber-400'>
-                        {t('workspace.reader.preview.scopeHintPanelSelect')}
-                      </span>
-                    )}
-                  </span>
-                )}
-              </div>
-            </div>
+              </p>
+            )}
 
             {/* Success notification */}
             {feedbackSuccess && (
               <div
-                className='mb-3 p-2.5 rounded-lg bg-emerald-950/50 border border-emerald-800/80 text-emerald-300 text-xs flex items-center gap-2 animate-in fade-in duration-150'
+                ref={successBannerRef}
+                role='status'
+                className='mb-3 flex items-start justify-between gap-2 border border-studio-success bg-studio-mint-soft px-3 py-2.5 text-xs text-studio-ink rounded-none'
                 data-testid='feedback-success-banner'
               >
-                <CheckCircle2 className='w-4 h-4 shrink-0 text-emerald-400' />
-                <span>{t('workspace.reader.preview.feedbackSuccess')}</span>
+                <div className='flex items-start gap-2 min-w-0'>
+                  <CheckCircle2
+                    className='size-4 shrink-0 text-studio-success mt-0.5'
+                    aria-hidden='true'
+                  />
+                  <span>{t('workspace.reader.preview.feedbackSuccess')}</span>
+                </div>
+                <button
+                  type='button'
+                  onClick={() => {
+                    if (successTimerRef.current !== null) {
+                      window.clearTimeout(successTimerRef.current);
+                      successTimerRef.current = null;
+                    }
+                    setFeedbackSuccess(false);
+                    messageInputRef.current?.focus();
+                  }}
+                  aria-label={t('common.actions.close')}
+                  data-testid='dismiss-feedback-success-btn'
+                  className='min-h-7 min-w-7 max-sm:min-h-10 max-sm:min-w-10 shrink-0 inline-flex items-center justify-center rounded-none text-studio-ink hover:bg-studio-paper-pure cursor-pointer focus-ring'
+                >
+                  <X className='size-3.5' aria-hidden='true' />
+                </button>
               </div>
             )}
 
             {/* Error notification */}
             {feedbackError && (
-              <div className='mb-3 p-2.5 rounded-lg bg-red-950/50 border border-red-800/80 text-red-300 text-xs flex items-center gap-2 animate-in fade-in duration-150'>
-                <AlertTriangle className='w-4 h-4 shrink-0 text-red-400' />
-                <span>{feedbackError}</span>
+              <div
+                role='alert'
+                className='mb-3 flex items-start justify-between gap-2 border border-studio-danger bg-studio-danger-soft px-3 py-2.5 text-xs text-studio-danger rounded-none'
+                data-testid='feedback-error-banner'
+              >
+                <div className='flex items-start gap-2 min-w-0'>
+                  <AlertTriangle className='size-4 shrink-0 mt-0.5' aria-hidden='true' />
+                  <span className='break-words'>{feedbackError}</span>
+                </div>
+                <button
+                  type='button'
+                  onClick={() => {
+                    setFeedbackError(null);
+                    messageInputRef.current?.focus();
+                  }}
+                  aria-label={t('common.actions.close')}
+                  data-testid='dismiss-feedback-error-btn'
+                  className='min-h-7 min-w-7 max-sm:min-h-10 max-sm:min-w-10 shrink-0 inline-flex items-center justify-center rounded-none text-studio-danger hover:bg-studio-paper-pure cursor-pointer focus-ring'
+                >
+                  <X className='size-3.5' aria-hidden='true' />
+                </button>
               </div>
             )}
 
             {/* Feedback input form */}
-            <form onSubmit={handleSubmitFeedback} className='flex-1 flex flex-col space-y-3'>
+            <form onSubmit={handleSubmitFeedback} className='flex flex-col gap-3'>
               <div>
                 <label
                   htmlFor='reviewer-name'
-                  className='block text-xs font-semibold text-stone-300 mb-1'
+                  className='block text-xs font-semibold text-studio-ink mb-1'
                 >
                   {t('workspace.reader.preview.reviewerNameLabel')}
                 </label>
@@ -712,15 +935,16 @@ export const PublicPreviewView: React.FC = () => {
                   maxLength={80}
                   onChange={(e) => setReviewerName(e.target.value)}
                   placeholder={t('workspace.reader.preview.reviewerNamePlaceholder')}
-                  className='w-full px-3 py-2 bg-stone-900 border border-stone-800 rounded-lg text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-studio-accent'
+                  className='w-full max-sm:min-h-10 px-3 py-2 bg-studio-paper-pure border border-studio-line-control rounded-none text-xs text-studio-ink placeholder:text-studio-ink-faint focus:border-studio-ink focus-visible:outline-2 focus-visible:outline-studio-focus-ring focus-visible:outline-offset-0'
                   data-testid='reviewer-name-input'
                 />
               </div>
+
               {feedbackScope !== 'chapter' && totalPages > 1 && (
                 <div>
                   <label
                     htmlFor='feedback-page'
-                    className='block text-xs font-semibold text-stone-300 mb-1'
+                    className='block text-xs font-semibold text-studio-ink mb-1'
                   >
                     {t('workspace.reader.preview.feedbackPageLabel')}
                   </label>
@@ -731,7 +955,7 @@ export const PublicPreviewView: React.FC = () => {
                       setCurrentPageIndex(Number(e.target.value));
                       setSelectedPanel(null);
                     }}
-                    className='w-full px-3 py-2 bg-stone-900 border border-stone-800 rounded-lg text-xs text-white focus:outline-none focus:border-studio-accent'
+                    className='w-full max-sm:min-h-10 px-3 py-2 bg-studio-paper-pure border border-studio-line-control rounded-none text-xs text-studio-ink focus:border-studio-ink focus-visible:outline-2 focus-visible:outline-studio-focus-ring focus-visible:outline-offset-0'
                     data-testid='feedback-page-select'
                   >
                     {chapterData.pages.map((p, idx) => (
@@ -744,20 +968,26 @@ export const PublicPreviewView: React.FC = () => {
                   </select>
                 </div>
               )}
-              <div className='flex-1 flex flex-col'>
-                <label className='block text-xs font-semibold text-stone-300 mb-1'>
+
+              <div className='flex flex-col'>
+                <label
+                  htmlFor='feedback-message'
+                  className='block text-xs font-semibold text-studio-ink mb-1'
+                >
                   {t('workspace.reader.preview.feedbackMessageLabel')}
                 </label>
                 <textarea
+                  ref={messageInputRef}
+                  id='feedback-message'
                   required
                   maxLength={2000}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={t('workspace.reader.preview.feedbackMessagePlaceholder')}
-                  className='w-full flex-1 min-h-[160px] p-3 bg-stone-900 border border-stone-800 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-studio-accent resize-none custom-scrollbar'
+                  className='w-full min-h-[140px] p-3 bg-studio-paper-pure border border-studio-line-control rounded-none text-xs text-studio-ink placeholder:text-studio-ink-faint focus:border-studio-ink focus-visible:outline-2 focus-visible:outline-studio-focus-ring focus-visible:outline-offset-0 resize-y'
                   data-testid='feedback-message-input'
                 />
-                <div className='text-right text-xs text-stone-500 font-mono mt-1'>
+                <div className='text-right text-xs text-studio-ink-subtle tabular-nums mt-1'>
                   {t('workspace.reader.preview.charCount', { count: message.length })}
                 </div>
               </div>
@@ -769,33 +999,34 @@ export const PublicPreviewView: React.FC = () => {
                   !message.trim() ||
                   (feedbackScope === 'panel' && !selectedPanel)
                 }
-                className='w-full py-2.5 rounded-full bg-studio-accent hover:bg-studio-accent-hover disabled:opacity-40 disabled:cursor-not-allowed text-studio-accent-ink font-medium text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer'
+                className='w-full min-h-10 rounded-none border border-studio-ink bg-studio-action hover:bg-studio-action-hover disabled:opacity-45 disabled:cursor-not-allowed text-studio-accent-ink font-semibold text-xs inline-flex items-center justify-center gap-2 transition-studio cursor-pointer focus-ring'
                 data-testid='submit-feedback-btn'
               >
-                {submittingFeedback ? <Spinner size='sm' /> : <Send className='w-4 h-4' />}
+                {submittingFeedback ? (
+                  <Spinner size='sm' tone='current' />
+                ) : (
+                  <Send className='size-4' aria-hidden='true' />
+                )}
                 <span>{t('workspace.reader.preview.submitFeedback')}</span>
               </button>
             </form>
 
             {sentFeedback.length > 0 && (
-              <div className='mt-4 border-t border-stone-800 pt-3' data-testid='sent-feedback-list'>
-                <h3 className='text-xs font-bold text-stone-300 mb-2'>
+              <div
+                className='mt-5 pt-4 border-t border-studio-line-soft'
+                data-testid='sent-feedback-list'
+              >
+                <h3 className='text-xs font-semibold text-studio-ink mb-2'>
                   {t('workspace.reader.preview.sentFeedbackTitle', { count: sentFeedback.length })}
                 </h3>
-                <ul className='space-y-2 max-h-48 overflow-y-auto custom-scrollbar'>
+                <ul className='divide-y divide-studio-line-soft border-t border-studio-line-soft'>
                   {sentFeedback.map((fb) => (
-                    <li
-                      key={fb.id}
-                      className='p-2 rounded-lg bg-stone-900 border border-stone-800 text-xs'
-                    >
-                      <div className='flex items-center justify-between gap-2 text-stone-500 font-mono'>
-                        <span className='text-emerald-400 flex items-center gap-1'>
-                          <CheckCircle2 className='w-3 h-3' />
-                          {fb.label}
-                        </span>
-                        <span>{new Date(fb.createdAt).toLocaleTimeString(dateLocale)}</span>
+                    <li key={fb.id} className='py-2.5 text-xs space-y-1'>
+                      <div className='flex items-center justify-between gap-2 text-studio-ink-subtle tabular-nums'>
+                        <StatusText tone='done'>{fb.label}</StatusText>
+                        <span>{formatTime(fb.createdAt, dateLocale)}</span>
                       </div>
-                      <p className='mt-1 text-stone-200 whitespace-pre-wrap break-words'>
+                      <p className='text-studio-ink whitespace-pre-wrap break-words'>
                         {fb.message}
                       </p>
                     </li>

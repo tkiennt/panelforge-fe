@@ -116,8 +116,9 @@ describe('PublicPreviewView', () => {
     });
 
     expect(screen.getByText('Lantern of the Tide')).toBeInTheDocument();
+    expect(screen.getByText(/Bản 1/)).toBeInTheDocument();
     expect(screen.getByText(/reviewer@editor.com/)).toBeInTheDocument();
-    expect(screen.getByText(/Manga \(RTL: phải qua trái\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Đọc phải sang trái/)).toBeInTheDocument();
 
     // Watermark overlay phủ trên trang
     const watermark = screen.getByTestId('watermark-overlay');
@@ -204,8 +205,8 @@ describe('PublicPreviewView', () => {
       expect(screen.getByTestId('feedback-drawer')).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/Gắn phản hồi vào/)).toBeInTheDocument();
     expect(screen.getByTestId('scope-panel-btn')).toHaveTextContent('Khung #1');
+    expect(screen.getByTestId('feedback-page-select')).toHaveValue('0');
 
     // Nhập nội dung
     const textarea = screen.getByTestId('feedback-message-input');
@@ -235,6 +236,8 @@ describe('PublicPreviewView', () => {
     renderWithToken();
 
     await waitFor(() => expect(screen.getByTestId('toggle-feedback-panel')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('toggle-feedback-panel'));
+    expect(screen.queryByTestId('feedback-drawer')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('toggle-feedback-panel'));
     fireEvent.change(screen.getByTestId('reviewer-name-input'), {
       target: { value: ' Cố vấn Minh ' },

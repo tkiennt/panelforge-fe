@@ -1,21 +1,5 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import {
-  X,
-  Share2,
-  Copy,
-  Check,
-  ShieldAlert,
-  RotateCcw,
-  AlertTriangle,
-  Lightbulb,
-  MessageSquare,
-  Clock,
-  Mail,
-  CheckCircle2,
-  Sparkles,
-  RefreshCw,
-  ExternalLink,
-} from 'lucide-react';
+import React, { useState, useEffect, useCallback, useId } from 'react';
+import { AlertTriangle, Check, CheckCircle2, Copy, RefreshCw, RotateCcw } from 'lucide-react';
 import {
   previewLinkService,
   PreviewLinkDto,
@@ -29,7 +13,8 @@ import type { StageTaskDto, TaskGridDto } from '@/types/pipeline';
 import { WorkspaceRole } from '@/types';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Badge, Button, EmptyState, Modal, Spinner } from '@/shared/ui';
+import { Alert, Button, Modal, Spinner, Tabs } from '@/shared/ui';
+import { StatusText, type StatusTextTone } from '@/shared/ui/dashboard/StatusText';
 
 export interface PreviewLinksModalProps {
   isOpen: boolean;
@@ -43,6 +28,23 @@ export interface PreviewLinksModalProps {
   onShowToast?: (title: string, desc: string) => void;
 }
 
+const INPUT_CLASS =
+  'w-full px-3 py-2 bg-studio-paper-pure border border-studio-line-control rounded-none text-xs text-studio-ink placeholder:text-studio-ink-faint focus:border-studio-ink focus-visible:outline-2 focus-visible:outline-studio-focus-ring focus-visible:outline-offset-0';
+
+const SECONDARY_BTN_CLASS =
+  'rounded-none border border-studio-ink bg-studio-paper-pure hover:bg-studio-hover text-studio-ink font-semibold text-xs px-3 py-1.5 inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-ring';
+
+function formatDateTime(iso: string, locale: string): string {
+  return new Date(iso).toLocaleString(locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
 export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
   isOpen,
   onClose,
@@ -54,7 +56,9 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
   onReopenChapter,
   onShowToast,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
+  const dateLocale = lang === 'en' ? 'en-US' : 'vi-VN';
+  const tabsIdPrefix = useId();
   const confirm = useConfirm();
   // BE: chỉ Producer tạo / thu hồi link; Editor xem link, phân loại phản hồi, chuyển thành yêu cầu sửa
   const canManageLinks = workspaceRole !== 'EDITOR';
@@ -173,10 +177,11 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
         t('common.modals.previewLinks.toastCreatedDesc'),
       );
       fetchLinks();
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { error?: string; message?: string } } };
       const msg =
-        err?.response?.data?.error ||
-        err?.response?.data?.message ||
+        e?.response?.data?.error ||
+        e?.response?.data?.message ||
         t('common.modals.previewLinks.createErrorFallback');
       onShowToast?.(t('common.modals.previewLinks.toastCreateErrorTitle'), msg);
     } finally {
@@ -217,10 +222,11 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
         t('common.modals.previewLinks.toastRevokedDesc'),
       );
       fetchLinks();
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { error?: string } } };
       onShowToast?.(
         t('common.modals.previewLinks.toastRevokeErrorTitle'),
-        err?.response?.data?.error || t('common.modals.previewLinks.revokeErrorFallback'),
+        e?.response?.data?.error || t('common.modals.previewLinks.revokeErrorFallback'),
       );
     } finally {
       setRevokingId(null);
@@ -250,10 +256,11 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
           ? t('common.modals.previewLinks.toastTriagedNeedsChange')
           : t('common.modals.previewLinks.toastTriagedNoted'),
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { error?: string } } };
       onShowToast?.(
         t('common.modals.previewLinks.toastTriageErrorTitle'),
-        err?.response?.data?.error || t('common.modals.previewLinks.triageErrorFallback'),
+        e?.response?.data?.error || t('common.modals.previewLinks.triageErrorFallback'),
       );
     } finally {
       setTriagingId(null);
@@ -280,12 +287,16 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
           ? t('common.modals.previewLinks.toastCrGridDesc')
           : t('common.modals.previewLinks.toastCrDesc'),
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as {
+        response?: { data?: { error?: string; message?: string } };
+        message?: string;
+      };
       onShowToast?.(
         t('common.modals.previewLinks.toastCrErrorTitle'),
-        err?.response?.data?.error ||
-          err?.response?.data?.message ||
-          err?.message ||
+        e?.response?.data?.error ||
+          e?.response?.data?.message ||
+          e?.message ||
           t('common.modals.previewLinks.tryAgainLater'),
       );
     } finally {
@@ -313,6 +324,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
   };
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const chapterSubtitle = `${t('common.modals.previewLinks.chapterHeading', { number: chapterNumber })}${chapterTitle ? `: ${chapterTitle}` : ''}`;
 
   return (
     <Modal
@@ -321,625 +333,601 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
       closeLabel={t('common.actions.close')}
       size='xl'
       title={t('common.modals.previewLinks.modalTitle')}
+      description={chapterSubtitle}
+      className='rounded-none border border-studio-ink max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_input]:min-h-10 max-sm:[&_select]:min-h-10 [&_button]:rounded-none'
       data-testid='preview-links-modal'
     >
-      <div className='bg-studio-paper-pure rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl border border-studio-line-soft overflow-hidden text-xs text-studio-ink'>
-        {/* Header */}
-        <div className='px-6 py-4 border-b border-studio-line-soft flex items-center justify-between bg-studio-hover'>
-          <div className='flex items-center gap-3'>
-            <div className='w-9 h-9 rounded-xl bg-studio-accent-soft border border-studio-accent-border flex items-center justify-center text-studio-accent shadow-2xs'>
-              <Share2 className='w-5 h-5' />
-            </div>
-            <div>
-              <div className='flex items-center gap-2'>
-                <span className='px-2 py-0.5 rounded bg-[#171717] text-white font-mono text-xs font-bold'>
-                  CF5 // PREVIEW &amp; FEEDBACK
-                </span>
-                <span className='text-xs text-studio-ink-subtle font-mono'>
-                  {t('common.modals.previewLinks.headerSubtitle')}
-                </span>
-              </div>
-              <h2 className='text-base font-bold text-studio-ink mt-0.5'>
-                {`${t('common.modals.previewLinks.chapterHeading', { number: chapterNumber })}${chapterTitle ? `: ${chapterTitle}` : ''}`}
-              </h2>
-            </div>
-          </div>
-
-          <button
-            type='button'
-            onClick={onClose}
-            className='w-8 h-8 rounded-lg hover:bg-studio-paper-pure border border-transparent hover:border-studio-line-soft flex items-center justify-center text-studio-ink-subtle hover:text-studio-ink transition-all cursor-pointer'
-          >
-            <X className='w-4 h-4' />
-          </button>
-        </div>
-
-        {/* Tab Navigation */}
-        <div className='px-6 border-b border-studio-line-soft flex items-center gap-4 bg-studio-paper-pure font-semibold text-xs'>
-          <button
-            type='button'
-            onClick={() => setActiveTab('links')}
-            className={`py-3 flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
-              activeTab === 'links'
-                ? 'border-studio-accent text-studio-accent'
-                : 'border-transparent text-studio-ink-subtle hover:text-studio-ink'
-            }`}
-            data-testid='tab-preview-links'
-          >
-            <Share2 className='w-4 h-4' />
-            <span>{t('common.modals.previewLinks.tabLinks', { count: links.length })}</span>
-          </button>
-
-          <button
-            type='button'
-            onClick={() => {
-              setActiveTab('feedback');
-              void fetchFeedback();
+      <div className='text-xs text-studio-ink'>
+        <div className='-mx-6 -mt-5 mb-5'>
+          <Tabs
+            idPrefix={tabsIdPrefix}
+            aria-label={t('workspace.reader.preview.modalTabsAria')}
+            value={activeTab}
+            onChange={(id) => {
+              const next = id as 'links' | 'feedback';
+              setActiveTab(next);
+              if (next === 'feedback') {
+                void fetchFeedback();
+              }
             }}
-            className={`py-3 flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
-              activeTab === 'feedback'
-                ? 'border-studio-accent text-studio-accent'
-                : 'border-transparent text-studio-ink-subtle hover:text-studio-ink'
-            }`}
-            data-testid='tab-preview-feedback'
-          >
-            <MessageSquare className='w-4 h-4' />
-            <span>{t('common.modals.previewLinks.tabFeedback', { count: feedbacks.length })}</span>
-          </button>
+            className='w-full px-6 max-sm:gap-4 max-sm:px-4'
+            items={[
+              {
+                id: 'links',
+                label: t('workspace.reader.preview.modalTabLinks'),
+                count: links.length > 0 ? links.length : undefined,
+                testId: 'tab-preview-links',
+              },
+              {
+                id: 'feedback',
+                label: t('workspace.reader.preview.modalTabFeedback'),
+                count: feedbacks.length > 0 ? feedbacks.length : undefined,
+                testId: 'tab-preview-feedback',
+              },
+            ]}
+          />
         </div>
 
-        {/* Modal Body */}
-        <div className='p-6 overflow-y-auto flex-1 custom-scrollbar space-y-5'>
-          {activeTab === 'links' && (
-            <div className='space-y-5'>
-              {/* Cảnh báo nếu chương chưa Approved */}
-              {canManageLinks && !isApproved && (
-                <Alert tone='warning' title={t('common.modals.previewLinks.br09NoteTitle')}>
-                  {t('common.modals.previewLinks.br09NoteBefore')}
-                  <strong>{t('common.status.approved')}</strong>
-                  {t('common.modals.previewLinks.br09NoteAfter')}
-                </Alert>
-              )}
+        {activeTab === 'links' && (
+          <div
+            role='tabpanel'
+            id={`${tabsIdPrefix}-panel-links`}
+            aria-labelledby={`${tabsIdPrefix}-tab-links`}
+            className='space-y-5'
+          >
+            {/* Cảnh báo nếu chương chưa Approved */}
+            {canManageLinks && !isApproved && (
+              <Alert
+                tone='warning'
+                className='rounded-none'
+                title={t('common.modals.previewLinks.br09NoteTitle')}
+              >
+                {t('common.modals.previewLinks.br09NoteBefore')}
+                <strong>{t('common.status.approved')}</strong>
+                {t('common.modals.previewLinks.br09NoteAfter')}
+              </Alert>
+            )}
 
-              {/* Form tạo link mới (cho Producer) */}
-              {canManageLinks && isApproved && (
-                <form
-                  onSubmit={handleCreateLink}
-                  className='p-4 rounded-xl bg-studio-hover border border-studio-line-soft space-y-3'
-                >
-                  <div className='flex items-center gap-1.5 font-bold text-studio-ink'>
-                    <Sparkles className='w-4 h-4 text-studio-accent' />
-                    <span>{t('common.modals.previewLinks.createFormTitle')}</span>
-                  </div>
+            {/* Form tạo link mới (cho Producer) */}
+            {canManageLinks && isApproved && (
+              <form
+                onSubmit={handleCreateLink}
+                className='border border-studio-ink bg-studio-paper-pure p-4 space-y-3'
+              >
+                <div className='font-semibold text-sm text-studio-ink'>
+                  {t('common.modals.previewLinks.createFormTitle')}
+                </div>
 
-                  <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
-                    <div className='sm:col-span-2'>
-                      <label className='block font-semibold text-studio-ink mb-1'>
-                        {t('common.modals.previewLinks.recipientEmailLabel')}
-                      </label>
-                      <div className='relative'>
-                        <Mail className='w-3.5 h-3.5 text-studio-ink-subtle absolute left-3 top-2.5' />
-                        <input
-                          type='email'
-                          required
-                          value={recipientEmail}
-                          onChange={(e) => setRecipientEmail(e.target.value)}
-                          placeholder={t('common.modals.previewLinks.recipientEmailPlaceholder')}
-                          className='w-full pl-8 pr-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs focus:outline-none focus:border-studio-accent'
-                          data-testid='create-preview-email-input'
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className='block font-semibold text-studio-ink mb-1'>
-                        {t('common.modals.previewLinks.expiresInHoursLabel')}
-                      </label>
-                      <div className='relative'>
-                        <Clock className='w-3.5 h-3.5 text-studio-ink-subtle absolute left-3 top-2.5' />
-                        <input
-                          type='number'
-                          min={1}
-                          max={72}
-                          value={expiresInHours}
-                          onChange={(e) =>
-                            setExpiresInHours(Math.min(72, parseInt(e.target.value) || 72))
-                          }
-                          className='w-full pl-8 pr-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs font-mono focus:outline-none focus:border-studio-accent'
-                          data-testid='create-preview-hours-input'
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className='flex justify-end pt-1'>
-                    <button
-                      type='submit'
-                      disabled={creatingLink || !recipientEmail.trim()}
-                      className='px-4 py-2 rounded-xl bg-studio-accent hover:bg-studio-accent-hover disabled:opacity-50 text-studio-accent-ink font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer'
-                      data-testid='create-preview-link-btn'
+                <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
+                  <div className='sm:col-span-2'>
+                    <label
+                      htmlFor='preview-recipient-email'
+                      className='block font-semibold text-studio-ink mb-1'
                     >
-                      {creatingLink ? (
-                        <Spinner size='xs' className='text-current' />
-                      ) : (
-                        <Share2 className='w-3.5 h-3.5' />
-                      )}
-                      <span>{t('common.modals.previewLinks.createLinkBtn')}</span>
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              {/* Banner hiển thị link vừa tạo (Chỉ hiện MỘT lần) */}
-              {createdLink && (
-                <div
-                  className='p-4 rounded-xl bg-studio-accent-soft/80 border border-studio-accent-border text-studio-accent-text space-y-2.5 animate-in fade-in duration-200'
-                  data-testid='created-link-banner'
-                >
-                  <div className='flex items-center justify-between'>
-                    <div className='font-bold flex items-center gap-1.5 text-studio-accent-text'>
-                      <CheckCircle2 className='w-4 h-4 text-studio-accent-text' />
-                      <span>{t('common.modals.previewLinks.createdBannerTitle')}</span>
-                    </div>
-                    <button
-                      type='button'
-                      onClick={() => setCreatedLink(null)}
-                      className='text-studio-accent-text hover:text-studio-accent-text text-xs font-semibold underline cursor-pointer'
-                    >
-                      {t('common.modals.previewLinks.dismissBanner')}
-                    </button>
-                  </div>
-
-                  <div className='p-2.5 bg-studio-paper-pure rounded-lg border border-studio-accent-border flex items-center justify-between gap-2'>
-                    <span
-                      className='font-mono text-xs text-studio-ink break-all select-all'
-                      data-testid='created-preview-link-url'
-                    >
-                      {origin}/review/invite/{createdLink.token}
-                    </span>
-                    <button
-                      type='button'
-                      onClick={() => handleCopyLink(createdLink.token)}
-                      className='px-3 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer'
-                      data-testid='copy-preview-link-btn'
-                    >
-                      {hasCopied ? (
-                        <Check className='w-3.5 h-3.5' />
-                      ) : (
-                        <Copy className='w-3.5 h-3.5' />
-                      )}
-                      <span>
-                        {hasCopied
-                          ? t('common.modals.previewLinks.copiedLinkBtn')
-                          : t('common.modals.previewLinks.copyLinkBtn')}
-                      </span>
-                    </button>
-                  </div>
-
-                  <div className='text-xs text-amber-800 bg-amber-100/60 p-2.5 rounded-lg border border-amber-200/80 flex items-start gap-2'>
-                    <AlertTriangle
-                      className='w-4 h-4 shrink-0 mt-0.5 text-amber-700'
-                      aria-hidden='true'
+                      {t('common.modals.previewLinks.recipientEmailLabel')}
+                    </label>
+                    <input
+                      id='preview-recipient-email'
+                      type='email'
+                      required
+                      value={recipientEmail}
+                      onChange={(e) => setRecipientEmail(e.target.value)}
+                      placeholder={t('common.modals.previewLinks.recipientEmailPlaceholder')}
+                      className={INPUT_CLASS}
+                      data-testid='create-preview-email-input'
                     />
-                    <div>
-                      <strong>{t('common.modals.previewLinks.securityWarningLabel')}</strong>{' '}
-                      {t('common.modals.previewLinks.securityWarningText')}
-                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor='preview-expires-hours'
+                      className='block font-semibold text-studio-ink mb-1'
+                    >
+                      {t('common.modals.previewLinks.expiresInHoursLabel')}
+                    </label>
+                    <input
+                      id='preview-expires-hours'
+                      type='number'
+                      min={1}
+                      max={72}
+                      value={expiresInHours}
+                      onChange={(e) =>
+                        setExpiresInHours(Math.min(72, parseInt(e.target.value) || 72))
+                      }
+                      className={`${INPUT_CLASS} font-mono tabular-nums`}
+                      data-testid='create-preview-hours-input'
+                    />
                   </div>
                 </div>
-              )}
 
-              {linksError !== null && (
-                <Alert
-                  tone='danger'
-                  title={t(
-                    'common.modals.previewLinks.linksLoadError',
-                    'Không tải được danh sách link',
-                  )}
-                  action={
-                    <Button size='sm' variant='secondary' onClick={() => void fetchLinks()}>
-                      {t('common.retry', 'Thử lại')}
-                    </Button>
-                  }
-                >
-                  {linksError}
-                </Alert>
-              )}
+                <div className='flex justify-end pt-1'>
+                  <Button
+                    type='submit'
+                    variant='primary'
+                    size='sm'
+                    loading={creatingLink}
+                    disabled={creatingLink || !recipientEmail.trim()}
+                    className='rounded-none'
+                    data-testid='create-preview-link-btn'
+                  >
+                    {t('common.modals.previewLinks.createLinkBtn')}
+                  </Button>
+                </div>
+              </form>
+            )}
 
-              {/* Bảng danh sách liên kết đã tạo */}
-              <div className='border border-studio-line-soft rounded-xl overflow-hidden'>
-                <div className='p-3 bg-studio-hover border-b border-studio-line-soft flex items-center justify-between'>
-                  <div className='font-bold text-xs text-studio-ink flex items-center gap-1.5'>
-                    <span>{t('common.modals.previewLinks.linksTableTitle')}</span>
+            {/* Banner hiển thị link vừa tạo (Chỉ hiện MỘT lần) */}
+            {createdLink && (
+              <div
+                className='border border-studio-ink bg-studio-paper-warm p-4 space-y-3'
+                data-testid='created-link-banner'
+              >
+                <div className='flex items-center justify-between gap-2'>
+                  <div className='font-semibold text-studio-ink flex items-center gap-1.5'>
+                    <CheckCircle2
+                      className='size-4 text-studio-success shrink-0'
+                      aria-hidden='true'
+                    />
+                    <span>{t('common.modals.previewLinks.createdBannerTitle')}</span>
                   </div>
                   <button
                     type='button'
-                    onClick={fetchLinks}
-                    disabled={loadingLinks}
-                    className='p-1 rounded hover:bg-studio-paper-pure text-studio-ink-subtle hover:text-studio-ink transition-colors cursor-pointer'
-                    title={t('common.modals.previewLinks.reloadTitle')}
+                    onClick={() => setCreatedLink(null)}
+                    className='text-xs font-medium text-studio-ink-muted hover:text-studio-ink underline underline-offset-2 cursor-pointer focus-ring'
                   >
-                    <RefreshCw
-                      className={`w-3.5 h-3.5 ${loadingLinks ? 'animate-spin text-studio-accent' : ''}`}
-                    />
+                    {t('common.modals.previewLinks.dismissBanner')}
                   </button>
                 </div>
 
-                <table className='w-full text-left border-collapse text-xs'>
-                  <thead className='bg-studio-hover border-b border-studio-line-soft font-mono text-xs text-studio-ink-subtle uppercase'>
-                    <tr>
-                      <th className='py-2.5 px-3'>{t('common.modals.previewLinks.colEmail')}</th>
-                      <th className='py-2.5 px-3'>{t('common.modals.previewLinks.colStatus')}</th>
-                      <th className='py-2.5 px-3'>{t('common.modals.previewLinks.colExpires')}</th>
-                      <th className='py-2.5 px-3'>{t('common.modals.previewLinks.colAccess')}</th>
-                      <th className='py-2.5 px-3'>
-                        {t('common.modals.previewLinks.colLastAccess')}
-                      </th>
-                      <th className='py-2.5 px-3'>{t('common.modals.previewLinks.colFeedback')}</th>
-                      <th className='py-2.5 px-3 text-right'>
-                        {t('common.modals.previewLinks.colActions')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className='divide-y divide-studio-line-soft'>
-                    {loadingLinks ? (
-                      <tr>
-                        <td colSpan={7} className='py-8 text-center text-studio-ink-subtle'>
-                          <Spinner size='md' tone='brand' className='mx-auto mb-1' />
-                          <span>{t('common.modals.previewLinks.loadingLinks')}</span>
-                        </td>
-                      </tr>
-                    ) : links.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className='py-8 text-center text-studio-ink-subtle'>
-                          {t('common.modals.previewLinks.emptyLinks')}
-                        </td>
-                      </tr>
-                    ) : (
-                      links.map((item) => {
-                        const isExpired = new Date(item.expiresAt) < new Date();
-                        const statusClass =
-                          item.status === 'Active' && !isExpired
-                            ? 'bg-studio-mint-soft text-studio-success border-studio-success/40'
-                            : item.status === 'Revoked'
-                              ? 'bg-studio-danger-soft text-studio-danger border-studio-danger/40'
-                              : 'bg-studio-hover text-studio-ink-muted border-studio-line';
-                        const statusLabel =
-                          item.status === 'Active' && !isExpired
-                            ? t('common.modals.previewLinks.statusActive')
-                            : item.status === 'Revoked'
-                              ? t('common.modals.previewLinks.statusRevoked')
-                              : t('common.modals.previewLinks.statusExpired');
-
-                        return (
-                          <tr key={item.id} className='hover:bg-studio-hover transition-colors'>
-                            <td className='py-2.5 px-3 font-medium text-studio-ink'>
-                              {item.recipientEmail}
-                            </td>
-                            <td className='py-2.5 px-3 whitespace-nowrap'>
-                              <span
-                                className={`px-2 py-0.5 rounded-full border text-xs font-mono font-bold ${statusClass}`}
-                              >
-                                {statusLabel}
-                              </span>
-                            </td>
-                            <td className='py-2.5 px-3 whitespace-nowrap font-mono text-xs text-studio-ink-muted'>
-                              {new Date(item.expiresAt).toLocaleString('vi-VN')}
-                            </td>
-                            <td className='py-2.5 px-3 font-mono text-xs text-studio-ink-muted'>
-                              {item.accessCount} / {item.deniedCount}
-                            </td>
-                            <td className='py-2.5 px-3 font-mono text-xs text-studio-ink-subtle'>
-                              {item.lastAccessAt
-                                ? new Date(item.lastAccessAt).toLocaleString('vi-VN')
-                                : t('common.modals.previewLinks.notViewedYet')}
-                            </td>
-                            <td className='py-2.5 px-3 font-mono text-xs font-bold text-studio-accent'>
-                              {item.feedbackCount || 0}
-                            </td>
-                            <td className='py-2.5 px-3 text-right'>
-                              {canManageLinks && item.status === 'Active' && !isExpired && (
-                                <button
-                                  type='button'
-                                  onClick={() => handleRevokeLink(item.id)}
-                                  disabled={revokingId === item.id}
-                                  className='px-2 py-1 rounded bg-studio-danger-soft hover:bg-studio-danger-soft border border-studio-danger/40 text-studio-danger font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50'
-                                  data-testid={`revoke-link-btn-${item.id}`}
-                                >
-                                  {revokingId === item.id
-                                    ? t('common.modals.previewLinks.revokingBtn')
-                                    : t('common.modals.previewLinks.revokeBtn')}
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'feedback' && (
-            <div className='space-y-4'>
-              {/* Filter Bar */}
-              <div className='flex items-center justify-between'>
-                <div className='flex items-center gap-1.5'>
-                  <span className='text-xs font-semibold text-studio-ink-subtle'>
-                    {t('common.modals.previewLinks.filterStatusLabel')}
+                <div className='border border-studio-line bg-studio-paper-pure px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2'>
+                  <span
+                    className='font-mono text-xs text-studio-ink break-all select-all'
+                    data-testid='created-preview-link-url'
+                  >
+                    {origin}/review/invite/{createdLink.token}
                   </span>
-                  {(['ALL', 'New', 'Noted', 'NeedsChange'] as const).map((st) => (
-                    <button
-                      key={st}
-                      type='button'
-                      onClick={() => setFilterStatus(st)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
-                        filterStatus === st
-                          ? 'bg-[#171717] text-white border-[#171717]'
-                          : 'bg-studio-paper-pure hover:bg-studio-hover border-studio-line-soft text-studio-ink-muted'
-                      }`}
-                      data-testid={`filter-feedback-${st}`}
-                    >
-                      {st === 'ALL'
-                        ? t('common.modals.previewLinks.filterAll')
-                        : st === 'New'
-                          ? t('common.modals.previewLinks.filterNew')
-                          : st === 'Noted'
-                            ? t('common.modals.previewLinks.filterNoted')
-                            : t('common.modals.previewLinks.filterNeedsChange')}
-                    </button>
-                  ))}
+                  <button
+                    type='button'
+                    onClick={() => handleCopyLink(createdLink.token)}
+                    className={SECONDARY_BTN_CLASS}
+                    data-testid='copy-preview-link-btn'
+                  >
+                    {hasCopied ? (
+                      <Check className='size-3.5' aria-hidden='true' />
+                    ) : (
+                      <Copy className='size-3.5' aria-hidden='true' />
+                    )}
+                    <span>
+                      {hasCopied
+                        ? t('common.modals.previewLinks.copiedLinkBtn')
+                        : t('common.modals.previewLinks.copyLinkBtn')}
+                    </span>
+                  </button>
                 </div>
 
+                <div className='text-xs text-studio-ink-muted flex items-start gap-2'>
+                  <AlertTriangle
+                    className='size-4 shrink-0 mt-0.5 text-studio-warning'
+                    aria-hidden='true'
+                  />
+                  <div>
+                    <strong className='text-studio-ink'>
+                      {t('common.modals.previewLinks.securityWarningLabel')}
+                    </strong>{' '}
+                    {t('common.modals.previewLinks.securityWarningText')}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {linksError !== null && (
+              <Alert
+                tone='danger'
+                className='rounded-none'
+                title={t(
+                  'common.modals.previewLinks.linksLoadError',
+                  'Không tải được danh sách link',
+                )}
+                action={
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    className='rounded-none'
+                    onClick={() => void fetchLinks()}
+                  >
+                    {t('common.retry', 'Thử lại')}
+                  </Button>
+                }
+              >
+                {linksError}
+              </Alert>
+            )}
+
+            {/* Danh sách liên kết dạng dòng kẻ mảnh */}
+            <div>
+              <div className='flex items-center justify-between gap-2 border-b border-studio-ink pb-2'>
+                <h3 className='font-semibold text-xs text-studio-ink'>
+                  {t('common.modals.previewLinks.linksTableTitle')}
+                </h3>
                 <button
                   type='button'
-                  onClick={fetchFeedback}
-                  disabled={loadingFeedback}
-                  className='p-1 rounded hover:bg-studio-hover text-studio-ink-subtle hover:text-studio-ink transition-colors cursor-pointer'
-                  title={t('common.modals.previewLinks.reloadFeedbackTitle')}
+                  onClick={fetchLinks}
+                  disabled={loadingLinks}
+                  aria-label={t('common.modals.previewLinks.reloadTitle')}
+                  title={t('common.modals.previewLinks.reloadTitle')}
+                  className='size-8 rounded-none border border-studio-line-control hover:border-studio-ink inline-flex items-center justify-center text-studio-ink-muted hover:text-studio-ink cursor-pointer disabled:opacity-45 focus-ring'
                 >
                   <RefreshCw
-                    className={`w-3.5 h-3.5 ${loadingFeedback ? 'animate-spin text-studio-accent' : ''}`}
+                    className={`size-3.5 ${loadingLinks ? 'animate-spin text-studio-accent' : ''}`}
+                    aria-hidden='true'
                   />
                 </button>
               </div>
 
-              {feedbackError !== null && (
-                <Alert
-                  tone='danger'
-                  title={t(
-                    'common.modals.previewLinks.feedbackLoadError',
-                    'Không tải được phản hồi',
-                  )}
-                  action={
-                    <Button size='sm' variant='secondary' onClick={() => void fetchFeedback()}>
-                      {t('common.retry', 'Thử lại')}
-                    </Button>
-                  }
-                >
-                  {feedbackError}
-                </Alert>
-              )}
-
-              {/* Feedback List */}
-              {loadingFeedback ? (
-                <div className='py-12 text-center text-studio-ink-subtle'>
-                  <Spinner size='md' tone='brand' className='mx-auto mb-1' />
-                  <span>{t('common.modals.previewLinks.loadingFeedback')}</span>
+              {loadingLinks ? (
+                <div className='py-8 text-center text-studio-ink-muted flex flex-col items-center gap-2'>
+                  <Spinner size='md' tone='brand' />
+                  <span>{t('common.modals.previewLinks.loadingLinks')}</span>
                 </div>
-              ) : feedbacks.length === 0 ? (
-                <EmptyState
-                  size='sm'
-                  icon={<MessageSquare className='w-6 h-6' aria-hidden='true' />}
-                  title={t('common.modals.previewLinks.emptyFeedbackTitle')}
-                  description={t('common.modals.previewLinks.emptyFeedbackDesc')}
-                />
+              ) : links.length === 0 ? (
+                <p className='py-8 text-center text-studio-ink-muted border-b border-studio-line-soft'>
+                  {t('common.modals.previewLinks.emptyLinks')}
+                </p>
               ) : (
-                <div className='space-y-3'>
-                  {feedbacks.map((fb) => {
-                    const noteValue = triageNotes[fb.id] || '';
-                    const isTriaging = triagingId === fb.id;
-                    const pageNum =
-                      fb.pageNumber ?? (fb.pageId ? pageNumberById.get(fb.pageId) : undefined);
-                    const pageText =
-                      pageNum !== undefined
-                        ? t('common.modals.previewLinks.pageNum', { number: pageNum })
-                        : fb.pageId
-                          ? t('common.modals.previewLinks.pageId', { id: fb.pageId.slice(0, 6) })
-                          : null;
-                    const panelNum = fb.panelNumber ?? undefined;
-                    const panelText = fb.panelId
-                      ? panelNum !== undefined
-                        ? t('common.modals.previewLinks.panelNum', { number: panelNum })
-                        : t('common.modals.previewLinks.panelNum', {
-                            number: fb.panelId.slice(0, 6),
-                          })
-                      : null;
-                    const scopeLabel = panelText
-                      ? pageText
-                        ? `${panelText} (${pageText})`
-                        : panelText
-                      : (pageText ?? t('common.modals.previewLinks.wholeChapter'));
-                    const artworkVersion = fb.artworkVersionNumber ?? undefined;
+                <ul className='divide-y divide-studio-line-soft border-b border-studio-line-soft'>
+                  {links.map((item) => {
+                    const isExpired = new Date(item.expiresAt) < new Date();
+                    const isActive = item.status === 'Active' && !isExpired;
+                    const statusTone: StatusTextTone = isActive
+                      ? 'done'
+                      : item.status === 'Revoked'
+                        ? 'rework'
+                        : 'waiting';
+                    const statusLabel = isActive
+                      ? t('common.modals.previewLinks.statusActive')
+                      : item.status === 'Revoked'
+                        ? t('common.modals.previewLinks.statusRevoked')
+                        : t('common.modals.previewLinks.statusExpired');
 
                     return (
-                      <div
-                        key={fb.id}
-                        className='p-4 rounded-xl border border-studio-line-soft bg-studio-paper-pure space-y-3 hover:shadow-xs transition-shadow'
-                        data-testid={`feedback-item-${fb.id}`}
+                      <li
+                        key={item.id}
+                        className='py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5'
                       >
-                        <div className='flex items-center justify-between flex-wrap gap-2'>
-                          <div className='flex items-center gap-2'>
-                            <span className='px-2 py-0.5 rounded bg-studio-accent-soft border border-studio-accent-border text-studio-accent font-mono text-xs font-bold'>
-                              {scopeLabel}
+                        <div className='min-w-0 flex-1 space-y-1'>
+                          <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+                            <span className='font-semibold text-xs text-studio-ink break-all'>
+                              {item.recipientEmail}
                             </span>
-                            <span className='font-semibold text-studio-ink'>
-                              {fb.reviewerName ? `${fb.reviewerName} · ` : ''}
-                              {fb.recipientEmail}
-                            </span>
-                            {artworkVersion !== undefined && (
-                              <span className='text-xs font-mono text-studio-ink-subtle'>
-                                {t('common.modals.previewLinks.artworkVersion', {
-                                  version: artworkVersion,
-                                })}
-                              </span>
-                            )}
+                            <StatusText tone={statusTone}>{statusLabel}</StatusText>
                           </div>
-
-                          <div className='flex items-center gap-2'>
-                            <Badge
-                              size='sm'
-                              tone={
-                                fb.status === 'New'
-                                  ? 'warning'
-                                  : fb.status === 'Noted'
-                                    ? 'info'
-                                    : 'danger'
-                              }
-                              data-testid={`feedback-status-${fb.id}`}
-                            >
-                              {fb.status === 'New'
-                                ? t('common.modals.previewLinks.feedbackStatusNew')
-                                : fb.status === 'Noted'
-                                  ? t('common.modals.previewLinks.feedbackStatusNoted')
-                                  : t('common.modals.previewLinks.feedbackStatusNeedsChange')}
-                            </Badge>
-                            <span className='text-xs text-studio-ink-subtle font-mono'>
-                              {new Date(fb.createdAt).toLocaleString('vi-VN')}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Nội dung phản hồi */}
-                        <div className='p-3 bg-studio-hover border border-studio-line-soft rounded-lg text-xs text-studio-ink leading-relaxed'>
-                          &ldquo;{fb.message}&rdquo;
-                        </div>
-
-                        {/* Ghi chú triage đã có */}
-                        {fb.triageNote && (
-                          <Alert
-                            tone='info'
-                            title={t('common.modals.previewLinks.triageNoteLabel')}
-                          >
-                            {fb.triageNote}
-                            {fb.triagedAt && (
-                              <span className='font-mono ml-2'>
-                                ({new Date(fb.triagedAt).toLocaleString('vi-VN')})
-                              </span>
-                            )}
-                          </Alert>
-                        )}
-
-                        {/* Đã thành yêu cầu sửa (ô Lưới V3): không phân loại lại được (BE trả 409) */}
-                        {Boolean(fb.changeRequestId || fb.stageTaskId) && (
-                          <div
-                            className='pt-2 border-t border-studio-line-soft flex items-center gap-1.5 text-xs text-studio-success'
-                            data-testid={`feedback-cr-linked-${fb.id}`}
-                          >
-                            <CheckCircle2 className='w-3.5 h-3.5 text-studio-success' />
+                          <div className='flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-studio-ink-muted tabular-nums'>
                             <span>
-                              {fb.stageTaskId
-                                ? t('common.modals.previewLinks.crLinkedGrid')
-                                : t('common.modals.previewLinks.crLinkedLegacy')}
+                              {t('common.modals.previewLinks.colExpires')}:{' '}
+                              {formatDateTime(item.expiresAt, dateLocale)}
                             </span>
+                            <span aria-hidden='true'>·</span>
+                            <span>
+                              {t('common.modals.previewLinks.colAccess')}: {item.accessCount} /{' '}
+                              {item.deniedCount}
+                            </span>
+                            <span aria-hidden='true'>·</span>
+                            <span>
+                              {t('common.modals.previewLinks.colLastAccess')}:{' '}
+                              {item.lastAccessAt
+                                ? formatDateTime(item.lastAccessAt, dateLocale)
+                                : t('common.modals.previewLinks.notViewedYet')}
+                            </span>
+                            {(item.feedbackCount || 0) > 0 && (
+                              <>
+                                <span aria-hidden='true'>·</span>
+                                <span className='font-semibold text-studio-accent-text'>
+                                  {t('workspace.reader.preview.modalTabFeedback')}:{' '}
+                                  {item.feedbackCount}
+                                </span>
+                              </>
+                            )}
                           </div>
+                        </div>
+
+                        {canManageLinks && isActive && (
+                          <button
+                            type='button'
+                            onClick={() => handleRevokeLink(item.id)}
+                            disabled={revokingId === item.id}
+                            className='self-start sm:self-center rounded-none border border-studio-danger bg-studio-paper-pure hover:bg-studio-danger-soft text-studio-danger font-semibold text-xs px-3 py-1.5 inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-ring'
+                            data-testid={`revoke-link-btn-${item.id}`}
+                          >
+                            {revokingId === item.id
+                              ? t('common.modals.previewLinks.revokingBtn')
+                              : t('common.modals.previewLinks.revokeBtn')}
+                          </button>
                         )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
 
-                        {/* Triage Actions Form */}
-                        {!fb.changeRequestId && !fb.stageTaskId && (
-                          <div className='pt-2 border-t border-studio-line-soft flex flex-col sm:flex-row items-stretch sm:items-center gap-2'>
-                            <input
-                              type='text'
-                              value={noteValue}
-                              onChange={(e) =>
-                                setTriageNotes((prev) => ({ ...prev, [fb.id]: e.target.value }))
-                              }
-                              placeholder={
-                                fb.status === 'NeedsChange'
-                                  ? t('common.modals.previewLinks.triagePlaceholderRequired')
-                                  : t('common.modals.previewLinks.triagePlaceholderOptional')
-                              }
-                              className='flex-1 px-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs focus:outline-none focus:border-studio-accent'
-                              data-testid={`triage-note-input-${fb.id}`}
-                            />
+        {activeTab === 'feedback' && (
+          <div
+            role='tabpanel'
+            id={`${tabsIdPrefix}-panel-feedback`}
+            aria-labelledby={`${tabsIdPrefix}-tab-feedback`}
+            className='space-y-4'
+          >
+            {/* Filter Bar */}
+            <div className='flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-studio-line-soft'>
+              <div className='flex flex-wrap items-center gap-1.5'>
+                <span className='text-xs font-semibold text-studio-ink-muted mr-1'>
+                  {t('common.modals.previewLinks.filterStatusLabel')}
+                </span>
+                {(['ALL', 'New', 'Noted', 'NeedsChange'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type='button'
+                    onClick={() => setFilterStatus(st)}
+                    className={`px-2.5 py-1 rounded-none text-xs font-semibold border cursor-pointer focus-ring ${
+                      filterStatus === st
+                        ? 'bg-studio-ink text-studio-paper-pure border-studio-ink'
+                        : 'bg-studio-paper-pure hover:bg-studio-hover border-studio-line-control text-studio-ink-muted hover:text-studio-ink'
+                    }`}
+                    data-testid={`filter-feedback-${st}`}
+                  >
+                    {st === 'ALL'
+                      ? t('common.modals.previewLinks.filterAll')
+                      : st === 'New'
+                        ? t('workspace.reader.preview.modalFilterNew')
+                        : st === 'Noted'
+                          ? t('common.modals.previewLinks.filterNoted')
+                          : t('common.modals.previewLinks.filterNeedsChange')}
+                  </button>
+                ))}
+              </div>
 
-                            <div className='flex items-center gap-1.5 shrink-0'>
-                              <button
-                                type='button'
-                                disabled={isTriaging}
-                                onClick={() => handleTriage(fb.id, 'Noted')}
-                                className='px-3 py-1.5 rounded-lg bg-studio-mint-soft hover:bg-studio-mint-soft border border-studio-success/40 text-studio-success font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50'
-                                data-testid={`triage-noted-btn-${fb.id}`}
-                              >
-                                {t('common.modals.previewLinks.triageNotedBtn')}
-                              </button>
+              <button
+                type='button'
+                onClick={fetchFeedback}
+                disabled={loadingFeedback}
+                aria-label={t('common.modals.previewLinks.reloadFeedbackTitle')}
+                title={t('common.modals.previewLinks.reloadFeedbackTitle')}
+                className='size-8 rounded-none border border-studio-line-control hover:border-studio-ink inline-flex items-center justify-center text-studio-ink-muted hover:text-studio-ink cursor-pointer disabled:opacity-45 focus-ring'
+              >
+                <RefreshCw
+                  className={`size-3.5 ${loadingFeedback ? 'animate-spin text-studio-accent' : ''}`}
+                  aria-hidden='true'
+                />
+              </button>
+            </div>
 
-                              <button
-                                type='button'
-                                disabled={isTriaging || !noteValue.trim()}
-                                onClick={() => handleTriage(fb.id, 'NeedsChange')}
-                                className='px-3 py-1.5 rounded-lg bg-studio-accent-soft hover:bg-studio-accent-soft border border-studio-accent-border text-studio-accent-text font-semibold text-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
-                                title={
-                                  !noteValue.trim()
-                                    ? t('common.modals.previewLinks.triageNeedsChangeTitleDisabled')
-                                    : t('common.modals.previewLinks.triageNeedsChangeTitleEnabled')
-                                }
-                                data-testid={`triage-needschange-btn-${fb.id}`}
-                              >
-                                {t('common.modals.previewLinks.triageNeedsChangeBtn')}
-                              </button>
-                            </div>
-                          </div>
-                        )}
+            {feedbackError !== null && (
+              <Alert
+                tone='danger'
+                className='rounded-none'
+                title={t('common.modals.previewLinks.feedbackLoadError', 'Không tải được phản hồi')}
+                action={
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    className='rounded-none'
+                    onClick={() => void fetchFeedback()}
+                  >
+                    {t('common.retry', 'Thử lại')}
+                  </Button>
+                }
+              >
+                {feedbackError}
+              </Alert>
+            )}
 
-                        {/* Gợi ý mở lại chương khi phản hồi là NeedsChange (chỉ chương Approved mới mở lại được) */}
-                        {!fb.changeRequestId &&
-                          !fb.stageTaskId &&
-                          (fb.status === 'NeedsChange' || noteValue) &&
-                          isApproved &&
-                          onReopenChapter && (
-                            <Alert
-                              tone='warning'
-                              icon={<Lightbulb className='size-4' />}
-                              action={
-                                <Button
-                                  size='sm'
-                                  variant='warning'
-                                  leadingIcon={<RotateCcw aria-hidden='true' />}
-                                  onClick={() =>
-                                    onReopenChapter(fb.triageNote || noteValue || fb.message)
-                                  }
-                                  data-testid={`reopen-chapter-from-feedback-btn-${fb.id}`}
-                                >
-                                  {t('common.modals.previewLinks.reopenBtn')}
-                                </Button>
-                              }
-                            >
-                              {t('common.modals.previewLinks.reopenHint')}
-                            </Alert>
+            {/* Feedback List */}
+            {loadingFeedback ? (
+              <div className='py-12 text-center text-studio-ink-muted flex flex-col items-center gap-2'>
+                <Spinner size='md' tone='brand' />
+                <span>{t('common.modals.previewLinks.loadingFeedback')}</span>
+              </div>
+            ) : feedbacks.length === 0 ? (
+              <div className='py-10 text-center space-y-1 border-b border-studio-line-soft'>
+                <p className='text-sm font-semibold text-studio-ink'>
+                  {t('common.modals.previewLinks.emptyFeedbackTitle')}
+                </p>
+                <p className='text-xs text-studio-ink-muted'>
+                  {t('common.modals.previewLinks.emptyFeedbackDesc')}
+                </p>
+              </div>
+            ) : (
+              <div className='divide-y divide-studio-line-soft border-b border-studio-line-soft'>
+                {feedbacks.map((fb) => {
+                  const noteValue = triageNotes[fb.id] || '';
+                  const isTriaging = triagingId === fb.id;
+                  const pageNum =
+                    fb.pageNumber ?? (fb.pageId ? pageNumberById.get(fb.pageId) : undefined);
+                  const pageText =
+                    pageNum !== undefined
+                      ? t('common.modals.previewLinks.pageNum', { number: pageNum })
+                      : fb.pageId
+                        ? t('common.modals.previewLinks.pageId', { id: fb.pageId.slice(0, 6) })
+                        : null;
+                  const panelNum = fb.panelNumber ?? undefined;
+                  const panelText = fb.panelId
+                    ? panelNum !== undefined
+                      ? t('common.modals.previewLinks.panelNum', { number: panelNum })
+                      : t('common.modals.previewLinks.panelNum', {
+                          number: fb.panelId.slice(0, 6),
+                        })
+                    : null;
+                  const scopeLabel = panelText
+                    ? pageText
+                      ? `${panelText} (${pageText})`
+                      : panelText
+                    : (pageText ?? t('common.modals.previewLinks.wholeChapterLower'));
+                  const artworkVersion = fb.artworkVersionNumber ?? undefined;
+                  const fbTone: StatusTextTone =
+                    fb.status === 'New' ? 'todo' : fb.status === 'Noted' ? 'done' : 'rework';
+
+                  return (
+                    <div
+                      key={fb.id}
+                      className='py-4 space-y-3'
+                      data-testid={`feedback-item-${fb.id}`}
+                    >
+                      <div className='flex items-start justify-between flex-wrap gap-2'>
+                        <div className='flex flex-wrap items-center gap-2 min-w-0'>
+                          <span className='px-1.5 py-0.5 border border-studio-line bg-studio-paper-warm text-studio-ink font-mono text-xs font-semibold'>
+                            {scopeLabel}
+                          </span>
+                          <span className='font-semibold text-studio-ink break-all'>
+                            {fb.reviewerName ? `${fb.reviewerName} · ` : ''}
+                            {fb.recipientEmail}
+                          </span>
+                          {artworkVersion !== undefined && (
+                            <span className='text-xs font-mono text-studio-ink-subtle'>
+                              {t('common.modals.previewLinks.artworkVersion', {
+                                version: artworkVersion,
+                              })}
+                            </span>
                           )}
+                        </div>
 
-                        {/* 5.7: chương đã mở lại → chuyển phản hồi thành yêu cầu sửa của một việc (ô Lưới V3) */}
-                        {!fb.changeRequestId &&
-                          !fb.stageTaskId &&
-                          fb.status === 'NeedsChange' &&
-                          isInProduction && (
-                            <div className='p-2.5 bg-studio-accent-soft/70 border border-studio-accent-border rounded-lg flex flex-col sm:flex-row sm:items-center gap-2 text-studio-accent-text'>
-                              <label
-                                htmlFor={`cr-assignment-${fb.id}`}
-                                className='text-xs shrink-0'
-                              >
-                                {t('common.modals.previewLinks.assignCrLabel')}
-                              </label>
+                        <div className='flex items-center gap-3 shrink-0'>
+                          <StatusText tone={fbTone} data-testid={`feedback-status-${fb.id}`}>
+                            {fb.status === 'New'
+                              ? t('common.modals.previewLinks.feedbackStatusNew')
+                              : fb.status === 'Noted'
+                                ? t('common.modals.previewLinks.feedbackStatusNoted')
+                                : t('common.modals.previewLinks.feedbackStatusNeedsChange')}
+                          </StatusText>
+                          <span className='text-xs text-studio-ink-subtle tabular-nums'>
+                            {formatDateTime(fb.createdAt, dateLocale)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Nội dung phản hồi */}
+                      <p className='text-xs text-studio-ink leading-relaxed whitespace-pre-wrap break-words'>
+                        {fb.message}
+                      </p>
+
+                      {/* Ghi chú triage đã có */}
+                      {fb.triageNote && (
+                        <p className='text-xs text-studio-ink-muted leading-relaxed'>
+                          <span className='font-semibold text-studio-ink mr-1.5'>
+                            {t('common.modals.previewLinks.triageNoteLabel')}
+                          </span>
+                          <span>{fb.triageNote}</span>
+                          {fb.triagedAt && (
+                            <span className='tabular-nums ml-2 text-studio-ink-subtle'>
+                              · {formatDateTime(fb.triagedAt, dateLocale)}
+                            </span>
+                          )}
+                        </p>
+                      )}
+
+                      {/* Đã thành yêu cầu sửa (ô Lưới V3): không phân loại lại được (BE trả 409) */}
+                      {Boolean(fb.changeRequestId || fb.stageTaskId) && (
+                        <div className='pt-1' data-testid={`feedback-cr-linked-${fb.id}`}>
+                          <StatusText tone='done'>
+                            {fb.stageTaskId
+                              ? t('common.modals.previewLinks.crLinkedGrid')
+                              : t('common.modals.previewLinks.crLinkedLegacy')}
+                          </StatusText>
+                        </div>
+                      )}
+
+                      {/* Triage Actions Form */}
+                      {!fb.changeRequestId && !fb.stageTaskId && (
+                        <div className='flex flex-col sm:flex-row items-stretch sm:items-center gap-2'>
+                          <input
+                            type='text'
+                            value={noteValue}
+                            onChange={(e) =>
+                              setTriageNotes((prev) => ({ ...prev, [fb.id]: e.target.value }))
+                            }
+                            placeholder={
+                              fb.status === 'NeedsChange'
+                                ? t('common.modals.previewLinks.triagePlaceholderRequired')
+                                : t('common.modals.previewLinks.triagePlaceholderOptional')
+                            }
+                            className={`${INPUT_CLASS} flex-1`}
+                            data-testid={`triage-note-input-${fb.id}`}
+                          />
+
+                          <div className='flex flex-wrap items-center gap-2 shrink-0'>
+                            <button
+                              type='button'
+                              disabled={isTriaging}
+                              onClick={() => handleTriage(fb.id, 'Noted')}
+                              className={SECONDARY_BTN_CLASS}
+                              data-testid={`triage-noted-btn-${fb.id}`}
+                            >
+                              {t('workspace.reader.preview.modalTriageNoted')}
+                            </button>
+
+                            <button
+                              type='button'
+                              disabled={isTriaging || !noteValue.trim()}
+                              onClick={() => handleTriage(fb.id, 'NeedsChange')}
+                              className={SECONDARY_BTN_CLASS}
+                              title={
+                                !noteValue.trim()
+                                  ? t('common.modals.previewLinks.triageNeedsChangeTitleDisabled')
+                                  : t('common.modals.previewLinks.triageNeedsChangeTitleEnabled')
+                              }
+                              data-testid={`triage-needschange-btn-${fb.id}`}
+                            >
+                              {t('common.modals.previewLinks.triageNeedsChangeBtn')}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Gợi ý mở lại chương khi phản hồi là NeedsChange (chỉ chương Approved mới mở lại được) */}
+                      {!fb.changeRequestId &&
+                        !fb.stageTaskId &&
+                        (fb.status === 'NeedsChange' || noteValue) &&
+                        isApproved &&
+                        onReopenChapter && (
+                          <div className='border border-studio-line bg-studio-paper-warm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2'>
+                            <span className='text-xs text-studio-ink-muted'>
+                              {t('common.modals.previewLinks.reopenHint')}
+                            </span>
+                            <button
+                              type='button'
+                              onClick={() =>
+                                onReopenChapter(fb.triageNote || noteValue || fb.message)
+                              }
+                              className={SECONDARY_BTN_CLASS}
+                              data-testid={`reopen-chapter-from-feedback-btn-${fb.id}`}
+                            >
+                              <RotateCcw className='size-3.5' aria-hidden='true' />
+                              <span>{t('common.modals.previewLinks.reopenBtn')}</span>
+                            </button>
+                          </div>
+                        )}
+
+                      {/* 5.7: chương đã mở lại → chuyển phản hồi thành yêu cầu sửa của một việc (ô Lưới V3) */}
+                      {!fb.changeRequestId &&
+                        !fb.stageTaskId &&
+                        fb.status === 'NeedsChange' &&
+                        isInProduction && (
+                          <div className='border border-studio-line bg-studio-paper-warm p-3 space-y-2'>
+                            <label
+                              htmlFor={`cr-assignment-${fb.id}`}
+                              className='block text-xs font-semibold text-studio-ink'
+                            >
+                              {t('common.modals.previewLinks.assignCrLabel')}
+                            </label>
+                            <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
                               <select
                                 id={`cr-assignment-${fb.id}`}
                                 value={crAssignment[fb.id] || ''}
                                 onChange={(e) =>
                                   setCrAssignment((prev) => ({ ...prev, [fb.id]: e.target.value }))
                                 }
-                                className='flex-1 min-w-0 px-2 py-1.5 bg-studio-paper-pure border border-studio-accent-border rounded-lg text-xs focus:outline-none focus:border-studio-accent'
+                                className={`${INPUT_CLASS} flex-1 min-w-0`}
                                 data-testid={`cr-assignment-select-${fb.id}`}
                               >
                                 <option value=''>
@@ -990,7 +978,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                                 onClick={() =>
                                   handleCreateChangeRequest(fb.id, crAssignment[fb.id])
                                 }
-                                className='px-3 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accent-hover disabled:opacity-50 text-studio-accent-ink font-semibold text-xs flex items-center gap-1 shrink-0 transition-colors cursor-pointer'
+                                className={SECONDARY_BTN_CLASS}
                                 data-testid={`create-cr-from-feedback-btn-${fb.id}`}
                               >
                                 {creatingCrId === fb.id && (
@@ -999,15 +987,15 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                                 <span>{t('common.modals.previewLinks.createCrBtn')}</span>
                               </button>
                             </div>
-                          )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+                          </div>
+                        )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </Modal>
   );
