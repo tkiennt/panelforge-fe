@@ -406,7 +406,8 @@
       "noResultDescStatus": "Try clearing the status filter, another genre or another keyword.",
       "newBadge": "New",
       "studiosHeading": "Series by studio",
-      "studiosDesc": "{count} studios publishing on PanelForge",
+      "studiosDesc": "The latest series from each studio on PanelForge",
+      "moreStudios": "More studios",
       "continueAction": "Continue",
       "readBtn": "Read"
     },

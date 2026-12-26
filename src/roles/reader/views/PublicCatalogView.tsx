@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
@@ -30,7 +30,7 @@ import { ContinueReadingRow } from '../components/ContinueReadingRow';
 import { CreatorPlansBanner } from '../components/CreatorPlansBanner';
 import { FilterTabs } from '../components/FilterTabs';
 import { formatGenre } from '../genreLabel';
-import { EmptyState, Pagination, Skeleton, Tabs } from '@/shared/ui';
+import { EmptyState, Pagination, Pressable, Skeleton, Tabs } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { readerLibraryService, type ReaderLibraryDto } from '@/services/readerLibrary.service';
 import { useReaderContext } from '../layout/readerContext';
@@ -88,6 +88,14 @@ export const PublicCatalogView: React.FC = () => {
   const tabParam = searchParams.get('tab') as CatalogTab | null;
   const tab: CatalogTab = tabParam && CATALOG_TABS.includes(tabParam) ? tabParam : 'home';
   const catalogBackTo = tab === 'home' ? '/catalog' : `/catalog?tab=${tab}`;
+  // Sang tab khác bằng link giữa trang thì về đầu trang; nút Back để trình duyệt tự khôi phục vị trí.
+  const navigationType = useNavigationType();
+  const shownTab = useRef(tab);
+  useEffect(() => {
+    if (shownTab.current === tab) return;
+    shownTab.current = tab;
+    if (navigationType !== 'POP') window.scrollTo({ top: 0 });
+  }, [tab, navigationType]);
   // Mốc "bây giờ" cho nhãn thời gian, chốt lại mỗi lần tải trang chủ để render thuần.
   const [now, setNow] = useState(() => new Date());
 
@@ -134,6 +142,8 @@ export const PublicCatalogView: React.FC = () => {
   const [browseRetry, setBrowseRetry] = useState(0);
 
   const [rankingPeriod, setRankingPeriod] = useState<RankingPeriod>('week');
+
+  const [studioLimit, setStudioLimit] = useState(HOME_STUDIO_LIMIT);
 
   const [library, setLibrary] = useState<ReaderLibraryDto | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -595,37 +605,60 @@ export const PublicCatalogView: React.FC = () => {
         {studios.length > 1 && homeList.length > 2 && (
           <section className='pf-studios'>
             <h2>{t('workspace.reader.catalog.studiosHeading')}</h2>
-            <p>{t('workspace.reader.catalog.studiosDesc', { count: studios.length })}</p>
+            <p>{t('workspace.reader.catalog.studiosDesc')}</p>
             <Reveal>
               <div className='pf-studio-list'>
-                {studios.slice(0, HOME_STUDIO_LIMIT).map((studio) => (
-                  <section
-                    key={studio.studioName}
-                    className='pf-studio'
-                    style={
-                      { '--studio-weight': Math.min(studio.items.length, 5) } as React.CSSProperties
-                    }
-                  >
+                {studios.slice(0, studioLimit).map(({ studioName, items: [newest] }) => (
+                  <article key={studioName} className='pf-studio'>
                     <div className='pf-studio-head'>
-                      <h3>{studio.studioName || t('workspace.reader.catalog.unknownStudio')}</h3>
-                      <small>
-                        {t('workspace.reader.catalog.seriesCount', { count: studio.items.length })}
-                      </small>
+                      <h3>{studioName || t('workspace.reader.catalog.unknownStudio')}</h3>
+                      {studioName && (
+                        <Link
+                          className='pf-home-link'
+                          to={'/catalog?tab=browse&q=' + encodeURIComponent(studioName)}
+                          aria-label={t('workspace.reader.catalog.seeAll') + ' · ' + studioName}
+                        >
+                          {t('workspace.reader.catalog.seeAll')}
+                          <ArrowRight size={15} aria-hidden='true' />
+                        </Link>
+                      )}
                     </div>
-                    <ul className='pf-studio-covers'>
-                      {studio.items.map((item) => (
-                        <li key={item.id}>
-                          <Link to={catalogSeriesPath(item.id)} state={{ catalogBackTo }}>
-                            <SeriesCover title={item.title} coverUrl={item.coverUrl} />
-                            <strong>{item.title}</strong>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
+                    <Link
+                      className='pf-studio-newest'
+                      to={catalogSeriesPath(newest.id)}
+                      state={{ catalogBackTo }}
+                    >
+                      <span className='pf-studio-art'>
+                        <SeriesCover title={newest.title} coverUrl={newest.coverUrl} />
+                      </span>
+                      <span className='pf-studio-info'>
+                        <strong>{newest.title}</strong>
+                        <small>
+                          {[
+                            formatGenre(newest.genre, lang),
+                            t('workspace.reader.catalog.publishedChaptersCount', {
+                              count: newest.publishedChapterCount,
+                            }),
+                            updatedAgo(newest.latestPublishedAt),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </small>
+                        {newest.synopsis && <span>{newest.synopsis}</span>}
+                      </span>
+                    </Link>
+                  </article>
                 ))}
               </div>
             </Reveal>
+            {studios.length > studioLimit && (
+              <Pressable
+                className='pf-studio-more'
+                onClick={() => setStudioLimit((limit) => limit + HOME_STUDIO_LIMIT)}
+              >
+                {t('workspace.reader.catalog.moreStudios')}
+              </Pressable>
+            )}
           </section>
         )}
 

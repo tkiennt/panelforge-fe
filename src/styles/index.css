@@ -5,6 +5,18 @@
 @import './modules/studio-header.css';
 @import './modules/studio-buttons.css';
 
+/* Nét tốc độ mực đen phía sau bìa truyện ở các khung lớn (trang chủ, khu độc giả); luôn trên nền trắng. */
+:root {
+  --comic-rays:
+    radial-gradient(circle, white 34%, transparent 72%),
+    repeating-conic-gradient(
+      rgb(26 26 26) 0 0.7deg,
+      white 0.8deg 4deg,
+      rgb(26 26 26) 4.1deg 4.4deg,
+      white 4.5deg 9deg
+    );
+}
+
 /* dark: chỉ bật khi chọn data-theme="dark" (cùng quy ước với studio-tokens.css), không theo chế độ tối của hệ điều hành */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 @custom-variant v3 (&:where([data-kit='v3'] *));

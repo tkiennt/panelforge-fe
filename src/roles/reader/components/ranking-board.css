@@ -1,8 +1,5 @@
 /* Trang xếp hạng xếp như một trang truyện chia ô, theo .shelf-panel của trang chủ (home.css). */
 [data-catalog='true'] .pf-rank {
-  --dots: radial-gradient(color-mix(in srgb, var(--pen) 18%, transparent) 1.3px, transparent 1.5px)
-    0 0/9px 9px var(--tint);
-
   svg {
     flex: none;
   }
@@ -76,13 +73,16 @@
     padding: 28px;
     overflow: hidden;
     border-right: 3px solid var(--pen);
-    background: var(--dots);
+    background: var(--tint);
   }
   .pf-rank-cover-link {
     display: block;
     width: 100%;
     max-width: 140px;
     transform: rotate(-4deg);
+  }
+  [data-place='1'] .pf-rank-feature-art {
+    background: var(--comic-rays);
   }
   [data-place='1'] .pf-rank-cover-link {
     max-width: 236px;
@@ -327,7 +327,7 @@
   .pf-rank-side-panel .pf-rank-note {
     flex: 1;
     min-height: 120px;
-    background: var(--dots);
+    background: var(--tint);
   }
 
   /* Chưa đủ số liệu thịnh hành: thu thành một dải, truyện mới phát hành trải hết hàng. */
@@ -359,7 +359,7 @@
         flex: 1;
         grid-auto-flow: column;
         grid-auto-columns: minmax(0, 1fr);
-        background: var(--dots);
+        background: var(--tint);
       }
       .pf-rank-side-list > * {
         border: 0;

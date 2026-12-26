@@ -406,7 +406,8 @@
       "noResultDescStatus": "Thử bỏ lọc trạng thái, đổi thể loại hoặc từ khoá khác.",
       "newBadge": "Mới",
       "studiosHeading": "Truyện theo Studio",
-      "studiosDesc": "{count} Studio đang phát hành truyện trên PanelForge",
+      "studiosDesc": "Truyện mới nhất của từng Studio trên PanelForge",
+      "moreStudios": "Xem thêm Studio",
       "continueAction": "Đọc tiếp",
       "readBtn": "Đọc"
     },

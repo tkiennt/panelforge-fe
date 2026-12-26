@@ -227,11 +227,7 @@
     padding: 28px;
     overflow: hidden;
     border-right: 3px solid var(--pen);
-    background: radial-gradient(
-        color-mix(in srgb, var(--pen) 18%, transparent) 1.3px,
-        transparent 1.5px
-      )
-      0 0/9px 9px var(--tint);
+    background: var(--comic-rays);
   }
   .pf-series-cover {
     max-width: 230px;

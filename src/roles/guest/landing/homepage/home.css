@@ -482,11 +482,7 @@
   padding: 28px;
   overflow: hidden;
   border-right: 3px solid var(--control-ink);
-  background: radial-gradient(
-      color-mix(in srgb, var(--control-ink) 18%, transparent) 1.3px,
-      transparent 1.5px
-    )
-    0 0/9px 9px var(--tint);
+  background: var(--comic-rays);
 }
 .pf-home .shelf-art .shelf-cover {
   max-width: 236px;

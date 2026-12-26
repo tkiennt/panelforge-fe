@@ -4,6 +4,9 @@
   --chapter-accent: #f97316;
   --chapter-action: #c84b11;
   --chapter-action-hover: #b03e0b;
+  --chapter-soft: #fff4ec;
+  --chapter-soft-border: #fbd5b8;
+  --chapter-radius: 0;
   --chapter-font: 'Be Vietnam Pro', 'Inter', system-ui, sans-serif;
   --font-sans: var(--chapter-font);
   --font-heading: var(--chapter-font);
@@ -13,12 +16,12 @@
   --studio-accent-hover: var(--chapter-action);
   --studio-accent-dark: var(--chapter-action-hover);
   --studio-accent-text: var(--chapter-action-hover);
-  --studio-accent-soft: #fff4ec;
-  --studio-accent-border: #fbd5b8;
+  --studio-accent-soft: var(--chapter-soft);
+  --studio-accent-border: var(--chapter-soft-border);
   --studio-action: var(--chapter-action);
   --studio-action-hover: var(--chapter-action-hover);
   --studio-focus-outline: var(--chapter-action);
-  --studio-radius-lg: 0;
+  --studio-radius-lg: var(--chapter-radius);
 }
 
 .pf-chapter-reader {
@@ -44,7 +47,7 @@
   color-scheme: dark;
 }
 
-/* Phần giấy trắng: cùng mực, viền và nền chấm với khung truyện ở trang chủ (home.css .shelf-panel). */
+/* Phần giấy trắng: cùng mực và viền với khung truyện ở trang chủ (home.css .shelf-panel). */
 :is(.pf-chapter-header, .pf-chapter-end, .pf-chapter-lock) {
   --chapter-panel: white;
   --chapter-fg: var(--studio-ink);
@@ -52,11 +55,6 @@
   --chapter-border: var(--studio-ink);
   --chapter-hover: var(--studio-accent-soft);
   --chapter-line: var(--studio-accent-border);
-  --chapter-dots: radial-gradient(
-      color-mix(in srgb, var(--studio-ink) 18%, transparent) 1.3px,
-      transparent 1.5px
-    )
-    0 0/9px 9px var(--studio-accent-soft);
 
   background: white;
   color: var(--chapter-fg);
@@ -343,7 +341,7 @@ a.pf-chapter-title:hover {
   overflow: hidden;
   padding: 28px;
   border-right: 3px solid var(--chapter-border);
-  background: var(--chapter-dots);
+  background: var(--comic-rays);
 }
 .pf-chapter-cover {
   max-width: 200px;
@@ -445,7 +443,7 @@ a.pf-chapter-title:hover {
   display: grid;
   place-items: center;
   padding: clamp(1.5rem, 6vw, 3.5rem) 1rem;
-  background: var(--chapter-dots);
+  background: var(--studio-accent-soft);
 }
 .pf-chapter-lock > div {
   display: grid;
