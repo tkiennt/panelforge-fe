@@ -86,15 +86,12 @@
 :is(.pf-home, .pf-sitebar) .ink-art .paper {
   fill: #fff;
 }
-:is(.pf-home, .pf-sitebar)
-  :is(form, .btn, .read, .login, .filters label, .langs-pick button) {
+:is(.pf-home, .pf-sitebar) :is(form, .btn, .read, .login, .filters label, .langs-pick button) {
   position: relative;
   isolation: isolate;
 }
 :is(.pf-home, .pf-sitebar) form:focus-within .pen,
-:is(.pf-home, .pf-sitebar)
-  :is(.btn, .read, .filters label, .langs-pick button):hover
-  .pen,
+:is(.pf-home, .pf-sitebar) :is(.btn, .read, .filters label, .langs-pick button):hover .pen,
 :is(.pf-home, .pf-sitebar) .filters label:focus-within .pen {
   fill: var(--action);
   stroke: var(--action);
@@ -184,8 +181,10 @@
   gap: 8px;
   height: 44px;
   padding: 0 18px;
+  border: 2px solid var(--control-ink, var(--ink));
   border-radius: 4px;
-  background: var(--control-ink, var(--ink));
+  background: var(--action);
+  box-shadow: 2px 2px var(--control-ink, var(--ink));
   color: var(--color-white, white);
   font-size: 15px;
   font-weight: 700;
@@ -194,8 +193,18 @@
   width: 18px;
   height: 18px;
 }
+/* Cùng kiểu với nút cam trong trang: đè nhẹ xuống khi trỏ vào và khi bấm. */
+.pf-sitebar .studio-link {
+  transition: transform 0.14s;
+}
 .pf-sitebar .studio-link:hover {
-  background: var(--action);
+  transform: translate(1px, 1px);
+  background: var(--orange-text);
+  box-shadow: 1px 1px var(--control-ink);
+}
+.pf-sitebar .studio-link:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 .pf-sitebar :is(.studio-link, .site-language button):focus-visible {
   outline: 2px solid var(--action);
@@ -333,7 +342,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pf-sitebar :is(.ink-line, .ink-art path) {
+  .pf-sitebar :is(.ink-line, .ink-art path, .studio-link) {
     transition: none;
   }
 }
