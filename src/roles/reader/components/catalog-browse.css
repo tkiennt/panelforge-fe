@@ -1,0 +1,139 @@
+/* Trang Tất cả truyện: mỗi truyện một khung cao bằng nhau, bảng xếp hạng là một dải ngang cuối trang
+   nên lưới luôn dùng hết chiều rộng dù có bao nhiêu truyện. */
+[data-catalog='true'] .pf-reader-tab-panel[data-tab='browse'] {
+  .pf-catalog-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .pf-catalog-columns .pf-comic-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 20px;
+  }
+  /* 5 truyện vừa một hàng; dư đúng 1 truyện thì chia 5 cột để hàng cuối không lẻ loi. */
+  .pf-catalog-columns .pf-comic-grid:has(> :is(:nth-child(5), :nth-child(6n + 7)):last-child) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .pf-comic {
+    border: 3px solid var(--pen);
+    background: white;
+  }
+  .pf-comic > button:first-child {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-bottom: 12px;
+  }
+  .pf-comic > button:first-child > div {
+    border: 0;
+    border-bottom: 3px solid var(--pen);
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+  }
+  .pf-comic :is(strong, small) {
+    padding-inline: 12px;
+  }
+  .pf-comic strong {
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  .pf-comic-tag {
+    top: 0;
+    left: 0;
+    padding: 3px 8px;
+    border: 0;
+    border-radius: 0;
+    background: var(--pen);
+    color: white;
+    font-weight: 800;
+  }
+  .pf-comic:hover {
+    box-shadow: 5px 5px 0 var(--pen);
+  }
+
+  .pf-mini-ranking {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 24px;
+    border: 3px solid var(--pen);
+    background: white;
+  }
+  .pf-mini-ranking > .pf-home-panel-head {
+    display: contents;
+  }
+  .pf-mini-ranking h2 {
+    padding: 12px 0 12px 20px;
+  }
+  .pf-mini-ranking [role='tablist'] {
+    justify-self: end;
+    margin: 0;
+    padding-right: 20px;
+  }
+  .pf-mini-ranking > :last-child {
+    grid-column: 1/-1;
+    border-top: 3px solid var(--pen);
+  }
+  .pf-mini-ranking > p {
+    padding: 24px 20px;
+    background: var(--tint);
+    color: var(--soft);
+    text-align: center;
+  }
+  .pf-mini-ranking ol {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .pf-mini-ranking li + li {
+    border-left: 1px solid var(--line);
+  }
+  .pf-mini-ranking li button {
+    height: 100%;
+    padding: 14px 16px;
+    border: 0;
+    gap: 12px;
+  }
+
+  @media (max-width: 1180px) {
+    .pf-catalog-columns .pf-comic-grid,
+    .pf-catalog-columns .pf-comic-grid:has(> :is(:nth-child(5), :nth-child(6n + 7)):last-child) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .pf-mini-ranking ol {
+      grid-auto-flow: row;
+    }
+    .pf-mini-ranking li + li {
+      border-top: 1px solid var(--line);
+      border-left: 0;
+    }
+  }
+  @media (max-width: 860px) {
+    .pf-catalog-columns .pf-comic-grid,
+    .pf-catalog-columns .pf-comic-grid:has(> :is(:nth-child(5), :nth-child(6n + 7)):last-child) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+  }
+  @media (max-width: 680px) {
+    .pf-catalog-columns .pf-comic-grid,
+    .pf-catalog-columns .pf-comic-grid:has(> :is(:nth-child(5), :nth-child(6n + 7)):last-child) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .pf-mini-ranking {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .pf-mini-ranking h2 {
+      padding-left: 14px;
+    }
+    .pf-mini-ranking .pf-home-link {
+      padding-right: 14px;
+    }
+    .pf-mini-ranking [role='tablist'] {
+      grid-column: 1/-1;
+      justify-self: start;
+      padding-inline: 14px;
+    }
+  }
+}

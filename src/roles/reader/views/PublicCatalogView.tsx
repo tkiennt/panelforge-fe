@@ -45,6 +45,7 @@ import {
   RankingPeriod,
   sortByLatestUpdate,
 } from '../components/catalogSections';
+import '../components/catalog-browse.css';
 
 type CatalogTab = 'home' | 'updates' | 'ranking' | 'browse';
 const CATALOG_TABS: CatalogTab[] = ['home', 'updates', 'ranking', 'browse'];
@@ -61,6 +62,8 @@ const RECENT_CHAPTERS_PER_SERIES = 3;
 const HOME_STUDIO_LIMIT = 4;
 const SUGGEST_THRESHOLD = 6;
 const SUGGEST_COUNT = 12;
+/** Dưới số này thì hàng gợi ý trông lẻ loi, nên không hiện. */
+const SUGGEST_MIN = 3;
 const BROWSE_STATUSES: { id: PublicCatalogStatus; label: string }[] = [
   { id: 'all', label: 'workspace.reader.catalog.statusAll' },
   { id: 'ongoing', label: 'workspace.reader.catalog.statusOngoing' },
@@ -733,7 +736,7 @@ export const PublicCatalogView: React.FC = () => {
           ) : !browseResult ? (
             <div className={browseGridClass}>
               {Array.from({ length: 6 }, (_, i) => (
-                <Skeleton key={i} className='h-32 w-full rounded-xl' />
+                <Skeleton key={i} className='aspect-[3/5] w-full rounded-none' />
               ))}
             </div>
           ) : (
@@ -781,7 +784,7 @@ export const PublicCatalogView: React.FC = () => {
               className='pf-pagination border-t-0'
             />
           )}
-          {!browseResult?.failed && suggestions.length > 0 && (
+          {!browseResult?.failed && suggestions.length >= SUGGEST_MIN && (
             <section
               className='pf-browse-results pt-2'
               aria-busy={browseLoading}

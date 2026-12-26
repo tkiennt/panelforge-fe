@@ -113,25 +113,19 @@ export const ReaderLibraryView: React.FC = () => {
   const card = (info: SeriesInfo, caption?: React.ReactNode, list?: LibraryList) => {
     const { id } = info;
     return (
-      <li key={id} className='relative'>
-        <Link
-          to={catalogSeriesPath(id)}
-          state={{ catalogBackTo: '/catalog/library' }}
-          className='group flex flex-col gap-2'
-        >
-          <SeriesCover title={info.title} coverUrl={info.coverUrl} className='shadow-xs' />
-          <div className='min-w-0'>
-            <p className='truncate text-sm font-semibold text-studio-ink group-hover:text-studio-accent-hover'>
-              {info.title}
-            </p>
-            <p className='truncate text-xs text-studio-ink-subtle'>{caption ?? info.studioName}</p>
+      <li key={id} className='pf-library-card'>
+        <Link to={catalogSeriesPath(id)} state={{ catalogBackTo: '/catalog/library' }}>
+          <SeriesCover title={info.title} coverUrl={info.coverUrl} />
+          <div>
+            <strong>{info.title}</strong>
+            <small>{caption ?? info.studioName}</small>
           </div>
         </Link>
         {list && (
           <button
             type='button'
             onClick={() => void remove(list, id)}
-            className='absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-studio-paper-pure/90 text-studio-ink-muted shadow-xs hover:text-rose-700'
+            className='pf-library-remove'
             aria-label={t('workspace.reader.library.remove', { title: info.title })}
           >
             <X className='w-4 h-4' aria-hidden='true' />
@@ -156,9 +150,9 @@ export const ReaderLibraryView: React.FC = () => {
         </Alert>
       )}
       {(!library || !series) && !error ? (
-        <RevealGrid className='grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6'>
+        <RevealGrid className='pf-library-grid'>
           {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton key={i} className='aspect-[3/4] w-full' />
+            <Skeleton key={i} className='aspect-[3/5] w-full rounded-none' />
           ))}
         </RevealGrid>
       ) : !series ? null : visible.length === 0 ? (
@@ -179,7 +173,7 @@ export const ReaderLibraryView: React.FC = () => {
         </div>
       ) : (
         <div>
-          <ul className='grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6'>
+          <ul className='pf-library-grid'>
             {pages.pageItems.map(({ id, progress }) =>
               card(
                 series.get(id)!,

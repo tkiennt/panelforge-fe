@@ -65,15 +65,14 @@
   .pf-plans > li {
     display: flex;
     flex-direction: column;
-    max-width: 760px;
     padding: clamp(20px, 2.4vw, 34px);
-    border: 2px solid var(--pen);
+    border: 3px solid var(--pen);
     background: white;
     scroll-margin-top: calc(var(--reader-header-height) + 16px);
   }
   .pf-plans > li[data-highlighted] {
     background: var(--tint);
-    box-shadow: 0 6px var(--orange);
+    box-shadow: 6px 6px 0 var(--pen);
   }
   .pf-plan-name {
     display: flex;
@@ -87,13 +86,11 @@
   }
   .pf-plan-name span {
     flex: none;
-    padding: 3px 9px;
-    border: 1px solid var(--pen);
-    border-radius: 3px;
-    background: var(--orange);
-    color: var(--pen);
+    padding: 3px 10px;
+    background: var(--action);
+    color: white;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 800;
   }
   .pf-plan-price {
     margin-top: 6px;
@@ -144,18 +141,20 @@
     justify-items: start;
     gap: 10px;
     padding: 32px;
-    border: 2px solid var(--pen);
+    border: 3px solid var(--pen);
   }
 
   .pf-price-steps ol {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px clamp(20px, 3vw, 44px);
     margin-top: 20px;
+    border: 3px solid var(--pen);
   }
   .pf-price-steps li {
-    padding-top: 12px;
-    border-top: 2px solid var(--pen);
+    padding: 18px 22px;
+  }
+  .pf-price-steps li + li {
+    border-left: 3px solid var(--pen);
   }
   .pf-price-steps b {
     font:
@@ -179,14 +178,32 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 48px clamp(32px, 5vw, 80px);
   }
+  /* Hai cột chung hàng: tiêu đề, mô tả, khung nội dung luôn thẳng nhau và cao bằng nhau. */
+  @media (min-width: 861px) {
+    .pf-price-split {
+      grid-template-rows: auto auto 1fr;
+      row-gap: 0;
+    }
+    .pf-price-split > section:not([data-wide]) {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+    }
+    .pf-price-split > section:not([data-wide]) > :last-child {
+      grid-row: 3;
+    }
+  }
   .pf-price-team ul,
   .pf-price-faq > div {
     margin-top: 16px;
-    border-top: 2px solid var(--pen);
+    border: 3px solid var(--pen);
   }
   .pf-price-team li {
-    padding-block: 12px;
-    border-bottom: 1px solid var(--line);
+    padding: 12px 18px;
+  }
+  .pf-price-team li + li,
+  .pf-price-faq details + details {
+    border-top: 1px solid var(--line);
   }
   .pf-price-team h3 span {
     margin-left: 8px;
@@ -202,16 +219,13 @@
   .pf-price-faq[data-wide] > div {
     margin-top: 0;
   }
-  .pf-price-faq details {
-    border-bottom: 1px solid var(--line);
-  }
   .pf-price-faq summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     min-height: 54px;
-    padding-block: 8px;
+    padding: 8px 18px;
     font-weight: 700;
     list-style: none;
   }
@@ -230,7 +244,7 @@
   }
   .pf-price-faq p {
     max-width: 68ch;
-    padding-bottom: 16px;
+    padding: 0 18px 16px;
     font-size: 15px;
     color: var(--soft);
   }
@@ -255,6 +269,10 @@
     }
     .pf-price-steps ol {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-price-steps li + li {
+      border-top: 3px solid var(--pen);
+      border-left: 0;
     }
   }
 }

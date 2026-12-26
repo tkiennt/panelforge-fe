@@ -1,29 +1,77 @@
-﻿[data-catalog='true'] .pf-updates {
+/* Trang Mới cập nhật xếp theo khung truyện, cùng kiểu với trang xếp hạng (ranking-board.css). */
+[data-catalog='true'] .pf-updates {
   .pf-updates-spotlight {
-    position: relative;
     margin-top: 24px;
   }
   .pf-updates-feature,
-  .pf-updates-card {
-    display: grid;
-    grid-template-columns: 86px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 22px;
-    padding-block: 18px;
-    border-bottom: 1px solid var(--line);
+  .pf-updates-day,
+  .pf-updates-loading {
+    border: 3px solid var(--pen);
+    background: white;
   }
+
+  /* Chương mới nhất: một khung lớn, bìa bên trái, nội dung bên phải. */
   .pf-updates-feature {
-    grid-template-columns: clamp(130px, 13vw, 185px) minmax(0, 1fr) auto;
-    gap: 30px;
-    border-block: 2px solid var(--pen);
-    padding: 20px 4px;
+    display: grid;
+    grid-template: 1fr auto / 34% minmax(0, 1fr);
+  }
+  .pf-updates-feature .pf-updates-art {
+    display: grid;
+    grid-row: 1/3;
+    grid-template-columns: minmax(0, 224px);
+    place-content: center;
+    padding: 32px;
+    overflow: hidden;
+    border-right: 3px solid var(--pen);
+    background: var(--comic-rays);
   }
   .pf-updates-cover {
     display: block;
   }
+  .pf-updates-cover > div {
+    border-radius: 0;
+  }
+  .pf-updates-feature .pf-updates-cover {
+    transform: rotate(-4deg);
+  }
+  .pf-updates-feature .pf-updates-cover > div {
+    box-shadow: 7px 7px 0 var(--pen);
+  }
   .pf-updates-card-content {
     display: grid;
     gap: 4px;
+    min-width: 0;
+  }
+  .pf-updates-feature .pf-updates-card-content {
+    align-content: end;
+    gap: 8px;
+    padding: 28px clamp(16px, 3vw, 44px) 0;
+  }
+  .pf-updates-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    color: white;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .pf-updates-tags span {
+    padding: 2px 8px;
+    background: var(--pen);
+  }
+  .pf-updates-tags span:first-child {
+    background: var(--action);
+  }
+  .pf-updates-feature h2 a {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    padding-block: 0.08em;
+    font:
+      italic 400 clamp(36px, 4vw, 58px) / 1.25 'Bangers',
+      var(--reader-body);
+    letter-spacing: 0;
   }
   .pf-updates-meta,
   .pf-updates-time,
@@ -42,7 +90,6 @@
   .pf-updates-synopsis {
     max-width: 64ch;
     font-size: 15px;
-    margin-top: 6px;
   }
   .pf-updates-chapter {
     font-size: 14px;
@@ -52,35 +99,13 @@
     color: var(--accent);
     margin-right: 8px;
   }
-  .pf-updates-feature-date {
-    pointer-events: none;
-    position: absolute;
-    top: 0;
-    right: 4px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 700;
-    font-size: 14px;
-  }
-  .pf-updates-feature-date span:first-child,
-  .pf-updates-marker strong {
-    font-size: 30px;
-    font-weight: 800;
-    color: var(--accent);
-  }
-  .pf-updates-feature .pf-updates-actions {
-    margin-top: 32px;
-  }
   .pf-updates-actions {
     display: grid;
-    gap: 8px;
+    gap: 4px;
     justify-items: end;
   }
   .pf-updates-action-row,
-  .pf-updates-time,
-  .pf-updates-marker,
-  .pf-updates-marker time {
+  .pf-updates-time {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -88,42 +113,130 @@
   .pf-updates-time {
     gap: 5px;
   }
-  .pf-updates-marker {
-    justify-content: space-between;
-    font-size: 13px;
-    border-bottom: 2px solid var(--pen);
-    padding-bottom: 8px;
+  .pf-updates-feature .pf-updates-actions {
+    align-self: start;
+    justify-items: start;
+    gap: 12px;
+    padding: 12px clamp(16px, 3vw, 44px) 28px;
   }
-  .pf-updates-marker time {
+  .pf-updates-feature .pf-updates-read {
+    min-height: 50px;
+    padding-inline: 26px;
+    border-radius: 0;
+    box-shadow: 4px 4px 0 var(--pen);
+    font-size: 16px;
+    text-decoration: none;
+  }
+  .pf-updates-feature .pf-updates-read:hover {
+    box-shadow: 2px 2px 0 var(--pen);
+    transform: translate(2px, 2px);
+  }
+  .pf-updates-feature .pf-updates-bookmark {
+    width: 50px;
+    height: 50px;
+    margin-left: 6px;
+    border: 2px solid var(--pen);
+  }
+
+  /* Mỗi ngày phát hành là một khung, dải đầu ghi ngày và số chương. */
+  .pf-updates-day,
+  .pf-updates-loading {
+    margin-top: 24px;
+    scroll-margin-top: calc(var(--reader-header-height) + 16px);
+  }
+  .pf-updates-marker {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 20px;
+    border-bottom: 3px solid var(--pen);
+    background: var(--tint);
+    font-size: 13px;
+  }
+  .pf-updates-marker h2 {
     font-size: 16px;
     letter-spacing: 0;
-    flex-wrap: wrap;
   }
-  .pf-updates-day {
-    margin-top: 30px;
-    scroll-margin-top: calc(var(--reader-header-height) + 16px);
+  .pf-updates-marker time {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 10px;
+  }
+  .pf-updates-marker strong {
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .pf-updates-marker p {
+    flex: none;
+  }
+  .pf-updates-card {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px;
+    padding: 16px 20px;
+  }
+  .pf-updates-entries > li + li,
+  .pf-updates-loading > .pf-updates-card + .pf-updates-card {
+    border-top: 1px solid var(--line);
+  }
+  [data-view='list'] .pf-updates-card:hover {
+    background: var(--tint);
   }
   .pf-updates-pagination {
     margin-top: 28px;
     text-align: center;
   }
-  [data-view='grid'] .pf-updates-entries {
+
+  /* Dạng lưới: mọi ngày nối vào chung một lưới, ngày phát hành ghi ngay trên từng thẻ. */
+  .pf-updates-timeline[data-view='grid'] {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 212px), 1fr));
-    gap: 26px 22px;
-    padding-top: 20px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 24px;
+  }
+  [data-view='grid'] :is(.pf-updates-day, .pf-updates-entries) {
+    display: contents;
+  }
+  [data-view='grid'] .pf-updates-marker {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-view='grid'] .pf-updates-entries > li {
+    border: 3px solid var(--pen);
+    background: white;
   }
   [data-view='grid'] .pf-updates-card {
     display: flex;
     align-items: stretch;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
     height: 100%;
-    padding-top: 0;
+    padding: 0;
+  }
+  [data-view='grid'] .pf-updates-cover > div {
+    border: 0;
+    border-bottom: 3px solid var(--pen);
+    box-shadow: none;
+    transform: none;
+  }
+  [data-view='grid'] .pf-updates-card-content {
+    padding-inline: 14px;
   }
   [data-view='grid'] .pf-updates-actions {
     margin-top: auto;
-    justify-items: start;
+    justify-items: stretch;
+    padding: 0 4px 4px 14px;
+  }
+  [data-view='grid'] .pf-updates-action-row {
+    justify-content: space-between;
   }
   [data-view='grid'] h3 a {
     display: -webkit-box;
@@ -132,58 +245,98 @@
     overflow: hidden;
     min-height: 0;
   }
-  @media (max-width: 860px) {
-    .pf-updates-feature .pf-updates-actions {
-      margin-top: 0;
+
+  @media (max-width: 1080px) {
+    .pf-filter-tabs {
+      flex: 0 0 100%;
     }
-    .pf-updates-feature-date {
-      display: none;
+    .pf-updates-view {
+      margin-left: auto;
     }
-    .pf-updates-feature,
-    .pf-updates-card {
-      grid-template-columns: 24% minmax(0, 1fr);
-      gap: 14px;
-    }
-    .pf-updates-actions {
-      grid-column: 1/-1;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .pf-updates-synopsis {
-      display: none;
-    }
-    .pf-updates-marker time {
-      gap: 5px;
-      font-size: 13px;
-    }
-    .pf-updates-marker p {
-      flex: none;
+    .pf-updates-timeline[data-view='grid'] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
-  @media (max-width: 540px) {
-    [data-view='grid'] .pf-updates-entries {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px 14px;
+  @media (max-width: 760px) {
+    .pf-updates-feature {
+      grid-template-columns: 40% minmax(0, 1fr);
     }
-    [data-view='grid'] .pf-updates-read {
-      padding-inline: 5px;
-      font-size: 12px;
-      flex: 1;
+    .pf-updates-feature .pf-updates-art {
+      grid-row: 1;
+      padding: 18px 14px;
     }
-    [data-view='grid'] .pf-updates-read svg {
+    .pf-updates-feature .pf-updates-cover > div {
+      box-shadow: 4px 4px 0 var(--pen);
+    }
+    .pf-updates-feature .pf-updates-card-content {
+      align-content: center;
+      padding: 14px;
+    }
+    .pf-updates-feature h2 a {
+      font-size: 30px;
+    }
+    .pf-updates-feature .pf-updates-synopsis {
       display: none;
     }
-    [data-view='grid'] .pf-updates-action-row {
-      width: 100%;
-      gap: 6px;
+    .pf-updates-feature .pf-updates-actions {
+      grid-column: 1/-1;
+      justify-items: stretch;
+      padding: 14px;
+      border-top: 3px solid var(--pen);
+    }
+    .pf-updates-feature .pf-updates-read {
+      flex: 1;
+    }
+    .pf-updates-marker {
+      padding: 6px 12px;
+    }
+    .pf-updates-marker time {
+      gap: 0 6px;
+      font-size: 14px;
+    }
+    .pf-updates-marker strong {
+      font-size: 24px;
     }
     .pf-updates-marker time span:last-child {
       display: none;
     }
+    .pf-updates-card {
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 4px 14px;
+      padding: 12px;
+    }
     .pf-updates-card h3 {
       font-size: 16px;
+    }
+    [data-view='list'] .pf-updates-art {
+      grid-row: 1/3;
+      align-self: start;
+    }
+    [data-view='list'] h3 a {
+      min-height: 0;
+    }
+    [data-view='list'] .pf-updates-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pf-updates-timeline[data-view='grid'] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    [data-view='grid'] .pf-updates-card-content {
+      padding-inline: 10px;
+    }
+    [data-view='grid'] .pf-updates-actions {
+      padding-left: 10px;
+    }
+    [data-view='grid'] .pf-updates-read svg {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pf-updates-feature .pf-updates-read:hover {
+      transform: none;
     }
   }
 }

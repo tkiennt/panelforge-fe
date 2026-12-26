@@ -19,6 +19,7 @@ import {
 } from '@/services/catalogRanking.service';
 import { SeriesCover } from '@/shared/components/SeriesCover';
 import { EmptyState, Skeleton } from '@/shared/ui';
+import { formatGenre } from '../genreLabel';
 import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
 import { FilterTabs } from './FilterTabs';
 import './catalog-updates.css';
@@ -44,6 +45,7 @@ function ReleaseCard({
   synopsis,
   backTo,
   tr,
+  lang,
   originAuthorLabel,
   number,
   formatTime,
@@ -56,6 +58,7 @@ function ReleaseCard({
   synopsis?: string | null;
   backTo: string;
   tr: Copy;
+  lang: string;
   originAuthorLabel: (name: string) => string;
   number: (value: number) => string;
   formatTime: (date: Date) => string;
@@ -67,6 +70,7 @@ function ReleaseCard({
   const chapterLabel = tr('chapter', { number: number(chapter.chapterNumber) });
   const Heading = featured ? 'h2' : 'h3';
   const saved = savedIds?.includes(release.seriesId) ?? false;
+  const genres = release.genres.map((name) => formatGenre(name, lang)).filter(Boolean);
 
   return (
     <article className={featured ? 'pf-updates-feature' : 'pf-updates-card'}>
@@ -81,7 +85,13 @@ function ReleaseCard({
         </Link>
       </div>
       <div className='pf-updates-card-content'>
-        {featured && <p className='pf-updates-eyebrow'>{tr('latest')}</p>}
+        {featured && (
+          <p className='pf-updates-tags'>
+            {[tr('latest'), ...genres].map((tag) => (
+              <span key={tag}>{tag}</span>
+            ))}
+          </p>
+        )}
         <Heading>
           <Link to={seriesPath} state={state}>
             {release.seriesTitle}
@@ -93,7 +103,7 @@ function ReleaseCard({
           </p>
         )}
         <p className='pf-updates-meta'>
-          {[release.studioName, ...release.genres].filter(Boolean).join(' · ')}
+          {[release.studioName, ...(featured ? [] : genres)].filter(Boolean).join(' · ')}
         </p>
         <p className='pf-updates-chapter'>
           <span>{chapterLabel}</span>
@@ -188,6 +198,7 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format;
+  const shortDate = new Intl.DateTimeFormat(lang, { ...dateOptions, dateStyle: 'medium' }).format;
   const hour = new Intl.DateTimeFormat(lang, { ...dateOptions, timeStyle: 'short' }).format;
 
   const releases = useQuery({
@@ -214,7 +225,6 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
   });
   const featured = items.find((item) => item.latestChapter.publishedAt);
   const featuredId = featured?.seriesId;
-  const featuredDate = featured?.latestChapter.publishedAt;
   const featuredDetails = useQuery({
     ...QUERY_OPTIONS,
     queryKey: ['catalog', 'updates-feature-detail', featuredId],
@@ -223,14 +233,14 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
     select: (details) => details?.synopsis,
   });
 
+  const timeline = items.filter((item) => item !== featured);
+  if (sort === 'oldest') timeline.reverse();
   const counts = new Map<string, number>();
-  for (const item of items) {
+  for (const item of timeline) {
     const published = item.latestChapter.publishedAt;
     const key = published ? dayKey(Date.parse(published)) : 'unknown';
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  const timeline = items.filter((item) => item !== featured);
-  if (sort === 'oldest') timeline.reverse();
   const groups = new Map<
     string,
     { published: string | null; entries: RecentlyReleasedSeriesDto[] }
@@ -275,25 +285,20 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
             synopsis={featuredDetails.data}
             backTo={backTo}
             tr={tr}
+            lang={lang}
             originAuthorLabel={originAuthorLabel}
             number={number}
             formatTime={time}
             {...bookmarks}
           />
-          {featuredDate && (
-            <span className='pf-updates-feature-date' aria-hidden='true'>
-              <span>{dayNumber(new Date(featuredDate))}</span>
-              <span>{monthYear(new Date(featuredDate))}</span>
-            </span>
-          )}
         </section>
       )}
       {releases.isPending && (
         <div className='pf-updates-feature' aria-hidden='true'>
           <div className='pf-updates-art'>
-            <Skeleton className='aspect-[3/4] w-full max-w-40 rounded-lg' />
+            <Skeleton className='aspect-[3/4] w-full max-w-56 rounded-none' />
           </div>
-          <div className='space-y-3'>
+          <div className='pf-updates-card-content'>
             <Skeleton className='h-7 w-3/4 max-w-96 rounded-md' />
             <Skeleton className='h-4 w-1/2 max-w-52 rounded-md' />
           </div>
@@ -317,11 +322,11 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
             <option value=''>{tr('allGenres')}</option>
             {genres.data?.map((option) => (
               <option key={option.id} value={option.id}>
-                {option.name}
+                {formatGenre(option.name, lang)}
               </option>
             ))}
             {genre && !genres.data?.some((option) => option.id === genre) && (
-              <option value={genre}>{genre}</option>
+              <option value={genre}>{formatGenre(genre, lang)}</option>
             )}
           </select>
         </label>
@@ -438,9 +443,10 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
                         release={release}
                         backTo={backTo}
                         tr={tr}
+                        lang={lang}
                         originAuthorLabel={originAuthorLabel}
                         number={number}
-                        formatTime={hour}
+                        formatTime={view === 'grid' ? shortDate : hour}
                         {...bookmarks}
                       />
                     </li>
