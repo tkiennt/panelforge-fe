@@ -1,16 +1,16 @@
+import { Tabs } from '@/shared/ui';
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Building2, Search, ShieldCheck, RefreshCw, UserPlus, Users } from 'lucide-react';
+import { Search, RefreshCw, UserPlus } from 'lucide-react';
 import { adminService, AdminUserItem } from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { AdminUserTable } from './components/AdminUserTable';
 import { AdminAssignRoleModal } from './components/AdminAssignRoleModal';
 import { AdminCreateUserModal } from './components/AdminCreateUserModal';
-import { SummaryBand, Badge, Button, Card, PageHeader } from '@/shared/ui';
+import { SummaryBand, Button, Card } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
-import { adminFieldClass, adminFocusRing, useAdminToast } from './components/adminUiStyles';
-import { SegTabs } from '@/shared/ui';
+import { adminFieldClass, useAdminToast } from './components/adminUiStyles';
 
 const isAdminRole = (role: string) =>
   ['admin', 'administrator'].includes((role || '').toLowerCase());
@@ -146,61 +146,54 @@ export const AdminUserManagementView: React.FC<{
 
   return (
     <>
-      <PageHeader
-        accentRule={false}
-        title={t('admin.users.title')}
-        actions={
-          <>
-            <Button
-              radius='xl'
-              density='comfortable'
-              onClick={() => refetch()}
-              loading={isFetching}
-              leadingIcon={<RefreshCw className='w-4 h-4' />}
-            >
-              {t('admin.users.refresh')}
-            </Button>
-            <Button
-              radius='xl'
-              density='comfortable'
-              variant='primary'
-              onClick={() => setCreatingUser(true)}
-              leadingIcon={<UserPlus className='w-4 h-4' />}
-            >
-              {t('admin.users.create')}
-            </Button>
-          </>
-        }
-      />
+      <header className='flex flex-wrap items-center justify-end gap-2'>
+        <h1 className='sr-only'>{t('admin.users.title')}</h1>
+        <>
+          <Button
+            onClick={() => refetch()}
+            loading={isFetching}
+            leadingIcon={<RefreshCw className='w-4 h-4' />}
+          >
+            {t('admin.users.refresh')}
+          </Button>
+          <Button
+            variant={creatingUser || assigningUser ? 'secondary' : 'primary'}
+            onClick={() => setCreatingUser(true)}
+            leadingIcon={<UserPlus className='w-4 h-4' />}
+          >
+            {t('admin.users.create')}
+          </Button>
+        </>
+      </header>
 
       <SummaryBand
-        layout='anchor'
+        className='admin-metrics'
         items={[
           {
+            visible: Boolean(stats?.totalUsers ?? total),
             label: t('admin.users.summary.total'),
             value: stats?.totalUsers ?? total,
-            icon: <Users className='size-5' />,
           },
           {
+            visible: Boolean(stats?.admins),
             label: t('admin.users.summary.admins'),
             value: stats?.admins ?? 0,
-            icon: <ShieldCheck className='size-5' />,
           },
           {
+            visible: Boolean(stats?.registeredUsers),
             label: t('admin.users.summary.users'),
             value: stats?.registeredUsers ?? 0,
-            icon: <UserPlus className='size-5' />,
           },
           {
+            visible: Boolean(stats?.totalWorkspaces),
             label: t('admin.users.summary.studios'),
             value: stats?.totalWorkspaces ?? 0,
-            icon: <Building2 className='size-5' />,
           },
-        ]}
+        ].filter((item) => item.visible)}
       />
 
       <div className='flex flex-wrap items-center gap-3'>
-        <div className='relative flex-1 min-w-[240px] max-w-md'>
+        <div className='relative flex-1 min-w-[240px]'>
           <Search
             className='w-4 h-4 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
             aria-hidden
@@ -214,34 +207,40 @@ export const AdminUserManagementView: React.FC<{
             className={cn(adminFieldClass, 'pl-9')}
           />
         </div>
-        <SegTabs
+        <Tabs
+          idPrefix='users-role'
           aria-label={t('admin.users.roleFilterAriaLabel')}
-          sliding
           value={selectedRoleFilter}
           onChange={(id) => setSelectedRoleFilter(id as typeof selectedRoleFilter)}
           items={roleFilters.map((r) => ({ id: r.value, label: r.label }))}
         />
       </div>
-
-      <AdminUserTable
-        filteredUsers={filteredUsers}
-        total={total}
-        page={page}
-        pageSize={pageSize}
-        loading={isLoading}
-        isError={isError}
-        isFiltered={isFiltered}
-        onRetry={() => refetch()}
-        setPage={setPage}
-        setAssigningUser={setAssigningUser}
-        setSelectedNewRoles={setSelectedNewRoles}
-        setInspectUser={(user) => onOpenUser?.(user.id, { page, searchQuery, selectedRoleFilter })}
-        renderProjectRoles={renderProjectRoles}
-      />
-
+      <div
+        role='tabpanel'
+        id={`users-role-panel-${selectedRoleFilter}`}
+        aria-labelledby={`users-role-tab-${selectedRoleFilter}`}
+      >
+        <AdminUserTable
+          filteredUsers={filteredUsers}
+          total={total}
+          page={page}
+          pageSize={pageSize}
+          loading={isLoading}
+          isError={isError}
+          isFiltered={isFiltered}
+          onRetry={() => refetch()}
+          setPage={setPage}
+          setAssigningUser={setAssigningUser}
+          setSelectedNewRoles={setSelectedNewRoles}
+          setInspectUser={(user) =>
+            onOpenUser?.(user.id, { page, searchQuery, selectedRoleFilter })
+          }
+          renderProjectRoles={renderProjectRoles}
+        />
+      </div>
       {userGrowthBars.length > 0 && (
         <Card
-          radius='2xl'
+          className='admin-frame'
           title={t('admin.users.growth.title')}
           description={t('admin.users.growth.description', { count: totalNewUsers })}
         >

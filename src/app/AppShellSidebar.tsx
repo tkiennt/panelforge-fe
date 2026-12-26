@@ -426,8 +426,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     return 'member';
   })();
   const memberProfile = profileAppearance && currentUser.role === 'USER';
-  const isAdminRoute = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
-  const isPanelSidebar = !isAdminRoute && !(profileAppearance && !memberProfile);
+  const isPanelSidebar = !(profileAppearance && !memberProfile);
   const showBrandHeader = profileAppearance || accountLevel || studioHome;
   const savedArtwork =
     currentUser.role === 'USER' && !artworkUrl ? readStudioSidebarArtwork() : null;
@@ -453,6 +452,8 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     t,
     backToWriter,
   );
+  // Cổng quản trị không thuộc Studio nào nên không có lối về; header chung đã ghi tên cổng.
+  const isAdminRoute = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
   // Tiêu đề đầu sidebar: tên series khi ở trong series, còn lại là tên studio.
   const contextTitle = seriesId
     ? activeSeries?.title || t('navigation.sidebar.activeSeriesFallback', 'Series')
@@ -644,7 +645,10 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     >
       <div className='flex flex-col h-full min-h-0'>
         {/* Header: lối về cấp studio (nhãn theo vai + tên studio) / tên studio + nút thu gọn */}
-        <div className='pf-sb-chrome h-16 px-3 flex items-center justify-between border-b shrink-0'>
+        <div
+          className='pf-sb-chrome h-16 px-3 flex items-center justify-between border-b shrink-0'
+          style={isAdminRoute && isMobileDrawer ? { display: 'none' } : undefined}
+        >
           {showFullContent ? (
             <div className='flex items-center justify-between w-full min-w-0'>
               {(accountLevel || studioHome) && !profileAppearance ? (
@@ -664,7 +668,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                     <small>{t('workspace.studioHub.brandTagline')}</small>
                   </span>
                 </span>
-              ) : (
+              ) : isAdminRoute ? null : (
                 <button
                   type='button'
                   data-testid='sidebar-workspace-switcher'
@@ -689,7 +693,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   </span>
                 </button>
               )}
-              <div className='flex items-center gap-1.5 shrink-0 ml-2'>
+              <div className='flex items-center gap-1.5 shrink-0 ml-auto pl-2'>
                 {handleToggle && !isMobileDrawer && (
                   <button
                     type='button'
@@ -709,7 +713,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
           ) : (
             <div className='flex flex-col items-center justify-center w-full gap-1 py-1'>
               {showBrandHeader && <BrandMark size={18} tone='current' className='pf-sb-text' />}
-              {!showBrandHeader && (
+              {!showBrandHeader && !isAdminRoute && (
                 <button
                   type='button'
                   data-testid='sidebar-workspace-switcher'

@@ -1,3 +1,4 @@
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { calculateRpm } from '../lib/rpm';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -7,16 +8,11 @@ import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { monetizationService, type PublisherRevenueDto } from '@/services/payment.service';
 import {
-  Badge,
+  Panel,
+  Tabs,
   Button,
-  Card,
-  CardBody,
-  CardHeader,
   DataTable,
   HBarList,
-  KpiCard,
-  KpiRow,
-  PageHeader,
   Pagination,
   SearchInput,
   Spinner,
@@ -26,8 +22,12 @@ import {
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
 import type { ReaderTimeseriesDto } from '@/services/workspace.service';
-import { TimeseriesPresetTabs, TrendCard } from '@/shared/ui/charts/TrendCard';
-import { rangeForPreset, type TimeseriesPreset } from '@/shared/ui/charts/timeseriesRange';
+import { StatLineChart } from '@/shared/ui/charts/StatLineChart';
+import {
+  TIMESERIES_PRESETS,
+  rangeForPreset,
+  type TimeseriesPreset,
+} from '@/shared/ui/charts/timeseriesRange';
 
 const TOP_SERIES = 8;
 const SERIES_PAGE_SIZE = 20;
@@ -93,7 +93,6 @@ export const PublisherRevenueView: React.FC = () => {
   const trendGranularity = trend?.granularity ?? rangeForPreset(preset).granularity;
   const periodRevenue = trendPoints.reduce((sum, p) => sum + p.revenueVnd, 0);
   const periodViews = trendPoints.reduce((sum, p) => sum + p.views, 0);
-  const periodNote = t('revenue.inPeriod', { period: t(`charts.preset.${preset}`) });
 
   const s = data?.summary;
   const seriesPage = useClientPagination(data?.series ?? [], SERIES_PAGE_SIZE, search);
@@ -117,8 +116,8 @@ export const PublisherRevenueView: React.FC = () => {
   );
 
   return (
-    <div className='w-full space-y-6 px-8 py-8'>
-      <PageHeader title={t('revenue.title')} />
+    <div className='min-w-0 space-y-4 px-4 py-4 md:px-7 md:pt-5 md:pb-10 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_a]:min-h-10 max-sm:[&_input:not([type=checkbox]):not([type=radio])]:min-h-10 max-sm:[&_select]:min-h-10'>
+      <h1 className='text-xl font-bold'>{t('revenue.title')}</h1>
 
       <div className='flex flex-wrap gap-2.5'>
         <SearchInput
@@ -128,7 +127,7 @@ export const PublisherRevenueView: React.FC = () => {
           placeholder={t('revenue.searchPlaceholder')}
           aria-label={t('revenue.searchPlaceholder')}
           clearLabel={t('common.clear')}
-          className='flex-1 min-w-[200px]'
+          className='flex-1 min-w-[200px] max-sm:basis-full'
         />
         <Button
           onClick={() => navigate(publisherPaths.readerStats(workspaceId))}
@@ -147,108 +146,128 @@ export const PublisherRevenueView: React.FC = () => {
 
       {error && <Alert tone='danger'>{error}</Alert>}
 
-      <div className='space-y-3'>
-        <TimeseriesPresetTabs value={preset} onChange={setPreset} />
-        {/* Thẻ số theo đúng khoảng của biểu đồ để tổng thẻ khớp tổng biểu đồ. */}
-        <KpiRow>
-          <KpiCard
-            label={t('revenue.chapterRevenue')}
-            value={trendError ? '—' : vnd(periodRevenue)}
-            subLine={periodNote}
-            loading={trendLoading}
-            data-testid='publisher-revenue-kpi-revenue'
-          />
-          <KpiCard
-            label={t('revenue.views')}
-            value={trendError ? '—' : fmt(periodViews)}
-            subLine={periodNote}
-            loading={trendLoading}
-            data-testid='publisher-revenue-kpi-views'
-          />
-          {s && (
-            <KpiCard
-              label={t('revenue.pending')}
-              value={fmt(s.pendingCount)}
-              subLine={t('revenue.pendingNow')}
-              subLineTone={s.pendingCount > 0 ? 'warn' : undefined}
-              data-testid='publisher-revenue-kpi-pending'
-            />
-          )}
-        </KpiRow>
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
-          <TrendCard
-            title={t('charts.viewsOverTime')}
-            points={trendPoints.map((p) => ({ periodStart: p.periodStart, value: p.views }))}
-            granularity={trendGranularity}
-            valueLabel={t('revenue.views')}
-            formatValue={fmt}
-            loading={trendLoading}
-            error={trendError}
-          />
-          <TrendCard
-            title={t('charts.revenueOverTime')}
-            points={trendPoints.map((p) => ({ periodStart: p.periodStart, value: p.revenueVnd }))}
-            granularity={trendGranularity}
-            valueLabel={t('revenue.chapterRevenue')}
-            formatValue={fmt}
-            loading={trendLoading}
-            error={trendError}
-          />
-        </div>
+      <Tabs
+        idPrefix='period'
+        aria-label={t('charts.period')}
+        value={preset}
+        onChange={(id) => setPreset(id as TimeseriesPreset)}
+        items={TIMESERIES_PRESETS.map((id) => ({ id, label: t(`charts.preset.${id}`) }))}
+      />
+      <div
+        role='tabpanel'
+        id={`period-panel-${preset}`}
+        aria-labelledby={`period-tab-${preset}`}
+        className='space-y-4'
+      >
+        {s && s.pendingCount > 0 && (
+          <StatusText tone='todo' data-testid='publisher-revenue-kpi-pending'>
+            {t('revenue.pending')} · {fmt(s.pendingCount)} ({t('revenue.pendingNow')})
+          </StatusText>
+        )}
+        {trendLoading ? (
+          <div className='flex justify-center py-10'>
+            <Spinner label={t('common.loading')} />
+          </div>
+        ) : trendError ? (
+          trendError !== error && <Alert tone='danger'>{trendError}</Alert>
+        ) : !periodViews && !periodRevenue ? (
+          <p className='text-sm text-studio-ink-muted py-4'>{t('charts.trendEmpty')}</p>
+        ) : (
+          <div className='grid gap-4 xl:grid-cols-2 xl:[&>*:only-child]:col-span-2'>
+            {periodRevenue !== 0 && (
+              <Panel
+                emphasis='frame'
+                title={t('charts.revenueOverTime')}
+                actions={
+                  <strong data-testid='publisher-revenue-kpi-revenue' className='tabular-nums'>
+                    {vnd(periodRevenue)}
+                  </strong>
+                }
+              >
+                <StatLineChart
+                  data={trendPoints.map((p) => ({
+                    periodStart: p.periodStart,
+                    value: p.revenueVnd,
+                  }))}
+                  granularity={trendGranularity}
+                  locale={lang}
+                  valueLabel={t('revenue.chapterRevenue')}
+                  formatValue={fmt}
+                  ariaLabel={t('charts.lineAriaLabel', { title: t('charts.revenueOverTime') })}
+                />
+              </Panel>
+            )}
+            {periodViews !== 0 && (
+              <Panel
+                emphasis='frame'
+                title={t('charts.viewsOverTime')}
+                actions={
+                  <strong data-testid='publisher-revenue-kpi-views' className='tabular-nums'>
+                    {fmt(periodViews)}
+                  </strong>
+                }
+              >
+                <StatLineChart
+                  data={trendPoints.map((p) => ({ periodStart: p.periodStart, value: p.views }))}
+                  granularity={trendGranularity}
+                  locale={lang}
+                  valueLabel={t('revenue.views')}
+                  formatValue={fmt}
+                  ariaLabel={t('charts.lineAriaLabel', { title: t('charts.viewsOverTime') })}
+                />
+              </Panel>
+            )}
+          </div>
+        )}
       </div>
 
       {!loading && hasAnyValue(revenueBySeries) && (
-        <Card>
-          <CardHeader
-            title={t('charts.revenueBySeries')}
-            subtitle={
-              (data?.series.length ?? 0) > TOP_SERIES
-                ? t('charts.topNote', { count: TOP_SERIES })
-                : undefined
-            }
+        <Panel
+          emphasis='frame'
+          title={t('charts.revenueBySeries')}
+          note={
+            (data?.series.length ?? 0) > TOP_SERIES
+              ? t('charts.topNote', { count: TOP_SERIES })
+              : undefined
+          }
+        >
+          <StatBarChart
+            data={revenueBySeries}
+            variant='ranked'
+            valueLabel={t('revenue.total')}
+            formatValue={fmt}
+            ariaLabel={t('charts.ariaLabel', { title: t('charts.revenueBySeries') })}
           />
-          <CardBody>
-            <StatBarChart
-              data={revenueBySeries}
-              variant='ranked'
-              valueLabel={t('revenue.total')}
-              formatValue={fmt}
-              ariaLabel={t('charts.ariaLabel', { title: t('charts.revenueBySeries') })}
-            />
-          </CardBody>
-        </Card>
+        </Panel>
       )}
 
       {!loading && rpmRows.length > 0 && (
-        <Card>
-          <CardHeader
-            title={t('charts.rpmBySeries')}
-            subtitle={t('charts.topCount', { count: TOP_SERIES })}
-          />
-          <CardBody>
-            <HBarList items={rpmRows} formatValue={vnd} />
-          </CardBody>
-        </Card>
+        <Panel
+          emphasis='frame'
+          title={t('charts.rpmBySeries')}
+          note={
+            rpmRows.length === TOP_SERIES ? t('charts.topCount', { count: TOP_SERIES }) : undefined
+          }
+        >
+          <HBarList items={rpmRows} formatValue={vnd} />
+        </Panel>
       )}
 
-      {!loading && (data?.byLanguage?.length ?? 0) > 0 && (
-        <Card>
-          <CardHeader title={t('ledger.byLanguageTitle')} />
-          <CardBody>
-            <HBarList
-              data-testid='publisher-revenue-by-language'
-              items={data!.byLanguage!.map((l) => ({
-                label: ['vi', 'en', 'ja'].includes(l.language)
-                  ? t(`lang.${l.language}`)
-                  : l.language.toUpperCase(),
-                value: l.revenueAmount,
-                max: Math.max(1, ...data!.byLanguage!.map((x) => x.revenueAmount)),
-                countText: vnd(l.revenueAmount),
-                tooltip: t('ledger.unlockCount', { count: l.chapterUnlocks }),
-              }))}
-            />
-          </CardBody>
-        </Card>
+      {!loading && data?.byLanguage?.some((l) => l.revenueAmount || l.chapterUnlocks) && (
+        <Panel emphasis='frame' title={t('ledger.byLanguageTitle')}>
+          <HBarList
+            data-testid='publisher-revenue-by-language'
+            items={data!.byLanguage!.map((l) => ({
+              label: ['vi', 'en', 'ja'].includes(l.language)
+                ? t(`lang.${l.language}`)
+                : l.language.toUpperCase(),
+              value: l.revenueAmount,
+              max: Math.max(1, ...data!.byLanguage!.map((x) => x.revenueAmount)),
+              countText: vnd(l.revenueAmount),
+              tooltip: t('ledger.unlockCount', { count: l.chapterUnlocks }),
+            }))}
+          />
+        </Panel>
       )}
 
       {loading ? (
@@ -259,7 +278,11 @@ export const PublisherRevenueView: React.FC = () => {
         <p className='text-center text-sm text-studio-ink-subtle py-10'>{t('revenue.empty')}</p>
       ) : (
         data && (
-          <DataTable minWidth={760} density='compact'>
+          <DataTable
+            wrapperClassName='border border-studio-ink bg-studio-paper-pure'
+            minWidth={760}
+            density='compact'
+          >
             <thead className='text-xs text-studio-ink-subtle'>
               <tr>
                 <th className='text-left font-medium'>{t('revenue.series')}</th>
@@ -280,7 +303,7 @@ export const PublisherRevenueView: React.FC = () => {
                       onClick={() =>
                         navigate(publisherPaths.seriesRevenue(workspaceId, r.seriesId))
                       }
-                      className='text-left hover:text-studio-accent hover:underline cursor-pointer'
+                      className='focus-ring text-left hover:underline cursor-pointer'
                     >
                       {r.seriesTitle}
                     </button>
@@ -293,11 +316,9 @@ export const PublisherRevenueView: React.FC = () => {
                   </td>
                   <td className='px-4 py-2.5 text-right tabular-nums'>
                     {r.pendingCount > 0 ? (
-                      <Badge tone='warning' appearance='solid' size='sm' className='font-semibold'>
-                        {r.pendingCount}
-                      </Badge>
+                      <StatusText tone='todo'>{r.pendingCount}</StatusText>
                     ) : (
-                      '0'
+                      '—'
                     )}
                   </td>
                   <td className='px-4 py-2.5 text-right tabular-nums'>{fmt(r.totalViews)}</td>

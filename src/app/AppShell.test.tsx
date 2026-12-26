@@ -370,6 +370,7 @@ describe('AppShell Component', () => {
     ]) {
       expect(within(sidebar).getByRole('link', { name })).toHaveAttribute('href', href);
     }
+    expect(within(sidebar).queryByTestId('sidebar-workspace-switcher')).toBeNull();
     expect(screen.queryByText('Thống kê độc giả')).not.toBeInTheDocument();
     expect(screen.queryByText('Studio Workspaces')).not.toBeInTheDocument();
   });

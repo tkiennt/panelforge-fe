@@ -1,8 +1,10 @@
+import { Panel } from '@/shared/ui/dashboard/Panel';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { adminService, type AdminEmailSettingsDto } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, Card } from '@/shared/ui';
+import { Button } from '@/shared/ui';
 
 export const EMAIL_SETTINGS_HISTORY_KEY = ['adminEmailSettingsHistory'];
 
@@ -40,13 +42,13 @@ export const EmailSettingsHistoryCard: React.FC<{
   if (!isLoading && !isError && !data?.length) return null;
 
   return (
-    <Card radius='2xl' title={t('admin.emailSettings.history.title')}>
+    <Panel emphasis='frame' title={t('admin.emailSettings.history.title')}>
       {isLoading ? (
         <p className='text-sm text-studio-ink-subtle'>{t('admin.emailSettings.history.loading')}</p>
       ) : isError ? (
         <div className='flex flex-wrap items-center gap-3' role='alert'>
           <p className='text-sm text-studio-danger'>{(error as Error).message}</p>
-          <Button radius='xl' density='comfortable' size='sm' onClick={() => refetch()}>
+          <Button size='sm' onClick={() => refetch()}>
             {t('admin.emailSettings.history.retry')}
           </Button>
         </div>
@@ -72,14 +74,10 @@ export const EmailSettingsHistoryCard: React.FC<{
                 </p>
               </div>
               {v.isCurrent ? (
-                <Badge radius='md' wrap tone='success'>
-                  {t('admin.emailSettings.history.current')}
-                </Badge>
+                <StatusText tone='done'>{t('admin.emailSettings.history.current')}</StatusText>
               ) : confirmingId === v.id ? (
                 <div className='flex gap-2'>
                   <Button
-                    radius='xl'
-                    density='comfortable'
                     size='sm'
                     onClick={() => setConfirmingId(null)}
                     disabled={restore.isPending}
@@ -87,10 +85,8 @@ export const EmailSettingsHistoryCard: React.FC<{
                     {t('admin.emailSettings.history.cancel')}
                   </Button>
                   <Button
-                    radius='xl'
-                    density='comfortable'
                     size='sm'
-                    variant='primary'
+                    variant='secondary'
                     loading={restore.isPending}
                     onClick={() => restore.mutate(v)}
                   >
@@ -99,8 +95,6 @@ export const EmailSettingsHistoryCard: React.FC<{
                 </div>
               ) : (
                 <Button
-                  radius='xl'
-                  density='comfortable'
                   size='sm'
                   onClick={() => setConfirmingId(v.id)}
                   disabled={restore.isPending}
@@ -112,6 +106,6 @@ export const EmailSettingsHistoryCard: React.FC<{
           ))}
         </ul>
       )}
-    </Card>
+    </Panel>
   );
 };

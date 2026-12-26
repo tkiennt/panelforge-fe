@@ -1,9 +1,10 @@
+import { Panel } from '@/shared/ui/dashboard/Panel';
 import React, { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MailCheck, Send } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { adminDetailService, type AdminUserDetailDto } from '@/services/adminDetail.service';
-import { Button, Card, ConfirmDialog, Field } from '@/shared/ui';
+import { Button, ConfirmDialog, Field } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../../components/adminUiStyles';
 
 const REASON_MAX = 500;
@@ -49,16 +50,13 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
 
   return (
     <>
-      <Card
-        radius='2xl'
+      <Panel
+        emphasis='frame'
         title={t('admin.details.user.emailUnverifiedTitle')}
-        className='border-studio-warning-line bg-studio-warning-soft'
         actions={
           !user.isPendingInvitation && (
             <>
               <Button
-                radius='xl'
-                density='comfortable'
                 size='sm'
                 onClick={() => resend.mutate()}
                 loading={resend.isPending}
@@ -68,10 +66,8 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
                 {t('admin.details.user.resendVerification')}
               </Button>
               <Button
-                radius='xl'
-                density='comfortable'
                 size='sm'
-                variant='primary'
+                variant='secondary'
                 onClick={() => setConfirmOpen(true)}
                 disabled={busy}
                 leadingIcon={<MailCheck className='w-4 h-4' />}
@@ -83,7 +79,7 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
         }
       >
         <p className='text-sm text-studio-ink-muted'>{hint}</p>
-      </Card>
+      </Panel>
 
       <ConfirmDialog
         isOpen={confirmOpen}

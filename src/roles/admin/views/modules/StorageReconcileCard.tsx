@@ -1,3 +1,5 @@
+import { Panel } from '@/shared/ui/dashboard/Panel';
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React, { useState } from 'react';
 import { ScanSearch, Trash2 } from 'lucide-react';
 import {
@@ -7,7 +9,7 @@ import {
 } from '@/services/quota.service';
 import { formatBytes } from '@/shared/views/studio-overview/formatters';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Badge, Button, Card, ConfirmDialog, TableStateRow } from '@/shared/ui';
+import { Alert, Button, ConfirmDialog, TableStateRow } from '@/shared/ui';
 import { adminTable } from '../components/adminUiStyles';
 
 const COLS = 6;
@@ -67,15 +69,13 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
   const canApply = !!report && !report.applied && changedCount > 0;
 
   return (
-    <Card
-      radius='2xl'
+    <Panel
+      emphasis='frame'
       title={t('admin.resources.reconcile.title')}
-      bodyClassName='p-0'
+      flush
       actions={
         <>
           <Button
-            radius='xl'
-            density='comfortable'
             onClick={() => run(false)}
             loading={running === 'scan'}
             disabled={running !== null}
@@ -85,9 +85,7 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
           </Button>
           {canApply && (
             <Button
-              radius='xl'
-              density='comfortable'
-              variant='primary'
+              variant={confirming || confirmingDelete ? 'secondary' : 'primary'}
               onClick={() => setConfirming(true)}
               disabled={running !== null}
             >
@@ -96,8 +94,6 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
           )}
           {report && ownedOrphanFiles > 0 && (
             <Button
-              radius='xl'
-              density='comfortable'
               variant='danger'
               onClick={() => setConfirmingDelete(true)}
               disabled={running !== null}
@@ -147,9 +143,7 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
               })}
             </span>
             {report.applied && (
-              <Badge radius='md' wrap tone='success'>
-                {t('admin.resources.reconcile.applied')}
-              </Badge>
+              <StatusText tone='done'>{t('admin.resources.reconcile.applied')}</StatusText>
             )}
             {report.unattributedFiles > 0 && (
               <span className='tabular-nums'>
@@ -162,7 +156,7 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
           </div>
 
           <div className={adminTable.wrap}>
-            <table className={adminTable.table}>
+            <table className={`${adminTable.table} admin-rows`}>
               <thead className={adminTable.thead}>
                 <tr>
                   <th className={adminTable.th}>{t('admin.resources.reconcile.colStudio')}</th>
@@ -187,10 +181,16 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
                       <td className={adminTable.td}>
                         <span className='font-semibold text-studio-ink break-words'>{w.name}</span>
                       </td>
-                      <td className={`${adminTable.td} tabular-nums`}>
+                      <td
+                        data-label={t('admin.resources.reconcile.colRecorded')}
+                        className={`${adminTable.td} tabular-nums`}
+                      >
                         {formatBytes(w.recordedBytes)}
                       </td>
-                      <td className={`${adminTable.td} tabular-nums`}>
+                      <td
+                        data-label={t('admin.resources.reconcile.colComputed')}
+                        className={`${adminTable.td} tabular-nums`}
+                      >
                         <span
                           className={
                             w.recordedBytes !== w.computedBytes
@@ -201,7 +201,10 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
                           {formatBytes(w.computedBytes)}
                         </span>
                       </td>
-                      <td className={`${adminTable.td} tabular-nums`}>
+                      <td
+                        data-label={t('admin.resources.reconcile.colOrphans')}
+                        className={`${adminTable.td} tabular-nums`}
+                      >
                         {w.orphanFiles > 0
                           ? t('admin.resources.reconcile.filesAndSize', {
                               count: w.orphanFiles,
@@ -209,16 +212,20 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
                             })
                           : '—'}
                       </td>
-                      <td className={`${adminTable.td} tabular-nums`}>
+                      <td
+                        data-label={t('admin.resources.reconcile.colMissing')}
+                        className={`${adminTable.td} tabular-nums`}
+                      >
                         {w.missingFiles > 0 ? (
-                          <Badge radius='md' wrap tone='danger'>
-                            {w.missingFiles}
-                          </Badge>
+                          <StatusText tone='rework'>{w.missingFiles}</StatusText>
                         ) : (
                           '—'
                         )}
                       </td>
-                      <td className={`${adminTable.td} tabular-nums text-studio-ink-subtle`}>
+                      <td
+                        data-label={t('admin.resources.reconcile.colDerived')}
+                        className={`${adminTable.td} tabular-nums text-studio-ink-subtle`}
+                      >
                         {formatBytes(w.derivedBytes)}
                       </td>
                     </tr>
@@ -292,6 +299,6 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
           {t('admin.resources.reconcile.deleteConfirmNote')}
         </p>
       </ConfirmDialog>
-    </Card>
+    </Panel>
   );
 };

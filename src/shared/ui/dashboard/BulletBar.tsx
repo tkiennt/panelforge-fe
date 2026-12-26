@@ -39,12 +39,7 @@ export const BulletBar: React.FC<BulletBarProps> = ({
       className={cn('relative h-2 flex-1', className)}
       data-testid='bullet-bar'
     >
-      <div
-        className={cn(
-          'absolute inset-0 flex overflow-hidden rounded-full bg-studio-hover dark:bg-stone-800',
-          trackClassName,
-        )}
-      >
+      <div className={cn('absolute inset-0 flex overflow-hidden bg-studio-hover', trackClassName)}>
         {segments.map((s, i) =>
           s.value > 0 ? (
             <div key={i} className={cn('h-full', s.className)} style={{ width: pct(s.value) }} />
@@ -54,7 +49,7 @@ export const BulletBar: React.FC<BulletBarProps> = ({
       <span
         aria-hidden='true'
         data-testid='bullet-bar-target'
-        className='absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-stone-700 dark:bg-stone-300'
+        className='absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 bg-studio-ink'
         style={{ left: pct(target) }}
       />
     </div>

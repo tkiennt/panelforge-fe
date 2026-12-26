@@ -907,7 +907,7 @@ export function AppShell({
         <header
           className={`pf-topbar h-16 bg-studio-paper-pure border-b border-studio-line-soft flex items-center justify-between gap-3 px-4 md:px-6 shrink-0 z-20 shadow-xs ${
             isStudioHome ? 'shadow-[inset_0_2px_0_var(--studio-accent)]' : ''
-          }${isAdminPortal ? '' : ' studio-header'}`}
+          } studio-header`}
         >
           <div
             className='flex min-w-0 flex-1 items-center gap-2 lg:hidden'

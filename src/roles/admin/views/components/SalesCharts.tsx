@@ -1,4 +1,3 @@
-import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { resolveLocale } from '@/lib/format';
@@ -20,16 +19,9 @@ import {
 import { paymentService, type WorkspacePaymentSummaryDto } from '@/services/payment.service';
 import { DashboardErrorState, SkeletonBone } from '@/shared/ui/dashboard';
 import { Card } from '@/shared/ui';
-import { adminFieldClass } from './adminUiStyles';
+import { adminChartColors, adminFieldClass } from './adminUiStyles';
 
-const TOPUP_STROKE = '#2563EB';
-const PLAN_COLORS = [
-  'bg-studio-accent',
-  'bg-studio-info',
-  'bg-studio-success',
-  'bg-violet-500',
-  'bg-studio-warning',
-];
+const TOPUP_STROKE = 'var(--studio-accent)';
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 const vnd = (n: number) => `${n.toLocaleString(resolveLocale())} ₫`;
@@ -121,7 +113,7 @@ const PeriodFilter: React.FC<{
   const years = Array.from({ length: 5 }, (_, i) => thisYear - i);
   const field = cn(adminFieldClass, 'w-auto min-w-[7.5rem] pr-8');
   return (
-    <div className='flex items-center gap-2'>
+    <div className='flex flex-wrap items-center gap-2'>
       <label className='sr-only' htmlFor={`${idPrefix}-month`}>
         {t('admin.salesCharts.monthLabel')}
       </label>
@@ -189,7 +181,6 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
   className,
   period,
 }) => {
-  const colors = useThemeColors();
   const { t } = useTranslation();
   const [ownYear, setOwnYear] = useState(new Date().getFullYear());
   const [ownMonth, setOwnMonth] = useState<number | null>(null);
@@ -206,9 +197,8 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
 
   return (
     <Card
-      radius='2xl'
+      className={cn('admin-frame', className)}
       title={t('admin.salesCharts.inflowTitle')}
-      className={className}
       actions={
         <PeriodFilter
           idPrefix='inflow'
@@ -222,7 +212,7 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
       {error ? (
         <DashboardErrorState description={error} onRetry={retry} />
       ) : loading ? (
-        <SkeletonBone className='h-60 w-full rounded-lg' />
+        <SkeletonBone className='h-60 w-full rounded-none' />
       ) : (
         <>
           <div className='mb-2 flex flex-wrap items-baseline gap-x-5 gap-y-1'>
@@ -233,80 +223,88 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
                 : t('admin.salesCharts.periodYear', { year })}
             </span>
           </div>
-          <div
-            role='img'
-            aria-label={t('admin.salesCharts.inflowChartAria', { year })}
-            className='h-60 w-full'
-          >
-            <ResponsiveContainer width='100%' height='100%'>
-              <LineChart data={points} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
-                <CartesianGrid stroke='var(--studio-line-soft)' vertical={false} />
-                {month !== null && (
-                  <ReferenceArea
-                    x1={month}
-                    x2={month}
-                    fill='#FFEDD5'
-                    fillOpacity={0.7}
-                    ifOverflow='extendDomain'
+          {points.some((p) => p.topupsVnd || p.packagesVnd || p.resourcesVnd) && (
+            <div
+              role='img'
+              aria-label={t('admin.salesCharts.inflowChartAria', { year })}
+              className='h-60 w-full'
+            >
+              <ResponsiveContainer width='100%' height='100%'>
+                <LineChart data={points} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
+                  <CartesianGrid stroke='var(--studio-line-soft)' vertical={false} />
+                  {month !== null && (
+                    <ReferenceArea
+                      x1={month}
+                      x2={month}
+                      fill='var(--studio-accent-soft)'
+                      fillOpacity={0.7}
+                      ifOverflow='extendDomain'
+                    />
+                  )}
+                  <XAxis
+                    dataKey='month'
+                    tick={{ fill: 'var(--studio-ink-subtle)', fontSize: 12 }}
+                    tickFormatter={(m: number) => t('admin.salesCharts.monthShort', { month: m })}
+                    axisLine={{ stroke: 'var(--studio-line)' }}
+                    tickLine={false}
+                    interval='preserveStartEnd'
                   />
-                )}
-                <XAxis
-                  dataKey='month'
-                  tick={{ fill: 'var(--studio-ink-subtle)', fontSize: 12 }}
-                  tickFormatter={(m: number) => t('admin.salesCharts.monthShort', { month: m })}
-                  axisLine={{ stroke: 'var(--studio-line)' }}
-                  tickLine={false}
-                  interval={0}
-                />
-                <YAxis
-                  tick={{ fill: 'var(--studio-ink-subtle)', fontSize: 12 }}
-                  tickFormatter={compactVnd}
-                  axisLine={false}
-                  tickLine={false}
-                  width={56}
-                  allowDecimals={false}
-                />
-                <Tooltip
-                  isAnimationActive={false}
-                  cursor={{ stroke: 'var(--studio-line)', strokeDasharray: '3 3' }}
-                  labelFormatter={(m) =>
-                    t('admin.salesCharts.periodMonth', { month: String(m), year })
-                  }
-                  formatter={(v) => vnd(Number(v))}
-                  contentStyle={{ borderRadius: 8, fontSize: 12 }}
-                />
-                <Legend iconType='plainline' wrapperStyle={{ fontSize: 12 }} />
-                <Line
-                  type='monotone'
-                  dataKey='topupsVnd'
-                  name={t('admin.salesCharts.seriesTopups')}
-                  stroke={TOPUP_STROKE}
-                  strokeWidth={2}
-                  dot={{ r: 2.5, fill: TOPUP_STROKE }}
-                  isAnimationActive={false}
-                />
-                <Line
-                  type='monotone'
-                  dataKey='packagesVnd'
-                  name={t('admin.salesCharts.seriesPackages')}
-                  stroke={colors.chartPackage}
-                  strokeWidth={2}
-                  dot={{ r: 2.5, fill: colors.chartPackage }}
-                  isAnimationActive={false}
-                />
-                <Line
-                  type='monotone'
-                  dataKey='resourcesVnd'
-                  name={t('admin.salesCharts.seriesResources')}
-                  stroke={colors.chartResource}
-                  strokeWidth={2}
-                  strokeDasharray='4 3'
-                  dot={{ r: 2.5, fill: colors.chartResource }}
-                  isAnimationActive={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+                  <YAxis
+                    tick={{ fill: 'var(--studio-ink-subtle)', fontSize: 12 }}
+                    tickFormatter={compactVnd}
+                    axisLine={false}
+                    tickLine={false}
+                    width={56}
+                    allowDecimals={false}
+                  />
+                  <Tooltip
+                    isAnimationActive={false}
+                    cursor={{ stroke: 'var(--studio-line)', strokeDasharray: '3 3' }}
+                    labelFormatter={(m) =>
+                      t('admin.salesCharts.periodMonth', { month: String(m), year })
+                    }
+                    formatter={(v) => vnd(Number(v))}
+                    contentStyle={{
+                      borderRadius: 0,
+                      backgroundColor: 'var(--studio-paper-pure)',
+                      color: 'var(--studio-ink)',
+                      border: '1px solid var(--studio-ink)',
+                      fontSize: 12,
+                    }}
+                  />
+                  <Legend iconType='plainline' wrapperStyle={{ fontSize: 12 }} />
+                  <Line
+                    type='monotone'
+                    dataKey='topupsVnd'
+                    name={t('admin.salesCharts.seriesTopups')}
+                    stroke={TOPUP_STROKE}
+                    strokeWidth={2}
+                    dot={{ r: 2.5, fill: TOPUP_STROKE }}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    type='monotone'
+                    dataKey='packagesVnd'
+                    name={t('admin.salesCharts.seriesPackages')}
+                    stroke={'var(--studio-ink)'}
+                    strokeWidth={2}
+                    dot={{ r: 2.5, fill: 'var(--studio-ink)' }}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    type='monotone'
+                    dataKey='resourcesVnd'
+                    name={t('admin.salesCharts.seriesResources')}
+                    stroke={'var(--studio-ink-subtle)'}
+                    strokeWidth={2}
+                    strokeDasharray='4 3'
+                    dot={{ r: 2.5, fill: 'var(--studio-ink-subtle)' }}
+                    isAnimationActive={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </>
       )}
     </Card>
@@ -335,15 +333,6 @@ function planMonthly(
 
 /** Doanh thu gói: tròn cho tỉ lệ lượt mua, đường cho doanh thu từng gói theo tháng. */
 export const PlanShareCard: React.FC = () => {
-  const colors = useThemeColors();
-  const planColors = [
-    colors.chartAccent,
-    '#3B82F6',
-    colors.chartResource,
-    colors.chartViolet,
-    colors.chartAmber,
-    '#F43F5E',
-  ];
   const { t } = useTranslation();
   const [year, setYear] = useState(new Date().getFullYear());
   const [month, setMonth] = useState<number | null>(null);
@@ -352,7 +341,7 @@ export const PlanShareCard: React.FC = () => {
   const plans = planShare(summary, month, unnamedPlan);
   const yearPlans = planShare(summary, null, unnamedPlan).map((p) => p.plan);
   const colorOf = (plan: string) =>
-    planColors[Math.max(0, yearPlans.indexOf(plan)) % planColors.length];
+    adminChartColors[Math.max(0, yearPlans.indexOf(plan)) % adminChartColors.length];
   const totalOrders = plans.reduce((n, r) => n + r.orders, 0);
   const totalRevenue = plans.reduce((n, r) => n + r.revenue, 0);
   const lines = planMonthly(summary, yearPlans, unnamedPlan);
@@ -362,7 +351,7 @@ export const PlanShareCard: React.FC = () => {
 
   return (
     <Card
-      radius='2xl'
+      className='admin-frame'
       title={t('admin.salesCharts.planShareTitle')}
       actions={
         <PeriodFilter
@@ -377,13 +366,13 @@ export const PlanShareCard: React.FC = () => {
       {error ? (
         <DashboardErrorState description={error} onRetry={retry} />
       ) : loading ? (
-        <SkeletonBone className='h-64 w-full rounded-lg' />
+        <SkeletonBone className='h-64 w-full rounded-none' />
       ) : yearPlans.length === 0 ? (
         <p className='text-sm text-studio-ink-subtle'>
           {t('admin.salesCharts.emptyYearPlans', { year })}
         </p>
       ) : (
-        <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]'>
+        <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]'>
           <div data-testid='admin-plan-share'>
             <div className='flex flex-wrap items-baseline gap-x-4 text-sm'>
               <span>
@@ -427,7 +416,13 @@ export const PlanShareCard: React.FC = () => {
                           t('admin.salesCharts.ordersCount', { count: String(v) }),
                           String(name),
                         ]}
-                        contentStyle={{ borderRadius: 8, fontSize: 12 }}
+                        contentStyle={{
+                          borderRadius: 0,
+                          backgroundColor: 'var(--studio-paper-pure)',
+                          color: 'var(--studio-ink)',
+                          border: '1px solid var(--studio-ink)',
+                          fontSize: 12,
+                        }}
                       />
                     </PieChart>
                   </ResponsiveContainer>
@@ -437,7 +432,7 @@ export const PlanShareCard: React.FC = () => {
                     <li key={r.plan} className='flex items-center gap-3 py-2'>
                       <span
                         aria-hidden
-                        className='size-2.5 shrink-0 rounded-full'
+                        className='size-2.5 shrink-0 rounded-none'
                         style={{ background: colorOf(r.plan) }}
                       />
                       <span className='min-w-0 flex-1 truncate font-medium text-studio-ink'>
@@ -468,7 +463,7 @@ export const PlanShareCard: React.FC = () => {
                   <ReferenceArea
                     x1={month}
                     x2={month}
-                    fill='#FFEDD5'
+                    fill='var(--studio-accent-soft)'
                     fillOpacity={0.7}
                     ifOverflow='extendDomain'
                   />
@@ -479,7 +474,7 @@ export const PlanShareCard: React.FC = () => {
                   tickFormatter={(m: number) => t('admin.salesCharts.monthShort', { month: m })}
                   axisLine={{ stroke: 'var(--studio-line)' }}
                   tickLine={false}
-                  interval={0}
+                  interval='preserveStartEnd'
                 />
                 <YAxis
                   tick={{ fill: 'var(--studio-ink-subtle)', fontSize: 12 }}
@@ -495,7 +490,13 @@ export const PlanShareCard: React.FC = () => {
                     t('admin.salesCharts.periodMonth', { month: String(m), year })
                   }
                   formatter={(v) => vnd(Number(v))}
-                  contentStyle={{ borderRadius: 8, fontSize: 12 }}
+                  contentStyle={{
+                    borderRadius: 0,
+                    backgroundColor: 'var(--studio-paper-pure)',
+                    color: 'var(--studio-ink)',
+                    border: '1px solid var(--studio-ink)',
+                    fontSize: 12,
+                  }}
                 />
                 <Legend iconType='plainline' wrapperStyle={{ fontSize: 12 }} />
                 {yearPlans.map((plan) => (

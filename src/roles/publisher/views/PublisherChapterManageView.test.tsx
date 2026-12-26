@@ -164,19 +164,19 @@ describe('PublisherChapterManageView — ấn bản & giá (BR-33 / D4)', () => 
     expect(screen.getByLabelText(/Lý do thay đổi/i)).toBeInTheDocument();
   });
 
-  it('D4: ấn bản chưa đặt giá không chọn sẵn Free, chặn phát hành tới khi Publisher chọn loại', async () => {
+  it('D4: ấn bản chưa đặt giá không chọn sẵn Miễn phí, chặn phát hành tới khi Publisher chọn loại', async () => {
     const user = userEvent.setup();
     renderView();
     await openEditions(user);
     await user.click(screen.getByRole('tab', { name: /\(EN\)/ }));
 
-    expect(screen.getByRole('radio', { name: 'Free' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Miễn phí' })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: 'Trả phí' })).not.toBeChecked();
     expect(screen.getByRole('button', { name: 'Lưu cấu hình' })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Phát hành bản EN/i })).toBeDisabled();
     expect(screen.getByText('Cần đặt giá trước khi phát hành.')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('radio', { name: 'Free' }));
+    await user.click(screen.getByRole('radio', { name: 'Miễn phí' }));
     await user.click(screen.getByRole('button', { name: 'Lưu cấu hình' }));
 
     await waitFor(() =>
@@ -189,7 +189,7 @@ describe('PublisherChapterManageView — ấn bản & giá (BR-33 / D4)', () => 
     );
   });
 
-  it('ấn bản Free: mọi trang mở, không chọn được trang xem trước', async () => {
+  it('ấn bản miễn phí: mọi trang mở, không chọn được trang xem trước', async () => {
     vi.mocked(monetizationService.getChapterManage).mockResolvedValue({
       ...manage,
       languages: manage.languages.map((l) =>
@@ -201,7 +201,7 @@ describe('PublisherChapterManageView — ấn bản & giá (BR-33 / D4)', () => 
     await openEditions(user);
     await user.click(screen.getByRole('tab', { name: /\(EN\)/ }));
 
-    expect(screen.getByRole('radio', { name: 'Free' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Miễn phí' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Trang 1' })).toBeDisabled();
     expect(screen.queryByLabelText(/Số trang đầu xem trước/i)).not.toBeInTheDocument();
   });
@@ -248,7 +248,8 @@ describe('PublisherChapterManageView — ấn bản & giá (BR-33 / D4)', () => 
     await user.click(screen.getByRole('tab', { name: /\(EN\)/ }));
 
     expect(screen.queryByTestId('edition-send-back-btn')).not.toBeInTheDocument();
-    expect(screen.getByTestId('edition-sent-back-note')).toHaveTextContent('Thiếu trang 2');
+    expect(screen.getByText('Đã trả lại Producer')).toBeInTheDocument();
+    expect(screen.getByTestId('edition-sent-back-note')).toHaveTextContent(/^Thiếu trang 2$/);
   });
 
   it('giá ngoài khoảng cho phép thì không lưu được', async () => {

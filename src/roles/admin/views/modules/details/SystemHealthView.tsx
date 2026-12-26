@@ -1,45 +1,16 @@
+import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ChevronRight,
-  Clock3,
-  Cpu,
-  Database,
-  HardDrive,
-  Mail,
-  RefreshCw,
-  XCircle,
-} from 'lucide-react';
+import { ChevronRight, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import {
-  adminDetailService,
-  DependencyKey,
-  HealthStatus,
-  SignalKey,
-} from '@/services/adminDetail.service';
-import { Badge, Button, Card, PageHeader, TableStateRow } from '@/shared/ui';
+import { adminDetailService, HealthStatus, SignalKey } from '@/services/adminDetail.service';
+import { Button, Card, TableStateRow } from '@/shared/ui';
 import { useLocale } from '../resources/resourceFormat';
 import { formatDateTime } from './detailFormat';
 
-const STATUS_TONE: Record<HealthStatus, 'success' | 'warning' | 'danger'> = {
-  Healthy: 'success',
-  Degraded: 'warning',
-  Down: 'danger',
-};
-const STATUS_ICON: Record<HealthStatus, React.FC<{ className?: string }>> = {
-  Healthy: CheckCircle2,
-  Degraded: AlertTriangle,
-  Down: XCircle,
-};
-const DEP_ICON: Record<DependencyKey, React.FC<{ className?: string }>> = {
-  database: Database,
-  storage: HardDrive,
-  ai: Cpu,
-  email: Mail,
-};
+const healthTone = (status: HealthStatus) =>
+  status === 'Down' ? 'rework' : status === 'Degraded' ? 'todo' : 'done';
 
 /** Một việc nền kẹt hay lỗi thì Admin mở màn nào để xử lý. */
 export const SIGNAL_TARGET: Partial<Record<SignalKey, Record<string, string>>> = {
@@ -55,25 +26,6 @@ export const SIGNAL_TARGET: Partial<Record<SignalKey, Record<string, string>>> =
   sepayReconciliationMismatch: { tab: 'payments', view: 'reconciliation' },
 };
 
-/** Màu theo trạng thái: xanh lá ổn, vàng suy giảm, đỏ hỏng. */
-const STATUS_STYLE: Record<HealthStatus, { border: string; icon: string; text: string }> = {
-  Healthy: {
-    border: 'border-l-emerald-400',
-    icon: 'bg-studio-mint-soft text-studio-success',
-    text: 'text-studio-success',
-  },
-  Degraded: {
-    border: 'border-l-studio-warning',
-    icon: 'bg-studio-warning-soft text-studio-warning',
-    text: 'text-studio-warning',
-  },
-  Down: {
-    border: 'border-l-studio-danger',
-    icon: 'bg-studio-danger-soft text-studio-danger',
-    text: 'text-studio-danger',
-  },
-};
-
 // Thành phần hỏng lên đầu danh sách để Admin thấy ngay việc cần xử lý.
 const STATUS_ORDER: Record<HealthStatus, number> = { Down: 0, Degraded: 1, Healthy: 2 };
 
@@ -82,13 +34,7 @@ const latencyText = (ms: number) => (ms < 1000 ? 'text-studio-ink-subtle' : 'tex
 
 export const HealthStatusBadge: React.FC<{ status: HealthStatus }> = ({ status }) => {
   const { t } = useTranslation();
-  const Icon = STATUS_ICON[status];
-  return (
-    <Badge radius='md' wrap tone={STATUS_TONE[status]}>
-      <Icon className='w-3.5 h-3.5' aria-hidden />
-      {t(`admin.health.status.${status}`)}
-    </Badge>
-  );
+  return <StatusText tone={healthTone(status)}> {t(`admin.health.status.${status}`)}</StatusText>;
 };
 
 /**
@@ -107,22 +53,17 @@ export const SystemHealthView: React.FC<{
   });
 
   return (
-    <div className='space-y-6'>
-      <PageHeader
-        accentRule={false}
-        title={t('admin.health.title')}
-        actions={
-          <Button
-            radius='xl'
-            density='comfortable'
-            onClick={() => refetch()}
-            loading={isFetching}
-            leadingIcon={<RefreshCw className='w-4 h-4' />}
-          >
-            {t('admin.health.recheck')}
-          </Button>
-        }
-      />
+    <div className='space-y-4'>
+      <header className='flex flex-wrap items-center justify-end gap-2'>
+        <h1 className='sr-only'>{t('admin.health.title')}</h1>
+        <Button
+          onClick={() => refetch()}
+          loading={isFetching}
+          leadingIcon={<RefreshCw className='w-4 h-4' />}
+        >
+          {t('admin.health.recheck')}
+        </Button>
+      </header>
 
       {isLoading || error || !data ? (
         <table className='w-full'>
@@ -134,7 +75,7 @@ export const SystemHealthView: React.FC<{
               message={isLoading ? t('admin.details.loading') : (error as Error)?.message}
               action={
                 !isLoading && (
-                  <Button radius='xl' density='comfortable' size='sm' onClick={() => refetch()}>
+                  <Button size='sm' onClick={() => refetch()}>
                     {t('admin.details.retry')}
                   </Button>
                 )
@@ -145,12 +86,15 @@ export const SystemHealthView: React.FC<{
       ) : (
         <>
           <Card
-            radius='2xl'
+            className='admin-frame admin-frame-flush'
             title={
-              <span className={cn('flex items-center gap-3', STATUS_STYLE[data.status].text)}>
-                <span className='size-3 shrink-0 rounded-full bg-current' aria-hidden />
+              <StatusText
+                className='text-base font-bold text-studio-ink'
+                tone={healthTone(data.status)}
+              >
+                {' '}
                 {t(`admin.health.summary.${data.status}`)}
-              </span>
+              </StatusText>
             }
             description={
               <span className='flex flex-wrap gap-x-3 gap-y-0.5 text-xs'>
@@ -175,25 +119,11 @@ export const SystemHealthView: React.FC<{
               {[...data.dependencies]
                 .sort((x, y) => STATUS_ORDER[x.status] - STATUS_ORDER[y.status])
                 .map((d) => {
-                  const Icon = DEP_ICON[d.key] ?? Database;
-                  const style = STATUS_STYLE[d.status];
                   return (
                     <li
                       key={d.key}
-                      className={cn(
-                        'flex flex-wrap items-center gap-x-4 gap-y-2 border-l-4 px-5 py-3',
-                        d.status === 'Healthy' ? 'border-l-transparent' : style.border,
-                      )}
+                      className='flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3'
                     >
-                      <span
-                        className={cn(
-                          'inline-flex size-9 shrink-0 items-center justify-center rounded-xl',
-                          style.icon,
-                        )}
-                        aria-hidden
-                      >
-                        <Icon className='w-4 h-4' />
-                      </span>
                       <div className='min-w-0 flex-1 basis-48'>
                         <div className='font-medium text-studio-ink'>
                           {t(`admin.health.dependency.${d.key}`)}
@@ -202,7 +132,12 @@ export const SystemHealthView: React.FC<{
                           {d.provider}
                         </div>
                         {d.reason && (
-                          <p className={cn('mt-1 text-sm', style.text)}>
+                          <p
+                            className={cn(
+                              'mt-1 text-sm',
+                              d.status === 'Down' ? 'text-studio-danger' : 'text-studio-ink-muted',
+                            )}
+                          >
                             {d.key === 'email'
                               ? t(`admin.emailSettings.reason.${d.reason}`)
                               : t(`admin.health.reason.${d.reason}`)}
@@ -217,7 +152,6 @@ export const SystemHealthView: React.FC<{
                               latencyText(d.latencyMs),
                             )}
                           >
-                            <Clock3 className='w-3.5 h-3.5' aria-hidden />
                             <span className='sr-only'>{t('admin.health.latency')}: </span>
                             {d.latencyMs.toLocaleString(locale)} ms
                           </span>
@@ -231,8 +165,6 @@ export const SystemHealthView: React.FC<{
                       <HealthStatusBadge status={d.status} />
                       {d.key === 'email' && d.status !== 'Healthy' && (
                         <Button
-                          radius='xl'
-                          density='comfortable'
                           size='sm'
                           variant='secondary'
                           onClick={() => onNavigate({ tab: 'email-settings' })}
@@ -246,36 +178,45 @@ export const SystemHealthView: React.FC<{
             </ul>
           </Card>
 
-          <Card radius='2xl' title={t('admin.health.signalsTitle')} bodyClassName='p-0'>
-            {data.signals.length === 0 ? (
+          <Card
+            className='admin-frame admin-frame-flush'
+            title={t('admin.health.signalsTitle')}
+            bodyClassName='p-0'
+          >
+            {!data.signals.some((s) => s.count > 0 || s.warning || s.oldestAt) ? (
               <p className='p-5 text-sm text-studio-ink-subtle'>{t('admin.health.noSignals')}</p>
             ) : (
               <ul className='divide-y divide-studio-line'>
-                {[...data.signals]
-                  // Việc đang có vấn đề lên đầu, việc sạch xuống cuối.
+                {data.signals
+                  .filter((s) => s.count > 0 || s.warning || s.oldestAt)
                   .sort((x, y) => Number(y.count > 0) - Number(x.count > 0))
                   .map((s) => {
                     const target = SIGNAL_TARGET[s.key];
-                    const tone = s.warning ? 'warning' : s.count > 0 ? 'info' : 'success';
-                    const Icon = s.warning ? AlertTriangle : s.count > 0 ? Clock3 : CheckCircle2;
+
                     return (
                       <li
                         key={s.key}
-                        className={cn(
-                          'flex flex-wrap items-center gap-x-4 gap-y-2 border-l-4 px-5 py-3',
-                          s.warning
-                            ? 'border-l-studio-warning'
-                            : s.count > 0
-                              ? 'border-l-blue-400'
-                              : 'border-l-transparent',
-                        )}
+                        className='flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3'
                       >
-                        <Badge radius='md' wrap tone={tone}>
-                          <Icon className='w-3.5 h-3.5' aria-hidden />
-                          <span className='tabular-nums'>{s.count.toLocaleString(locale)}</span>
-                        </Badge>
+                        <StatusText
+                          tone={
+                            /fail|stuck|mismatch/i.test(s.key)
+                              ? 'rework'
+                              : s.warning
+                                ? 'todo'
+                                : 'waiting'
+                          }
+                        >
+                          <span className='tabular-nums'>
+                            {s.count > 0
+                              ? s.count.toLocaleString(locale)
+                              : s.warning
+                                ? t('admin.health.warning')
+                                : t('admin.health.waiting')}
+                          </span>
+                        </StatusText>
                         <div
-                          className='min-w-0 flex-1 basis-60'
+                          className='min-w-0 flex-1 basis-36'
                           title={t(`admin.health.signal.${s.key}.hint`)}
                         >
                           <div
@@ -294,8 +235,6 @@ export const SystemHealthView: React.FC<{
                         )}
                         {target && s.count > 0 && (
                           <Button
-                            radius='xl'
-                            density='comfortable'
                             size='sm'
                             variant='secondary'
                             aria-label={`${t('admin.health.open')}: ${t(`admin.health.signal.${s.key}.label`)}`}
