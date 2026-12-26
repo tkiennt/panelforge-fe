@@ -19,7 +19,7 @@ import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoStateTabs } from '@/shared/features/my-todos/MyTodoStateTabs';
 import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
-import { OverviewLayout } from '@/shared/ui';
+import { OverviewLayout, Pressable } from '@/shared/ui';
 import { WriterSeriesSection } from '../components/dashboard/WriterSeriesSection';
 
 const INITIAL_TODOS = 8;
@@ -124,14 +124,14 @@ export const WriterDashboardView: React.FC = () => {
               >
                 <span>{t('workspace.writerDashboard.work')}</span>
                 {!workQuery.isLoading && !(workQuery.isError && !workQuery.data) && (
-                  <span className='text-[13px] font-semibold tabular-nums text-studio-ink-muted'>
+                  <span className='text-control font-semibold tabular-nums text-studio-ink-muted'>
                     {matched.length}
                   </span>
                 )}
               </h2>
               {(studioId || places.length > 1) && (
                 <select
-                  className='h-9 w-auto max-w-full cursor-pointer rounded-none border border-studio-line bg-studio-paper-pure px-2.5 text-[13px] font-medium text-studio-ink focus-ring'
+                  className='h-9 w-auto max-w-full cursor-pointer rounded-none border border-studio-line bg-studio-paper-pure px-2.5 text-control font-medium text-studio-ink focus-ring'
                   aria-label={t('workspace.writerDashboard.placeFilter')}
                   value={studioId}
                   onChange={(e) =>
@@ -154,7 +154,7 @@ export const WriterDashboardView: React.FC = () => {
             {filterLabel && (
               <div className='flex flex-wrap items-center gap-3 px-5 pt-3 text-xs text-studio-ink-muted'>
                 <span>{filterLabel}</span>
-                <button
+                <Pressable
                   type='button'
                   onClick={() =>
                     updateParams((params) => {
@@ -167,7 +167,7 @@ export const WriterDashboardView: React.FC = () => {
                 >
                   <X className='size-3.5' aria-hidden='true' />
                   {t('workspace.myWorkHub.clearFilter')}
-                </button>
+                </Pressable>
               </div>
             )}
             {scoped.length > 0 && (
@@ -213,7 +213,7 @@ export const WriterDashboardView: React.FC = () => {
               />
             )}
             {matched.length > INITIAL_TODOS && (
-              <button
+              <Pressable
                 type='button'
                 aria-expanded={expanded}
                 onClick={() => setExpanded((value) => !value)}
@@ -222,7 +222,7 @@ export const WriterDashboardView: React.FC = () => {
                 {expanded
                   ? t('workspace.writerDashboard.collapse')
                   : t('workspace.writerDashboard.showAllWork', { count: matched.length })}
-              </button>
+              </Pressable>
             )}
           </section>
         }

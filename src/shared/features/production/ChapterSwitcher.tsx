@@ -9,6 +9,7 @@ import { phaseTokens, type ProductionPhaseKey } from '@/shared/ui/dashboard/stat
 import { normalizeText } from '@/shared/features/pipeline-board/productionBoard.utils';
 import type { ChapterDto } from '@/services/chapter.service';
 import { resolveChapterPhase } from './chapterPhaseUtils';
+import { Pressable } from '@/shared/ui/Pressable';
 
 type SwitcherChapter = Pick<ChapterDto, 'id' | 'chapterNumber' | 'title' | 'status'>;
 type Tone = 'mine' | 'active' | 'published';
@@ -166,7 +167,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
 
     return (
       <div className='flex min-w-0 items-center gap-2 max-md:flex-1' data-testid='chapter-switcher'>
-        <button
+        <Pressable
           type='button'
           className={flatStepClass}
           disabled={!prev}
@@ -176,7 +177,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
           data-testid='chapter-switcher-prev'
         >
           <ChevronLeft className='size-4' aria-hidden='true' />
-        </button>
+        </Pressable>
         <Popover
           placement='bottom-start'
           className='w-[min(22.5rem,calc(100vw-2rem))] rounded-none border border-studio-ink bg-studio-paper-pure p-0 shadow-none'
@@ -188,7 +189,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
           }}
           onKeyDown={onMenuKeyDown}
           trigger={(props, { open: triggerOpen }) => (
-            <button
+            <Pressable
               type='button'
               {...props}
               aria-label={`${t('production.chapterCards.selectChapterAria')}: ${currentFullLabel}`}
@@ -208,7 +209,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                   triggerOpen && 'rotate-180',
                 )}
               />
-            </button>
+            </Pressable>
           )}
         >
           {({ close }) => (
@@ -240,7 +241,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                     const labelText = name.title || name.base;
                     return (
                       <li key={c.id}>
-                        <button
+                        <Pressable
                           type='button'
                           role='option'
                           aria-selected={selected}
@@ -272,7 +273,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                           <span className='ml-auto shrink-0 whitespace-nowrap text-xs text-studio-ink-muted'>
                             {phaseText}
                           </span>
-                        </button>
+                        </Pressable>
                       </li>
                     );
                   })}
@@ -281,7 +282,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
             </>
           )}
         </Popover>
-        <button
+        <Pressable
           type='button'
           className={flatStepClass}
           disabled={!next}
@@ -291,14 +292,14 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
           data-testid='chapter-switcher-next'
         >
           <ChevronRight className='size-4' aria-hidden='true' />
-        </button>
+        </Pressable>
       </div>
     );
   }
 
   return (
     <div className='flex w-full max-w-xl items-center gap-1.5' data-testid='chapter-switcher'>
-      <button
+      <Pressable
         type='button'
         className={stepClass}
         disabled={!prev}
@@ -308,7 +309,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
         data-testid='chapter-switcher-prev'
       >
         <ChevronLeft className='size-4' aria-hidden='true' />
-      </button>
+      </Pressable>
       <Popover
         placement='bottom-start'
         className='w-[min(26rem,calc(100vw-1rem))] p-1.5'
@@ -319,7 +320,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
         }}
         onKeyDown={onMenuKeyDown}
         trigger={(props, { open }) => (
-          <button
+          <Pressable
             type='button'
             {...props}
             aria-label={t('production.chapterCards.selectChapterAria')}
@@ -352,7 +353,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                 open && 'rotate-180',
               )}
             />
-          </button>
+          </Pressable>
         )}
       >
         {({ close }) => (
@@ -389,7 +390,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                       const count = countsByChapter[c.id] ?? 0;
                       const selected = c.id === selectedId;
                       return (
-                        <button
+                        <Pressable
                           key={c.id}
                           type='button'
                           role='option'
@@ -432,7 +433,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                               !selected && 'invisible',
                             )}
                           />
-                        </button>
+                        </Pressable>
                       );
                     })}
                   </section>
@@ -442,7 +443,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
           </>
         )}
       </Popover>
-      <button
+      <Pressable
         type='button'
         className={stepClass}
         disabled={!next}
@@ -452,7 +453,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
         data-testid='chapter-switcher-next'
       >
         <ChevronRight className='size-4' aria-hidden='true' />
-      </button>
+      </Pressable>
     </div>
   );
 }

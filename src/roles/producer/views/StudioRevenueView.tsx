@@ -6,7 +6,7 @@ import { ChevronRight, ChevronDown, Eye, Wallet } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { buildWorkspacePath } from '@/app/routePaths';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
-import { Tabs } from '@/shared/ui';
+import { Tabs, Pressable } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 
 import { fmt, money, formatMonth } from '@/shared/ui/dashboard/format';
@@ -402,13 +402,13 @@ export const StudioRevenueView: React.FC = () => {
             className='flex flex-wrap items-center gap-x-3 text-sm text-studio-ink-muted'
           >
             {t('producer.revenue.emptyAllTitle')}
-            <button
+            <Pressable
               type='button'
               className='focus-ring min-h-10 font-semibold text-studio-ink underline underline-offset-4'
               onClick={() => navigate(`/workspaces/${workspaceId}/schedule?view=release`)}
             >
               {t('producer.revenue.emptyAllAction')}
-            </button>
+            </Pressable>
           </div>
         ) : (
           <>
@@ -416,7 +416,7 @@ export const StudioRevenueView: React.FC = () => {
               <dl
                 data-testid='revenue-summary'
                 aria-label={t('producer.revenue.bandLabel')}
-                className='grid border border-studio-ink bg-studio-paper-pure max-sm:divide-y sm:grid-flow-col sm:auto-cols-fr sm:divide-x divide-studio-line-soft text-[13px] text-studio-ink-muted [&>div]:min-w-0 [&>div]:px-5 [&>div]:py-4 [&_dd]:mt-1'
+                className='grid border border-studio-ink bg-studio-paper-pure max-sm:divide-y sm:grid-flow-col sm:auto-cols-fr sm:divide-x divide-studio-line-soft text-control text-studio-ink-muted [&>div]:min-w-0 [&>div]:px-5 [&>div]:py-4 [&_dd]:mt-1'
               >
                 <div data-testid='revenue-kpi-month'>
                   <dt>{t('producer.revenue.kpiCurrentMonth', { month: currentMonthNumber })}</dt>
@@ -675,7 +675,7 @@ export const StudioRevenueView: React.FC = () => {
                         >
                           <td className='py-3 px-3'>
                             <div className='flex items-center gap-2'>
-                              <span className='font-bold text-studio-ink group-hover:text-[var(--studio-accent)] transition-colors'>
+                              <span className='font-bold text-studio-ink group-hover:text-studio-accent transition-colors'>
                                 {s.seriesTitle}
                               </span>
                             </div>
@@ -841,7 +841,7 @@ export const StudioRevenueView: React.FC = () => {
                             <React.Fragment key={s.seriesId}>
                               <tr className='hover:bg-studio-hover transition-colors'>
                                 <td className='px-3 py-2.5'>
-                                  <button
+                                  <Pressable
                                     type='button'
                                     onClick={() =>
                                       setExpandedSeries((prev) => ({
@@ -858,7 +858,7 @@ export const StudioRevenueView: React.FC = () => {
                                       <ChevronRight className='w-3.5 h-3.5 text-studio-ink-subtle' />
                                     )}
                                     <span>{s.title}</span>
-                                  </button>
+                                  </Pressable>
                                 </td>
                                 <td className='px-3 py-2.5 text-right font-mono tabular-nums text-studio-ink'>
                                   {fmt(s.views, locale)}

@@ -23,7 +23,7 @@ import {
   Rows3,
   FileImage,
 } from 'lucide-react';
-import { Spinner } from '@/shared/ui';
+import { Spinner, Pressable } from '@/shared/ui';
 import { StatusText } from '@/shared/ui/dashboard/StatusText';
 import { ReviewHandoffModal } from '@/shared/modals/ReviewHandoffModal';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
@@ -435,7 +435,7 @@ export const PublicPreviewView: React.FC = () => {
           const box = parseBoundingBox(p.boundingBox, 100, 100);
           const isSelected = index === currentPageIndex && selectedPanel?.panelId === p.panelId;
           return (
-            <button
+            <Pressable
               key={p.panelId}
               type='button'
               onClick={(e) => {
@@ -468,7 +468,7 @@ export const PublicPreviewView: React.FC = () => {
               >
                 {t('workspace.reader.preview.panelBadge', { number: p.panelNumber })}
               </span>
-            </button>
+            </Pressable>
           );
         })}
 
@@ -534,7 +534,7 @@ export const PublicPreviewView: React.FC = () => {
         <div className='flex items-center gap-1.5 sm:gap-2 shrink-0'>
           <LanguageSwitcher className='shrink-0 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10' />
 
-          <button
+          <Pressable
             type='button'
             onClick={() => setShowHandoff(true)}
             className='rounded-none border border-studio-ink bg-studio-paper-pure text-studio-ink hover:bg-studio-hover min-h-9 min-w-9 max-sm:min-h-10 max-sm:min-w-10 px-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-medium cursor-pointer focus-ring'
@@ -544,9 +544,9 @@ export const PublicPreviewView: React.FC = () => {
           >
             <Smartphone className='size-4 shrink-0' aria-hidden='true' />
             <span className='hidden lg:inline'>{t('workspace.reader.preview.handoffLabel')}</span>
-          </button>
+          </Pressable>
 
-          <button
+          <Pressable
             type='button'
             onClick={() => setIsFeedbackOpen((prev) => !prev)}
             aria-pressed={isFeedbackOpen}
@@ -563,9 +563,9 @@ export const PublicPreviewView: React.FC = () => {
             <span className='sr-only sm:not-sr-only'>
               {t('workspace.reader.preview.feedbackToggleLabel')}
             </span>
-          </button>
+          </Pressable>
 
-          <button
+          <Pressable
             type='button'
             onClick={toggleFullscreen}
             className='hidden sm:inline-flex rounded-none border border-studio-line-control hover:border-studio-ink bg-studio-paper-pure text-studio-ink min-h-9 min-w-9 items-center justify-center cursor-pointer focus-ring'
@@ -585,7 +585,7 @@ export const PublicPreviewView: React.FC = () => {
             ) : (
               <Maximize2 className='size-4' aria-hidden='true' />
             )}
-          </button>
+          </Pressable>
         </div>
       </header>
 
@@ -643,7 +643,7 @@ export const PublicPreviewView: React.FC = () => {
                   role='group'
                   aria-label={t('workspace.reader.preview.viewModeAria')}
                 >
-                  <button
+                  <Pressable
                     type='button'
                     onClick={() => setViewMode('single')}
                     aria-pressed={viewMode === 'single'}
@@ -659,8 +659,8 @@ export const PublicPreviewView: React.FC = () => {
                     <span className='hidden sm:inline'>
                       {t('workspace.reader.preview.viewModeSingle')}
                     </span>
-                  </button>
-                  <button
+                  </Pressable>
+                  <Pressable
                     type='button'
                     onClick={() => setViewMode('scroll')}
                     aria-pressed={viewMode === 'scroll'}
@@ -676,12 +676,12 @@ export const PublicPreviewView: React.FC = () => {
                     <span className='hidden sm:inline'>
                       {t('workspace.reader.preview.viewModeScroll')}
                     </span>
-                  </button>
+                  </Pressable>
                 </div>
 
                 {viewMode === 'single' && (
                   <div className='inline-flex items-center gap-1.5'>
-                    <button
+                    <Pressable
                       type='button'
                       onClick={isRTL ? handleNextPage : handlePrevPage}
                       disabled={isRTL ? currentPageIndex >= totalPages - 1 : currentPageIndex <= 0}
@@ -699,9 +699,9 @@ export const PublicPreviewView: React.FC = () => {
                           ? t('workspace.reader.preview.nextPageRtl')
                           : t('workspace.reader.preview.prevPage')}
                       </span>
-                    </button>
+                    </Pressable>
 
-                    <button
+                    <Pressable
                       type='button'
                       onClick={isRTL ? handlePrevPage : handleNextPage}
                       disabled={isRTL ? currentPageIndex <= 0 : currentPageIndex >= totalPages - 1}
@@ -719,7 +719,7 @@ export const PublicPreviewView: React.FC = () => {
                           : t('workspace.reader.preview.nextPage')}
                       </span>
                       <ChevronRight className='size-4 shrink-0' aria-hidden='true' />
-                    </button>
+                    </Pressable>
                   </div>
                 )}
               </div>
@@ -778,14 +778,14 @@ export const PublicPreviewView: React.FC = () => {
               <h2 className='text-sm font-bold text-studio-ink'>
                 {t('workspace.reader.preview.feedbackHeading')}
               </h2>
-              <button
+              <Pressable
                 type='button'
                 onClick={() => setIsFeedbackOpen(false)}
                 aria-label={t('common.actions.close')}
                 className='size-8 max-sm:min-h-10 max-sm:min-w-10 rounded-none border border-studio-line-control hover:border-studio-ink inline-flex items-center justify-center text-studio-ink-muted hover:text-studio-ink cursor-pointer focus-ring'
               >
                 <X className='size-4' aria-hidden='true' />
-              </button>
+              </Pressable>
             </div>
 
             {/* Scope selector */}
@@ -794,7 +794,7 @@ export const PublicPreviewView: React.FC = () => {
                 {t('workspace.reader.preview.scopeLabel')}
               </span>
               <div className='grid grid-cols-3 border border-studio-ink bg-studio-paper-pure divide-x divide-studio-ink text-xs rounded-none'>
-                <button
+                <Pressable
                   type='button'
                   onClick={() => {
                     setFeedbackScope('chapter');
@@ -808,8 +808,8 @@ export const PublicPreviewView: React.FC = () => {
                   data-testid='scope-chapter-btn'
                 >
                   {t('workspace.reader.preview.scopeBtnChapter')}
-                </button>
-                <button
+                </Pressable>
+                <Pressable
                   type='button'
                   disabled={totalPages === 0}
                   onClick={() => {
@@ -826,8 +826,8 @@ export const PublicPreviewView: React.FC = () => {
                   {totalPages > 1
                     ? t('workspace.reader.preview.scopeBtnPageGeneric')
                     : t('workspace.reader.preview.scopeBtnPage', { number: currentPageIndex + 1 })}
-                </button>
-                <button
+                </Pressable>
+                <Pressable
                   type='button'
                   disabled={totalPages === 0}
                   onClick={() => setFeedbackScope('panel')}
@@ -843,7 +843,7 @@ export const PublicPreviewView: React.FC = () => {
                         number: selectedPanel.panelNumber,
                       })
                     : t('workspace.reader.preview.scopeBtnPanelEmpty')}
-                </button>
+                </Pressable>
               </div>
             </div>
 
@@ -875,7 +875,7 @@ export const PublicPreviewView: React.FC = () => {
                   />
                   <span>{t('workspace.reader.preview.feedbackSuccess')}</span>
                 </div>
-                <button
+                <Pressable
                   type='button'
                   onClick={() => {
                     if (successTimerRef.current !== null) {
@@ -890,7 +890,7 @@ export const PublicPreviewView: React.FC = () => {
                   className='min-h-7 min-w-7 max-sm:min-h-10 max-sm:min-w-10 shrink-0 inline-flex items-center justify-center rounded-none text-studio-ink hover:bg-studio-paper-pure cursor-pointer focus-ring'
                 >
                   <X className='size-3.5' aria-hidden='true' />
-                </button>
+                </Pressable>
               </div>
             )}
 
@@ -905,7 +905,7 @@ export const PublicPreviewView: React.FC = () => {
                   <AlertTriangle className='size-4 shrink-0 mt-0.5' aria-hidden='true' />
                   <span className='break-words'>{feedbackError}</span>
                 </div>
-                <button
+                <Pressable
                   type='button'
                   onClick={() => {
                     setFeedbackError(null);
@@ -916,7 +916,7 @@ export const PublicPreviewView: React.FC = () => {
                   className='min-h-7 min-w-7 max-sm:min-h-10 max-sm:min-w-10 shrink-0 inline-flex items-center justify-center rounded-none text-studio-danger hover:bg-studio-paper-pure cursor-pointer focus-ring'
                 >
                   <X className='size-3.5' aria-hidden='true' />
-                </button>
+                </Pressable>
               </div>
             )}
 
@@ -992,7 +992,7 @@ export const PublicPreviewView: React.FC = () => {
                 </div>
               </div>
 
-              <button
+              <Pressable
                 type='submit'
                 disabled={
                   submittingFeedback ||
@@ -1008,7 +1008,7 @@ export const PublicPreviewView: React.FC = () => {
                   <Send className='size-4' aria-hidden='true' />
                 )}
                 <span>{t('workspace.reader.preview.submitFeedback')}</span>
-              </button>
+              </Pressable>
             </form>
 
             {sentFeedback.length > 0 && (

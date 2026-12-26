@@ -92,7 +92,7 @@ export function BibleHistoryModal({
                       {revision.reworkFeedback}
                     </p>
                   )}
-                  <ul className='mt-3 space-y-2 text-[13px]'>
+                  <ul className='mt-3 space-y-2 text-control'>
                     {logs.map((log, index) => (
                       <li key={index} className='flex items-baseline justify-between gap-4'>
                         <span className='min-w-0 break-words text-studio-ink-muted'>

@@ -22,7 +22,7 @@ export const adminFieldClass = cn(
 
 export const adminTable = {
   wrap: 'relative overflow-x-auto',
-  table: 'w-full min-w-[760px] text-left text-[13px]',
+  table: 'w-full min-w-[760px] text-left text-control',
   thead: 'bg-studio-hover border-b border-studio-line text-xs text-studio-ink-subtle',
   th: 'py-3 px-4 font-semibold whitespace-nowrap',
   tbody: 'divide-y divide-studio-line-soft',

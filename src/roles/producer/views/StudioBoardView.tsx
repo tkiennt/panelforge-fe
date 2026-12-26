@@ -4,7 +4,16 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { Inbox, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { Alert, Button, CountChip, EmptyState, Input, Select, Skeleton } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  CountChip,
+  EmptyState,
+  Input,
+  Select,
+  Skeleton,
+  Pressable,
+} from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
@@ -287,7 +296,7 @@ const ChapterBoard: React.FC<{ workspaceId: string; members: boolean }> = ({
                 {STEPS.map((key, i) => {
                   const selected = key === (step ?? 'all');
                   return (
-                    <button
+                    <Pressable
                       key={key}
                       type='button'
                       data-testid={'chapter-column-' + key}
@@ -315,7 +324,7 @@ const ChapterBoard: React.FC<{ workspaceId: string; members: boolean }> = ({
                       <span className='min-w-0 [overflow-wrap:anywhere]'>
                         {t(key === 'all' ? 'chapterBoard.all' : 'chapterBoard.columns.' + key)}
                       </span>
-                    </button>
+                    </Pressable>
                   );
                 })}
               </div>
@@ -328,7 +337,7 @@ const ChapterBoard: React.FC<{ workspaceId: string; members: boolean }> = ({
                   return (
                     <section key={id} className='min-w-0' data-testid={'chapter-group-' + id}>
                       <h2>
-                        <button
+                        <Pressable
                           type='button'
                           aria-expanded={isOpen}
                           onClick={() => setOpen((prev) => ({ ...prev, [id]: !isOpen }))}
@@ -342,7 +351,7 @@ const ChapterBoard: React.FC<{ workspaceId: string; members: boolean }> = ({
                           <CountChip className='rounded-none bg-transparent px-0 text-studio-ink-muted tabular-nums'>
                             {rows.length}
                           </CountChip>
-                        </button>
+                        </Pressable>
                       </h2>
                       {isOpen && (
                         <>

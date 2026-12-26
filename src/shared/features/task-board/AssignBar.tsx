@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { safeHidePopover, safeShowPopover } from '@/shared/views/studio-overview/popoverMenu';
+import { Pressable } from '@/shared/ui/Pressable';
 
 export interface AssignBarProps {
   title: string;
@@ -52,13 +53,13 @@ export const AssignBar: React.FC<AssignBarProps> = ({
         className='sticky bottom-3 z-20 flex min-w-0 max-h-[60dvh] flex-wrap items-center gap-2.5 overflow-auto border-2 border-studio-ink bg-studio-paper-pure px-3.5 py-2.5 text-studio-ink [overflow-wrap:anywhere]'
       >
         {children}
-        <button
+        <Pressable
           type='button'
           onClick={onClose}
-          className='focus-ring min-h-9 cursor-pointer text-[13px] underline'
+          className='focus-ring min-h-9 cursor-pointer text-control underline'
         >
           {closeLabel}
-        </button>
+        </Pressable>
       </div>
     );
   return (
@@ -81,14 +82,14 @@ export const AssignBar: React.FC<AssignBarProps> = ({
           )}
         </div>
         {children}
-        <button
+        <Pressable
           type='button'
           onClick={onClose}
           aria-label={closeLabel}
           className='inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-studio-ink-subtle hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-studio-accent'
         >
           <X className='size-4' aria-hidden='true' />
-        </button>
+        </Pressable>
       </div>
     </div>
   );

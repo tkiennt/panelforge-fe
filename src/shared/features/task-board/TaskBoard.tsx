@@ -651,13 +651,13 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
                     node.value = filters.query;
                 }}
                 onChange={(e) => updateParams({ q: e.target.value })}
-                className='h-9.5 min-w-0 rounded-none border-studio-line text-[13px] md:w-45'
+                className='h-9.5 min-w-0 rounded-none border-studio-line text-control md:w-45'
               />
               <Select
                 aria-label={t('taskBoard.filters.assignee')}
                 value={filters.assigneeId ?? ''}
                 onChange={(e) => updateParams({ assignee: e.target.value })}
-                className='h-9.5 min-w-0 flex-1 rounded-none border-studio-line text-[13px] md:max-w-52'
+                className='h-9.5 min-w-0 flex-1 rounded-none border-studio-line text-control md:max-w-52'
               >
                 <option value=''>{t('taskBoard.filters.allAssignees')}</option>
                 {assigneeOptions.map((o) => (
@@ -671,7 +671,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
                 aria-label={t('taskBoard.filters.stage')}
                 value={stageId ?? ''}
                 onChange={(e) => updateParams({ stage: e.target.value })}
-                className='h-9.5 min-w-0 flex-1 rounded-none border-studio-line text-[13px] md:max-w-48'
+                className='h-9.5 min-w-0 flex-1 rounded-none border-studio-line text-control md:max-w-48'
               >
                 <option value=''>{t('taskBoard.filters.allStages')}</option>
                 {workStageOptions.map((o) => (
@@ -683,17 +683,17 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
               {canClear && (
                 <button
                   type='button'
-                  className='focus-ring cursor-pointer p-1.5 text-[13px] text-studio-ink-muted underline'
+                  className='focus-ring cursor-pointer p-1.5 text-control text-studio-ink-muted underline'
                   onClick={clearFilters}
                 >
                   {t('taskBoard.filters.clear')}
                 </button>
               )}
-              <label className='flex min-w-0 items-center gap-2 text-[13px] text-studio-ink-muted max-md:w-full md:ml-auto'>
+              <label className='flex min-w-0 items-center gap-2 text-control text-studio-ink-muted max-md:w-full md:ml-auto'>
                 <span className='shrink-0'>{t('taskBoard.chapterWork.view')}</span>
                 <Select
                   data-testid='task-board-group'
-                  className='h-9.5 min-w-0 flex-1 rounded-none border-studio-line text-[13px] md:w-44 md:flex-none'
+                  className='h-9.5 min-w-0 flex-1 rounded-none border-studio-line text-control md:w-44 md:flex-none'
                   value={workView}
                   onChange={(e) => {
                     const value = e.target.value;

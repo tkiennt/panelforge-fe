@@ -19,7 +19,7 @@ import {
   WORKING_COPY,
   type RowLabels,
 } from './versionDiff';
-import { Spinner } from '@/shared/ui';
+import { Select, Spinner } from '@/shared/ui';
 
 export interface ScriptVersionDiffProps {
   chapterId: string;
@@ -178,9 +178,9 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
             <span className='shrink-0 text-studio-ink-muted'>
               {t('scriptStudio.versions.from')}
             </span>
-            <select
+            <Select
               data-testid='version-compare-with'
-              className='focus-ring h-9 min-w-0 flex-1 cursor-pointer border border-studio-line-control bg-studio-paper-pure px-3 text-xs text-studio-ink'
+              className='h-9 w-auto min-w-0 flex-1 cursor-pointer rounded-none py-0 text-xs'
               value={fromId}
               onChange={(e) => setFromId(e.target.value)}
             >
@@ -195,7 +195,7 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
                   {optionLabel(v)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {stats && !plain && (
             <span className='shrink-0 tabular-nums text-studio-ink-muted'>

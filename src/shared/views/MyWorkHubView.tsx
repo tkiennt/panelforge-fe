@@ -16,7 +16,7 @@ import {
   type MyTodoState,
 } from '@/shared/lib/myTodos';
 import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
-import { OverviewLayout } from '@/shared/ui';
+import { OverviewLayout, Pressable } from '@/shared/ui';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoStateTabs } from '@/shared/features/my-todos/MyTodoStateTabs';
@@ -249,7 +249,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   const focusKey =
     stateFilter || dueFilter || dayFilter ? null : (pickFocusTodo(shown)?.key ?? null);
   const selectClass =
-    'h-9 max-w-full cursor-pointer rounded-none border border-studio-line bg-studio-paper-pure px-2.5 text-[13px] font-medium text-studio-ink focus-ring';
+    'h-9 max-w-full cursor-pointer rounded-none border border-studio-line bg-studio-paper-pure px-2.5 text-control font-medium text-studio-ink focus-ring';
   const showStateTabs = !isBibleTab && !noWorkAtAll && !loading && !isError && scoped.length > 0;
   const showRoleSelect = !isBibleTab && !noWorkAtAll && roles.length >= 2;
   const showViewSelect = !isBibleTab && !noWorkAtAll && !loading && !isError && scoped.length > 0;
@@ -360,7 +360,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                 <h2 className='text-lg font-bold text-studio-ink'>
                   {t('bible.productionBoard.bibleTab')}
                 </h2>
-                <span className='text-[13px] font-semibold tabular-nums text-studio-ink-muted'>
+                <span className='text-control font-semibold tabular-nums text-studio-ink-muted'>
                   {bibleAssignments.length}
                 </span>
               </div>
@@ -403,7 +403,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               {deadlineFilterLabel && (
                 <div className='mb-4 flex flex-wrap items-center gap-3 text-xs text-studio-ink-muted'>
                   <span>{deadlineFilterLabel}</span>
-                  <button
+                  <Pressable
                     type='button'
                     onClick={() => setFilters({ due: null, day: null })}
                     className='focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-none border border-studio-line bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink transition-colors hover:border-studio-ink hover:bg-studio-hover'
@@ -411,7 +411,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                   >
                     <X className='size-3.5' aria-hidden='true' />
                     {t('workspace.myWorkHub.clearFilter')}
-                  </button>
+                  </Pressable>
                 </div>
               )}
               {editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER') && (

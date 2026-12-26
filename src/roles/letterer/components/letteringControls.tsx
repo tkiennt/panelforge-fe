@@ -3,6 +3,7 @@ import { Minus, Plus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { MAX_TEXT_FONT_PX, MIN_LETTERING_FONT_PX, clampFontSize } from '@/shared/utils/textStyle';
+import { Pressable } from '@/shared/ui/Pressable';
 
 /** Ô chọn nhỏ dùng chung cho cột thuộc tính và thanh công cụ nổi. */
 export const optionButton = (active: boolean) =>
@@ -21,7 +22,7 @@ export const FontSizeStepper: React.FC<{
   const { t } = useTranslation();
   return (
     <div className='flex items-center gap-1'>
-      <button
+      <Pressable
         type='button'
         aria-label={t('production.lettererProps.sizeDown')}
         disabled={readOnly || size <= MIN_LETTERING_FONT_PX}
@@ -29,11 +30,11 @@ export const FontSizeStepper: React.FC<{
         className={optionButton(false)}
       >
         <Minus className='h-3.5 w-3.5' aria-hidden='true' />
-      </button>
+      </Pressable>
       <span className='min-w-10 text-center text-xs font-semibold tabular-nums text-studio-ink'>
         {t('production.lettererProps.sizePx', { size })}
       </span>
-      <button
+      <Pressable
         type='button'
         aria-label={t('production.lettererProps.sizeUp')}
         disabled={readOnly || size >= MAX_TEXT_FONT_PX}
@@ -41,7 +42,7 @@ export const FontSizeStepper: React.FC<{
         className={optionButton(false)}
       >
         <Plus className='h-3.5 w-3.5' aria-hidden='true' />
-      </button>
+      </Pressable>
     </div>
   );
 };

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CircleAlert, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { Button } from '@/shared/ui';
+import { Button, Input } from '@/shared/ui';
 import { Pressable } from '@/shared/ui/Pressable';
 import { formatWorkDayMonth, formatWorkDeadlineTime } from '@/shared/lib/workDisplay';
 import type { ChapterPanelRef, ScriptLineItem } from '@/shared/features/lettering/types';
@@ -72,13 +72,13 @@ export const ArtistPageRequests: React.FC<ArtistPageRequestsProps> = ({
             </div>
             {onResolve && (
               <div className='flex items-center gap-2'>
-                <input
+                <Input
                   type='text'
                   value={notes[request.id] ?? ''}
                   onChange={(e) => setNotes((prev) => ({ ...prev, [request.id]: e.target.value }))}
                   placeholder={t('pageBrief.resolveNote')}
                   aria-label={t('pageBrief.resolveNote')}
-                  className='focus-ring h-8 min-w-0 flex-1 rounded-none border border-studio-line-control bg-studio-paper-pure px-2.5 text-xs text-studio-ink placeholder:text-studio-ink-subtle'
+                  className='h-8 min-h-0 w-auto min-w-0 flex-1 rounded-none px-2.5 py-0 text-xs placeholder:text-studio-ink-subtle'
                 />
                 <Button
                   size='sm'

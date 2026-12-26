@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { Button, Skeleton } from '@/shared/ui';
+import { Button, ChoiceInput, Pressable, Skeleton } from '@/shared/ui';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { workStageLabel } from '@/shared/lib/workDisplay';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
@@ -67,7 +67,7 @@ export const ChapterWorkList: React.FC<Props> = ({
     if (!onToggle || !isAssignable(row[0])) return null;
     const count = row.filter((task) => selectedIds.has(task.taskId)).length;
     return (
-      <input
+      <ChoiceInput
         type='checkbox'
         aria-label={t('taskBoard.selection.toggle', { cell: label, stage: stage(row[0]) })}
         checked={count === row.length}
@@ -76,7 +76,7 @@ export const ChapterWorkList: React.FC<Props> = ({
         }}
         onChange={() => onToggle(row)}
         data-testid={row.length === 1 ? 'task-card-select-' + row[0].taskId : undefined}
-        className='focus-ring size-4.5 cursor-pointer accent-studio-ink'
+        className='size-4.5 accent-studio-ink'
       />
     );
   };
@@ -100,12 +100,12 @@ export const ChapterWorkList: React.FC<Props> = ({
       <li key={key} className='border-b border-studio-line-soft'>
         <div className='grid min-h-15 grid-cols-[22px_minmax(0,1fr)] items-center gap-2.5 px-1.5 py-2 hover:bg-studio-hover @2xl:grid-cols-[28px_minmax(0,1fr)]'>
           <span className='flex self-start @2xl:self-center'>{checkbox(row, label)}</span>
-          <button
+          <Pressable
             type='button'
             data-testid={'task-card-' + task.taskId}
             aria-expanded={many ? open : undefined}
             onClick={(event) => (many ? toggle(key, open) : onOpen(task, event.currentTarget))}
-            className='focus-ring grid min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_20px] items-center gap-x-3 gap-y-0.5 text-left text-[13px] text-studio-ink-muted [overflow-wrap:anywhere] @2xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_20px]'
+            className='focus-ring grid min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_20px] items-center gap-x-3 gap-y-0.5 text-left text-control text-studio-ink-muted [overflow-wrap:anywhere] @2xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_20px]'
           >
             <span className='min-w-0'>
               <strong className='block text-sm text-studio-ink'>{label}</strong>
@@ -185,7 +185,7 @@ export const ChapterWorkList: React.FC<Props> = ({
                 many && open && 'rotate-90',
               )}
             />
-          </button>
+          </Pressable>
         </div>
         {many && open && (
           <div className='flex flex-wrap gap-2 pb-2 pl-9'>
@@ -195,13 +195,13 @@ export const ChapterWorkList: React.FC<Props> = ({
                 key={item.taskId}
               >
                 {checkbox([item], pageLabel([item]))}
-                <button
+                <Pressable
                   type='button'
                   onClick={(e) => onOpen(item, e.currentTarget)}
                   className='focus-ring min-h-9 cursor-pointer text-xs hover:underline'
                 >
                   {pageLabel([item])}
-                </button>
+                </Pressable>
               </span>
             ))}
           </div>
@@ -223,7 +223,7 @@ export const ChapterWorkList: React.FC<Props> = ({
           <section key={key} data-testid={'chapter-work-' + key}>
             <div className='flex min-h-12 flex-wrap items-center justify-between gap-2 border-b border-studio-line py-1'>
               <h3 className='min-w-0'>
-                <button
+                <Pressable
                   type='button'
                   aria-expanded={open}
                   onClick={() => toggle(key, open)}
@@ -236,13 +236,13 @@ export const ChapterWorkList: React.FC<Props> = ({
                   {label}
                   <span
                     className={cn(
-                      'text-[13px] font-semibold tabular-nums',
+                      'text-control font-semibold tabular-nums',
                       key === 'assign' ? 'text-studio-accent-text' : 'text-studio-ink-muted',
                     )}
                   >
                     {items.length}
                   </span>
-                </button>
+                </Pressable>
               </h3>
               {key === 'assign' && onToggle && (
                 <Button

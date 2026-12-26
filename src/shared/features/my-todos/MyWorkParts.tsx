@@ -8,7 +8,7 @@ import {
   workStageLabel,
 } from '@/shared/lib/workDisplay';
 import type { MyTodo } from '@/shared/lib/myTodos';
-import { Badge, Panel, ProgressBar } from '@/shared/ui';
+import { Badge, Panel, ProgressBar, Pressable } from '@/shared/ui';
 import {
   describeTodoDeadline,
   overdueHoursUnderDay,
@@ -181,7 +181,7 @@ export const MyWorkBoard: React.FC<{
                 </p>
               ) : (
                 items.map((todo) => (
-                  <button
+                  <Pressable
                     key={todo.key}
                     type='button'
                     onClick={() => navigate(todo.href)}
@@ -202,7 +202,7 @@ export const MyWorkBoard: React.FC<{
                       {showStudio && todo.workspaceName && <span>{todo.workspaceName}</span>}
                       <TodoDeadlineText todo={todo} flat />
                     </div>
-                  </button>
+                  </Pressable>
                 ))
               )}
             </section>
@@ -238,7 +238,7 @@ export const MyWorkBoard: React.FC<{
               </p>
             ) : (
               items.map((todo) => (
-                <button
+                <Pressable
                   key={todo.key}
                   type='button'
                   onClick={() => navigate(todo.href)}
@@ -257,7 +257,7 @@ export const MyWorkBoard: React.FC<{
                     )}
                     <TodoDeadlineText todo={todo} />
                   </div>
-                </button>
+                </Pressable>
               ))
             )}
           </section>

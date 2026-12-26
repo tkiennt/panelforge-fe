@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Eye } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
-import { Spinner } from '@/shared/ui';
+import { Spinner, Pressable } from '@/shared/ui';
 import type { VisualDeviationDto } from '@/types/pipeline';
 
 export interface VisionFindingImagesProps {
@@ -51,7 +51,7 @@ export const VisionFindingImages: React.FC<VisionFindingImagesProps> = ({
         <div className='grid grid-cols-2 gap-2'>
           {images.map((img) => (
             <figure key={img.label} className='text-center space-y-1'>
-              <button
+              <Pressable
                 type='button'
                 onClick={() =>
                   onPreview?.({
@@ -75,7 +75,7 @@ export const VisionFindingImages: React.FC<VisionFindingImagesProps> = ({
                     <Eye className='h-3 w-3' aria-hidden='true' />
                   </span>
                 )}
-              </button>
+              </Pressable>
               <figcaption className='text-xs text-studio-ink-subtle'>{img.label}</figcaption>
             </figure>
           ))}

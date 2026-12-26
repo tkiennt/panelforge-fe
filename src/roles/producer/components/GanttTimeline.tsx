@@ -18,6 +18,7 @@ import {
   getChapterStartDate,
   formatDayMonth,
 } from '@/shared/lib/schedule';
+import { Pressable } from '@/shared/ui/Pressable';
 
 export interface SeriesScheduleData {
   series: SeriesDto;
@@ -166,7 +167,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                     key={chapter.id}
                     className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 max-sm:[&>button]:basis-full py-2.5 hover:bg-studio-hover'
                   >
-                    <button
+                    <Pressable
                       type='button'
                       onClick={() => onSelectChapter?.(series.id, chapter, phase)}
                       className='focus-ring flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 text-left'
@@ -176,7 +177,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                         {chapterTitleText}
                       </span>
                       <PhasePill chapterStatus={chapter.status} variant='short' />
-                    </button>
+                    </Pressable>
                     {renderUndatedAction && isChapterEditable(chapter) && (
                       <div className='shrink-0'>{renderUndatedAction(series.id, chapter)}</div>
                     )}
@@ -247,14 +248,14 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                     <AlertCircle className='size-4 shrink-0' />
                     <span>{t('producer.schedule.seriesLoadError', 'Lỗi tải lịch chương')}</span>
                     {onRetry && (
-                      <button
+                      <Pressable
                         type='button'
                         onClick={onRetry}
                         className='focus-ring ml-2 inline-flex min-h-10 cursor-pointer items-center gap-1 border border-studio-line bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink hover:bg-studio-hover'
                       >
                         <RotateCw className='size-3' />
                         <span>{t('common.retry', 'Thử lại')}</span>
-                      </button>
+                      </Pressable>
                     )}
                   </div>
                 </div>
@@ -339,7 +340,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                         key={chapter.id}
                         className='group grid grid-cols-[230px_1fr] items-center hover:bg-studio-hover'
                       >
-                        <button
+                        <Pressable
                           type='button'
                           onClick={() => onSelectChapter?.(series.id, chapter, phase)}
                           className='focus-ring flex cursor-pointer items-center gap-1.5 truncate px-1 py-1.5 text-left'
@@ -362,7 +363,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                               {t('producer.schedule.noDueDateShort', 'Chưa có hạn')}
                             </span>
                           ) : null}
-                        </button>
+                        </Pressable>
 
                         <div className='relative flex min-h-10 items-center'>
                           {windowInfo.weeks.map((weekDate, i) => {
@@ -387,7 +388,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
 
                           {bounds && (
                             <>
-                              <button
+                              <Pressable
                                 type='button'
                                 onClick={() => onSelectChapter?.(series.id, chapter, phase)}
                                 className='peer focus-ring z-6 absolute inset-y-0 cursor-pointer bg-transparent'
@@ -423,7 +424,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                     );
                   })}
                   {undatedCount > 0 && (
-                    <button
+                    <Pressable
                       type='button'
                       onClick={() => toggleUndated(series.id)}
                       aria-expanded={!hideUndated}
@@ -440,7 +441,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                       {hideUndated
                         ? t('producer.schedule.undatedCollapsed', { count: undatedCount })
                         : t('producer.schedule.undatedHide')}
-                    </button>
+                    </Pressable>
                   )}
                 </div>
               </div>

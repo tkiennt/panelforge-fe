@@ -9,6 +9,7 @@ import type { ProductionPhaseKey } from '@/shared/ui/dashboard/statusTokens';
 import { SegTabPanel, SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { useTabListKeyboard } from '@/shared/ui/useTabListKeyboard';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
+import { Pressable } from '@/shared/ui/Pressable';
 
 export interface ChapterFrameHistoryProps {
   isOpen: boolean;
@@ -212,7 +213,7 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
               {meta != null && (
                 <span
                   data-testid='chapter-head-meta'
-                  className='ml-2 hidden shrink-0 text-[13px] text-studio-ink-muted md:inline'
+                  className='ml-2 hidden shrink-0 text-control text-studio-ink-muted md:inline'
                 >
                   {meta}
                 </span>
@@ -238,7 +239,7 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
               {tabs.map((tab, index) => {
                 const selected = tab.id === activeTab;
                 return (
-                  <button
+                  <Pressable
                     key={tab.id}
                     ref={setHeadTabRef(index)}
                     type='button'
@@ -251,14 +252,14 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
                     onClick={() => onTabChange(tab.id)}
                     onKeyDown={handleHeadTabKeyDown(index)}
                     className={cn(
-                      'min-w-0 cursor-pointer px-1 py-2 max-md:min-h-10 text-center text-[13px] leading-tight transition-colors motion-reduce:transition-none [overflow-wrap:anywhere] max-[360px]:text-xs focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--studio-focus-ring)] md:mb-[-1px] md:border-b-2 md:bg-transparent md:px-0.5 md:py-2.5 md:text-left md:text-sm md:whitespace-nowrap md:hover:bg-transparent',
+                      'min-w-0 cursor-pointer px-1 py-2 max-md:min-h-10 text-center text-control leading-tight transition-colors motion-reduce:transition-none [overflow-wrap:anywhere] max-[360px]:text-xs focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--studio-focus-ring)] md:mb-[-1px] md:border-b-2 md:bg-transparent md:px-0.5 md:py-2.5 md:text-left md:text-sm md:whitespace-nowrap md:hover:bg-transparent',
                       selected
                         ? 'bg-studio-ink font-bold text-studio-paper-pure md:border-studio-ink md:bg-transparent md:text-studio-ink'
                         : 'bg-studio-paper-pure font-medium text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink md:border-transparent md:bg-transparent',
                     )}
                   >
                     {tab.label}
-                  </button>
+                  </Pressable>
                 );
               })}
             </div>

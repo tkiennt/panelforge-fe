@@ -8,6 +8,7 @@ import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
 import { Popover } from '@/shared/ui/Popover';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { workStageLabel } from '@/shared/lib/workDisplay';
+import { Pressable } from '@/shared/ui/Pressable';
 
 type TranslateFn = (
   key: string,
@@ -239,14 +240,14 @@ export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
         className='w-[min(18rem,calc(100vw-2rem))] rounded-none border border-studio-ink bg-studio-paper-pure p-0 shadow-none'
         data-testid='stage-menu'
         trigger={(props, { open }) => (
-          <button
+          <Pressable
             {...props}
             type='button'
             aria-label={`${label}: ${shown.map((s) => [s.label, s.ratio].filter(Boolean).join(' ')).join(', ')}`}
             aria-expanded={open}
             data-testid='stage-menu-trigger'
             className={cn(
-              'focus-ring flex min-h-10 min-w-0 cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-left text-[13px] text-studio-ink transition-colors hover:bg-studio-hover motion-reduce:transition-none max-xl:w-full max-xl:border max-xl:border-studio-line',
+              'focus-ring flex min-h-10 min-w-0 cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-left text-control text-studio-ink transition-colors hover:bg-studio-hover motion-reduce:transition-none max-xl:w-full max-xl:border max-xl:border-studio-line',
               className,
             )}
           >
@@ -266,7 +267,7 @@ export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
                 open && 'rotate-180',
               )}
             />
-          </button>
+          </Pressable>
         )}
       >
         <ol aria-label={label} className='py-1.5'>
@@ -279,7 +280,7 @@ export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
                 aria-current={step.state === 'current' ? 'step' : undefined}
                 data-testid={`stage-step-${step.key}`}
                 className={cn(
-                  'flex items-start gap-3 px-3.5 py-1.5 text-[13px]',
+                  'flex items-start gap-3 px-3.5 py-1.5 text-control',
                   done && 'text-studio-ink',
                   current && 'font-bold text-studio-ink',
                   !done && !current && 'text-studio-ink-subtle',

@@ -180,7 +180,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             </>
           )}
           {compact ? (
-            <span className='min-w-0 text-[13px] leading-snug font-semibold break-words text-studio-ink'>
+            <span className='min-w-0 text-control leading-snug font-semibold break-words text-studio-ink'>
               {bible ? bible.entryName : cellLabel(task)}
               {(bible ? !isDefaultBibleStage(bible.stageName) : !hideStage) && (
                 <span className='font-normal text-studio-ink-muted'>

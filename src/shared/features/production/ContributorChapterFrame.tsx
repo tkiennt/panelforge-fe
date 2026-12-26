@@ -49,6 +49,7 @@ import {
   resolveContributorTab,
   type ContributorRole,
 } from './contributorChapterConfig';
+import { Pressable } from '@/shared/ui/Pressable';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
 
@@ -944,7 +945,7 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
                       {actionLabel}
                     </Button>
                   ) : (
-                    <button
+                    <Pressable
                       type='button'
                       onClick={() => navigate(deskUrl(group.lot, firstPage))}
                       data-testid='author-work-open-desk'
@@ -952,7 +953,7 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
                     >
                       {actionLabel}
                       <ArrowRight className='size-3.5 text-studio-ink-muted' aria-hidden='true' />
-                    </button>
+                    </Pressable>
                   ))}
               </li>
             );
@@ -961,7 +962,7 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
       )}
       {doneItems.length > 0 && (
         <div className={cn(openGroups.length > 0 && 'border-t border-studio-line-soft')}>
-          <button
+          <Pressable
             type='button'
             aria-expanded={doneOpen}
             onClick={() => setDoneOpen((v) => !v)}
@@ -977,7 +978,7 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
             <span className='font-normal tabular-nums'>
               {t('production.author.pagesCount', { count: doneItems.length })}
             </span>
-          </button>
+          </Pressable>
           {doneOpen && (
             <ul className='divide-y divide-studio-line-soft border-t border-studio-line-soft'>
               {doneGroups.map((group) => {

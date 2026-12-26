@@ -205,7 +205,7 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
             label: t('admin.aiConfig.reports.statBlockedFailed'),
             value: (
               <StatusText
-                className='text-[length:inherit] font-semibold text-studio-ink'
+                className='[font-size:inherit] font-semibold text-studio-ink'
                 tone={sum('failedCount') ? 'rework' : 'todo'}
               >{`${fmt(sum('blockedCount'))} / ${fmt(sum('failedCount'))}`}</StatusText>
             ),

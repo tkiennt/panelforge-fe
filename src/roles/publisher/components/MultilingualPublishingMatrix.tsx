@@ -20,6 +20,7 @@ import {
   SearchInput,
   Spinner,
   useClientPagination,
+  Pressable,
 } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
@@ -264,7 +265,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
       !ed?.isMonetizationConfigured
     ) {
       return (
-        <button
+        <Pressable
           type='button'
           onClick={() => onOpenEditionDetail(chap.chapterId, langCode)}
           data-testid={`${mode === 'pricing' ? 'pricing' : 'matrix'}-cell-${chap.chapterId}-${langCode}`}
@@ -273,13 +274,13 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
           className='focus-ring flex min-h-9 w-full cursor-pointer items-center rounded-none px-1 text-left text-studio-ink-subtle hover:bg-studio-hover'
         >
           —
-        </button>
+        </Pressable>
       );
     }
 
     if (mode === 'pricing') {
       return (
-        <button
+        <Pressable
           type='button'
           onClick={() => onOpenEditionDetail(chap.chapterId, langCode)}
           data-testid={`pricing-cell-${chap.chapterId}-${langCode}`}
@@ -296,7 +297,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
           </div>
           {ed?.isPaid && ed.isMonetizationConfigured && returned && status}
           {warnings}
-        </button>
+        </Pressable>
       );
     }
 
@@ -331,7 +332,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                 {t('matrix.publish')}
               </Button>
             )}
-            <button
+            <Pressable
               type='button'
               onClick={() => onOpenEditionDetail(chap.chapterId, langCode)}
               aria-label={openEditionLabel}
@@ -339,7 +340,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
               className='focus-ring inline-flex size-8 items-center justify-center border border-studio-line-control hover:bg-studio-hover'
             >
               <ChevronRight className='w-4 h-4' aria-hidden='true' />
-            </button>
+            </Pressable>
           </div>
         </div>
       </div>

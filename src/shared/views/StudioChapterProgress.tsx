@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { Popover, Skeleton } from '@/shared/ui';
+import { Popover, Skeleton, Pressable } from '@/shared/ui';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { seriesService } from '@/services/series.service';
 import { buildChapterRows } from '@/roles/producer/lib/studioDashboard';
@@ -57,7 +57,7 @@ export const StudioChapterProgress: React.FC<{ workspaceId: string }> = ({ works
           className='wd-popover wd-chapter-list'
           aria-label={t('shelf.chapterProgress.title')}
           trigger={(props) => (
-            <button
+            <Pressable
               {...props}
               type='button'
               className='wd-chapters'
@@ -75,7 +75,7 @@ export const StudioChapterProgress: React.FC<{ workspaceId: string }> = ({ works
                   />
                 </>
               )}
-            </button>
+            </Pressable>
           )}
         >
           {failed && <small role='alert'>{t('shelf.chapterProgress.loadError')}</small>}

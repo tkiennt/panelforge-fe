@@ -1,5 +1,8 @@
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+// `text-control` là cỡ chữ 13px của dự án; không khai báo thì tailwind-merge tưởng là màu và xoá nhầm.
+const twMerge = extendTailwindMerge({ extend: { theme: { text: ['control'] } } });
 
 /**
  * Utility function to merge tailwind classes safely.

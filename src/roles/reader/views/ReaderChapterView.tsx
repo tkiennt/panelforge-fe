@@ -11,7 +11,7 @@ import {
   Minimize2,
   Share2,
 } from 'lucide-react';
-import { Modal, Spinner } from '@/shared/ui';
+import { Modal, Spinner, Pressable } from '@/shared/ui';
 import { SeriesCover } from '@/shared/components/SeriesCover';
 import {
   catalogService,
@@ -75,7 +75,7 @@ function MangaImage({
       {failed ? (
         <div className='pf-manga-placeholder' role='group' aria-label={title}>
           <p>{t('common.modals.chapterReader.imageLoadError', { page: title })}</p>
-          <button
+          <Pressable
             type='button'
             className='pf-chapter-action'
             onClick={() => {
@@ -84,7 +84,7 @@ function MangaImage({
             }}
           >
             {t('workspace.reader.catalog.retry')}
-          </button>
+          </Pressable>
         </div>
       ) : (
         <>
@@ -512,7 +512,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
           <div className='pf-chapter-actions'>
             {chapter && chapterIndex >= 0 && (
               <div className='pf-chapter-stepper'>
-                <button
+                <Pressable
                   type='button'
                   className={iconButton}
                   disabled={!previous}
@@ -520,9 +520,9 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                   onClick={() => previous && goToChapter(previous.id)}
                 >
                   <ChevronLeft size={16} aria-hidden='true' />
-                </button>
+                </Pressable>
                 <span className='pf-chapter-number'>#{chapter.chapterNumber}</span>
-                <button
+                <Pressable
                   type='button'
                   className={iconButton}
                   disabled={!next}
@@ -530,11 +530,11 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                   onClick={() => next && goToChapter(next.id)}
                 >
                   <ChevronRight size={16} aria-hidden='true' />
-                </button>
+                </Pressable>
               </div>
             )}
             {chapters.length > 0 && (
-              <button
+              <Pressable
                 type='button'
                 className='pf-chapter-pill'
                 onClick={() => setShowChapters(true)}
@@ -544,10 +544,10 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 <span className='pf-chapter-pill-label'>
                   {t('workspace.reader.readerPage.chapterList')}
                 </span>
-              </button>
+              </Pressable>
             )}
             {hasFullscreen && (
-              <button
+              <Pressable
                 type='button'
                 className={iconButton}
                 aria-label={t('common.modals.chapterReader.fullscreen')}
@@ -564,7 +564,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 ) : (
                   <Maximize2 size={18} aria-hidden='true' />
                 )}
-              </button>
+              </Pressable>
             )}
           </div>
         </div>
@@ -610,13 +610,13 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
           <div className='pf-chapter-status' role='alert'>
             <AlertCircle aria-hidden='true' />
             <p>{error}</p>
-            <button
+            <Pressable
               className='pf-chapter-action'
               type='button'
               onClick={() => setReloadKey((key) => key + 1)}
             >
               {t('workspace.reader.catalog.retry')}
-            </button>
+            </Pressable>
             <Link className='pf-chapter-action' to={backPath} replace state={{ catalogBackTo }}>
               {t('workspace.reader.readerPage.backToSeries')}
             </Link>
@@ -636,7 +636,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
             <Lock size={22} aria-hidden='true' />
             <p>{t('common.modals.chapterReader.lockedTitle')}</p>
             <p>{t('common.modals.chapterReader.lockedDesc')}</p>
-            <button
+            <Pressable
               type='button'
               className={primaryButton}
               onClick={() =>
@@ -651,7 +651,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
               {t('common.modals.chapterReader.unlockBtn', {
                 price: formatVnd(chapter.priceVnd ?? 0),
               })}
-            </button>
+            </Pressable>
           </div>
         )}
         {chapter && !pages.length && chapter.isUnlocked !== false && (
@@ -721,7 +721,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                         <Lock size={22} aria-hidden='true' />
                         <p>{t('common.modals.chapterReader.lockedTitle')}</p>
                         <p>{t('common.modals.chapterReader.lockedDesc')}</p>
-                        <button
+                        <Pressable
                           type='button'
                           className={primaryButton}
                           onClick={() =>
@@ -736,7 +736,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                           {t('common.modals.chapterReader.unlockBtn', {
                             price: formatVnd(chapter.priceVnd ?? 0),
                           })}
-                        </button>
+                        </Pressable>
                       </div>
                     ) : (
                       <div className='pf-manga-placeholder'>
@@ -776,7 +776,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                           ' · ' +
                           chapterLabel(next.chapterNumber, next.title)}
                       </p>
-                      <button
+                      <Pressable
                         className={primaryButton}
                         type='button'
                         onClick={() => goToChapter(next.id)}
@@ -784,14 +784,14 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                         {t('workspace.reader.readerPage.nextChapterCta', {
                           number: next.chapterNumber,
                         })}
-                      </button>
+                      </Pressable>
                     </>
                   ) : (
                     chapterIndex >= 0 && (
                       <>
                         <p>{t('workspace.reader.readerPage.endLatest')}</p>
                         {scroll.completed && (!isSignedIn || following !== null) && (
-                          <button
+                          <Pressable
                             type='button'
                             className='pf-chapter-action'
                             disabled={followBusy}
@@ -803,7 +803,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                                 ? 'workspace.reader.catalog.following'
                                 : 'workspace.reader.catalog.follow',
                             )}
-                          </button>
+                          </Pressable>
                         )}
                         {followError && (
                           <p role='alert'>{t('errors.services.readerLibrary.updateFailed')}</p>
@@ -815,21 +815,21 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
               )}
               <div className='flex flex-wrap justify-center gap-2'>
                 {chapters.length > 0 && (
-                  <button
+                  <Pressable
                     type='button'
                     className='pf-chapter-action'
                     onClick={() => setShowChapters(true)}
                   >
                     {t('workspace.reader.readerPage.chapterList')}
-                  </button>
+                  </Pressable>
                 )}
-                <button type='button' className='pf-chapter-action' onClick={readAgain}>
+                <Pressable type='button' className='pf-chapter-action' onClick={readAgain}>
                   {t('workspace.reader.readerPage.readAgain')}
-                </button>
-                <button type='button' className='pf-chapter-action' onClick={shareChapter}>
+                </Pressable>
+                <Pressable type='button' className='pf-chapter-action' onClick={shareChapter}>
                   <Share2 size={16} aria-hidden='true' />
                   {t('workspace.reader.readerPage.share')}
-                </button>
+                </Pressable>
               </div>
               {copied && (
                 <p className='pf-chapter-copied' role='status'>
@@ -842,7 +842,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                   <ol>
                     {nearby.map((item) => (
                       <li key={item.id}>
-                        <button
+                        <Pressable
                           type='button'
                           className='pf-chapter-tile'
                           aria-current={item.id === chapterId ? 'true' : undefined}
@@ -858,7 +858,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                               #{item.chapterNumber}
                             </span>
                           </SeriesCover>
-                        </button>
+                        </Pressable>
                       </li>
                     ))}
                   </ol>
@@ -881,7 +881,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
         <ol className='grid gap-1'>
           {chapters.map((item) => (
             <li key={item.id}>
-              <button
+              <Pressable
                 type='button'
                 className='pf-chapter-action w-full text-start'
                 aria-current={item.id === chapterId ? 'true' : undefined}
@@ -890,7 +890,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 }
               >
                 {chapterLabel(item.chapterNumber, item.title)}
-              </button>
+              </Pressable>
             </li>
           ))}
         </ol>

@@ -17,7 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Badge, Button, Spinner, Textarea } from '@/shared/ui';
+import { Alert, Badge, Button, Spinner, Textarea, Pressable } from '@/shared/ui';
 import { AuthenticatedImage, resolveImageUrl } from '@/shared/components/AuthenticatedImage';
 import {
   aiImageDraftsService,
@@ -63,7 +63,7 @@ export const AiPageMessageAlert: React.FC<AiPageMessageAlertProps> = ({
         {mapped.panelRefs.length > 0 && (
           <div className='flex flex-wrap items-center gap-1.5'>
             {mapped.panelRefs.map((ref) => (
-              <button
+              <Pressable
                 key={ref.panelId}
                 type='button'
                 data-testid={`${panelTestIdPrefix}-${ref.panelId}`}
@@ -73,7 +73,7 @@ export const AiPageMessageAlert: React.FC<AiPageMessageAlertProps> = ({
                 {ref.panelNumber != null
                   ? t('aiPage.panelChip', { number: ref.panelNumber })
                   : t('aiPage.panelGeneric')}
-              </button>
+              </Pressable>
             ))}
           </div>
         )}

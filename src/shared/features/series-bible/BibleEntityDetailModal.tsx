@@ -1781,7 +1781,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const statusStrip =
     isArtistUser && isVisualDesign ? (
       <div
-        className='flex min-w-0 items-center gap-2 text-[13px] font-semibold text-studio-ink'
+        className='flex min-w-0 items-center gap-2 text-control font-semibold text-studio-ink'
         data-testid='bible-status-strip'
       >
         <span aria-hidden='true' className={cn('size-2 shrink-0', artistStatusDot)} />
@@ -1831,7 +1831,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   {done ? <Check className='size-3.5' aria-hidden='true' /> : i + 1}
                 </span>
                 <span
-                  className={`text-[13px] ${i === lifecycleIndex ? 'font-semibold text-studio-ink' : 'text-studio-ink-muted'}`}
+                  className={`text-control ${i === lifecycleIndex ? 'font-semibold text-studio-ink' : 'text-studio-ink-muted'}`}
                   data-testid={showArtworkLabel ? 'bible-artwork-status' : undefined}
                 >
                   {showArtworkLabel
@@ -1939,7 +1939,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 </StatusText>
               )}
             </div>
-            <p className='mt-0.5 text-[13px] text-studio-ink-muted'>
+            <p className='mt-0.5 text-control text-studio-ink-muted'>
               <span>{getCategoryLabel(entity.category)}</span>
               {(isVisualDesign || isArtistUser) &&
                 (variants.length > 1 ||
@@ -2069,7 +2069,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             }
           >
             <div className='flex min-w-0 items-center gap-5 overflow-x-auto'>
-              <div className='shrink-0 text-[13px] text-studio-ink-muted'>
+              <div className='shrink-0 text-control text-studio-ink-muted'>
                 <span>
                   {entity.category === 'characters'
                     ? t('bible.detailModal.characterErasTitle')
@@ -2168,7 +2168,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   onOpenAddRevision(entity, false, undefined, false, true);
                 }}
                 data-testid='add-new-variant-btn'
-                className='focus-ring flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 text-[13px] font-semibold text-studio-ink hover:underline'
+                className='focus-ring flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 text-control font-semibold text-studio-ink hover:underline'
                 title={t(
                   'bible.detailModal.createNewVariantTitle',
                   'Tạo biến thể mới (bắt đầu từ v1)',
@@ -3067,7 +3067,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           {t('bible.detailModal.loadingComments', 'Đang tải nhận xét...')}
                         </div>
                       ) : conceptComments.length === 0 ? (
-                        <div className='text-[13px] text-studio-ink-muted'>
+                        <div className='text-control text-studio-ink-muted'>
                           {t(
                             'bible.detailModal.noCommentsYet',
                             'Chưa có nhận xét nào cho bản vẽ này.',
