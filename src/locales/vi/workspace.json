@@ -419,6 +419,11 @@
       "search": "Tìm kiếm",
       "accountNav": "Tài khoản độc giả"
     },
+    "inviteBanner": {
+      "one": "{studio} mời bạn vào Studio với vai {role}.",
+      "many": "Bạn có {count} lời mời vào Studio đang chờ.",
+      "view": "Xem lời mời"
+    },
     "unlock": {
       "title": "Mở khoá chương",
       "desc": "Mở khoá ấn bản {language} của chương này bằng Ví. Mở khoá có hiệu lực vĩnh viễn, chỉ cho ngôn ngữ này.",

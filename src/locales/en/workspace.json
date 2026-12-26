@@ -419,6 +419,11 @@
       "search": "Search",
       "accountNav": "Reader account"
     },
+    "inviteBanner": {
+      "one": "{studio} invited you to join their Studio as {role}.",
+      "many": "You have {count} pending Studio invitations.",
+      "view": "View invitations"
+    },
     "unlock": {
       "title": "Unlock chapter",
       "desc": "Unlock the {language} edition of this chapter with your wallet. The unlock is permanent and covers this language only.",
