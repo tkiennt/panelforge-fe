@@ -477,26 +477,15 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     setPersonalBusy(true);
     setPersonalError(null);
     try {
-      const created = await workspaceService.createPersonalWorkspace();
+      const personal = await workspaceService.openPersonalWorkspace();
       // Tổng quan và thanh bên đọc `kind` từ cache ['workspaces','mine']; cache cũ chưa có không gian mới thì
       // Tổng quan rơi về Studio khác và thanh bên hiện mục chỉ của Studio.
       await queryClient.invalidateQueries({ queryKey: ['workspaces', 'mine'] });
       onSelectWorkspace({
-        ...created,
-        currentUserRole: normalizeWorkspaceRole(created.currentUserRole),
+        ...personal,
+        currentUserRole: normalizeWorkspaceRole(personal.currentUserRole),
       });
     } catch (error) {
-      if ((error as { code?: string }).code === 'PERSONAL_WORKSPACE_EXISTS') {
-        const existing = (await workspaceService.getMyWorkspaces()).find(isPersonalWorkspace);
-        await queryClient.invalidateQueries({ queryKey: ['workspaces', 'mine'] });
-        if (existing) {
-          onSelectWorkspace({
-            ...existing,
-            currentUserRole: normalizeWorkspaceRole(existing.currentUserRole),
-          });
-          return;
-        }
-      }
       setPersonalError((error as Error).message);
     } finally {
       setPersonalBusy(false);
