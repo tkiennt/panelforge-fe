@@ -910,7 +910,11 @@ function AppContent() {
         ? '/catalog'
         : '/workspaces';
 
-  const handleApiLoginSuccess = (authResponse: any, customRedirect?: string) => {
+  const handleApiLoginSuccess = (
+    authResponse: any,
+    customRedirect?: string,
+    readerLanding = '/catalog',
+  ) => {
     setSignedOutByUser(false);
     markWorkspaceVerified(null);
     clearCachedWorkspaceState();
@@ -957,7 +961,7 @@ function AppContent() {
           navigate('/admin');
         } else if (landing?.suggestedLanding === 'PublicCatalog') {
           // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
-          navigate('/catalog');
+          navigate(readerLanding);
         } else {
           // Spec V3 §13 cấp 1: ai ở đúng 1 studio vào thẳng tổng quan studio đó; nhiều studio thì
           // Producer giữ màn chọn Studio, vai khác vào Bàn việc.
@@ -975,7 +979,8 @@ function AppContent() {
   };
 
   const handleRegisterSuccess = (authResponse: any, customRedirect?: string) => {
-    handleApiLoginSuccess(authResponse, customRedirect);
+    // Plan 40 A+ (COL-20): Độc giả vừa đăng ký qua màn chọn khởi đầu một lần; đăng nhập lại vào `/catalog`.
+    handleApiLoginSuccess(authResponse, customRedirect, '/start');
   };
 
   // Plan 40 A+: Độc giả bấm *Bàn viết* (thanh đầu trang, trang Gói). Giai đoạn 2 (màn chọn khởi đầu) dùng lại.

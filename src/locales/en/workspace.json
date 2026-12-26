@@ -555,6 +555,27 @@
       "dutiesTitle": "What this role does",
       "afterAccept": "After accepting, your account becomes a Studio member. You keep reading, along with your Wallet and Library."
     },
+    "start": {
+      "title": "Where do you want to start?",
+      "subtitle": "All three stay in the top bar for later.",
+      "write": {
+        "title": "Start writing",
+        "desc": "Open your own writing desk, create a series and draft scripts. Free, no plan needed.",
+        "action": "Start writing"
+      },
+      "read": {
+        "title": "Read comics",
+        "desc": "Browse published series and unlock chapters with your wallet.",
+        "action": "Read comics"
+      },
+      "studio": {
+        "title": "Open a studio",
+        "desc": "Buy a plan to set up a studio, create series and invite a production crew.",
+        "action": "See plans"
+      },
+      "invited": "Invited by a studio?",
+      "viewInvitations": "View invitations"
+    },
     "welcome": {
       "eyebrow": "Invitation accepted",
       "title": "Welcome to {studio}",

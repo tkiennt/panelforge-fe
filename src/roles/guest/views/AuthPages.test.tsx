@@ -345,4 +345,34 @@ describe('RegisterPage Component', () => {
     expect(container.querySelector('#register-pin')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Xác thực/i })).toBeInTheDocument();
   });
+
+  it('plan 40 A+: xác thực xong, Độc giả (PublicCatalog) vào /start', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authService.register).mockResolvedValueOnce({ message: 'ok' });
+    vi.mocked(authService.verifyEmail).mockResolvedValueOnce({
+      user: { id: 'u-new', fullName: 'Người Mới', email: 'new@studio.com', role: 'User' },
+    } as never);
+    vi.mocked(authService.getLandingContext).mockResolvedValueOnce({
+      suggestedLanding: 'PublicCatalog',
+    } as never);
+
+    const { container } = render(
+      <MemoryRouter initialEntries={['/register']}>
+        <Routes>
+          <Route path='/register' element={<RegisterPage />} />
+          <Route path='/start' element={<p>start-screen</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const q = (sel: string) => container.querySelector(sel) as HTMLInputElement;
+    await user.type(q('#register-fullname'), 'Người Mới');
+    await user.type(q('#register-email'), 'new@studio.com');
+    await user.type(q('#register-password'), 'Manga@2026');
+    await user.type(q('#register-confirm-password'), 'Manga@2026');
+    await user.click(screen.getByRole('button', { name: 'Đăng ký tài khoản' }));
+    await user.type(await waitFor(() => q('#register-pin')), '123456');
+    await user.click(screen.getByRole('button', { name: /Xác thực/i }));
+
+    expect(await screen.findByText('start-screen')).toBeInTheDocument();
+  });
 });

@@ -303,6 +303,9 @@ const ReaderPricingView = lazy(() =>
     default: m.ReaderPricingView,
   })),
 );
+const StartChoiceView = lazy(() =>
+  import('@/roles/guest/views/StartChoiceView').then((m) => ({ default: m.StartChoiceView })),
+);
 const StudioWelcomeView = lazy(() =>
   import('@/roles/reader/views/StudioWelcomeView').then((m) => ({ default: m.StudioWelcomeView })),
 );
@@ -874,7 +877,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
               />
             ) : (
-              <Navigate to={redirectAfterAuth} replace />
+              // Vừa đăng ký: `isReader` còn chờ landing-context nên `defaultRedirectPath` là `/workspaces`, và
+              // `ReaderGate` sẽ đá Độc giả về `/catalog` đè lên `/start`. `/start` không có gate; thành viên
+              // Studio được `handleRegisterSuccess` đưa tiếp tới landing của mình.
+              <Navigate to={safeRedirectTarget(routeParams.get('redirect')) ?? '/start'} replace />
             )
           }
         />
@@ -899,6 +905,18 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
         />
 
         {/* Khu độc giả (marketplace). Công khai cho khách (BR-24); Producer và các vai Studio cũng vào đọc truyện bình thường. */}
+        {/* Plan 40 A+: màn chọn khởi đầu, mở một lần ngay sau khi đăng ký (App.handleRegisterSuccess). */}
+        <Route path='/start' element={readerLayoutElement}>
+          <Route
+            index
+            element={
+              <PrivateRoute isAuthenticated={isAuthenticated}>
+                <StartChoiceView onStartWriting={onStartWriting} />
+              </PrivateRoute>
+            }
+          />
+        </Route>
+
         <Route path='/catalog' element={readerLayoutElement}>
           <Route index element={<PublicCatalogView />} />
           <Route path='series/:seriesId' element={<SeriesDetailView />} />
