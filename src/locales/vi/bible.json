@@ -721,7 +721,7 @@
     "saveRevisionDescDraft": "Đã gửi bản nháp mới cho {name} – chờ Writer/Editor xác nhận.",
     "conflictTitleLocked": "Chưa lưu được thay đổi",
     "conflictTitleGeneric": "Xung đột phiên bản",
-    "conflictDescLocked": "Phiên bản này đã khoá Canon. Bấm \"Tạo thời kỳ mới\" để đổi thiết kế.",
+    "conflictDescLocked": "Bản đã khoá không sửa được nữa. Muốn đổi, Writer tạo thời kỳ mới.",
     "conflictDescGeneric": "Nhãn biến thể đã tồn tại hoặc mục vừa được cập nhật. Hãy chọn nhãn khác rồi thử lại.",
     "saveRevisionErrorTitle": "Lỗi tạo phiên bản",
     "selectSeriesFirstTitle": "Chưa chọn Series",
