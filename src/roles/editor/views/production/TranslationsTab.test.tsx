@@ -176,7 +176,9 @@ describe('E12 · TranslationsTab', () => {
     expect(await screen.findByRole('button', { name: 'Duyệt trang' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('lang=en'));
     expect(chapterEditionService.getTranslationWorkspace).toHaveBeenCalledWith('ch-12', 'en');
-    expect(screen.getByText('· chờ bạn')).toBeInTheDocument();
+    // Tab đang chọn không lặp lại trạng thái đã có ở cột duyệt.
+    expect(screen.queryByText(/· chờ bạn/)).not.toBeInTheDocument();
+    expect(screen.getByText('Chờ bạn duyệt')).toBeInTheDocument();
   });
 
   it('Duyệt gửi reviewEdition với {action:"Approve"}', async () => {

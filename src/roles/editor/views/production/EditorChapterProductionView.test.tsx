@@ -541,7 +541,7 @@ describe('EditorChapterProductionView', () => {
     expect(screen.queryByText(/Họa sĩ A \(Artist\): Nộp lần 1/)).not.toBeInTheDocument();
 
     // Lọc theo "Yêu cầu sửa"
-    const crChip = screen.getByRole('button', { name: 'Yêu cầu sửa' });
+    const crChip = screen.getByRole('button', { name: 'Yêu cầu sửa', pressed: false });
     fireEvent.click(crChip);
     expect(screen.getByText(/BTV B \(Editor\): Nộp lần 2 — trả về/)).toBeInTheDocument();
     expect(screen.queryByText(/BTV B \(Editor\): Nộp lần 1 — đã duyệt/)).not.toBeInTheDocument();

@@ -211,7 +211,7 @@ describe('E01 · EditorStudioOverview', () => {
     expect(await screen.findByTestId('panel-reasons')).toBeInTheDocument();
 
     // 4. Việc theo series: series còn việc lên đầu, mỗi ô dẫn tới nơi xử lý.
-    const work = screen.getByTestId('panel-series-work');
+    const work = await screen.findByTestId('panel-series-work');
     const rows = within(work).getAllByRole('row').slice(1);
     expect(rows[0]).toHaveAttribute('data-testid', 'series-work-ser-ksg');
     const assign = await screen.findByRole('link', { name: '1 mục chưa giao' });
