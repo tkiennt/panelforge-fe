@@ -614,6 +614,7 @@
     "queueHeading": "Concept queue ({count})",
     "queueSubheading": "Design coordination",
     "queueWaitingChapters": "Waiting chapters: Ch.{chapters}",
+    "queueBlocksChapter": "Blocks Ch.{chapter}",
     "artistOverview": {
       "summaryAria": "Artist Series Bible work overview",
       "overviewTitle": "Artist overview",
