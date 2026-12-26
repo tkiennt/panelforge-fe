@@ -17,9 +17,12 @@ import { pageService } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { chapterCastService } from '@/services/chapterCast.service';
 import { aiAgentsService } from '@/services/aiAgents.service';
+import { useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
 
 // Dải Arc/tuyến có test riêng (ScriptStoryStrip.test.tsx) và cần QueryClient.
 vi.mock('./ScriptStoryStrip', () => ({ ScriptStoryStrip: () => null }));
+
+vi.mock('@/hooks/queries/useWorkspaces', () => ({ useIsPersonalWorkspace: vi.fn(() => false) }));
 
 vi.mock('@/services/page.service', () => ({
   pageService: {
@@ -189,6 +192,7 @@ const renderView = (
 describe('ScriptEditorView (UC-06 Writer Script)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(useIsPersonalWorkspace).mockReturnValue(false);
     vi.mocked(chapterService.getChapterById).mockReset();
     vi.mocked(chapterService.getScriptVersions).mockReset();
     vi.mocked(chapterService.getScriptWorkingCopy).mockReset();
@@ -282,6 +286,48 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     expect(await screen.findByText(/Họ đang di chuyển/)).toBeInTheDocument();
     expect(screen.getByText(/Akira nhìn xuống đoàn xe/)).toBeInTheDocument();
     expect(screen.getAllByText(/^AKIRA:?$/).length).toBeGreaterThan(0);
+  });
+
+  describe('COL-01: không gian viết riêng không có Gate 1', () => {
+    const useScriptStatus = (scriptStatus: 'Draft' | 'InReview') => {
+      const chapter = { ...mockChapters[0], status: 'PreProduction' as const, scriptStatus };
+      vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+        items: [chapter],
+        totalCount: 1,
+        pageIndex: 1,
+        pageSize: 50,
+        totalPages: 1,
+      });
+      vi.mocked(chapterService.getChapterById).mockResolvedValue(chapter);
+    };
+
+    it('Studio: Writer thấy nút Gửi duyệt', async () => {
+      useScriptStatus('Draft');
+      renderView();
+
+      expect(await screen.findByTestId('script-submit-btn')).toHaveTextContent('Gửi duyệt');
+      expect(useIsPersonalWorkspace).toHaveBeenCalledWith('ws-1');
+    });
+
+    it('Không gian riêng: ẩn Gửi duyệt ở bản thảo', async () => {
+      vi.mocked(useIsPersonalWorkspace).mockReturnValue(true);
+      useScriptStatus('Draft');
+      renderView();
+
+      await screen.findByText(/Họ đang di chuyển/);
+      expect(screen.getByTestId('open-script-history-btn')).toBeInTheDocument();
+      expect(screen.queryByTestId('script-submit-btn')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('script-withdraw-btn')).not.toBeInTheDocument();
+    });
+
+    it('Không gian riêng: bản đã gửi vẫn rút được, không gửi lại được', async () => {
+      vi.mocked(useIsPersonalWorkspace).mockReturnValue(true);
+      useScriptStatus('InReview');
+      renderView();
+
+      expect(await screen.findByTestId('script-withdraw-btn')).toBeEnabled();
+      expect(screen.queryByTestId('script-submit-btn')).not.toBeInTheDocument();
+    });
   });
 
   it('formatChapterOption không làm lặp "Chương 1: Chương 1"', async () => {
