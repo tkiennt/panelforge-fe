@@ -20,6 +20,8 @@ interface CreateChapterModalProps {
   onCreateChapter: CreateChapterHandler;
   /** Có thì hiện chọn Arc; arc đã đóng bị ẩn. Bỏ trống là chương ngoài arc. */
   arcs?: Pick<StoryArcDto, 'id' | 'title' | 'status'>[];
+  /** Arc chọn sẵn khi mở từ một arc. */
+  initialArcId?: string;
   onShowToast?: (title: string, desc: string) => void;
 }
 
@@ -29,6 +31,7 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
   nextChapterNumber,
   onCreateChapter,
   arcs: allArcs = [],
+  initialArcId,
   onShowToast,
 }) => {
   const arcs = allArcs.filter((arc) => arc.status !== 'Closed');
@@ -43,7 +46,7 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
   const [targetReleaseDate, setTargetReleaseDate] = useState('');
   const [targetPageCount, setTargetPageCount] = useState(String(DEFAULT_TARGET_PAGE_COUNT));
   const [targetPageError, setTargetPageError] = useState<string | null>(null);
-  const [arcIds, setArcIds] = useState<string[]>([]);
+  const [arcIds, setArcIds] = useState<string[]>(initialArcId ? [initialArcId] : []);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -55,8 +58,8 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
     setTargetReleaseDate('');
     setTargetPageCount(String(DEFAULT_TARGET_PAGE_COUNT));
     setTargetPageError(null);
-    setArcIds([]);
-  }, [isOpen, nextChapterNumber]);
+    setArcIds(initialArcId ? [initialArcId] : []);
+  }, [isOpen, nextChapterNumber, initialArcId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

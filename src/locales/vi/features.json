@@ -39,6 +39,7 @@
       "counter": "{count}/2000 ký tự"
     },
     "create": "Thêm arc",
+    "addChapter": "Thêm chương",
     "edit": "Sửa arc",
     "close": "Đóng arc",
     "reopen": "Mở lại arc",

@@ -14,6 +14,8 @@ import {
   Plus,
 } from 'lucide-react';
 import { buildScriptEditorUrl } from '@/app/routePaths';
+import { CreateChapterModal } from '@/shared/features/script-list/CreateChapterModal';
+import { useCreateChapterInArcs } from '@/shared/features/script-list/useCreateChapterInArcs';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
@@ -78,11 +80,14 @@ function Outline({
   const [warnings, setWarnings] = useState<StoryWarning[]>([]);
   const [closing, setClosing] = useState<StoryArcDto | null>(null);
   const [activity, setActivity] = useState<StoryActivityTarget | null>(null);
+  const [chapterArc, setChapterArc] = useState<StoryArcDto | null>(null);
+  const createChapterInArcs = useCreateChapterInArcs();
   const upperRole = role?.toUpperCase();
   const writer = upperRole === 'WRITER';
   const publisher = upperRole === 'PUBLISHER';
   const canEdit = writer || upperRole === 'EDITOR' || upperRole === 'PRODUCER';
   const canAssign = canEdit;
+  const canCreateChapter = writer || upperRole === 'PRODUCER';
   const outline = useQuery({
     queryKey: ['story-outline', seriesId],
     queryFn: () => storyService.outline(seriesId),
@@ -353,11 +358,21 @@ function Outline({
                       ))}
                   </div>
                 </div>
-                <div className='border-t border-studio-line pt-3'>
+                <div className='space-y-2 border-t border-studio-line pt-3'>
                   <ChapterChips
                     chapters={arc.chapterIds.flatMap((id) => chapterById.get(id) ?? [])}
                     {...chapterActions}
                   />
+                  {canCreateChapter && arc.status !== 'Closed' && (
+                    <Button
+                      size='sm'
+                      variant='secondary'
+                      leadingIcon={<Plus className='w-4 h-4' aria-hidden='true' />}
+                      onClick={() => setChapterArc(arc)}
+                    >
+                      {t('features.story.addChapter')}
+                    </Button>
+                  )}
                 </div>
                 {threads.data && (
                   <ArcThreads
@@ -456,6 +471,19 @@ function Outline({
           onClose={() => {
             setEdit(null);
             mutation.reset();
+          }}
+        />
+      )}
+      {chapterArc && (
+        <CreateChapterModal
+          isOpen
+          onClose={() => setChapterArc(null)}
+          nextChapterNumber={Math.floor(Math.max(0, ...chapters.map((c) => c.chapterNumber))) + 1}
+          arcs={arcs}
+          initialArcId={chapterArc.id}
+          onCreateChapter={async (data, arcIds) => {
+            await createChapterInArcs(seriesId, data, arcIds);
+            await reload();
           }}
         />
       )}

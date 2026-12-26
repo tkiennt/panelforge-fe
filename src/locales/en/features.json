@@ -39,6 +39,7 @@
       "counter": "{count}/2000 characters"
     },
     "create": "Create arc",
+    "addChapter": "Add chapter",
     "edit": "Edit arc",
     "close": "Close arc",
     "reopen": "Reopen arc",

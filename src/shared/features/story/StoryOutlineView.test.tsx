@@ -78,6 +78,14 @@ describe('Story outline', () => {
     expect(close).toBeDisabled();
     expect(close).toHaveAccessibleDescription('Chapters without a locked script: 1');
   });
+  it('opens chapter creation from an arc with that arc preselected', async () => {
+    const user = userEvent.setup();
+    show('WRITER', [arc, { ...arc, id: 'b', title: 'Departure', order: 2, chapterIds: [] }]);
+    const departure = await screen.findByRole('region', { name: 'Departure' });
+    await user.click(within(departure).getByRole('button', { name: 'Add chapter' }));
+    expect(await screen.findByRole('button', { name: 'Departure', pressed: true })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Arrival', pressed: false })).toBeVisible();
+  });
   it('lets a producer edit content and change chapter membership without writer-only controls', async () => {
     const user = userEvent.setup();
     show('PRODUCER', [arc, { ...arc, id: 'b', title: 'Departure', order: 2, chapterIds: [] }]);
@@ -86,7 +94,7 @@ describe('Story outline', () => {
     expect(screen.queryByRole('button', { name: 'Create arc' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Close arc' })).toBeNull();
     await user.click(assign);
-    await user.selectOptions(screen.getByRole('listbox'), 'b');
+    await user.click(screen.getByRole('button', { name: 'Departure' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(storyService.assign).toHaveBeenCalledWith('s', 'c', ['a', 'b'], 3);
   });

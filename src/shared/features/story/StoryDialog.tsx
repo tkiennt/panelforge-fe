@@ -1,7 +1,9 @@
 import { useId, useState } from 'react';
+import { Check, Lock } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { storyService, type StoryArcDto, type StoryChapterDto } from '@/services/story.service';
-import { Alert, Button, Field, Input, Modal, Select, Textarea } from '@/shared/ui';
+import { Alert, Button, Field, Input, Modal, Pressable, Textarea } from '@/shared/ui';
 
 import { SummaryDialog } from './SummaryDialog';
 
@@ -146,30 +148,48 @@ export function StoryDialog({
           </Field>
         )}
         {edit.kind === 'assign' && (
-          <Field label={t('features.story.arcs')}>
-            <Select
-              multiple
-              value={arcIds}
-              onChange={(event) => {
-                const selected = Array.from(event.target.selectedOptions, (option) => option.value);
-                setArcIds(
-                  arcs
-                    .filter((arc) =>
-                      arc.status === 'Closed'
-                        ? edit.chapter.arcIds.includes(arc.id)
-                        : selected.includes(arc.id),
-                    )
-                    .map((arc) => arc.id),
-                );
-              }}
-            >
-              {arcs.map((arc) => (
-                <option key={arc.id} value={arc.id} disabled={arc.status === 'Closed'}>
-                  {arc.title}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          <fieldset className='min-w-0'>
+            <legend className='mb-1.5 text-xs font-semibold text-studio-ink-muted v3:text-studio-ink'>
+              {t('features.story.arcs')}
+            </legend>
+            {arcs.length === 0 ? (
+              <p className='text-sm text-studio-ink-subtle'>{t('features.story.empty')}</p>
+            ) : (
+              <div className='flex flex-wrap gap-2'>
+                {arcs.map((arc) => {
+                  const selected = arcIds.includes(arc.id);
+                  const closed = arc.status === 'Closed';
+                  return (
+                    <Pressable
+                      key={arc.id}
+                      aria-pressed={selected}
+                      disabled={closed}
+                      title={closed ? t('features.story.closed') : undefined}
+                      onClick={() =>
+                        setArcIds((ids) =>
+                          selected
+                            ? ids.filter((id) => id !== arc.id)
+                            : arcs
+                                .filter((a) => a.id === arc.id || ids.includes(a.id))
+                                .map((a) => a.id),
+                        )
+                      }
+                      className={cn(
+                        'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold',
+                        selected
+                          ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text'
+                          : 'border-studio-line bg-studio-raised text-studio-ink-muted hover:bg-studio-hover',
+                      )}
+                    >
+                      {selected && <Check className='size-3.5' aria-hidden='true' />}
+                      {arc.title}
+                      {closed && <Lock className='size-3.5' aria-hidden='true' />}
+                    </Pressable>
+                  );
+                })}
+              </div>
+            )}
+          </fieldset>
         )}
         {edit.kind === 'time' && (
           <>
