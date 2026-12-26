@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -7,7 +7,6 @@ import {
   Bookmark,
   ChevronDown,
   Trophy,
-  Flame,
   Library,
   Wallet,
   User,
@@ -33,6 +32,7 @@ import { useScrollActs } from './useScrollActs';
 import artist from './art/artist.webp';
 import flight from './art/flight.webp';
 import story from './art/story.webp';
+import { SeriesCover } from '@/shared/components/SeriesCover';
 import { SiteFooter } from '@/shared/components/SiteFooter';
 import './home.css';
 
@@ -80,36 +80,109 @@ function ComicSearch({ series }: { series: PublicSeriesDto[] }) {
   );
 }
 
-function ReadLink({ series, showChapters }: { series: PublicSeriesDto; showChapters?: boolean }) {
-  const { t } = useTranslation('landing');
-  const { data } = useQuery({
+function publicationDate(value: string | null | undefined, lang: string, short = false) {
+  if (!value || !Number.isFinite(Date.parse(value))) return '';
+  const date = new Intl.DateTimeFormat(lang, {
+    day: '2-digit',
+    month: '2-digit',
+    year: short ? undefined : 'numeric',
+  }).format(new Date(value));
+  // Tiếng Việt viết ngày-tháng bằng gạch nối (07-12) nhưng ngày đủ năm bằng gạch chéo: thống nhất gạch chéo.
+  return date.replace('-', '/');
+}
+
+function ReadLink({
+  series,
+  showChapters,
+  children,
+}: {
+  series: PublicSeriesDto;
+  showChapters: boolean;
+  children: ReactNode;
+}) {
+  const { t, lang } = useTranslation('landing');
+  const { data, isPending, isError } = useQuery({
     queryKey: ['home', 'chapters', series.id],
     queryFn: () => catalogService.getPublicSeriesDetail(series.id),
   });
   const chapters = latestChapters(data?.chapters, data?.chapters?.length ?? 0);
   const first = chapters.at(-1);
+  const price = new Intl.NumberFormat(lang, { style: 'currency', currency: 'VND' });
   return (
     <>
-      <Link
-        className='read'
-        to={first ? catalogReadPath(first.id) : catalogSeriesPath(series.id)}
-        state={back}
-      >
-        <InkFrame />
-        {t('home.now')} <ArrowRight />
-      </Link>
-      {showChapters && chapters.length > 1 && (
-        <div className='recent'>
-          {chapters.slice(0, 3).map((c) => (
-            <Link key={c.id} to={catalogReadPath(c.id)} state={back}>
-              <span>{t('home.chapter', { count: c.chapterNumber })}</span>
-              <small>{c.title?.replace(/^(?:Chương|Chapter)\s+\d+\s*[:–-]\s*/i, '')}</small>
-              <ArrowRight />
-            </Link>
-          ))}
+      {showChapters && (
+        <div
+          className='shelf-chapters'
+          style={{
+            gridTemplateRows: `repeat(${Math.min(series.publishedChapterCount, 4)}, minmax(47px, auto))`,
+          }}
+        >
+          {isPending && <p role='status'>{t('landingReader.drawer.loading')}</p>}
+          {isError && !data && <p>{t('landingReader.drawer.error')}</p>}
+          {chapters.slice(0, 4).map((c) => {
+            const free = c.isFree ?? (!c.priceVnd && !c.isLocked && !c.isUnlocked);
+            const access = free
+              ? t('workspace.reader.catalog.free')
+              : c.isUnlocked
+                ? t('workspace.reader.catalog.unlocked')
+                : c.priceVnd
+                  ? price.format(c.priceVnd)
+                  : t('landingReader.catalog.badgePaid');
+            return (
+              <Link key={c.id} to={catalogReadPath(c.id)} state={back}>
+                <b>{t('home.chapter', { count: c.chapterNumber })}</b>
+                <span>{c.title?.replace(/^(?:Chương|Chapter)\s+\d+\s*[:–-]\s*/i, '')}</span>
+                <small>
+                  {[publicationDate(c.publishedAt, lang, true), access].filter(Boolean).join(' · ')}
+                </small>
+              </Link>
+            );
+          })}
         </div>
       )}
+      <div className='shelf-actions'>
+        <Link
+          className='read'
+          to={first ? catalogReadPath(first.id) : catalogSeriesPath(series.id)}
+          state={back}
+        >
+          {t('home.now')} <ArrowRight />
+        </Link>
+        {children}
+      </div>
     </>
+  );
+}
+
+function FeaturedPanel({ series, children }: { series: PublicSeriesDto; children: ReactNode }) {
+  const { t } = useTranslation('landing');
+  const format = series.format?.trim().toLowerCase();
+  const label =
+    format === 'manga'
+      ? t('landingReader.catalog.formatManga')
+      : format === 'webtoon'
+        ? t('landingReader.catalog.formatWebtoon')
+        : null;
+  const path = catalogSeriesPath(series.id);
+  return (
+    <article className='shelf-panel shelf-feature'>
+      <Link className='shelf-art' to={path} state={back}>
+        <SeriesCover className='shelf-cover' title={series.title} coverUrl={series.coverUrl} />
+      </Link>
+      <div className='shelf-info'>
+        <Link className='shelf-summary' to={path} state={back}>
+          <div className='shelf-tags'>
+            <span>{t('home.featured')}</span>
+            {label && <span>{label.toUpperCase()}</span>}
+          </div>
+          <h3>{series.title}</h3>
+          {series.synopsis && <p>{series.synopsis}</p>}
+        </Link>
+        <ReadLink series={series} showChapters>
+          {children}
+        </ReadLink>
+      </div>
+    </article>
   );
 }
 
@@ -145,10 +218,10 @@ export default function HomePage({ signedIn, userId, studioPath, onLogout }: Pro
   const series = sortByLatestUpdate(catalog.data?.items ?? []);
   const genres = distinctGenres(series);
   const filter = genres.length > 1 && genres.includes(genre) ? genre : '';
-  const featured = series.length > 2 ? pickFeatured(series) : null;
+  const featured = !filter && series.length > 2 ? pickFeatured(series) : null;
   const visible = series
     .filter((s) => (filter ? s.genre?.trim() === filter : s.id !== featured?.id))
-    .slice(0, 6);
+    .slice(0, featured ? 4 : 6);
   const libraryKey = ['home', 'library', userId];
   const library = useQuery({
     queryKey: libraryKey,
@@ -170,6 +243,22 @@ export default function HomePage({ signedIn, userId, studioPath, onLogout }: Pro
           },
       ),
   });
+  function saveButton(s: PublicSeriesDto) {
+    const saved = signedIn && !!library.data?.readLater.includes(s.id);
+    return (
+      <button
+        className='save'
+        aria-label={t('home.later') + ' · ' + s.title}
+        aria-pressed={saved}
+        disabled={signedIn && (!library.data || save.isPending)}
+        onClick={() =>
+          signedIn ? save.mutate({ id: s.id, add: !saved }) : navigate('/login?redirect=%2F')
+        }
+      >
+        <Bookmark fill={saved ? 'currentColor' : 'none'} />
+      </button>
+    );
+  }
   return (
     <div className='pf-home' ref={root}>
       <SiteHeader
@@ -216,7 +305,17 @@ export default function HomePage({ signedIn, userId, studioPath, onLogout }: Pro
         </section>
         <section className='wrap shelf'>
           <div className='toolbar'>
-            <h2>{t('home.latest')}</h2>
+            <h2>
+              <svg
+                className='shelf-flow'
+                viewBox='0 0 430 172'
+                preserveAspectRatio='none'
+                aria-hidden='true'
+              >
+                <path d='M392 34C402 62 432 128 392 152C330 172 150 160 4 168' />
+              </svg>
+              <span>{t('home.latest')}</span>
+            </h2>
             <div className='filters'>
               {genres.length > 1 && (
                 <label>
@@ -258,56 +357,46 @@ export default function HomePage({ signedIn, userId, studioPath, onLogout }: Pro
             </p>
           )}
           {save.isError && <p role='alert'>{t('errors.services.readerLibrary.updateFailed')}</p>}
-          <div className={'shelf-body' + (featured ? '' : ' solo')}>
+          <div className={featured ? 'shelf-body' : 'shelf-grid'}>
             {featured && (
-              <div className='spot'>
-                <Link to={catalogSeriesPath(featured.id)} state={back}>
-                  <span>
-                    <Flame />
-                    {t('home.featured')}
-                  </span>
-                  <strong>{featured.title}</strong>
-                  {featured.synopsis && <p>{featured.synopsis}</p>}
-                </Link>
-                <ReadLink series={featured} />
-              </div>
+              <FeaturedPanel key={featured.id} series={featured}>
+                {saveButton(featured)}
+              </FeaturedPanel>
             )}
-            <div className='rows'>
-              {visible.map((s) => {
-                const saved = signedIn && !!library.data?.readLater.includes(s.id);
-                return (
-                  <article key={s.id}>
-                    <Link to={catalogSeriesPath(s.id)} state={back}>
-                      <strong>{s.title}</strong>
+            <div className='shelf-list'>
+              {visible.map((s) => (
+                <article className='shelf-panel shelf-mini' key={s.id}>
+                  <Link
+                    className='shelf-detail'
+                    to={catalogSeriesPath(s.id)}
+                    state={back}
+                    aria-label={s.title}
+                  >
+                    <SeriesCover className='shelf-cover' title={s.title} coverUrl={s.coverUrl} />
+                    <div>
+                      <h3>{s.title}</h3>
+                      <small>
+                        {[s.studioName, formatGenre(s.genre, lang)].filter(Boolean).join(' · ')}
+                      </small>
                       <small>
                         {[
-                          s.studioName,
-                          formatGenre(s.genre, lang),
                           t('home.chapters', { count: s.publishedChapterCount }),
+                          publicationDate(s.latestPublishedAt, lang),
                         ]
                           .filter(Boolean)
                           .join(' · ')}
                       </small>
-                    </Link>
-                    {visible.length <= 2 && (
-                      <ReadLink series={s} showChapters={visible.length === 1} />
-                    )}
-                    <button
-                      className='save'
-                      aria-label={t('home.later') + ' · ' + s.title}
-                      aria-pressed={saved}
-                      disabled={signedIn && (!library.data || save.isPending)}
-                      onClick={() =>
-                        signedIn
-                          ? save.mutate({ id: s.id, add: !saved })
-                          : navigate('/login?redirect=%2F')
-                      }
-                    >
-                      <Bookmark fill={saved ? 'currentColor' : 'none'} />
-                    </button>
-                  </article>
-                );
-              })}
+                    </div>
+                  </Link>
+                  {!featured && visible.length <= 2 ? (
+                    <ReadLink series={s} showChapters={visible.length === 1}>
+                      {saveButton(s)}
+                    </ReadLink>
+                  ) : (
+                    saveButton(s)
+                  )}
+                </article>
+              ))}
             </div>
           </div>
         </section>
