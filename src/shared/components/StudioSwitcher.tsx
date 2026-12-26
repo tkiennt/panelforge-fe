@@ -9,7 +9,7 @@ import {
   normalizeWorkspaceRole,
 } from '@/types';
 import { useTranslation } from '@/lib/i18n';
-import { Spinner } from '@/shared/ui';
+import { Pressable, Spinner } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { StudioToneThumb } from '@/shared/views/studio-overview/ScreentoneCover';
 import { studioToneMap } from '@/shared/views/studio-overview/studioTones';
@@ -154,23 +154,21 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
       {/* Trigger Button */}
       {overviewHref ? (
         <div className='flex items-center max-w-[280px] sm:max-w-[340px]'>
-          <button
-            type='button'
+          <Pressable
             data-testid='studio-switcher-overview-link'
             onClick={() => navigate(overviewHref)}
-            className='min-w-0 px-2.5 py-1 rounded-md hover:bg-studio-hover transition-colors text-studio-ink-subtle hover:text-studio-ink font-medium text-xs cursor-pointer select-none'
+            className='min-w-0 px-2.5 py-1 rounded-md hover:bg-studio-hover transition-colors text-studio-ink-subtle hover:text-studio-ink font-medium text-xs select-none'
             title={t('navigation.header.openStudioOverview', 'Mở tổng quan studio')}
           >
             <span className='block truncate'>{triggerLabel ?? displayName}</span>
-          </button>
-          <button
-            type='button'
+          </Pressable>
+          <Pressable
             data-testid='studio-switcher-trigger'
             aria-haspopup='true'
             aria-expanded={isOpen}
             aria-label={t('navigation.header.switchStudio', 'Chuyển đổi Studio làm việc')}
             onClick={toggleOpen}
-            className='shrink-0 p-1 rounded-md hover:bg-studio-hover transition-colors cursor-pointer border border-transparent hover:border-studio-line-soft'
+            className='shrink-0 p-1 rounded-md hover:bg-studio-hover transition-colors border border-transparent hover:border-studio-line-soft'
             title={t('navigation.header.switchStudio', 'Chuyển đổi Studio làm việc')}
           >
             <ChevronDown
@@ -178,16 +176,15 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
                 isOpen ? 'rotate-180 text-studio-accent-text' : ''
               }`}
             />
-          </button>
+          </Pressable>
         </div>
       ) : (
-        <button
-          type='button'
+        <Pressable
           data-testid='studio-switcher-trigger'
           aria-haspopup='true'
           aria-expanded={isOpen}
           onClick={toggleOpen}
-          className='flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-studio-hover transition-colors text-studio-ink font-semibold text-xs cursor-pointer border border-transparent hover:border-studio-line-soft select-none max-w-[280px] sm:max-w-[340px]'
+          className='flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-studio-hover transition-colors text-studio-ink font-semibold text-xs border border-transparent hover:border-studio-line-soft select-none max-w-[280px] sm:max-w-[340px]'
           title={t('navigation.header.switchStudio', 'Chuyển đổi Studio làm việc')}
         >
           <span className='font-semibold text-studio-ink truncate'>
@@ -198,7 +195,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
               isOpen ? 'rotate-180 text-studio-accent-text' : ''
             }`}
           />
-        </button>
+        </Pressable>
       )}
 
       {/* Flyout Popover */}
@@ -238,12 +235,11 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
                 const roleBadgeText = roleTranslated !== roleI18nKey ? roleTranslated : rawRole;
 
                 return (
-                  <button
+                  <Pressable
                     key={ws.id}
-                    type='button'
                     data-testid={`studio-option-${ws.id}`}
                     onClick={() => handleSelect(ws)}
-                    className={`w-full px-3 py-2 rounded-lg text-left flex items-center justify-between transition-colors cursor-pointer ${
+                    className={`w-full px-3 py-2 rounded-lg text-left flex items-center justify-between transition-colors ${
                       isActive
                         ? 'bg-studio-accent-soft/80 text-studio-ink font-medium'
                         : 'text-studio-ink hover:bg-studio-hover'
@@ -292,7 +288,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
                     {isActive && (
                       <Check className='w-4 h-4 text-studio-accent-text shrink-0 ml-2 stroke-[2.5]' />
                     )}
-                  </button>
+                  </Pressable>
                 );
               })
             )}
@@ -301,49 +297,45 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
           {/* Footer Actions */}
           <div className='my-1.5 border-t border-studio-line-soft' />
           <div className='px-2 flex flex-col gap-1'>
-            <button
-              type='button'
+            <Pressable
               data-testid='studio-switcher-create-btn'
               onClick={handleCreateNew}
-              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-accent-text hover:bg-studio-accent-soft font-medium rounded-lg cursor-pointer transition-colors'
+              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-accent-text hover:bg-studio-accent-soft font-medium rounded-lg transition-colors'
             >
               <Plus className='w-4 h-4' />
               <span>{t('workspace.studioHub.switcher.createNew')}</span>
-            </button>
-            <button
-              type='button'
+            </Pressable>
+            <Pressable
               data-testid='studio-switcher-view-all-btn'
               onClick={handleViewAll}
-              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink font-medium rounded-lg cursor-pointer transition-colors'
+              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink font-medium rounded-lg transition-colors'
             >
               <Grid className='w-4 h-4 text-studio-ink-subtle' />
               <span>{t('workspace.studioHub.switcher.viewAll')}</span>
-            </button>
-            <button
-              type='button'
+            </Pressable>
+            <Pressable
               data-testid='studio-switcher-my-work-btn'
               onClick={() => {
                 setIsOpen(false);
                 navigate('/my-work');
               }}
-              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink font-medium rounded-lg cursor-pointer transition-colors'
+              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink font-medium rounded-lg transition-colors'
             >
               <Briefcase className='w-4 h-4 text-studio-ink-subtle' />
               <span>{t('workspace.myWorkHub.openMyWork')}</span>
-            </button>
+            </Pressable>
             {writes && (
-              <button
-                type='button'
+              <Pressable
                 data-testid='studio-switcher-writing-desk-btn'
                 onClick={() => {
                   setIsOpen(false);
                   navigate('/writer');
                 }}
-                className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink font-medium rounded-lg cursor-pointer transition-colors'
+                className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink font-medium rounded-lg transition-colors'
               >
                 <PenLine className='w-4 h-4 text-studio-ink-subtle' />
                 <span>{t('workspace.personal.desk')}</span>
-              </button>
+              </Pressable>
             )}
           </div>
         </div>

@@ -17,7 +17,7 @@ import { InkFrame, InkUnderline } from '@/roles/guest/landing/homepage/Ink';
 import { WetInkButton } from '@/roles/guest/landing/homepage/WetInkButton';
 import { workspaceService } from '@/services/workspace.service';
 import { Brand } from '@/shared/components/SiteFooter';
-import { Menu } from '@/shared/ui';
+import { Menu, Pressable } from '@/shared/ui';
 import { ReaderInterfaceLanguage } from '../components/ReaderLanguagePicker';
 import './site-header.css';
 
@@ -131,8 +131,7 @@ export function SiteHeader({
         {signedIn ? (
           <>
             {onStartWriting && (
-              <button
-                type='button'
+              <Pressable
                 className='login'
                 onClick={openDesk}
                 disabled={openingDesk}
@@ -141,7 +140,7 @@ export function SiteHeader({
               >
                 {t('workspace.personal.desk')}
                 <InkUnderline />
-              </button>
+              </Pressable>
             )}
             <Link
               className='icon alerts'

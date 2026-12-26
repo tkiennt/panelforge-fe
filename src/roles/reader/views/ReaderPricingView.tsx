@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ChevronDown } from 'lucide-react';
-import { Alert, Button, Modal, Skeleton } from '@/shared/ui';
+import { Alert, Button, Modal, Pressable, Skeleton } from '@/shared/ui';
 import {
   PurchaseStudioPlanResponseDto,
   StudioPlanDto,
@@ -255,13 +255,10 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
             {/* Q67: Viết riêng không cần gói */}
             <span data-testid='pricing-free-writing'>
               {t('workspace.personal.freeNote')}
-              <button
-                type='button'
-                onClick={() => (onStartWriting ? void onStartWriting() : requestLogin())}
-              >
+              <Pressable onClick={() => (onStartWriting ? void onStartWriting() : requestLogin())}>
                 {t('workspace.personal.desk')}
                 <ArrowRight size={16} aria-hidden='true' />
-              </button>
+              </Pressable>
             </span>
           </div>
         </div>
