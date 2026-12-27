@@ -147,6 +147,10 @@ describe('PreProductionTab (P11)', () => {
         crowdOptionalCount: 0,
         nonVisualReadyCount: 0,
         byCategory: [],
+        entityCount: 4,
+        inheritedCount: 2,
+        blockingCount: 2,
+        otherEntryCount: 10,
       },
       production: {
         totalTasks: 0,
@@ -189,6 +193,9 @@ describe('PreProductionTab (P11)', () => {
     // Trước Gate 1 chưa giao ai: hàng Phân công không được báo trang đã sẵn sàng.
     expect(screen.queryByText(/đã sẵn sàng/)).not.toBeInTheDocument();
     expect(screen.getByText(/Quần chúng được miễn khoá Canon: Dân làng/)).toBeInTheDocument();
+    expect(screen.getByTestId('gate1-bible-scope')).toHaveTextContent(
+      /4 mục \(2 kế thừa · 0 quần chúng · 2 chờ khoá\)\. 10 mục khác trong Bible không chặn chương này\./,
+    );
     expect(screen.getByText('0/3 đạt')).toBeInTheDocument();
   });
 

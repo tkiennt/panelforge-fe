@@ -1563,6 +1563,7 @@
     "eraSourceWriter": "Writer pick",
     "eraTitle": "Eras ({locked}/{total})",
     "crowdCanonExempt": "Crowd entries exempt from Canon Lock: {names}.",
+    "bibleScopeSummary": "Chapter {chapter} entities: {total} entries ({inherited} inherited · {crowd} crowd · {blocking} awaiting lock). {other} other Bible entries do not block this chapter.",
     "eraColSource": "Source",
     "viewLockedScriptBtn": "View script"
   },
