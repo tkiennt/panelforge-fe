@@ -648,10 +648,15 @@ export const assignmentService = {
   },
 
   /** Người đang duyệt hoặc Producer nhả khoá duyệt UnderReview → Submitted (POST /api/chapters/{chapterId}/task-grid/tasks/{taskId}/release-review) */
-  releaseStageTaskReview: async (chapterId: string, taskId: string): Promise<StageTaskDto> => {
+  releaseStageTaskReview: async (
+    chapterId: string,
+    taskId: string,
+    reason?: string,
+  ): Promise<StageTaskDto> => {
     try {
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/release-review`,
+        reason ? { reason } : undefined,
       );
       return response.data;
     } catch (error: any) {

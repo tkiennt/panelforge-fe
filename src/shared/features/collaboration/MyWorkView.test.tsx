@@ -687,10 +687,15 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     expect(screen.getByTestId('reject-grid-task-toggle-cell-locked')).toBeDisabled();
 
     fireEvent.click(screen.getByTestId('force-release-review-cell-locked'));
+    fireEvent.change(await screen.findByTestId('release-review-reason'), {
+      target: { value: 'Lan nghỉ ốm hôm nay' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Thu hồi khoá' }));
     await waitFor(() => {
       expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledWith(
         'chap-1',
         'cell-locked',
+        'Lan nghỉ ốm hôm nay',
       );
       expect(assignmentService.getTaskGridReviewQueue).toHaveBeenCalledTimes(2);
     });

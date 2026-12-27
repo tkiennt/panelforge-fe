@@ -56,6 +56,7 @@ import {
 } from '@/shared/features/collaboration/collaborationRules';
 import { toReviewTask } from './chapterReviewViewUtils';
 import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
+import { ReleaseReviewLockDialog } from '@/shared/features/collaboration/ReleaseReviewLockDialog';
 import { suggestReworkDue } from '@/shared/lib/handover';
 import { dueInputToIso } from '@/shared/lib/taskGridSelection';
 import { findIntersectingPanelIds } from './chapterReviewViewUtils';
@@ -144,6 +145,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [gridReopenReason, setGridReopenReason] = useState<string | null>(null);
   const [gridReviewerUserId, setGridReviewerUserId] = useState<string | null>(null);
   const [gridReviewerName, setGridReviewerName] = useState<string | null>(null);
+  const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
   const [gridAwaitingStageName, setGridAwaitingStageName] = useState<string | null>(null);
   const [submissions, setSubmissions] = useState<ReviewSubmission[]>([]);
   const [changeRequests, setChangeRequests] = useState<ChangeRequestDto[]>([]);
@@ -568,11 +570,12 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     };
   }, [chapterId, taskId]);
 
-  const handleForceReleaseReview = () =>
-    run(
+  const handleForceReleaseReview = (reason: string) => {
+    setReleaseDialogOpen(false);
+    return run(
       'releaseReview',
       async () => {
-        const released = await assignmentService.releaseStageTaskReview(chapterId, taskId);
+        const released = await assignmentService.releaseStageTaskReview(chapterId, taskId, reason);
         heldReviewLockRef.current = false;
         autoOpenedTaskRef.current = taskId;
         setGridReviewerUserId(released?.reviewerUserId ?? null);
@@ -596,6 +599,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       },
       t('scriptReview.errors.generic'),
     );
+  };
 
   const handleReturn = () =>
     run(
@@ -1259,7 +1263,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                     variant='warning'
                     data-testid='review-force-release-btn'
                     disabled={busy === 'releaseReview'}
-                    onClick={handleForceReleaseReview}
+                    onClick={() => setReleaseDialogOpen(true)}
                     leadingIcon={<RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />}
                   >
                     {t('chapterReview.forceReleaseReviewBtn', 'Gỡ khoá duyệt')}
@@ -1268,6 +1272,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               }
             />
           )}
+          <ReleaseReviewLockDialog
+            isOpen={releaseDialogOpen}
+            holderName={gridReviewerName || gridReviewerUserId || ''}
+            pageNumber={pageNumber}
+            onConfirm={(reason) => void handleForceReleaseReview(reason)}
+            onCancel={() => setReleaseDialogOpen(false)}
+          />
 
           {notice && (
             <Alert tone='warning' className='mx-4 mt-4'>

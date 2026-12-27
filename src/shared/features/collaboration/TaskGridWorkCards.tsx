@@ -41,6 +41,7 @@ import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
 import { suggestReworkDue } from '@/shared/lib/handover';
 import { dueInputToIso } from '@/shared/lib/taskGridSelection';
 import { PanelChangeItemsPicker } from './PanelChangeItemsPicker';
+import { ReleaseReviewLockDialog } from './ReleaseReviewLockDialog';
 import {
   buildPanelChangeItems,
   getPanelChangeItemsIssue,
@@ -656,6 +657,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
   const [submissions, setSubmissions] = useState<StageTaskSubmissionDto[] | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
 
   const isSelfSubmission = Boolean(currentUserId && item.assigneeUserId === currentUserId);
   const isLockedByOtherReviewer = Boolean(
@@ -732,11 +734,12 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
     }
   };
 
-  const handleReleaseReview = async () => {
+  const handleReleaseReview = async (reason?: string) => {
+    setReleaseDialogOpen(false);
     setBusy('release');
     setError(null);
     try {
-      await assignmentService.releaseStageTaskReview(item.chapterId, item.taskId);
+      await assignmentService.releaseStageTaskReview(item.chapterId, item.taskId, reason);
       onToast?.(
         t('taskGridV3.releaseReviewSuccessTitle', 'Đã nhả khoá duyệt'),
         `${workStageLabel(item.stageName, lang)} · ${scope}`,
@@ -878,7 +881,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
               type='button'
               data-testid={`force-release-review-${item.taskId}`}
               disabled={busy !== null}
-              onClick={() => void handleReleaseReview()}
+              onClick={() => setReleaseDialogOpen(true)}
               className='inline-flex items-center gap-1 rounded-none border border-studio-line/30 bg-studio-paper-pure hover:bg-studio-hover text-studio-ink-muted px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50'
             >
               {busy === 'release' ? (
@@ -889,6 +892,13 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
               <span>{t('taskGridV3.forceReleaseReviewBtn', 'Gỡ khoá duyệt')}</span>
             </button>
           )}
+          <ReleaseReviewLockDialog
+            isOpen={releaseDialogOpen}
+            holderName={resolvedReviewerName}
+            pageNumber={item.pageNumber ?? null}
+            onConfirm={(reason) => void handleReleaseReview(reason)}
+            onCancel={() => setReleaseDialogOpen(false)}
+          />
         </div>
       )}
 

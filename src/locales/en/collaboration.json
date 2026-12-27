@@ -1,4 +1,13 @@
 {
+  "releaseReviewLock": {
+    "title": "Release {name}'s lock?",
+    "body": "Page {page} goes back to the queue.",
+    "reasonLabel": "Reason",
+    "reasonPlaceholder": "e.g. Lan is off sick",
+    "reasonTooShort": "At least 10 characters",
+    "confirm": "Release lock",
+    "keep": "Keep"
+  },
   "workLabels": {
     "script": "Script",
     "pencil": "Pencil",
