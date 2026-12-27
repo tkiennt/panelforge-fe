@@ -164,7 +164,7 @@ test('2. Writer creates arc "Phần 1" and chapters 6, 7 attached to it', async 
     const created = page.waitForResponse(
       (r) => r.request().method() === 'POST' && /\/series\/[^/]+\/chapters$/.test(r.url()),
     );
-    await page.getByRole('button', { name: 'Tạo chương', exact: true }).click();
+    await page.locator('button[type="submit"][form="script-list-create-chapter-form"]').click();
     const res = await created;
     expect(res.ok(), await res.text()).toBeTruthy();
     ids[number === 6 ? 'ch6' : 'ch7'] = (await res.json()).id;
@@ -188,7 +188,8 @@ test('2. Writer creates arc "Phần 1" and chapters 6, 7 attached to it', async 
     await unassigned.getByRole('button', { name: `Chương ${number}`, exact: true }).click();
     await unassigned.getByRole('button', { name: 'Gán arc' }).click();
     const assign = page.getByRole('dialog');
-    await assign.getByLabel('Arc').selectOption({ label: ARC });
+    // A chapter can sit in several arcs, so the dialog offers toggle chips (aria-pressed).
+    await assign.getByRole('button', { name: ARC, exact: true }).click();
     await assign.getByRole('button', { name: 'Lưu' }).click();
     await expect(assign).toHaveCount(0);
   }
@@ -220,7 +221,7 @@ test('3. Writer creates a plot thread and links a character Bible entry', async 
   await expect(dialog).toHaveCount(0);
 
   // A thread opens in a drawer; the child dialog replaces it and it comes back on save.
-  await page.getByRole('button', { name: new RegExp(THREAD) }).click();
+  await page.locator('button[aria-haspopup="dialog"]').filter({ hasText: THREAD }).click();
   const drawer = page.getByRole('dialog', { name: THREAD });
   await drawer.getByRole('button', { name: 'Nối mục Bible' }).click();
   dialog = page.getByRole('dialog', { name: 'Nối mục Bible' });
