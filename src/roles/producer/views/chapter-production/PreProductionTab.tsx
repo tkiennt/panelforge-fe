@@ -214,6 +214,7 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
   const unmetConditions = mandatoryConditions.filter((c) => !c.passed);
   const blockers = readiness?.blockers ?? [];
   const crowdEntries = cast?.entities.filter((entry) => entry.isCrowd) ?? [];
+  const bibleSummary = readiness?.bible;
   // Chỉ API quyết định chương đủ điều kiện; danh sách điều kiện ở trên chỉ để giải thích.
   const canStartProduction = readiness?.canStartProduction === true;
 
@@ -281,6 +282,19 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
               ))}
             </ul>
           )}
+
+          {bibleSummary?.entityCount ? (
+            <p className='text-studio-ink-muted leading-relaxed' data-testid='gate1-bible-scope'>
+              {t('production.preTab.bibleScopeSummary', {
+                chapter: chapter.chapterNumber,
+                total: bibleSummary.entityCount,
+                inherited: bibleSummary.inheritedCount ?? 0,
+                crowd: bibleSummary.crowdOptionalCount,
+                blocking: bibleSummary.blockingCount ?? 0,
+                other: bibleSummary.otherEntryCount ?? 0,
+              })}
+            </p>
+          ) : null}
 
           {crowdEntries.length > 0 && (
             <p className='text-studio-ink-muted leading-relaxed'>

@@ -1563,6 +1563,7 @@
     "eraSourceWriter": "Writer chọn",
     "eraTitle": "Thời kỳ ({locked}/{total})",
     "crowdCanonExempt": "Quần chúng được miễn khoá Canon: {names}.",
+    "bibleScopeSummary": "Thực thể Chương {chapter}: {total} mục ({inherited} kế thừa · {crowd} quần chúng · {blocking} chờ khoá). {other} mục khác trong Bible không chặn chương này.",
     "eraColSource": "Nguồn",
     "viewLockedScriptBtn": "Xem kịch bản"
   },

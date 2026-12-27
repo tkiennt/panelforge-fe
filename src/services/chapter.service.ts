@@ -228,6 +228,11 @@ export interface ChapterBibleSummaryDto {
   reworkCount: number;
   crowdOptionalCount: number;
   nonVisualReadyCount: number;
+  /** BSC D2 (plan 42): dòng tóm tắt Gate 1. */
+  entityCount?: number;
+  inheritedCount?: number;
+  blockingCount?: number;
+  otherEntryCount?: number;
   byCategory: BibleCategoryCountDto[];
 }
 
