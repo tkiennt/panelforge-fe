@@ -2563,7 +2563,8 @@
     },
     "blocked": {
       "HOLDS_PRODUCTION_WORK": "Đang giữ việc Vẽ, Chữ hoặc Dịch",
-      "REVIEWER_LOCKED": "Đã nhận Duyệt ở Series này"
+      "REVIEWER_LOCKED": "Đã duyệt ở Series này",
+      "REVIEWER_LOCKED_CHAPTER": "Đã duyệt chương này"
     },
     "openTasks": "{count} việc đang mở",
     "empty": "Chưa có ai",
