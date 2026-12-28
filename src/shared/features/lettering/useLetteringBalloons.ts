@@ -123,11 +123,13 @@ export function useLetteringBalloons(
     onPageAwaitingReview,
     onForbidden,
   } = options;
-  const writeBlocked = (err: any) => {
+  const onForbiddenRef = useRef(onForbidden);
+  onForbiddenRef.current = onForbidden;
+  const writeBlocked = useCallback((err: any) => {
     if (err?.status === 403 || err?.response?.status === 403 || err?.code === 'FORBIDDEN')
-      onForbidden?.();
+      onForbiddenRef.current?.();
     return isForbiddenError(err);
-  };
+  }, []);
   const { t } = useTranslation('artist');
   const [elementsByPageId, setElementsByPageId] = useState<Record<string, ElementSnapshotDto[]>>(
     {},
@@ -384,7 +386,7 @@ export function useLetteringBalloons(
         }
       }
     },
-    [readOnly, notifyForbidden, updateElement, clampToPanel, selectedPage?.id],
+    [readOnly, notifyForbidden, updateElement, clampToPanel, selectedPage?.id, writeBlocked],
   );
 
   const appendCopy = useCallback(
@@ -453,6 +455,7 @@ export function useLetteringBalloons(
       updateElement,
       toast,
       t,
+      writeBlocked,
     ],
   );
 
@@ -970,7 +973,7 @@ export function useLetteringBalloons(
         }
       }
     },
-    [selectedPage?.id, updateElement, reloadElements, toast, t],
+    [selectedPage?.id, updateElement, reloadElements, notifyForbidden, toast, t],
   );
 
   const updateElementStyle = useCallback(
@@ -1100,7 +1103,16 @@ export function useLetteringBalloons(
         toast.info(t('lettering.balloons.deleted'), '');
       }
     },
-    [readOnly, notifyForbidden, selectedPage?.id, pageElements, updatePageElements, toast, t],
+    [
+      readOnly,
+      notifyForbidden,
+      selectedPage?.id,
+      pageElements,
+      updatePageElements,
+      writeBlocked,
+      toast,
+      t,
+    ],
   );
 
   const onDragStart = (e: React.PointerEvent, elementId: string) => {
@@ -1161,7 +1173,7 @@ export function useLetteringBalloons(
         console.warn('Di chuyển bóng thoại lên server thất bại:', err);
       }
     },
-    [dragging, selectedPage?.id, pageElements, updateElement, notifyForbidden],
+    [dragging, selectedPage?.id, pageElements, updateElement, notifyForbidden, writeBlocked],
   );
 
   const onResizeStart = (e: React.PointerEvent, elementId: string, handle: ResizeHandle) => {
@@ -1237,7 +1249,7 @@ export function useLetteringBalloons(
         console.warn('Thay đổi kích thước bóng thoại lên server thất bại:', err);
       }
     },
-    [resizing, selectedPage?.id, pageElements, updateElement, notifyForbidden],
+    [resizing, selectedPage?.id, pageElements, updateElement, notifyForbidden, writeBlocked],
   );
 
   const elementsByPageIdRef = useRef(elementsByPageId);
@@ -1420,7 +1432,16 @@ export function useLetteringBalloons(
         return false;
       }
     },
-    [selectedPage?.id, readOnly, notifyForbidden, pageElements, clampToPanel, updateElement, toast],
+    [
+      selectedPage?.id,
+      readOnly,
+      notifyForbidden,
+      pageElements,
+      clampToPanel,
+      updateElement,
+      writeBlocked,
+      toast,
+    ],
   );
 
   /** Góc xoay bóng (SFX nghiêng) — lưu qua `moveElement.newRotation`, giữ nguyên vị trí. */
@@ -1470,6 +1491,7 @@ export function useLetteringBalloons(
       toast,
       t,
       reloadElements,
+      writeBlocked,
     ],
   );
 

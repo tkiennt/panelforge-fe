@@ -30,7 +30,12 @@ export const StartChoiceView: React.FC<{ onStartWriting?: () => Promise<void> }>
       key: 'write',
       icon: PenLine,
       action: (
-        <Button variant='primary' trailingIcon={<ArrowRight />} loading={starting} onClick={startWriting}>
+        <Button
+          variant='primary'
+          trailingIcon={<ArrowRight />}
+          loading={starting}
+          onClick={startWriting}
+        >
           {t('workspace.reader.start.write.action')}
         </Button>
       ),
@@ -39,7 +44,9 @@ export const StartChoiceView: React.FC<{ onStartWriting?: () => Promise<void> }>
       key: 'read',
       icon: BookOpen,
       action: (
-        <Button onClick={() => navigate('/catalog')}>{t('workspace.reader.start.read.action')}</Button>
+        <Button onClick={() => navigate('/catalog')}>
+          {t('workspace.reader.start.read.action')}
+        </Button>
       ),
     },
     {
