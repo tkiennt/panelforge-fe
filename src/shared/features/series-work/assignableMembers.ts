@@ -16,13 +16,16 @@ export const assignableMembersQueryKey = (seriesId: string, workType?: WorkType)
 
 export const workSlotsQueryKey = (seriesId: string) => ['series', seriesId, 'work-slots'];
 
-/** Câu dễ hiểu cho người bị chặn (SWS-D4, SWS-D5). */
-export const blockedReasonLabel = (reason: WorkBlockedReason | null) =>
-  translate(
-    reason === 'REVIEWER_LOCKED'
-      ? 'production.seriesWork.blocked.REVIEWER_LOCKED'
-      : 'production.seriesWork.blocked.HOLDS_PRODUCTION_WORK',
-  );
+/** Câu dễ hiểu cho người bị chặn (SWS-D4, SWS-D5, SWS-D15). */
+export const blockedReasonLabel = (reason: WorkBlockedReason | null) => {
+  if (reason === 'REVIEWER_LOCKED') {
+    return translate('production.seriesWork.blocked.REVIEWER_LOCKED');
+  }
+  if (reason === 'REVIEWER_LOCKED_CHAPTER') {
+    return translate('production.seriesWork.blocked.REVIEWER_LOCKED_CHAPTER');
+  }
+  return translate('production.seriesWork.blocked.HOLDS_PRODUCTION_WORK');
+};
 
 export const workTypeLabel = (workType: WorkType) =>
   translate(`production.seriesWork.workTypes.${workType}`);

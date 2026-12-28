@@ -2582,5 +2582,25 @@
   "readOnlyBanner": {
     "noWork": "Chỉ xem và góp ý",
     "movedTo": "Lô đã chuyển cho {name}. Bạn chỉ xem và góp ý."
+  },
+  "schedulePolicy": {
+    "title": "Cài đặt Series",
+    "saveError": "Không lưu được cài đặt",
+    "slaLabel": "Nhịp nhắc việc",
+    "slaOptions": {
+      "Weekly": "Hằng tuần",
+      "WeeklyDesc": "Nhắc khi bài chờ duyệt 12 giờ",
+      "BiWeekly": "Hai tuần",
+      "BiWeeklyDesc": "Nhắc khi bài chờ duyệt 24 giờ",
+      "Monthly": "Hằng tháng",
+      "MonthlyDesc": "Nhắc khi bài chờ duyệt 48 giờ"
+    },
+    "reviewerLockLabel": "Khoá người đã duyệt",
+    "reviewerLockOptions": {
+      "SeriesScoped": "Cả bộ",
+      "SeriesScopedDesc": "Không nhận Vẽ, Chữ, Dịch ở bộ này",
+      "ChapterScoped": "Theo chương",
+      "ChapterScopedDesc": "Chỉ chặn ở chương đã duyệt"
+    }
   }
 }
