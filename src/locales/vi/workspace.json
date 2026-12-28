@@ -1698,7 +1698,22 @@
           }
         }
       },
-      "unlimited": "không giới hạn"
+      "unlimited": "không giới hạn",
+      "calendar": {
+        "title": "Lịch làm việc",
+        "timeZone": "Múi giờ",
+        "digestHour": "Giờ gửi bản tin",
+        "digestHourHint": "Gom việc không gấp vào một thông báo mỗi sáng",
+        "skipWeekends": "Bỏ thứ 7, chủ nhật khi tính hạn",
+        "holidays": "Ngày nghỉ",
+        "addHoliday": "Thêm ngày nghỉ",
+        "fillYear": "Điền ngày lễ {year}",
+        "empty": "Chưa có ngày nghỉ",
+        "holidayDate": "Ngày nghỉ mới",
+        "holidayName": "Tên ngày nghỉ (không bắt buộc)",
+        "deleteHoliday": "Xoá ngày nghỉ {date}",
+        "holidayExists": "Ngày này đã là ngày nghỉ."
+      }
     }
   },
   "charts": {

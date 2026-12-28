@@ -243,7 +243,8 @@
       "revokeSessionFailed": "Không thể thu hồi phiên làm việc.",
       "setCoverFailed": "Tải ảnh bìa Studio thất bại.",
       "clearCoverFailed": "Xoá ảnh bìa Studio thất bại.",
-      "conflict": "Thao tác không khớp với trạng thái hiện tại. Tải lại rồi thử lại."
+      "conflict": "Thao tác không khớp với trạng thái hiện tại. Tải lại rồi thử lại.",
+      "getHolidaysFailed": "Không thể tải ngày nghỉ của Studio."
     },
     "admin": {
       "unauthorized": "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",

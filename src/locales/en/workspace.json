@@ -1698,7 +1698,22 @@
           }
         }
       },
-      "unlimited": "unlimited"
+      "unlimited": "unlimited",
+      "calendar": {
+        "title": "Work calendar",
+        "timeZone": "Time zone",
+        "digestHour": "Digest time",
+        "digestHourHint": "Non-urgent reminders arrive in one morning notice",
+        "skipWeekends": "Skip weekends when counting due dates",
+        "holidays": "Holidays",
+        "addHoliday": "Add holiday",
+        "fillYear": "Fill {year} public holidays",
+        "empty": "No holidays yet",
+        "holidayDate": "New holiday",
+        "holidayName": "Holiday name (optional)",
+        "deleteHoliday": "Delete holiday {date}",
+        "holidayExists": "This date is already a holiday."
+      }
     }
   },
   "charts": {

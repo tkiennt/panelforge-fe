@@ -16,6 +16,7 @@ import {
 import { adminService } from '@/services/admin.service';
 import { StudioAuditTab } from '@/shared/views/studio-overview/StudioAuditTab';
 import { StudioAiRoutesDisclosure } from '../components/StudioAiRoutesDisclosure';
+import { StudioWorkCalendarPanel } from '../components/StudioWorkCalendarPanel';
 
 const SETTINGS_SECTIONS = ['info', 'audit'] as const;
 type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -292,6 +293,7 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                   </div>
                 </Panel>
               </div>
+              {workspace && <StudioWorkCalendarPanel workspace={workspace} />}
               {/* Tuyến AI do Admin đặt; Studio chỉ xem API nhận dữ liệu (plan 24) */}
               <Panel
                 emphasis='frame'

@@ -243,7 +243,8 @@
       "revokeSessionFailed": "Failed to revoke session.",
       "setCoverFailed": "Failed to upload Studio cover.",
       "clearCoverFailed": "Failed to delete Studio cover.",
-      "conflict": "This no longer matches the current state. Reload and try again."
+      "conflict": "This no longer matches the current state. Reload and try again.",
+      "getHolidaysFailed": "Could not load studio holidays."
     },
     "admin": {
       "unauthorized": "Your session expired. Sign in again to continue.",
