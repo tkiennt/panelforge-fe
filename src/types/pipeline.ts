@@ -632,6 +632,8 @@ export interface StageTaskDto {
   reworkDueDate?: string | null;
   /** BR-27: lần nộp mới nhất của ô (bản Editor duyệt khi ô đang chờ duyệt). */
   currentSubmissionId?: string | null;
+  /** Plan 43 C2: số ngày trễ do khâu trước nộp muộn (null nếu chưa sẵn sàng hoặc không trễ). */
+  upstreamDelayDays?: number | null;
 }
 
 export interface StageTaskLotDto {

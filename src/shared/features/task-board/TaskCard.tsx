@@ -3,7 +3,7 @@ import { Clock, GitPullRequestArrow, Hourglass, RefreshCcw } from 'lucide-react'
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { workStageLabel } from '@/shared/lib/workDisplay';
-import { Badge } from '@/shared/ui';
+import { Badge, Tooltip } from '@/shared/ui';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
 import { isDueSoon, type BoardTask } from './taskBoardModel';
@@ -95,7 +95,18 @@ export const TaskCard: React.FC<TaskCardProps> = ({
     task.columnId === 'translate' && task.languageCode
       ? task.languageCode.toUpperCase()
       : workStageLabel(task.stageName, lang);
-  const showMetaRow = showStageBadge || hasRework || task.isInputOutdated || isWaiting;
+  const upstreamDelayDays = task.upstreamDelayDays ?? task.gridTask?.upstreamDelayDays ?? 0;
+  const upstreamTooltip =
+    upstreamDelayDays > 0
+      ? task.awaitingStageName
+        ? t('taskBoard.cell.upstreamLateTooltip', {
+            stage: awaitingStage,
+            count: upstreamDelayDays,
+          })
+        : t('taskBoard.cell.upstreamLateTooltipNoStage', { count: upstreamDelayDays })
+      : '';
+  const showMetaRow =
+    showStageBadge || hasRework || task.isInputOutdated || isWaiting || upstreamDelayDays > 0;
   const statusStyle = STATUS_DOT_TEXT[task.status] ?? STATUS_DOT_TEXT.Unassigned;
   const contributorStatusDot =
     task.status === 'ReworkRequired'
@@ -275,6 +286,17 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 {t('taskBoard.cell.awaiting', { stage: awaitingStage })}
               </span>
             </span>
+          )}
+          {upstreamDelayDays > 0 && (
+            <Tooltip content={upstreamTooltip}>
+              <Badge
+                tone='warning'
+                icon={<Clock className='size-3.5' />}
+                data-testid={`task-card-upstream-late-${task.taskId}`}
+              >
+                {t('taskBoard.cell.upstreamLate')}
+              </Badge>
+            </Tooltip>
           )}
         </span>
       )}

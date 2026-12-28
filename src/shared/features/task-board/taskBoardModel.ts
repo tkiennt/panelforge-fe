@@ -81,6 +81,8 @@ export interface BoardTask extends SeriesActiveTaskDto {
   languageCode?: string;
   /** Ô gốc trong lưới công đoạn của chương; có khi bảng nhúng trong tab Phân công, dùng để giao việc. */
   gridTask?: StageTaskDto;
+  /** Plan 43 C2: số ngày trễ do khâu trước nộp muộn. */
+  upstreamDelayDays?: number | null;
   /** TASK-44.4: thẻ Bible suy ra từ trạng thái Bible; chỉ đọc, bấm mở `href`. */
   bibleCell?: BibleWorkCellDto;
   href?: string;

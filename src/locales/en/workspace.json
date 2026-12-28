@@ -1917,6 +1917,13 @@
       "reworkDue": "fix by {date}",
       "outdated": "Input changed",
       "awaiting": "Waiting for {stage}",
+      "upstreamLate": "Late upstream",
+      "upstreamLateTooltip": "{stage} {count} days late",
+      "upstreamLateTooltip_one": "{stage} {count} day late",
+      "upstreamLateTooltip_other": "{stage} {count} days late",
+      "upstreamLateTooltipNoStage": "Upstream {count} days late",
+      "upstreamLateTooltipNoStage_one": "Upstream {count} day late",
+      "upstreamLateTooltipNoStage_other": "Upstream {count} days late",
       "due": "Due",
       "overdue": "Overdue",
       "mine": "Your task"

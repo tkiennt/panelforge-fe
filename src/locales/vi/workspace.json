@@ -1917,6 +1917,13 @@
       "reworkDue": "hạn sửa {date}",
       "outdated": "Đầu vào đã đổi",
       "awaiting": "Chờ {stage}",
+      "upstreamLate": "Trễ do khâu trước",
+      "upstreamLateTooltip": "{stage} trễ {count} ngày",
+      "upstreamLateTooltip_one": "{stage} trễ {count} ngày",
+      "upstreamLateTooltip_other": "{stage} trễ {count} ngày",
+      "upstreamLateTooltipNoStage": "Khâu trước trễ {count} ngày",
+      "upstreamLateTooltipNoStage_one": "Khâu trước trễ {count} ngày",
+      "upstreamLateTooltipNoStage_other": "Khâu trước trễ {count} ngày",
       "due": "Hạn",
       "overdue": "Quá hạn",
       "mine": "Việc của bạn"
