@@ -72,6 +72,7 @@
       "withdrawStageTaskFailed": "Không thể rút bài đã nộp",
       "openStageTaskReviewFailed": "Không thể mở duyệt ô công việc",
       "releaseStageTaskReviewFailed": "Không thể nhả khoá duyệt ô công việc",
+      "releaseReviewReasonRequired": "Ghi lý do để thu hồi khoá.",
       "approveStageTaskFailed": "Không thể duyệt ô công việc",
       "confirmChapterReviewFailed": "Không thể xác nhận duyệt chương",
       "approveStageTasksFailed": "Không thể duyệt các ô công việc đã chọn",

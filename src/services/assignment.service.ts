@@ -660,8 +660,11 @@ export const assignmentService = {
       );
       return response.data;
     } catch (error: any) {
+      // Plan 43 A6 (C-08): BE trả 400 khi gỡ khoá của người khác mà thiếu lý do.
       const err: any = new Error(
-        extractError(error, translate('errors.services.assignment.releaseStageTaskReviewFailed')),
+        error?.response?.status === 400
+          ? translate('errors.services.assignment.releaseReviewReasonRequired')
+          : extractError(error, translate('errors.services.assignment.releaseStageTaskReviewFailed')),
       );
       err.status = error?.response?.status;
       err.code = error?.response?.data?.code;
