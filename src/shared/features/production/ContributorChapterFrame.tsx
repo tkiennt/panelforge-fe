@@ -40,6 +40,8 @@ import { ChapterFrame } from './ChapterFrame';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
 import { stageLabel } from './ChapterStageStepper';
 import { ReadTab } from './ReadTab';
+import { ReadOnlyBanner } from './ReadOnlyBanner';
+import { useWriteAccess } from './useWriteAccess';
 import { resolveChapterPhase } from './chapterPhaseUtils';
 import {
   CONTRIBUTOR_ROLE_CONFIG,
@@ -173,6 +175,19 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   const activeTab = resolveContributorTab(config, rawTab) ?? defaultTab;
 
   const isWorkLoading = lotsQuery.isLoading || todosLoading;
+  const chapterIdForAccess = selectedChapter?.id;
+  // Writer ghi kịch bản theo khe Writer của Series, không theo lô; chỉ Vẽ và Chữ suy ra "không có việc" từ lô.
+  const { readOnly } = useWriteAccess({
+    noWork:
+      (role === 'ARTIST' || role === 'LETTERER') &&
+      Boolean(chapterIdForAccess) &&
+      !isWorkLoading &&
+      !todosError &&
+      !lotsQuery.isError &&
+      !todoCountsByChapter[chapterIdForAccess ?? ''] &&
+      !myLots.some((lot) => lot.chapterId === chapterIdForAccess) &&
+      !myEditions.some((ed) => ed.chapterId === chapterIdForAccess),
+  });
 
   useEffect(() => {
     if (!selectedChapter || isWorkLoading) return;
@@ -407,6 +422,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
           />
         )}
       >
+        {readOnly && !showLettererEmpty && <ReadOnlyBanner />}
         {showLettererEmpty && (
           <Alert
             tone='neutral'

@@ -1,4 +1,13 @@
 {
+  "releaseReviewLock": {
+    "title": "Thu hồi khoá của {name}?",
+    "body": "Trang {page} về hàng chờ duyệt.",
+    "reasonLabel": "Lý do",
+    "reasonPlaceholder": "vd: Lan nghỉ ốm",
+    "reasonTooShort": "Cần ít nhất 10 ký tự",
+    "confirm": "Thu hồi khoá",
+    "keep": "Để nguyên"
+  },
   "workLabels": {
     "script": "Kịch bản",
     "pencil": "Phác thảo",

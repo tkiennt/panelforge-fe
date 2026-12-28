@@ -41,6 +41,8 @@ import {
 } from '@/shared/features/production/stageTaskSubmit';
 import { Drawer } from '@/shared/ui/Drawer';
 import { Alert } from '@/shared/ui/Alert';
+import { isForbiddenError, useWriteAccess } from '@/shared/features/production/useWriteAccess';
+import { ReadOnlyBanner } from '@/shared/features/production/ReadOnlyBanner';
 import { Badge } from '@/shared/ui/Badge';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { getStatusTone } from '@/shared/lib/statusTone';
@@ -238,6 +240,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   }>();
   const location = useLocation();
   const navigate = useNavigate();
+  const { readOnly: writeForbidden, markForbidden } = useWriteAccess({
+    scopeKey: chapterIdFromParam,
+  });
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
   const confirm = useConfirm();
@@ -1425,6 +1430,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               }
             }
           } catch (err: any) {
+            if (isForbiddenError(err)) markForbidden();
             const {
               status,
               message: backendMsg,
@@ -1563,6 +1569,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         }
       }
     } catch (err: any) {
+      if (isForbiddenError(err)) markForbidden();
       const backendMsg =
         err?.response?.data?.message ||
         err?.response?.data?.error ||
@@ -1733,6 +1740,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         t('artist.deskView.resubmitSuccessDesc'),
       );
     } catch (err: any) {
+      if (isForbiddenError(err)) markForbidden();
       const { message: backendMsg } = readStageTaskError(err);
       toast.error(backendMsg || t('artist.deskView.resubmitErrorFallback'));
     } finally {
@@ -2277,7 +2285,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   // Kiểm tra quyền chỉnh sửa trang và tải artwork trên chương dùng Lưới V3 (mục B & C)
   const { isPageReadOnly, canUploadCurrentPageArtwork, pageReviewStatus } = useMemo(() => {
     // Nếu đang chủ động xem công đoạn cũ -> luôn ở chế độ chỉ đọc
-    if (isViewingPreviousStage) {
+    if (isViewingPreviousStage || writeForbidden) {
       return { isPageReadOnly: true, canUploadCurrentPageArtwork: false };
     }
 
@@ -2330,6 +2338,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     };
   }, [
     isViewingPreviousStage,
+    writeForbidden,
     chapters,
     currentChapterId,
     gridTasks,
@@ -2777,6 +2786,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         setArtworkUploadModeByPageId((prev) => ({ ...prev, [targetPage.id]: 'panel' }));
         toast.success(t('artist.deskView.saveImagesSuccessTitle'), '');
       } catch (err: any) {
+        if (isForbiddenError(err)) markForbidden();
         if (isPageApprovedError(err)) {
           notifyPageApproved(err, targetPage.id);
         } else if (isPageAwaitingReviewError(err)) {
@@ -2945,6 +2955,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           );
         }
       } catch (err: any) {
+        if (isForbiddenError(err)) markForbidden();
         const backendMsg =
           err?.response?.data?.message ||
           err?.response?.data?.error ||
@@ -3085,6 +3096,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             });
           }
         } catch (err: any) {
+          if (isForbiddenError(err)) markForbidden();
           const errorMsg =
             err?.response?.data?.error ||
             err?.response?.data?.message ||
@@ -4192,6 +4204,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           showFocusControls={false}
         />
       )}
+
+      {writeForbidden && <ReadOnlyBanner />}
 
       {isViewingPreviousStage && (
         <Alert

@@ -1,6 +1,6 @@
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { buildChapterProductionUrl, buildSeriesOverviewUrl } from '@/app/routePaths';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LinkNewEntry } from '../../components/script/flow/ScreenplayFlowEditor';
 import { ScriptChapterList } from '@/shared/features/script-list';
 import { useScriptPages } from './useScriptPages';
@@ -28,6 +28,8 @@ import { ScriptSidePanels } from './ScriptSidePanels';
 import { ScriptConsistencyDrawer } from './ScriptConsistencyDrawer';
 import { ScriptAiPanels } from './ScriptAiPanels';
 import { ScriptEditorModals } from './ScriptEditorModals';
+import { ReadOnlyBanner } from '@/shared/features/production/ReadOnlyBanner';
+import { useWriteAccess } from '@/shared/features/production/useWriteAccess';
 import { ScriptPanelMode, type PanelRef } from './ScriptPanelMode';
 import { MAX_CHAPTER_PAGES } from '@/shared/features/script-list/scriptListModel';
 import type { ScriptOutlinePage } from '../../components/script/flow/scriptOutline';
@@ -110,7 +112,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = (props) => {
 };
 
 function ScriptWorkspace({
-  chapter,
+  chapter: chapterInfo,
   pages,
   cast,
   onShowToast,
@@ -120,6 +122,13 @@ function ScriptWorkspace({
   cast: ReturnType<typeof useScriptCast>;
   onShowToast: ScriptEditorViewProps['onShowToast'];
 }) {
+  const { readOnly: writeReadOnly, markForbidden } = useWriteAccess({
+    scopeKey: chapterInfo.currentChapter.id,
+  });
+  const chapter = useMemo(
+    () => (writeReadOnly ? { ...chapterInfo, canEditScript: false } : chapterInfo),
+    [chapterInfo, writeReadOnly],
+  );
   const { t, isArtistReference } = chapter;
   const contentState =
     pages.content.chapterId === chapter.currentChapter.id ? pages.content.state : 'loading';
@@ -128,7 +137,15 @@ function ScriptWorkspace({
   const comments = useScriptComments(chapter, versions);
   const draft = useScriptDraft(chapter);
   const consistency = useScriptConsistency(chapter, comments);
-  const workingCopy = useScriptWorkingCopy(chapter, pages, versions, cast, draft, consistency);
+  const workingCopy = useScriptWorkingCopy(
+    chapter,
+    pages,
+    versions,
+    cast,
+    draft,
+    consistency,
+    markForbidden,
+  );
   const reload = useScriptReload(chapter, pages, versions, draft, consistency);
   const copilot = useScriptCopilot(chapter, pages, cast, draft, reload);
   const actions = useScriptHeader(chapter, versions, draft, workingCopy, contentReady);
@@ -154,6 +171,7 @@ function ScriptWorkspace({
           ? t('writer.scriptEditor.referenceSrHeading')
           : t('writer.scriptEditor.srHeading')}
       </h1>
+      {writeReadOnly && <ReadOnlyBanner className='shrink-0' />}
 
       <ScriptSaveAlerts
         chapter={chapter}

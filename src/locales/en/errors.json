@@ -72,6 +72,7 @@
       "withdrawStageTaskFailed": "Failed to withdraw submission",
       "openStageTaskReviewFailed": "Failed to open task cell review",
       "releaseStageTaskReviewFailed": "Failed to release task cell review lock",
+      "releaseReviewReasonRequired": "Add a reason to release the lock.",
       "approveStageTaskFailed": "Failed to approve task cell",
       "confirmChapterReviewFailed": "Failed to confirm the chapter review",
       "approveStageTasksFailed": "Failed to approve selected task cells",

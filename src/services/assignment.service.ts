@@ -648,15 +648,23 @@ export const assignmentService = {
   },
 
   /** Người đang duyệt hoặc Producer nhả khoá duyệt UnderReview → Submitted (POST /api/chapters/{chapterId}/task-grid/tasks/{taskId}/release-review) */
-  releaseStageTaskReview: async (chapterId: string, taskId: string): Promise<StageTaskDto> => {
+  releaseStageTaskReview: async (
+    chapterId: string,
+    taskId: string,
+    reason?: string,
+  ): Promise<StageTaskDto> => {
     try {
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/release-review`,
+        reason ? { reason } : undefined,
       );
       return response.data;
     } catch (error: any) {
+      // Plan 43 A6 (C-08): BE trả 400 khi gỡ khoá của người khác mà thiếu lý do.
       const err: any = new Error(
-        extractError(error, translate('errors.services.assignment.releaseStageTaskReviewFailed')),
+        error?.response?.status === 400
+          ? translate('errors.services.assignment.releaseReviewReasonRequired')
+          : extractError(error, translate('errors.services.assignment.releaseStageTaskReviewFailed')),
       );
       err.status = error?.response?.status;
       err.code = error?.response?.data?.code;

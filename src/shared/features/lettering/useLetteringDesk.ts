@@ -46,6 +46,8 @@ export interface UseLetteringDeskOptions {
   onBalloonCheckAcknowledged: (pageId: string) => void;
   /** Mũi tên dời bóng đang chọn (2px, Shift 10px). Mặc định bật. */
   keyboardNudge?: boolean;
+  /** Plan 43 A7: lệnh ghi bóng trả 403. */
+  onForbidden?: () => void;
 }
 
 /**
@@ -70,6 +72,7 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
     reloadPages,
     onBalloonCheckAcknowledged,
     keyboardNudge = true,
+    onForbidden,
   } = options;
   const { t } = useTranslation('pipeline');
 
@@ -81,7 +84,7 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
     readOnly,
     activeLang,
     originalLang,
-    { keyboardNudge, strictScriptPage: true },
+    { keyboardNudge, strictScriptPage: true, onForbidden },
   );
   const keepOut = useKeepOutZones(selectedPage, pagePanels, toast, readOnly);
   const [showBalloonOrder, setShowBalloonOrder] = useState<boolean>(() => {

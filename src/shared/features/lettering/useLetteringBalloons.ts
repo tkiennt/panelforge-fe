@@ -70,6 +70,8 @@ export interface UseLetteringBalloonsOptions {
   onPageApproved?: (err: unknown) => void;
   /** UHC-C1: trang đang chờ duyệt; hook đã báo lỗi và tải lại bóng thoại, màn chỉ nạp lại phần của mình. */
   onPageAwaitingReview?: (err: unknown) => void;
+  /** Plan 43 A7: lệnh ghi trả 403 (không còn giữ việc); màn chuyển sang chỉ xem. */
+  onForbidden?: () => void;
 }
 
 // BE nhận clientElementId là Guid (NFR-09) → phải là UUID, không phải chuỗi tự đặt
@@ -119,7 +121,13 @@ export function useLetteringBalloons(
     strictScriptPage = false,
     onPageApproved,
     onPageAwaitingReview,
+    onForbidden,
   } = options;
+  const writeBlocked = (err: any) => {
+    if (err?.status === 403 || err?.response?.status === 403 || err?.code === 'FORBIDDEN')
+      onForbidden?.();
+    return isForbiddenError(err);
+  };
   const { t } = useTranslation('artist');
   const [elementsByPageId, setElementsByPageId] = useState<Record<string, ElementSnapshotDto[]>>(
     {},
@@ -364,7 +372,7 @@ export function useLetteringBalloons(
             updateElement(elementId, (item) => ({ ...item, version: res.elementVersion }));
           }
         } catch (err: any) {
-          if (isForbiddenError(err)) {
+          if (writeBlocked(err)) {
             if (previous) {
               const prevSnap = previous as ElementSnapshotDto;
               updateElement(elementId, () => prevSnap);
@@ -422,7 +430,7 @@ export function useLetteringBalloons(
           setSelectedElementId((cur) => (cur === id ? res.elementId : cur));
         }
       } catch (err: any) {
-        if (isForbiddenError(err)) {
+        if (writeBlocked(err)) {
           updatePageElements((list) => list.filter((item) => item.elementId !== id));
           setSelectedElementId((cur) => (cur === id ? null : cur));
           notifyForbidden(err);
@@ -657,7 +665,7 @@ export function useLetteringBalloons(
       }
       return { ok: true, elementId: savedId };
     } catch (err: any) {
-      if (isForbiddenError(err)) {
+      if (writeBlocked(err)) {
         updatePageElements((list) => list.filter((item) => item.elementId !== id));
         setSelectedElementId((cur) => (cur === id ? null : cur));
         if (!options?.suppressToast) notifyForbidden(err);
@@ -1078,7 +1086,7 @@ export function useLetteringBalloons(
           await elementService.removeElement(selectedPage.id, elementId, el?.version);
           toast.info(t('lettering.balloons.deleted'), '');
         } catch (err: any) {
-          if (isForbiddenError(err)) {
+          if (writeBlocked(err)) {
             if (el) {
               updatePageElements((list) => [...list, el]);
             }
@@ -1145,7 +1153,7 @@ export function useLetteringBalloons(
           updateElement(elementId, (item) => ({ ...item, version: res.elementVersion }));
         }
       } catch (err: any) {
-        if (isForbiddenError(err)) {
+        if (writeBlocked(err)) {
           updateElement(elementId, (item) => ({ ...item, x: initialX, y: initialY }));
           notifyForbidden(err);
           return;
@@ -1215,7 +1223,7 @@ export function useLetteringBalloons(
           updateElement(elementId, (item) => ({ ...item, version: res.elementVersion }));
         }
       } catch (err: any) {
-        if (isForbiddenError(err)) {
+        if (writeBlocked(err)) {
           updateElement(elementId, (item) => ({
             ...item,
             x: initialX,
@@ -1268,7 +1276,7 @@ export function useLetteringBalloons(
       }
     } catch (err: any) {
       patchOnPage((item) => ({ ...item, x: pending.x, y: pending.y }));
-      if (isForbiddenError(err)) {
+      if (writeBlocked(err)) {
         notifyForbidden(err);
         return;
       }
@@ -1401,7 +1409,7 @@ export function useLetteringBalloons(
         return true;
       } catch (err: any) {
         updateElement(elementId, (item) => ({ ...item, ...prevPos }));
-        if (isForbiddenError(err)) {
+        if (writeBlocked(err)) {
           notifyForbidden(err);
           return false;
         }
@@ -1442,7 +1450,7 @@ export function useLetteringBalloons(
         }
       } catch (err: any) {
         updateElement(elementId, (item) => ({ ...item, rotation: previous }));
-        if (isForbiddenError(err)) {
+        if (writeBlocked(err)) {
           notifyForbidden(err);
           return;
         }

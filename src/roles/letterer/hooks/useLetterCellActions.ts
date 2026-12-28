@@ -21,6 +21,8 @@ export function useLetterCellActions(
   pageNumber: number | null,
   /** Nhắc không chặn sau khi nộp (vd SFX sát mép khung, plan 14 §3.4); null = không có gì cần nhắc. */
   noticeAfterSubmit?: (pageIds?: readonly string[]) => string | null,
+  /** Plan 43 A7: lệnh ghi trả 403 (không còn giữ việc). */
+  onForbidden?: () => void,
 ) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -37,6 +39,7 @@ export function useLetterCellActions(
 
   const reportError = async (err: unknown, fallbackTitle: string) => {
     const { status, message, isRuleViolation } = readStageTaskError(err);
+    if (status === 403) onForbidden?.();
     const shown = message || t('artist.deskView.retryLater');
     setError(shown);
     if (isRuleViolation && message) toast.error(message);

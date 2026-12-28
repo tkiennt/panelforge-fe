@@ -756,8 +756,14 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     renderWithWs('PRODUCER', 'producer-1');
     const forceReleaseBtn = await screen.findByTestId('review-force-release-btn');
     await user.click(forceReleaseBtn);
+    await user.type(await screen.findByTestId('release-review-reason'), 'Lan nghỉ ốm hôm nay');
+    await user.click(screen.getByRole('button', { name: 'Thu hồi khoá' }));
     await waitFor(() => {
-      expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledWith('c1', 'a1');
+      expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledWith(
+        'c1',
+        'a1',
+        'Lan nghỉ ốm hôm nay',
+      );
     });
   });
 

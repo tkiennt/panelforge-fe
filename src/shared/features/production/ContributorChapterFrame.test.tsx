@@ -205,6 +205,18 @@ describe('ContributorChapterFrame (CTR-05)', () => {
     expect(screen.getByRole('button', { name: 'Viết kịch bản' })).toBeEnabled();
   });
 
+  it('Plan 43 A7: Artist không có lô ở chương thấy banner chỉ xem, có lô thì không', async () => {
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([]);
+    renderFrame('ARTIST', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=read');
+    expect(await screen.findByTestId('read-only-banner')).toHaveTextContent('Chỉ xem và góp ý');
+  });
+
+  it('Plan 43 A7: Artist đang giữ lô ở chương không thấy banner chỉ xem', async () => {
+    renderFrame('ARTIST', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work');
+    await screen.findAllByTestId('author-work-open-desk');
+    expect(screen.queryByTestId('read-only-banner')).not.toBeInTheDocument();
+  });
+
   it('Letterer có tab Bản dịch', async () => {
     renderFrame('LETTERER', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=pipe');
 

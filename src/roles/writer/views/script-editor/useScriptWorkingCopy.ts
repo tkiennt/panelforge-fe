@@ -28,6 +28,7 @@ export function useScriptWorkingCopy(
   cast: ScriptCast,
   draft: ScriptDraft,
   consistency: ScriptConsistency,
+  onForbidden?: () => void,
 ) {
   const {
     t,
@@ -252,6 +253,7 @@ export function useScriptWorkingCopy(
         }
         return true;
       } catch (err: any) {
+        if (classifyScriptSaveError(err) === 'forbidden') onForbidden?.();
         // 409 do xóa trang/khung đang có bản vẽ hoặc công đoạn sản xuất: hiện banner + toast rõ ràng, giữ nguyên bản nháp.
         if (
           err?.code === 'CANNOT_DELETE_ACTIVE_PRODUCTION_PAGE' ||
@@ -295,6 +297,7 @@ export function useScriptWorkingCopy(
       }
     },
     [
+      onForbidden,
       chapterPages,
       clearAutosaveTimer,
       ensureWritable,
@@ -394,6 +397,7 @@ export function useScriptWorkingCopy(
       } catch (err: any) {
         if (gen !== autosaveGenRef.current) return;
         const kind = classifyScriptSaveError(err);
+        if (kind === 'forbidden') onForbidden?.();
         if (kind === 'conflict' || err?.message?.includes('409')) {
           autosavePausedByConflictRef.current = true;
           clearAutosaveTimer();
@@ -420,6 +424,7 @@ export function useScriptWorkingCopy(
       }
     }, SCRIPT_AUTOSAVE_DEBOUNCE_MS);
   }, [
+    onForbidden,
     currentChapter?.id,
     canEditScript,
     isChapterLocked,
@@ -596,6 +601,7 @@ export function useScriptWorkingCopy(
         console.error('Lỗi làm mới kịch bản sau khi submit:', refreshErr);
       }
     } catch (err: any) {
+      if (classifyScriptSaveError(err) === 'forbidden') onForbidden?.();
       if (
         err?.code === 'CANNOT_DELETE_ACTIVE_PRODUCTION_PAGE' ||
         err?.message?.startsWith('Không thể xoá') ||
