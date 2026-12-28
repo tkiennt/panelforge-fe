@@ -52,6 +52,7 @@ describe('EditLotDueDialog (Plan 43 C3)', () => {
           availableDaysAfter: 1,
           squeezed: true,
           pages: [1, 2, 3],
+          needDays: 2,
         },
         {
           lotId: 'lot-letter',
@@ -60,6 +61,7 @@ describe('EditLotDueDialog (Plan 43 C3)', () => {
           availableDaysAfter: 3,
           squeezed: false,
           pages: [],
+          needDays: 3,
         },
       ],
       projectedFinish: '2027-01-22',
@@ -84,10 +86,10 @@ describe('EditLotDueDialog (Plan 43 C3)', () => {
     const previewBlock = screen.getByTestId('edit-lot-due-preview');
     expect(previewBlock).toHaveTextContent('Khâu sau bị ảnh hưởng');
     expect(screen.getByTestId('edit-lot-due-item-lot-ink')).toHaveTextContent(
-      'Đi nét · Trang 1–3 · còn 1 ngày',
+      'Đi nét · Trang 1–3 · còn 1/2 ngày',
     );
     expect(screen.getByTestId('edit-lot-due-item-lot-letter')).toHaveTextContent(
-      'Đặt chữ · Cả chương · còn 3 ngày',
+      'Đặt chữ · Cả chương · còn 3/3 ngày',
     );
 
     const checkbox = screen.getByTestId('edit-lot-due-shift-downstream') as HTMLInputElement;
@@ -130,6 +132,7 @@ describe('EditLotDueDialog (Plan 43 C3)', () => {
           availableDaysAfter: 1,
           squeezed: true,
           pages: [1, 2],
+          needDays: 2,
         },
       ],
       projectedFinish: '2027-01-18',

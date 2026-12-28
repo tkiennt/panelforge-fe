@@ -167,7 +167,7 @@ describe('TaskAssignForm luật xung đột việc (plan 41)', () => {
     expect(seriesWorkService.getAssignableMembers).toHaveBeenCalledWith('s-1', 'Artwork');
     const blocked = select.querySelector<HTMLOptionElement>('option[value="binh"]')!;
     expect(blocked.disabled).toBe(true);
-    expect(blocked.textContent).toMatch(/Duyệt|reviews/);
+    expect(blocked.textContent).toMatch(/duyệt|review/i);
   });
 
   it('409 WORK_CONFLICT: báo lỗi và tải lại danh sách người nhận', async () => {

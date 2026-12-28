@@ -195,11 +195,13 @@ export const EditLotDueDialog: React.FC<EditLotDueDialogProps> = ({
                   ? t('taskBoard.lotDue.affectedLine', {
                       stage,
                       pages,
-                      count: item.availableDaysAfter,
+                      left: item.availableDaysAfter,
+                      need: item.needDays,
                     })
                   : t('taskBoard.lotDue.affectedLineWholeChapter', {
                       stage,
-                      count: item.availableDaysAfter,
+                      left: item.availableDaysAfter,
+                      need: item.needDays,
                     });
                 return (
                   <li

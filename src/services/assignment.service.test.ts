@@ -460,6 +460,7 @@ describe('assignmentService', () => {
     const released = await assignmentService.releaseStageTaskReview('chap-1', 't-2');
     expect(axiosClient.post).toHaveBeenCalledWith(
       '/chapters/chap-1/task-grid/tasks/t-2/release-review',
+      undefined,
     );
     expect(released).toEqual(mockReleased);
   });

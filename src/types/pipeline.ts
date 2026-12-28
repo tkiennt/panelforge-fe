@@ -745,6 +745,7 @@ export interface LotDueImpactDto {
   availableDaysAfter: number;
   squeezed: boolean;
   pages: number[];
+  needDays: number;
 }
 
 export interface LotDueChangePreviewDto {
