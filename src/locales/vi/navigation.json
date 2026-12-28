@@ -24,7 +24,9 @@
       "VerticalScroll": "Đọc dọc"
     },
     "workSlots": "Phân việc",
-    "workSlotsButtonLabel": "Mở Phân việc, {count} người"
+    "workSlotsButtonLabel": "Mở Phân việc, {count} người",
+    "schedulePolicy": "Cài đặt Series",
+    "schedulePolicyButtonLabel": "Mở cài đặt Series"
   },
   "roles": {
     "producer": "Producer",

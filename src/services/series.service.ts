@@ -1,6 +1,7 @@
 // src/services/series.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import { getApiErrorMessage } from '@/lib/api-error';
 import type { ChapterStatus } from './chapter.service';
 import type { WorkType } from './seriesWork.service';
 
@@ -46,6 +47,14 @@ export interface MySeriesDto {
 }
 
 export type ReaderLayout = 'Paged' | 'VerticalScroll';
+
+export type ReviewerLockPolicy = 'SeriesScoped' | 'ChapterScoped';
+export type SlaPreset = 'Weekly' | 'BiWeekly' | 'Monthly';
+
+export interface SetSeriesSchedulePolicyRequest {
+  reviewerLockPolicy: ReviewerLockPolicy;
+  slaPreset: SlaPreset;
+}
 
 export interface SeriesDto {
   id: string;
@@ -109,6 +118,8 @@ export interface SeriesDto {
   aiEnabled?: boolean;
   /** Giới hạn lượt AI vẽ cho mỗi trang ở mỗi công đoạn (1..50). */
   aiTriesPerPageStage?: number;
+  reviewerLockPolicy?: ReviewerLockPolicy;
+  slaPreset?: SlaPreset;
 }
 
 export interface SeriesDetailDto extends SeriesDto {
@@ -419,6 +430,18 @@ export const seriesService = {
       return res.data;
     } catch (err: any) {
       throw new Error(extractError(err, translate('errors.services.series.updateFailed')));
+    }
+  },
+
+  async setSchedulePolicy(
+    seriesId: string,
+    body: SetSeriesSchedulePolicyRequest,
+  ): Promise<SeriesDto> {
+    try {
+      const res = await axiosClient.put(`/series/${seriesId}/schedule-policy`, body);
+      return res.data;
+    } catch (err: unknown) {
+      throw new Error(getApiErrorMessage(err, 'errors.services.series.setSchedulePolicyFailed'));
     }
   },
 

@@ -13,6 +13,7 @@ import {
 export interface SelectMenuOption {
   value: string;
   label: string;
+  description?: string;
   disabled?: boolean;
 }
 
@@ -95,9 +96,16 @@ export function SelectMenu({
                   disabled={option.disabled}
                   className={itemClass}
                 >
-                  <BaseSelect.ItemText className='min-w-0 flex-1'>
-                    {option.label}
-                  </BaseSelect.ItemText>
+                  <span className='min-w-0 flex-1'>
+                    <BaseSelect.ItemText className='block'>
+                      {option.label}
+                    </BaseSelect.ItemText>
+                    {option.description && (
+                      <span className='block text-xs text-studio-ink-subtle'>
+                        {option.description}
+                      </span>
+                    )}
+                  </span>
                   <BaseSelect.ItemIndicator className='shrink-0 text-studio-accent'>
                     <Check aria-hidden='true' className='size-4' />
                   </BaseSelect.ItemIndicator>

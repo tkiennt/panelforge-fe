@@ -6,8 +6,9 @@ import { getApiErrorMessage } from '@/lib/api-error';
 export const WORK_TYPES = ['Script', 'Artwork', 'Lettering', 'Translation', 'Review'] as const;
 export type WorkType = (typeof WORK_TYPES)[number];
 
-/** SWS-D4: đang giữ Vẽ/Chữ/Dịch thì không nhận Duyệt. SWS-D5: đã nhận Duyệt thì không nhận lại Vẽ/Chữ/Dịch. */
-export type WorkBlockedReason = 'HOLDS_PRODUCTION_WORK' | 'REVIEWER_LOCKED';
+/** SWS-D4: đang giữ Vẽ/Chữ/Dịch thì không nhận Duyệt. SWS-D5/D15: đã duyệt ở Series hoặc chương thì bị khoá. */
+export type WorkBlockedReason =
+  'HOLDS_PRODUCTION_WORK' | 'REVIEWER_LOCKED' | 'REVIEWER_LOCKED_CHAPTER';
 
 export interface AssignableMemberDto {
   userId: string;
@@ -78,9 +79,14 @@ export function workConflictReason(error: unknown): WorkBlockedReason | null {
     response?: { data?: { code?: unknown; errorDetails?: { blockedReason?: unknown } } };
   } | null;
   const data = e?.response?.data ?? e?.data;
+  if (data?.code === 'REVIEWER_LOCKED_CHAPTER' || e?.code === 'REVIEWER_LOCKED_CHAPTER') {
+    return 'REVIEWER_LOCKED_CHAPTER';
+  }
   if (data?.code !== 'WORK_CONFLICT' && e?.code !== 'WORK_CONFLICT') return null;
   const reason = data?.errorDetails?.blockedReason;
-  return reason === 'HOLDS_PRODUCTION_WORK' || reason === 'REVIEWER_LOCKED'
+  return reason === 'HOLDS_PRODUCTION_WORK' ||
+    reason === 'REVIEWER_LOCKED' ||
+    reason === 'REVIEWER_LOCKED_CHAPTER'
     ? reason
     : 'HOLDS_PRODUCTION_WORK';
 }

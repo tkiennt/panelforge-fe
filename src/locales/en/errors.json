@@ -159,7 +159,8 @@
       "getProgressFailed": "Failed to load series progress.",
       "createFailed": "Failed to create series.",
       "updateFailed": "Failed to update series.",
-      "deleteFailed": "Failed to delete series."
+      "deleteFailed": "Failed to delete series.",
+      "setSchedulePolicyFailed": "Failed to save reminder cadence and reviewer lock settings."
     },
     "aiAgents": {
       "busy": "AI assistant is busy. Try again in a few minutes or continue manually.",

@@ -28,7 +28,13 @@ function readableServerMessage(data: ApiErrorResponse): string | undefined {
 export function workConflictText(
   data?: { code?: unknown; errorDetails?: { blockedReason?: unknown } } | null,
 ): string | null {
+  if (data?.code === 'REVIEWER_LOCKED_CHAPTER') {
+    return translate('errors.WORK_CONFLICT_REVIEWER_LOCKED_CHAPTER');
+  }
   if (data?.code !== 'WORK_CONFLICT') return null;
+  if (data.errorDetails?.blockedReason === 'REVIEWER_LOCKED_CHAPTER') {
+    return translate('errors.WORK_CONFLICT_REVIEWER_LOCKED_CHAPTER');
+  }
   return translate(
     data.errorDetails?.blockedReason === 'REVIEWER_LOCKED'
       ? 'errors.WORK_CONFLICT_REVIEWER_LOCKED'

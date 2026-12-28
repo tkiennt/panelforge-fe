@@ -2582,5 +2582,25 @@
   "readOnlyBanner": {
     "noWork": "View and comment only",
     "movedTo": "Now with {name}. View and comment only."
+  },
+  "schedulePolicy": {
+    "title": "Series settings",
+    "saveError": "Could not save settings",
+    "slaLabel": "Reminder cadence",
+    "slaOptions": {
+      "Weekly": "Weekly",
+      "WeeklyDesc": "Remind after 12 hours in queue",
+      "BiWeekly": "Every two weeks",
+      "BiWeeklyDesc": "Remind after 24 hours in queue",
+      "Monthly": "Monthly",
+      "MonthlyDesc": "Remind after 48 hours in queue"
+    },
+    "reviewerLockLabel": "Reviewer lock",
+    "reviewerLockOptions": {
+      "SeriesScoped": "Whole series",
+      "SeriesScopedDesc": "No art, lettering or translation in this series",
+      "ChapterScoped": "Per chapter",
+      "ChapterScopedDesc": "Only chapters they reviewed"
+    }
   }
 }

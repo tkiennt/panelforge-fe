@@ -1,7 +1,7 @@
 import React from 'react';
 import { Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { PenLine, Users } from 'lucide-react';
+import { PenLine, SlidersHorizontal, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { seriesService } from '@/services/series.service';
@@ -17,6 +17,7 @@ import {
   countSlotHolders,
   useWorkSlots,
 } from '@/shared/features/series-work/SeriesWorkSlotsDialog';
+import { SeriesSchedulePolicyDialog } from '@/shared/features/series-work/SeriesSchedulePolicyDialog';
 import { useAccountWorkspaces, useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
 import { EditSeriesBasicsDialog } from './EditSeriesBasicsDialog';
 
@@ -50,6 +51,7 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
   const crewOpen = search.get('crew') === '1';
   const isPersonal = useIsPersonalWorkspace(workspaceId);
   const [editOpen, setEditOpen] = React.useState(false);
+  const [policyOpen, setPolicyOpen] = React.useState(false);
 
   const { data: series } = useQuery({
     queryKey: ['series', seriesId],
@@ -150,21 +152,33 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
         </Button>
       )}
       {canAssignWork && (
-        <Button
-          variant='secondary'
-          size='sm'
-          onClick={() => setCrewOpen(true)}
-          leadingIcon={<Users className='w-4 h-4' aria-hidden='true' />}
-          aria-label={t('navigation.seriesHeader.workSlotsButtonLabel', { count: holderCount })}
-          data-testid='series-header-work-slots'
-        >
-          {t('navigation.seriesHeader.workSlots')}
-          {slots && (
-            <Badge size='sm' data-testid='series-header-work-slots-count'>
-              {holderCount}
-            </Badge>
-          )}
-        </Button>
+        <>
+          <Button
+            variant='secondary'
+            size='sm'
+            onClick={() => setCrewOpen(true)}
+            leadingIcon={<Users className='w-4 h-4' aria-hidden='true' />}
+            aria-label={t('navigation.seriesHeader.workSlotsButtonLabel', { count: holderCount })}
+            data-testid='series-header-work-slots'
+          >
+            {t('navigation.seriesHeader.workSlots')}
+            {slots && (
+              <Badge size='sm' data-testid='series-header-work-slots-count'>
+                {holderCount}
+              </Badge>
+            )}
+          </Button>
+          <Button
+            variant='secondary'
+            size='sm'
+            onClick={() => setPolicyOpen(true)}
+            leadingIcon={<SlidersHorizontal className='w-4 h-4' aria-hidden='true' />}
+            aria-label={t('navigation.seriesHeader.schedulePolicyButtonLabel')}
+            data-testid='series-header-schedule-policy'
+          >
+            {t('navigation.seriesHeader.schedulePolicy')}
+          </Button>
+        </>
       )}
     </>
   );
@@ -240,6 +254,12 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
         isOpen={crewOpen && canAssignWork}
         onClose={() => setCrewOpen(false)}
         seriesId={seriesId}
+      />
+      <SeriesSchedulePolicyDialog
+        isOpen={policyOpen && canAssignWork}
+        onClose={() => setPolicyOpen(false)}
+        seriesId={seriesId}
+        series={series}
       />
     </>
   );

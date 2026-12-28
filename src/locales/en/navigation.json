@@ -24,7 +24,9 @@
       "VerticalScroll": "Vertical scroll"
     },
     "workSlots": "Assign work",
-    "workSlotsButtonLabel": "Open Assign work, {count} people"
+    "workSlotsButtonLabel": "Open Assign work, {count} people",
+    "schedulePolicy": "Series settings",
+    "schedulePolicyButtonLabel": "Open series settings"
   },
   "roles": {
     "producer": "Producer",
