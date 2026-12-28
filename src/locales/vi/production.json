@@ -2577,5 +2577,9 @@
       "LETTERER": "Chữ và dịch",
       "EDITOR": "Duyệt"
     }
+  },
+  "readOnlyBanner": {
+    "noWork": "Chỉ xem và góp ý",
+    "movedTo": "Lô đã chuyển cho {name}. Bạn chỉ xem và góp ý."
   }
 }

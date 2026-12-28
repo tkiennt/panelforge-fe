@@ -2577,5 +2577,9 @@
       "LETTERER": "Lettering",
       "EDITOR": "Review"
     }
+  },
+  "readOnlyBanner": {
+    "noWork": "View and comment only",
+    "movedTo": "Now with {name}. View and comment only."
   }
 }

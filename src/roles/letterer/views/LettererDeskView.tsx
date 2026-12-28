@@ -21,6 +21,7 @@ import {
 } from '@/shared/features/lettering/letteringScript';
 import type { ScriptLineItem } from '@/shared/features/lettering/types';
 import { readStageTaskError } from '@/shared/features/production/stageTaskSubmit';
+import { useWriteAccess } from '@/shared/features/production/useWriteAccess';
 import { useLettererDeskData } from '@/roles/letterer/hooks/useLettererDeskData';
 import { useLettererChangeRequests } from '@/roles/letterer/hooks/useLettererChangeRequests';
 import { useLetterCellActions } from '@/roles/letterer/hooks/useLetterCellActions';
@@ -132,7 +133,8 @@ function LettererLetterMode({
   );
   const chapterId = data.chapter?.id ?? null;
   const page = data.selectedPage;
-  const readOnly = !data.canEditSelectedPage;
+  const { readOnly: writeForbidden, markForbidden } = useWriteAccess({ scopeKey: chapterId });
+  const readOnly = !data.canEditSelectedPage || writeForbidden;
   const pageWidth = page?.widthPx || 1200;
 
   const [renderedWidth, setRenderedWidth] = useState(0);
@@ -152,6 +154,7 @@ function LettererLetterMode({
     surfaceTestId: LETTERER_CANVAS_SURFACE_ID,
     reloadPages: data.reloadPages,
     onBalloonCheckAcknowledged: data.markBalloonCheckDone,
+    onForbidden: markForbidden,
   });
 
   const [pendingLiveRefresh, setPendingLiveRefresh] = useState(false);
@@ -193,6 +196,7 @@ function LettererLetterMode({
     checkBeforeSubmit,
     page?.pageNumber ?? null,
     sfxNearEdgeNotice,
+    markForbidden,
   );
   const panelNumberById = useMemo(
     () =>
@@ -463,10 +467,12 @@ function LettererLetterMode({
 
   const checkIcon = (on: boolean) =>
     on ? <Check className='h-3.5 w-3.5' aria-hidden='true' /> : undefined;
-  const readOnlyText = t(
-    `production.lettererDesk.readOnlyReason.${data.readOnlyReason ?? 'noCell'}`,
-    t('production.lettererDesk.viewOnly', 'Chỉ xem'),
-  );
+  const readOnlyText = writeForbidden
+    ? t('production.readOnlyBanner.noWork')
+    : t(
+        `production.lettererDesk.readOnlyReason.${data.readOnlyReason ?? 'noCell'}`,
+        t('production.lettererDesk.viewOnly', 'Chỉ xem'),
+      );
   const toolbar = page ? (
     <>
       {readOnly ? (
