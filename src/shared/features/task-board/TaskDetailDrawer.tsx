@@ -1,6 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, ClipboardCheck, ExternalLink, Grid3x3, PenTool, UserPlus } from 'lucide-react';
+import {
+  BookOpen,
+  CalendarClock,
+  ClipboardCheck,
+  ExternalLink,
+  Grid3x3,
+  PenTool,
+  UserPlus,
+} from 'lucide-react';
 import {
   buildArtistDeskUrl,
   buildChapterProductionUrl,
@@ -12,6 +20,7 @@ import { DueChip } from './TaskCard';
 import type { TaskGridDto } from '@/types/pipeline';
 import { isAssignable, type BoardTask } from './taskBoardModel';
 import { TaskAssignForm } from './TaskAssignForm';
+import { EditLotDueDialog } from './EditLotDueDialog';
 import { StageBadge } from './StageBadge';
 import { STATUS_TONES, useBoardFormat } from './useBoardFormat';
 
@@ -83,8 +92,14 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
 }) => {
   const navigate = useNavigate();
   const { t, cellLabel, formatLong, statusLabel } = useBoardFormat();
+  const [editDueOpen, setEditDueOpen] = useState(false);
 
   if (!task) return null;
+
+  const editableLot =
+    !creator && !isEditor && grid && task.gridTask?.lotId
+      ? (grid.lots.find((l) => l.id === task.gridTask?.lotId && l.status !== 'Closed') ?? null)
+      : null;
 
   const isTranslation = Boolean(task.languageCode);
   const gridUrl = isTranslation
@@ -242,14 +257,27 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
             </Row>
           )}
           <Row label={t('taskBoard.drawer.due')}>
-            {task.dueDate ? (
-              <span className='inline-flex items-center gap-2'>
-                <DueChip task={task} now={now} />
-                {task.isOverdue && <Badge tone='danger'>{t('taskBoard.cell.overdue')}</Badge>}
-              </span>
-            ) : (
-              <span className='text-studio-ink-subtle'>{t('taskBoard.drawer.noDue')}</span>
-            )}
+            <span className='inline-flex flex-wrap items-center gap-2'>
+              {task.dueDate ? (
+                <>
+                  <DueChip task={task} now={now} />
+                  {task.isOverdue && <Badge tone='danger'>{t('taskBoard.cell.overdue')}</Badge>}
+                </>
+              ) : (
+                <span className='text-studio-ink-subtle'>{t('taskBoard.drawer.noDue')}</span>
+              )}
+              {editableLot && (
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  leadingIcon={<CalendarClock className='size-3.5' />}
+                  onClick={() => setEditDueOpen(true)}
+                  data-testid='task-board-drawer-edit-due'
+                >
+                  {t('taskBoard.drawer.editDue')}
+                </Button>
+              )}
+            </span>
           </Row>
           {task.openChangeRequests > 0 && (
             <Row label={t('taskBoard.drawer.openCr')}>
@@ -297,6 +325,15 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
           </section>
         )}
       </div>
+      {editableLot && (
+        <EditLotDueDialog
+          isOpen={editDueOpen}
+          onClose={() => setEditDueOpen(false)}
+          chapterId={task.chapterId}
+          seriesId={task.seriesId}
+          lot={editableLot}
+        />
+      )}
     </Drawer>
   );
 };

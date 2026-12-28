@@ -1953,6 +1953,7 @@
       "reviewer": "Reviewer",
       "due": "Due",
       "noDue": "No due date",
+      "editDue": "Edit due",
       "openCr": "Change requests",
       "awaiting": "Waiting for stage",
       "outdatedNotice": "The input for this cell changed after it was assigned.",
@@ -1997,6 +1998,27 @@
     "bible": {
       "gateBlock": "Blocks Gate 1 · {count} entries",
       "rework": "Redraw concept"
+    },
+    "lotDue": {
+      "title": "Change lot due date",
+      "dueLabel": "New due date",
+      "save": "Save due date",
+      "cancel": "Cancel",
+      "affectedHeading": "Affected stages",
+      "affectedLine": "{stage} · Pages {pages} · {count} days left",
+      "affectedLine_one": "{stage} · Pages {pages} · {count} day left",
+      "affectedLine_other": "{stage} · Pages {pages} · {count} days left",
+      "affectedLineWholeChapter": "{stage} · Whole chapter · {count} days left",
+      "affectedLineWholeChapter_one": "{stage} · Whole chapter · {count} day left",
+      "affectedLineWholeChapter_other": "{stage} · Whole chapter · {count} days left",
+      "shiftDownstream": "Shift later stages {count} days",
+      "shiftDownstream_one": "Shift later stages {count} day",
+      "shiftDownstream_other": "Shift later stages {count} days",
+      "shiftDownstreamNoDelta": "Shift later stages to match",
+      "afterRelease": "Finishes after release on {date}.",
+      "afterReleaseNoDate": "Finishes after release date.",
+      "saved": "Lot due date updated",
+      "conflict": "Lot changed, reload and try again."
     }
   },
   "contributorOverview": {

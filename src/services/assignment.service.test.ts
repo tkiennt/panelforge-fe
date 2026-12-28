@@ -551,6 +551,47 @@ describe('assignmentService', () => {
       message: 'Hạn mới phải ở tương lai.',
       status: 400,
     });
+
+    vi.mocked(axiosClient.patch).mockResolvedValueOnce({ data: mockUpdatedLot });
+    await assignmentService.updateStageTaskLot('chap-1', 'lot-1', {
+      dueDate: '2026-11-27T23:59:59.000Z',
+      clearDueDate: false,
+      expectedRowVersion: 2,
+      shiftDownstream: true,
+    });
+    expect(axiosClient.patch).toHaveBeenCalledWith('/chapters/chap-1/task-grid/lots/lot-1', {
+      brief: null,
+      dueDate: '2026-11-27T23:59:59.000Z',
+      clearDueDate: false,
+      expectedRowVersion: 2,
+      shiftDownstream: true,
+    });
+
+    const mockPreview = {
+      downstream: [
+        {
+          lotId: 'lot-2',
+          stageName: 'Ink',
+          currentDue: '2026-11-28T23:59:59.000Z',
+          availableDaysAfter: 1,
+          squeezed: true,
+          pages: [1, 2],
+        },
+      ],
+      projectedFinish: '2026-12-05',
+      passesRelease: true,
+    };
+    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockPreview });
+    const preview = await assignmentService.previewLotDueChange(
+      'chap-1',
+      'lot-1',
+      '2026-11-27T23:59:59.000Z',
+    );
+    expect(axiosClient.get).toHaveBeenCalledWith(
+      '/chapters/chap-1/task-grid/lots/lot-1/due-change-preview',
+      { params: { newDueDate: '2026-11-27T23:59:59.000Z' } },
+    );
+    expect(preview).toEqual(mockPreview);
   });
 
   it('triageConsistencyFinding giữ status 409 và code CONFLICT khi xảy ra xung đột đồng thời (BR-11)', async () => {

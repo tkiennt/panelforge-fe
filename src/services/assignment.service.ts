@@ -26,6 +26,8 @@ import {
   AutoAssignPlanSkippedStageDto,
   AutoAssignPlanDto,
   UpdateStageTaskLotRequest,
+  LotDueImpactDto,
+  LotDueChangePreviewDto,
   SubmitStageTasksRequest,
   ApproveStageTasksRequest,
   UnassignStageTasksRequest,
@@ -74,6 +76,8 @@ export type {
   AutoAssignPlanSkippedStageDto,
   AutoAssignPlanDto,
   UpdateStageTaskLotRequest,
+  LotDueImpactDto,
+  LotDueChangePreviewDto,
   SubmitStageTasksRequest,
   ApproveStageTasksRequest,
   UnassignStageTasksRequest,
@@ -562,11 +566,37 @@ export const assignmentService = {
         dueDate: request.dueDate ?? null,
         clearDueDate: request.clearDueDate ?? false,
         expectedRowVersion: request.expectedRowVersion ?? null,
+        ...(request.shiftDownstream !== undefined
+          ? { shiftDownstream: request.shiftDownstream }
+          : {}),
       });
       return response.data;
     } catch (error: any) {
       const err: any = new Error(
         extractError(error, translate('errors.services.assignment.updateLotFailed')),
+      );
+      err.status = error?.response?.status;
+      err.code = error?.response?.data?.code;
+      err.data = error?.response?.data;
+      throw err;
+    }
+  },
+
+  /** Plan 43 C3: xem trước ảnh hưởng các lô phía sau khi đổi hạn lô (GET /api/chapters/{chapterId}/task-grid/lots/{lotId}/due-change-preview) */
+  previewLotDueChange: async (
+    chapterId: string,
+    lotId: string,
+    newDueDate: string,
+  ): Promise<LotDueChangePreviewDto> => {
+    try {
+      const response = await axiosClient.get<LotDueChangePreviewDto>(
+        `/chapters/${chapterId}/task-grid/lots/${lotId}/due-change-preview`,
+        { params: { newDueDate } },
+      );
+      return response.data;
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.assignment.previewLotDueFailed')),
       );
       err.status = error?.response?.status;
       err.code = error?.response?.data?.code;
@@ -664,7 +694,10 @@ export const assignmentService = {
       const err: any = new Error(
         error?.response?.status === 400
           ? translate('errors.services.assignment.releaseReviewReasonRequired')
-          : extractError(error, translate('errors.services.assignment.releaseStageTaskReviewFailed')),
+          : extractError(
+              error,
+              translate('errors.services.assignment.releaseStageTaskReviewFailed'),
+            ),
       );
       err.status = error?.response?.status;
       err.code = error?.response?.data?.code;

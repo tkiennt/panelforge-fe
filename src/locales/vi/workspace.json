@@ -1953,6 +1953,7 @@
       "reviewer": "Người duyệt",
       "due": "Hạn",
       "noDue": "Chưa có hạn",
+      "editDue": "Đổi hạn",
       "openCr": "Yêu cầu sửa",
       "awaiting": "Đang chờ công đoạn",
       "outdatedNotice": "Đầu vào của ô này đã thay đổi sau khi giao việc.",
@@ -1997,6 +1998,27 @@
     "bible": {
       "gateBlock": "Chặn Gate 1 · {count} mục",
       "rework": "Vẽ lại concept"
+    },
+    "lotDue": {
+      "title": "Đổi hạn lô việc",
+      "dueLabel": "Hạn mới",
+      "save": "Lưu hạn",
+      "cancel": "Huỷ",
+      "affectedHeading": "Khâu sau bị ảnh hưởng",
+      "affectedLine": "{stage} · Trang {pages} · còn {count} ngày",
+      "affectedLine_one": "{stage} · Trang {pages} · còn {count} ngày",
+      "affectedLine_other": "{stage} · Trang {pages} · còn {count} ngày",
+      "affectedLineWholeChapter": "{stage} · Cả chương · còn {count} ngày",
+      "affectedLineWholeChapter_one": "{stage} · Cả chương · còn {count} ngày",
+      "affectedLineWholeChapter_other": "{stage} · Cả chương · còn {count} ngày",
+      "shiftDownstream": "Dời cả khâu sau {count} ngày",
+      "shiftDownstream_one": "Dời cả khâu sau {count} ngày",
+      "shiftDownstream_other": "Dời cả khâu sau {count} ngày",
+      "shiftDownstreamNoDelta": "Dời cả khâu sau theo hạn mới",
+      "afterRelease": "Xong sau ngày phát hành {date}.",
+      "afterReleaseNoDate": "Xong sau ngày phát hành.",
+      "saved": "Đã cập nhật hạn lô việc",
+      "conflict": "Lô việc vừa thay đổi, hãy tải lại."
     }
   },
   "contributorOverview": {

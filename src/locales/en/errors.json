@@ -67,6 +67,7 @@
       "getAutoAssignPlanFailed": "Failed to load auto-assignment plan",
       "assignLotsFailed": "Failed to assign task lots",
       "updateLotFailed": "Failed to update task lot",
+      "previewLotDueFailed": "Failed to preview due date impact",
       "startStageTaskFailed": "Failed to start task cell",
       "submitStageTasksFailed": "Failed to submit task cells",
       "withdrawStageTaskFailed": "Failed to withdraw submission",

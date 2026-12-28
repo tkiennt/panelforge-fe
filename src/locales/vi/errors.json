@@ -67,6 +67,7 @@
       "getAutoAssignPlanFailed": "Không thể tải kế hoạch giao tự động",
       "assignLotsFailed": "Không thể giao lô công việc",
       "updateLotFailed": "Không thể cập nhật lô công việc",
+      "previewLotDueFailed": "Không thể xem trước tác động khi đổi hạn",
       "startStageTaskFailed": "Không thể bắt đầu ô công việc",
       "submitStageTasksFailed": "Không thể nộp ô công việc",
       "withdrawStageTaskFailed": "Không thể rút bài đã nộp",
