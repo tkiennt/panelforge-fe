@@ -50,6 +50,7 @@ const grid: TaskGridDto = {
       status: 'Assigned',
       assigneeUserId: 'u-1',
       lotId: 'lot-1',
+      upstreamDelayDays: 2,
     }),
     task({ id: 'approved', status: 'Approved' }),
     task({ id: 'cancelled', status: 'Cancelled' }),
@@ -92,6 +93,7 @@ describe('useChapterBoardTasks', () => {
       columnId: 'letter',
       assigneeName: 'David Letterer',
       dueDate: '2026-12-09T23:59:59Z',
+      upstreamDelayDays: 2,
     });
   });
 

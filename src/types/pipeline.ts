@@ -632,6 +632,8 @@ export interface StageTaskDto {
   reworkDueDate?: string | null;
   /** BR-27: lần nộp mới nhất của ô (bản Editor duyệt khi ô đang chờ duyệt). */
   currentSubmissionId?: string | null;
+  /** Plan 43 C2: số ngày trễ do khâu trước nộp muộn (null nếu chưa sẵn sàng hoặc không trễ). */
+  upstreamDelayDays?: number | null;
 }
 
 export interface StageTaskLotDto {
@@ -732,6 +734,24 @@ export interface UpdateStageTaskLotRequest {
   clearDueDate?: boolean;
   /** `rowVersion` của lô lúc mở form (BR-11): lệch thì BE trả 409 thay vì đè. */
   expectedRowVersion?: number;
+  /** Plan 43 C3: dời các lô khâu sau cùng số ngày khi đổi hạn. */
+  shiftDownstream?: boolean;
+}
+
+export interface LotDueImpactDto {
+  lotId: string;
+  stageName: string;
+  currentDue: string | null;
+  availableDaysAfter: number;
+  squeezed: boolean;
+  pages: number[];
+  needDays: number;
+}
+
+export interface LotDueChangePreviewDto {
+  downstream: LotDueImpactDto[];
+  projectedFinish: string | null;
+  passesRelease: boolean;
 }
 
 export interface AssignStageTaskLotsResultDto {

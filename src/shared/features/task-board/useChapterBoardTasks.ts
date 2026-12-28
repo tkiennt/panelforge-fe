@@ -68,6 +68,7 @@ export function mapGridToBoardTasks(
       ...(chapterWork ? { reworkRound: task.reworkRound, reworkDueDate: task.reworkDueDate } : {}),
       isInputOutdated: task.isInputOutdated,
       awaitingStageName: waiting ?? null,
+      upstreamDelayDays: task.upstreamDelayDays ?? null,
       seriesId: series.id,
       seriesTitle: series.title,
       seriesColorClass: series.colorClass,
@@ -107,7 +108,12 @@ export function mergeChapterTasks(
       };
     }
     return rich
-      ? { ...rich, gridTask: task.gridTask, awaitingStageName: task.awaitingStageName }
+      ? {
+          ...rich,
+          gridTask: task.gridTask,
+          awaitingStageName: task.awaitingStageName,
+          upstreamDelayDays: task.upstreamDelayDays ?? rich.upstreamDelayDays ?? null,
+        }
       : task;
   });
   if (chapterWork) {

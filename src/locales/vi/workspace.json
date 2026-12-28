@@ -1917,6 +1917,13 @@
       "reworkDue": "hạn sửa {date}",
       "outdated": "Đầu vào đã đổi",
       "awaiting": "Chờ {stage}",
+      "upstreamLate": "Trễ do khâu trước",
+      "upstreamLateTooltip": "{stage} trễ {count} ngày",
+      "upstreamLateTooltip_one": "{stage} trễ {count} ngày",
+      "upstreamLateTooltip_other": "{stage} trễ {count} ngày",
+      "upstreamLateTooltipNoStage": "Khâu trước trễ {count} ngày",
+      "upstreamLateTooltipNoStage_one": "Khâu trước trễ {count} ngày",
+      "upstreamLateTooltipNoStage_other": "Khâu trước trễ {count} ngày",
       "due": "Hạn",
       "overdue": "Quá hạn",
       "mine": "Việc của bạn"
@@ -1946,6 +1953,7 @@
       "reviewer": "Người duyệt",
       "due": "Hạn",
       "noDue": "Chưa có hạn",
+      "editDue": "Đổi hạn",
       "openCr": "Yêu cầu sửa",
       "awaiting": "Đang chờ công đoạn",
       "outdatedNotice": "Đầu vào của ô này đã thay đổi sau khi giao việc.",
@@ -1990,6 +1998,23 @@
     "bible": {
       "gateBlock": "Chặn Gate 1 · {count} mục",
       "rework": "Vẽ lại concept"
+    },
+    "lotDue": {
+      "title": "Đổi hạn lô việc",
+      "dueLabel": "Hạn mới",
+      "save": "Lưu hạn",
+      "cancel": "Huỷ",
+      "affectedHeading": "Khâu sau bị ảnh hưởng",
+      "affectedLine": "{stage} · Trang {pages} · còn {left}/{need} ngày",
+      "affectedLineWholeChapter": "{stage} · Cả chương · còn {left}/{need} ngày",
+      "shiftDownstream": "Dời cả khâu sau {count} ngày",
+      "shiftDownstream_one": "Dời cả khâu sau {count} ngày",
+      "shiftDownstream_other": "Dời cả khâu sau {count} ngày",
+      "shiftDownstreamNoDelta": "Dời cả khâu sau theo hạn mới",
+      "afterRelease": "Xong sau ngày phát hành {date}.",
+      "afterReleaseNoDate": "Xong sau ngày phát hành.",
+      "saved": "Đã cập nhật hạn lô việc",
+      "conflict": "Lô việc vừa thay đổi, hãy tải lại."
     }
   },
   "contributorOverview": {

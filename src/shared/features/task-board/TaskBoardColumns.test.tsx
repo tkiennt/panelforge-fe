@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '@/lib/i18n';
 import { TaskBoardColumns } from './TaskBoardColumns';
 import { boardTaskFromBibleCell, columnOf, groupTasks, type BoardTask } from './taskBoardModel';
@@ -324,5 +325,39 @@ describe('TaskBoardColumns · cột Bible (TASK-44.4)', () => {
     expect(bible).toHaveTextContent('Goku · Thiếu niên');
     expect(bible).toHaveTextContent('Cần vẽ concept');
     expect(screen.queryByTestId(`task-card-select-${card.taskId}`)).not.toBeInTheDocument();
+  });
+
+  it('C2: hiện badge Trễ do khâu trước khi upstreamDelayDays > 0 và tooltip số ngày khi rê chuột', async () => {
+    const user = userEvent.setup();
+    renderBoard([
+      makeTask({ taskId: 't-late', upstreamDelayDays: 3 }),
+      makeTask({ taskId: 't-ontime', upstreamDelayDays: 0 }),
+      makeTask({ taskId: 't-null', upstreamDelayDays: null }),
+    ]);
+
+    const lateBadge = screen.getByTestId('task-card-upstream-late-t-late');
+    expect(lateBadge).toHaveAttribute('data-tone', 'warning');
+    expect(lateBadge).toHaveTextContent('Trễ do khâu trước');
+    expect(screen.queryByTestId('task-card-upstream-late-t-ontime')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('task-card-upstream-late-t-null')).not.toBeInTheDocument();
+
+    await user.hover(lateBadge);
+    await waitFor(() => expect(screen.getByText('Khâu trước trễ 3 ngày')).toBeInTheDocument());
+  });
+
+  it('C2: tooltip dùng tên khâu trước khi dữ liệu ô có awaitingStageName', async () => {
+    const user = userEvent.setup();
+    renderBoard([
+      makeTask({
+        taskId: 't-stage-late',
+        status: 'InProgress',
+        awaitingStageName: 'Pencil',
+        upstreamDelayDays: 2,
+      }),
+    ]);
+
+    const lateBadge = screen.getByTestId('task-card-upstream-late-t-stage-late');
+    await user.hover(lateBadge);
+    await waitFor(() => expect(screen.getByText('Phác thảo trễ 2 ngày')).toBeInTheDocument());
   });
 });
