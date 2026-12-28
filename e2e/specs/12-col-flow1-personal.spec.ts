@@ -36,7 +36,7 @@ test('1. Writer clicks "Viết riêng" and lands on the Writer dashboard', async
   const btn = page.getByTestId('write-alone-btn').first();
   if (existing) {
     // Rerun on the same database: the button is offered only while the Writer has no Personal space.
-    await expect(page.getByRole('heading', { name: 'Studio của bạn' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Không gian làm việc', level: 1 })).toBeVisible({
       timeout: 15_000,
     });
     await expect(btn).toHaveCount(0);
@@ -45,7 +45,10 @@ test('1. Writer clicks "Viết riêng" and lands on the Writer dashboard', async
     await expect(btn).toBeVisible({ timeout: 15_000 });
     await btn.click();
   }
-  await expect(page).toHaveURL(/\/writer$/, { timeout: 15_000 });
+  // An existing Personal space opens its own overview (PersonalWorkspaceOverview); a new one lands on /writer.
+  await expect(page).toHaveURL(existing ? new RegExp(`/workspaces/${existing}$`) : /\/writer$/, {
+    timeout: 15_000,
+  });
   ids.ws = await personal();
   expect(ids.ws).toBeTruthy();
   await shotN(page, '01-personal-overview');
@@ -212,7 +215,7 @@ test('8. Studio-only items are absent in the Personal space', async ({ page }) =
   await shotN(page, '11-no-studio-items-series');
 
   await open(page, `/workspaces/${ids.ws}`);
-  await expect(page).toHaveURL(/\/writer$/);
+  await expect(page).toHaveURL(new RegExp(`/workspaces/${ids.ws}$`));
   await expect(page.getByRole('link', { name: 'Bảng việc' })).toHaveCount(0);
   await expect(page.getByText('Ê-kíp', { exact: true })).toHaveCount(0);
   await shotN(page, '12-no-studio-items-overview');
