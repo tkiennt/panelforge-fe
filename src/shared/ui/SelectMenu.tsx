@@ -97,7 +97,7 @@ export function SelectMenu({
                   className={itemClass}
                 >
                   <span className='min-w-0 flex-1'>
-                    <BaseSelect.ItemText className='block truncate'>
+                    <BaseSelect.ItemText className='block'>
                       {option.label}
                     </BaseSelect.ItemText>
                     {option.description && (
