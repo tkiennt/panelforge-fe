@@ -2563,7 +2563,8 @@
     },
     "blocked": {
       "HOLDS_PRODUCTION_WORK": "Holds art, lettering or translation",
-      "REVIEWER_LOCKED": "Already reviews in this series"
+      "REVIEWER_LOCKED": "Reviewed in this series",
+      "REVIEWER_LOCKED_CHAPTER": "Reviewed this chapter"
     },
     "openTasks": "{count} open tasks",
     "empty": "No one yet",

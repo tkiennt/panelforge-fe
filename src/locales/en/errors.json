@@ -429,5 +429,6 @@
   },
   "FILE_TOO_LARGE": "The file exceeds the size limit set by the administrator. Choose a smaller file and try again.",
   "WORK_CONFLICT_HOLDS_PRODUCTION_WORK": "This person holds art, lettering or translation work in this series, so they can't take review work.",
-  "WORK_CONFLICT_REVIEWER_LOCKED": "This person has reviewed in this series, so they can't take art, lettering or translation work here."
+  "WORK_CONFLICT_REVIEWER_LOCKED": "Already reviewed in this series. Pick someone else.",
+  "WORK_CONFLICT_REVIEWER_LOCKED_CHAPTER": "Already reviewed this chapter. Pick another chapter."
 }

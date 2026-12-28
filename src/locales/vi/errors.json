@@ -429,5 +429,6 @@
   },
   "FILE_TOO_LARGE": "File vượt giới hạn kích thước do Quản trị viên đặt. Chọn file nhỏ hơn rồi thử lại.",
   "WORK_CONFLICT_HOLDS_PRODUCTION_WORK": "Người này đang giữ việc Vẽ, Chữ hoặc Dịch ở Series này nên chưa nhận việc Duyệt được.",
-  "WORK_CONFLICT_REVIEWER_LOCKED": "Người này đã nhận việc Duyệt ở Series này nên không nhận việc Vẽ, Chữ hoặc Dịch được nữa."
+  "WORK_CONFLICT_REVIEWER_LOCKED": "Người này đã duyệt ở Series này. Chọn người khác.",
+  "WORK_CONFLICT_REVIEWER_LOCKED_CHAPTER": "Người này đã duyệt chương này. Chọn chương khác."
 }
