@@ -33,6 +33,10 @@ export interface WorkspaceDto {
   seriesCount?: number;
   seriesPreviews?: WorkspaceSeriesPreviewDto[] | null;
   lastActivityAt?: string | null;
+  /** Plan 43 D4: múi giờ IANA, giờ gửi bản tin (0..23), bỏ cuối tuần khi tính hạn. */
+  timeZone?: string;
+  digestHour?: number;
+  skipWeekends?: boolean;
 }
 
 export interface WorkspaceSeriesPreviewDto {

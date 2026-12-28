@@ -41,6 +41,10 @@ export interface WorkspaceDto {
   seriesCount?: number;
   seriesPreviews?: any[] | null;
   lastActivityAt?: string | null;
+  /** Plan 43 D4: múi giờ IANA, giờ gửi bản tin (0..23), bỏ cuối tuần khi tính hạn. */
+  timeZone?: string;
+  digestHour?: number;
+  skipWeekends?: boolean;
 }
 
 export interface UsageMeterDto {
@@ -185,6 +189,20 @@ export interface ReaderTimeseriesParams {
   to: string;
   granularity: TimeseriesGranularity;
   seriesId?: string;
+}
+
+/** Plan 43 D4 — khớp `WorkspaceScheduleDto` (PUT /api/workspaces/{id}/schedule). */
+export interface WorkspaceScheduleDto {
+  timeZone: string;
+  digestHour: number;
+  skipWeekends: boolean;
+}
+
+/** Plan 43 D4 — khớp `StudioHolidayDto`; `date` dạng `yyyy-MM-dd`. */
+export interface StudioHolidayDto {
+  id: string;
+  date: string;
+  name: string;
 }
 
 export interface WorkspaceMemberDto {
@@ -512,6 +530,76 @@ export const workspaceService = {
     } catch (error) {
       throw new Error(
         await parseErrorResponse(error, translate('errors.services.workspace.revokeSessionFailed')),
+      );
+    }
+  },
+
+  /** PUT /api/workspaces/{id}/schedule (Owner/Producer, plan 43 D4). */
+  updateSchedule: async (
+    workspaceId: string,
+    request: WorkspaceScheduleDto,
+  ): Promise<WorkspaceScheduleDto> => {
+    try {
+      const response = await axiosClient.put(`/workspaces/${workspaceId}/schedule`, request);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        await parseErrorResponse(error, translate('errors.services.workspace.updateFailed')),
+      );
+    }
+  },
+
+  /** GET /api/workspaces/{id}/holidays (Owner/Producer), sắp theo ngày. */
+  getHolidays: async (workspaceId: string): Promise<StudioHolidayDto[]> => {
+    try {
+      const response = await axiosClient.get(`/workspaces/${workspaceId}/holidays`);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        await parseErrorResponse(error, translate('errors.services.workspace.getHolidaysFailed')),
+      );
+    }
+  },
+
+  /** POST /api/workspaces/{id}/holidays; ngày đã có → 409. */
+  addHoliday: async (
+    workspaceId: string,
+    request: { date: string; name?: string },
+  ): Promise<StudioHolidayDto> => {
+    try {
+      const response = await axiosClient.post(`/workspaces/${workspaceId}/holidays`, request);
+      return response.data;
+    } catch (error) {
+      const err = new Error(
+        await parseErrorResponse(error, translate('errors.services.workspace.updateFailed')),
+      ) as Error & { status?: number };
+      err.status = getErrorResponse(error)?.status;
+      throw err;
+    }
+  },
+
+  deleteHoliday: async (workspaceId: string, holidayId: string): Promise<void> => {
+    try {
+      await axiosClient.delete(`/workspaces/${workspaceId}/holidays/${holidayId}`);
+    } catch (error) {
+      throw new Error(
+        await parseErrorResponse(error, translate('errors.services.workspace.updateFailed')),
+      );
+    }
+  },
+
+  /** POST /api/workspaces/{id}/holidays/fill-vietnam?year= — trả danh sách sau khi điền. */
+  fillVietnamHolidays: async (workspaceId: string, year: number): Promise<StudioHolidayDto[]> => {
+    try {
+      const response = await axiosClient.post(
+        `/workspaces/${workspaceId}/holidays/fill-vietnam`,
+        null,
+        { params: { year } },
+      );
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        await parseErrorResponse(error, translate('errors.services.workspace.updateFailed')),
       );
     }
   },

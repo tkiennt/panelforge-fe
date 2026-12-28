@@ -21,6 +21,11 @@ vi.mock('@/services/workspace.service', () => ({
     getMembers: vi.fn(),
     getWorkspaceAuditLogs: vi.fn(),
     updateWorkspace: vi.fn(),
+    updateSchedule: vi.fn(),
+    getHolidays: vi.fn(),
+    addHoliday: vi.fn(),
+    deleteHoliday: vi.fn(),
+    fillVietnamHolidays: vi.fn(),
   },
 }));
 
@@ -75,6 +80,7 @@ describe('StudioSettingsView (P05)', () => {
     vi.mocked(workspaceService.getWorkspaceUsage).mockResolvedValue(mockUsage);
     vi.mocked(workspaceService.getMembers).mockResolvedValue([]);
     vi.mocked(workspaceService.getWorkspaceAuditLogs).mockResolvedValue(mockAuditLogs);
+    vi.mocked(workspaceService.getHolidays).mockResolvedValue([]);
   });
 
   const renderComponent = () => {
@@ -193,6 +199,85 @@ describe('StudioSettingsView (P05)', () => {
         undefined,
         expect.objectContaining({ tone: 'success' }),
       );
+    });
+  });
+
+  describe('lịch làm việc (plan 43 D4)', () => {
+    it('tắt bỏ cuối tuần gửi đủ 3 trường lịch', async () => {
+      vi.mocked(workspaceService.getWorkspaceById).mockResolvedValue({
+        ...mockWorkspace,
+        timeZone: 'Asia/Tokyo',
+        digestHour: 7,
+        skipWeekends: true,
+      });
+      vi.mocked(workspaceService.updateSchedule).mockResolvedValue({
+        timeZone: 'Asia/Tokyo',
+        digestHour: 7,
+        skipWeekends: false,
+      });
+
+      renderComponent();
+
+      expect(await screen.findByText('Lịch làm việc')).toBeInTheDocument();
+      expect(await screen.findByText('Chưa có ngày nghỉ')).toBeInTheDocument();
+      const toggle = screen.getByRole('switch', { name: /Bỏ thứ 7, chủ nhật khi tính hạn/i });
+      expect(toggle).toBeChecked();
+      fireEvent.click(toggle);
+
+      await waitFor(() =>
+        expect(workspaceService.updateSchedule).toHaveBeenCalledWith('ws-1', {
+          timeZone: 'Asia/Tokyo',
+          digestHour: 7,
+          skipWeekends: false,
+        }),
+      );
+      await waitFor(() => expect(toggle).not.toBeChecked());
+    });
+
+    it('thêm ngày nghỉ trùng ngày (409) báo lỗi, không thêm dòng', async () => {
+      vi.mocked(workspaceService.addHoliday).mockRejectedValueOnce(
+        Object.assign(new Error('dup'), { status: 409 }),
+      );
+
+      renderComponent();
+
+      fireEvent.change(await screen.findByTestId('new-holiday-date'), {
+        target: { value: '2027-05-01' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Thêm ngày nghỉ' }));
+
+      await waitFor(() =>
+        expect(mockShowToast).toHaveBeenCalledWith(
+          'Ngày này đã là ngày nghỉ.',
+          undefined,
+          expect.objectContaining({ tone: 'danger' }),
+        ),
+      );
+      expect(workspaceService.addHoliday).toHaveBeenCalledWith('ws-1', {
+        date: '2027-05-01',
+        name: undefined,
+      });
+      expect(screen.getByText('Chưa có ngày nghỉ')).toBeInTheDocument();
+    });
+
+    it('điền ngày lễ năm nay rồi xoá một ngày', async () => {
+      const year = new Date().getFullYear();
+      vi.mocked(workspaceService.fillVietnamHolidays).mockResolvedValue([
+        { id: 'h1', date: `${year}-01-01`, name: 'Tết Dương lịch' },
+        { id: 'h2', date: `${year}-09-02`, name: 'Quốc khánh' },
+      ]);
+      vi.mocked(workspaceService.deleteHoliday).mockResolvedValue();
+
+      renderComponent();
+
+      fireEvent.click(await screen.findByRole('button', { name: `Điền ngày lễ ${year}` }));
+      expect(await screen.findByText('Quốc khánh')).toBeInTheDocument();
+      expect(workspaceService.fillVietnamHolidays).toHaveBeenCalledWith('ws-1', year);
+
+      fireEvent.click(screen.getAllByRole('button', { name: /Xoá ngày nghỉ/ })[0]);
+      await waitFor(() => expect(screen.queryByText('Tết Dương lịch')).not.toBeInTheDocument());
+      expect(workspaceService.deleteHoliday).toHaveBeenCalledWith('ws-1', 'h1');
+      expect(screen.getByText('Quốc khánh')).toBeInTheDocument();
     });
   });
 });
