@@ -100,7 +100,7 @@ async function editAndSave(page: Page, suffix: string) {
   expect(res.ok(), await res.text()).toBeTruthy();
 }
 
-test('0. Setup: Producer creates a Series and adds Writer and Editor to its crew', async ({
+test('0. Setup: Producer creates a Series and gives Writer and Editor their work slots', async ({
   page,
 }) => {
   await login(page, 'producer');
@@ -110,18 +110,12 @@ test('0. Setup: Producer creates a Series and adds Writer and Editor to its crew
       genre: 'Đời thường',
     })
   ).id;
-  const candidates = await api<{ userId: string; email: string }[]>(
-    page,
-    'get',
-    `/series/${ids.series}/members/candidates`,
-  );
-  for (const [email, role] of [
-    ['writer@panelforge.com', 'Writer'],
-    ['editor@panelforge.com', 'Editor'],
+  // Plan 41: rights inside a Series come from work slots (seed user ids from the BE DevUserSeeder).
+  for (const [workType, userId] of [
+    ['Script', '44444444-4444-4444-4444-444444444444'],
+    ['Review', '77777777-7777-7777-7777-777777777777'],
   ]) {
-    const user = candidates.find((c) => c.email === email);
-    expect(user, `${email} is a candidate`).toBeTruthy();
-    await api(page, 'post', `/series/${ids.series}/members`, { userId: user!.userId, role });
+    await api(page, 'put', `/series/${ids.series}/work-slots/${workType}`, { userIds: [userId] });
   }
 });
 

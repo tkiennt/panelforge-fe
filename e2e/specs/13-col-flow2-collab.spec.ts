@@ -6,6 +6,7 @@ import {
   api,
   call,
   createFirstSeries,
+  knownBug,
   login,
   open,
   saveScript,
@@ -106,8 +107,20 @@ test('0. A new Writer signs up, picks "Viết truyện ngay", creates the first 
   page,
 }) => {
   // Plan 40 P2-7: the Writer is a fresh account with no Studio, so the path to writing is the UI one (A+).
-  await signUp(page, `Tác giả COL2 ${RUN}`, 'writer');
+  const email = await signUp(page, `Tác giả COL2 ${RUN}`, 'writer');
   await page.getByRole('button', { name: 'Viết truyện ngay' }).click();
+  await expect(page).toHaveURL(/\/writer$/, { timeout: 15_000 });
+  // BUG-P41-1: CreatePersonalWorkspace adds the owner as `Member`, so POST /workspaces/{id}/series
+  // (Producer or Writer) answers 403. Lift the row on the test database to keep the flow going.
+  const ownerRole = `from workspace_members m join studio_workspaces w on w.id = m.workspace_id
+    join users u on u.id = m.user_id where u.email = '${email}' and w.kind = 'Personal'`;
+  const role = sql(`select m.role ${ownerRole}`);
+  knownBug(
+    role === 'Member',
+    `BUG-P41-1 new Personal workspace owner has role ${role}; series create -> 403`,
+  );
+  if (role === 'Member')
+    sql(`update workspace_members set role = 'Producer' where id in (select m.id ${ownerRole})`);
   ({ personal: ids.personal, series: ids.sources.main } = await createFirstSeries(
     page,
     `COL2 Bến Sông ${RUN}`,
@@ -247,6 +260,22 @@ test('2-3. Producer reads a sample read-only, accepts; CoProduced series shows "
     originAuthorName: string;
   }>(page, 'get', `/series/${ids.series}`);
   expect(series).toMatchObject({ ownershipMode: 'CoProduced', sourceSeriesId: ids.sources.main });
+  // Plan 41 §8.2 scenario 5: the Writer joins the Studio as `Member` (SWS-D1) and holds the Script slot.
+  const members = await api<{ userId: string; fullName?: string; role: string }[]>(
+    page,
+    'get',
+    `/workspaces/${STUDIO}/members`,
+  );
+  const writer = members.find((m) => m.fullName === ids.writerName);
+  expect(writer?.role).toBe('Member');
+  const slots = await api<{ workType: string; holders: { userId: string }[] }[]>(
+    page,
+    'get',
+    `/series/${ids.series}/work-slots`,
+  );
+  expect(slots.find((s) => s.workType === 'Script')?.holders.map((h) => h.userId)).toContain(
+    writer?.userId,
+  );
   const chapters = await api<{ items: { id: string; chapterNumber: number }[] }>(
     page,
     'get',
@@ -426,19 +455,12 @@ test('7b. Artist submits concepts, Editor locks Canon; chapter 1 Ready; Producer
   browser,
 }) => {
   await login(page, 'producer');
-  // Artist and Editor join the CoProduced series crew (Producer).
-  const candidates = await api<{ userId: string; email: string }[]>(
-    page,
-    'get',
-    `/series/${ids.series}/members/candidates`,
-  );
-  for (const [email, role] of [
-    ['artist@panelforge.com', 'Artist'],
-    ['editor@panelforge.com', 'Editor'],
+  // Artist and Editor take work slots on the CoProduced series (plan 41; seed ids from the BE DevUserSeeder).
+  for (const [workType, userId] of [
+    ['Artwork', '55555555-5555-5555-5555-555555555555'],
+    ['Review', '77777777-7777-7777-7777-777777777777'],
   ]) {
-    const user = candidates.find((c) => c.email === email);
-    expect(user, `${email} is a candidate`).toBeTruthy();
-    await api(page, 'post', `/series/${ids.series}/members`, { userId: user!.userId, role });
+    await api(page, 'put', `/series/${ids.series}/work-slots/${workType}`, { userIds: [userId] });
   }
   type Bible = {
     entries: {

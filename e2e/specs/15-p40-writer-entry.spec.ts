@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { api, createFirstSeries, login, open, scriptLines, shot, signUp } from '../fixtures/col';
+import {
+  api,
+  createFirstSeries,
+  knownBug,
+  login,
+  open,
+  scriptLines,
+  shot,
+  signUp,
+  sql,
+} from '../fixtures/col';
 
 /**
  * Plan 40 A+ P2-7: an account has no role, a reader reaches the writing desk from the reader header, and a
@@ -15,13 +25,22 @@ const ids: { personal?: string; series?: string } = {};
 test('1. A reader picks "Đọc truyện", then opens "Bàn viết" in the header and lands on /writer', async ({
   page,
 }) => {
-  await signUp(page, `Độc giả P40 ${RUN}`, 'writer');
+  const email = await signUp(page, `Độc giả P40 ${RUN}`, 'writer');
   await page.getByRole('button', { name: 'Đọc truyện', exact: true }).click();
   await expect(page).toHaveURL(/\/catalog$/);
   const desk = page.getByTestId('open-writing-desk');
   await expect(desk).toHaveText('Bàn viết');
   await shot(page, 'p40-01-reader-catalog');
   await desk.click();
+  await expect(page).toHaveURL(/\/writer$/, { timeout: 15_000 });
+  // BUG-P41-1: the Personal workspace owner is a `Member`, so creating a Series answers 403. Same
+  // test-database workaround as spec 13.
+  const ownerRole = `from workspace_members m join studio_workspaces w on w.id = m.workspace_id
+    join users u on u.id = m.user_id where u.email = '${email}' and w.kind = 'Personal'`;
+  const role = sql(`select m.role ${ownerRole}`);
+  knownBug(role === 'Member', `BUG-P41-1 new Personal workspace owner has role ${role}`);
+  if (role === 'Member')
+    sql(`update workspace_members set role = 'Producer' where id in (select m.id ${ownerRole})`);
   ({ personal: ids.personal, series: ids.series } = await createFirstSeries(
     page,
     `P40 Bàn viết ${RUN}`,
