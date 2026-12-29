@@ -72,7 +72,7 @@ const pool: ScriptPoolDto = {
   outsidePool: [{ chapterId: 'c8', chapterNumber: 8, title: 'Later', scriptStatus: 'Draft' }],
 };
 
-function show(role: string, data: ScriptPoolDto = pool) {
+function show(role: string, data: ScriptPoolDto = pool, roles?: string[]) {
   vi.mocked(scriptPoolService.get).mockResolvedValue(data);
   render(
     <QueryClientProvider
@@ -83,7 +83,7 @@ function show(role: string, data: ScriptPoolDto = pool) {
           <Routes>
             <Route
               path='/workspaces/:workspaceId/series/:seriesId/script-pool'
-              element={<ScriptPoolView role={role} />}
+              element={<ScriptPoolView role={role} roles={roles} />}
             />
           </Routes>
         </MemoryRouter>
@@ -142,6 +142,13 @@ describe('Script pool', () => {
     );
     expect(screen.queryByRole('button', { name: 'Start production' })).not.toBeInTheDocument();
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+  });
+
+  it('gives a Script and Review holder both the write and the comment link', async () => {
+    show('EDITOR', pool, ['EDITOR', 'WRITER']);
+    const ready = await tier('Ready');
+    expect(within(ready).getByRole('link', { name: 'Write script' })).toBeInTheDocument();
+    expect(within(ready).getByRole('link', { name: 'Comment on script' })).toBeInTheDocument();
   });
 
   it('gives a writer script links, withdraw and the outside-pool block', async () => {

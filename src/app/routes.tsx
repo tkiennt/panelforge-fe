@@ -1236,7 +1236,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       path='script-pool'
                       element={guard(
                         ['PRODUCER', 'WRITER', 'EDITOR'],
-                        <ScriptPoolView role={verifiedSeriesRole} />,
+                        <ScriptPoolView role={verifiedSeriesRole} roles={activeProjectRoles} />,
                       )}
                     />
                     <Route

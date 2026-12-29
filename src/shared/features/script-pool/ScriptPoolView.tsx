@@ -45,7 +45,13 @@ const scriptLabels = {
   Frozen: 'common.status.scriptFrozen',
 };
 
-export default function ScriptPoolView({ role }: { role?: string | null }) {
+export default function ScriptPoolView({
+  role,
+  roles,
+}: {
+  role?: string | null;
+  roles?: readonly string[];
+}) {
   const { workspaceId = '', seriesId = '' } = useParams();
   return (
     <Pool
@@ -53,6 +59,7 @@ export default function ScriptPoolView({ role }: { role?: string | null }) {
       workspaceId={workspaceId}
       seriesId={seriesId}
       role={role?.toUpperCase() ?? ''}
+      roles={(roles ?? []).map((r) => r.toUpperCase())}
     />
   );
 }
@@ -65,10 +72,12 @@ function Pool({
   workspaceId,
   seriesId,
   role,
+  roles,
 }: {
   workspaceId: string;
   seriesId: string;
   role: string;
+  roles: string[];
 }) {
   const { t } = useTranslation();
   const [starting, setStarting] = useState<ScriptPoolChapterDto | null>(null);
@@ -96,8 +105,12 @@ function Pool({
     );
   if (!pool.data) return <Alert announce>{t('common.loading')}</Alert>;
   const data = pool.data;
+  // SWS-D6: người kiêm Kịch bản và Duyệt thấy cả nút viết lẫn nút góp ý.
+  const canWrite = role === 'WRITER' || roles.includes('WRITER');
   const actions: RowActions = {
     role,
+    canWrite,
+    canReview: role === 'EDITOR' || roles.includes('EDITOR'),
     workspaceId,
     seriesId,
     busy: recall.isPending,
@@ -145,7 +158,7 @@ function Pool({
           </DataTable>
         </Card>
       )}
-      {role === 'WRITER' && data.outsidePool && (
+      {canWrite && data.outsidePool && (
         <OutsidePool workspaceId={workspaceId} seriesId={seriesId} rows={data.outsidePool} />
       )}
       {/* RDS-V42: dòng chương rời kho ngay khi rút, nên hỏi trước; ConfirmDialog focus đầu vào "Giữ lại". */}
@@ -261,6 +274,8 @@ function Reminder({
 
 interface RowActions {
   role: string;
+  canWrite: boolean;
+  canReview: boolean;
   workspaceId: string;
   seriesId: string;
   busy: boolean;
@@ -271,6 +286,8 @@ interface RowActions {
 function PoolRow({
   row,
   role,
+  canWrite,
+  canReview,
   workspaceId,
   seriesId,
   busy,
@@ -361,12 +378,12 @@ function PoolRow({
               )}
             </>
           )}
-          {role === 'EDITOR' && (
+          {canReview && (
             <ButtonLink size='sm' to={scriptTabUrl}>
               {t('features.scriptPool.comment')}
             </ButtonLink>
           )}
-          {role === 'WRITER' && (
+          {canWrite && (
             <>
               <ButtonLink
                 size='sm'
