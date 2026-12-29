@@ -288,7 +288,10 @@ describe('Producer Routes & Redirects (prod-01)', () => {
 
   it('redirects series dashboard → overview', async () => {
     renderRoutes('/workspaces/ws-1/series/ser-1/dashboard');
-    expect(await screen.findByTestId('series-overview-view')).toBeInTheDocument();
+    // Test đầu tiên của file nạp các trang lazy lần đầu: cần chờ lâu hơn 1s mặc định.
+    expect(
+      await screen.findByTestId('series-overview-view', {}, { timeout: 8000 }),
+    ).toBeInTheDocument();
   });
 
   // CTR-04 · Q2: vào series mở Tổng quan series cho ba vai sáng tác.
@@ -388,6 +391,13 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     renderRoutes('/workspaces/ws-1/series/ser-1/chapters?chapterId=c1');
     const el = await screen.findByTestId('chapter-production-view');
     expect(el).toHaveTextContent('chapter=c1');
+  });
+
+  it('sends PRODUCER from the chapter publishing screen to the post-production tab (R6)', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/chapters/c1/publishing');
+    const el = await screen.findByTestId('chapter-production-view');
+    expect(el).toHaveTextContent('chapter=c1');
+    expect(el).toHaveTextContent('tab=postproduction');
   });
 
   it('waits for the series role before choosing a legacy redirect target', async () => {

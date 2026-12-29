@@ -1393,7 +1393,16 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   />
                   <Route
                     path='chapters/:chapterId/publishing'
-                    element={guard(['PUBLISHER'], <PublisherChapterManageView />)}
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{
+                          // R6 (Kiên 29/12): Producer bàn giao ở tab Hậu kỳ, không phải màn phát hành của Publisher.
+                          PRODUCER: <LegacyRedirect {...rp} resolve={fromExport} />,
+                        }}
+                        fallback={guard(['PUBLISHER'], <PublisherChapterManageView />)}
+                      />
+                    }
                   />
                   <Route path='export' element={<LegacyRedirect {...rp} resolve={fromExport} />} />
                   <Route
