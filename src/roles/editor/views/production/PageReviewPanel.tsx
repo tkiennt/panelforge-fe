@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { ReworkCandidatesDto } from '@/types/pipeline';
 import type { ReworkReceiverChoice } from '@/roles/editor/hooks/useStageTaskPageReview';
 import { DepartedHolderChoice } from './DepartedHolderChoice';
+import { isStaleDataError } from '@/lib/api-error';
 import { useQueryClient } from '@tanstack/react-query';
 import type { PanelDto, StageTaskDto, TaskGridStageDto } from '@/types';
 import type { ChangeRequestDto } from '@/types/pipeline';
@@ -285,10 +286,9 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
       }
       onRetryCr?.();
       onRetryTaskGrid?.();
-      const conflictMsg = t(
-        'production.review.conflictReloaded',
-        'Dữ liệu vừa thay đổi, đã tải lại',
-      );
+      const conflictMsg = isStaleDataError(err)
+        ? t('production.review.conflictReloaded', 'Dữ liệu vừa thay đổi, đã tải lại')
+        : extractError(err, defaultMsg);
       setLocalBackendError(conflictMsg);
       toast.warning(t('common.notice', 'Thông báo'), conflictMsg);
       return;

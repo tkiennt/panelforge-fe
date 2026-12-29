@@ -314,7 +314,10 @@ describe('PageReviewChangeRequests', () => {
     // Mock 409 Conflict trên rejectChangeRequest
     // Service ném Error có `status` (xem assignment.service.ts)
     vi.mocked(assignmentService.rejectChangeRequest).mockRejectedValueOnce(
-      Object.assign(new Error('Phiếu đã bị sửa bởi người khác'), { status: 409 }),
+      Object.assign(new Error('Phiếu đã bị sửa bởi người khác'), {
+        status: 409,
+        code: 'STALE_DATA',
+      }),
     );
 
     // Mock 403 Forbidden trên verifyChangeRequest

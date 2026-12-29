@@ -289,7 +289,7 @@
         "bookmark": "Lưu {series} vào Đọc sau",
         "removeBookmark": "Bỏ {series} khỏi Đọc sau",
         "emptyPeriod": "Kỳ này chưa có chương công khai phù hợp với bộ lọc.",
-        "dayCount": "{count} chương trong kết quả"
+        "dayCount": "{count} chương"
       },
       "tabRanking": "Xếp hạng",
       "tabBrowse": "Tất cả truyện",
@@ -406,7 +406,8 @@
       "noResultDescStatus": "Thử bỏ lọc trạng thái, đổi thể loại hoặc từ khoá khác.",
       "newBadge": "Mới",
       "studiosHeading": "Truyện theo Studio",
-      "studiosDesc": "{count} Studio đang phát hành truyện trên PanelForge",
+      "studiosDesc": "Truyện mới nhất của từng Studio trên PanelForge",
+      "moreStudios": "Xem thêm Studio",
       "continueAction": "Đọc tiếp",
       "readBtn": "Đọc"
     },
@@ -593,14 +594,12 @@
       "viewInvitations": "Xem lời mời"
     },
     "welcome": {
-      "eyebrow": "Đã nhận lời mời",
       "title": "Chào mừng bạn đến {studio}",
       "subtitle": "Bạn tham gia Studio với vai trò {role}.",
       "subtitleWithOwner": "{owner} đã thêm bạn vào Studio với vai trò {role}.",
       "stepsTitle": "Bắt đầu từ đây",
       "genericStep": "Mở Studio để xem các việc được giao cho bạn.",
       "enterStudio": "Vào Studio",
-      "stillReaderTitle": "Tài khoản Độc giả",
       "stillReaderDesc": "Ví, Thư viện và các chương đã mở khoá vẫn giữ nguyên. Bạn quay lại trang đọc truyện bất cứ lúc nào.",
       "backToCatalog": "Về trang đọc truyện"
     },
@@ -694,7 +693,6 @@
     },
     "readerPage": {
       "readingArea": "Vùng đọc truyện",
-      "completedTitle": "Bạn đã đọc xong chương {number}",
       "chapterList": "Danh sách chương",
       "readAgain": "Đọc lại",
       "close": "Đóng",
@@ -705,6 +703,7 @@
       "chapterSelect": "Chọn chương",
       "nextChapter": "Chương sau",
       "progress": "Tiến độ đọc chương",
+      "pageStatus": "Trang {page} trên {total}",
       "endTitle": "Hết chương {number}",
       "endLatest": "Bạn đã đọc tới chương mới nhất. Theo dõi truyện để nhận thông báo chương mới.",
       "nextChapterCta": "Đọc tiếp Chương {number}",
@@ -718,10 +717,8 @@
       "aiAssistedStages": "Có AI hỗ trợ: {stages}",
       "translationAiAssisted": "Dịch có AI hỗ trợ",
       "prevChapter": "Chương trước",
-      "breadcrumb": "Đường dẫn chương",
       "share": "Chia sẻ",
-      "linkCopied": "Đã chép liên kết",
-      "otherChapters": "Chương khác"
+      "linkCopied": "Đã chép liên kết"
     }
   },
   "formatters": {
@@ -1744,12 +1741,10 @@
   },
   "resources": {
     "back": "Danh sách Studio",
-    "eyebrow": "Kho tài nguyên",
     "title": "Tài nguyên Studio",
-    "subtitle": "Token mua một lần, dùng hết thì mua thêm.",
     "buyMore": "Mua thêm",
     "legacyTitle": "Chưa có kho tài nguyên",
-    "legacyDesc": "Admin đang đặt hạn mức. Mua thêm để tự chia.",
+    "legacyDesc": "Admin đang đặt dung lượng cho từng Studio. Mua một gói bên dưới để có kho riêng và tự chia.",
     "storageTitle": "Dung lượng lưu trữ",
     "tokensTitle": "Token AI",
     "remaining": "Còn lại để chia",
@@ -1757,8 +1752,6 @@
     "allocated": "Đã chia cho Studio",
     "studiosTitle": "Chia dung lượng cho từng Studio",
     "noStudios": "Chưa có Studio. Bạn chia tài nguyên khi tạo.",
-    "usedLine": "Đang dùng {storage} · {tokens}",
-    "unlimited": "Chưa đặt giới hạn dung lượng",
     "maxHint": "Tối đa {value}",
     "save": "Lưu dung lượng",
     "gb": "{value} GB",
@@ -1776,17 +1769,8 @@
       "upgradePlan": "Xem gói mở Studio"
     },
     "buy": {
-      "title": "Mua thêm tài nguyên",
-      "notOnSale": "Administrator chưa mở bán tài nguyên. Liên hệ Administrator để mua thêm.",
-      "storage": "Dung lượng (GB)",
-      "tokens": "Token AI (triệu token)",
-      "unitPriceGb": "{price} mỗi GB",
-      "unitPriceTokens": "{price} mỗi 1 triệu token",
-      "total": "Thành tiền",
-      "balance": "Số dư Ví",
       "topup": "Nạp thêm {amount}",
-      "submit": "Mua bằng Ví",
-      "done": "Đã mua, trừ {total} từ Ví. Kho đã được cộng thêm."
+      "balance": "Số dư Ví"
     },
     "studioLimit": "Đã tạo {used}/{max} Studio theo gói",
     "topUpPlans": {
@@ -1799,7 +1783,14 @@
       "done": "Đã mua {name} ({total}), kho đã được cộng."
     },
     "tokensRemaining": "Còn lại",
-    "tokensUsed": "Đã dùng"
+    "tokensUsed": "Đã dùng",
+    "breadcrumb": "Đường dẫn",
+    "colStudio": "Studio",
+    "colUsed": "Dung lượng đang dùng",
+    "colTokens": "Token AI đã dùng",
+    "colQuota": "Dung lượng được chia",
+    "noLimit": "Không giới hạn",
+    "usedOf": "{used} / {total}"
   },
   "letterer": {
     "todos": {

@@ -44,13 +44,20 @@ export const HBarList = forwardRef<HTMLDivElement, HBarListProps>(function HBarL
   const globalMax = Math.max(...items.map((i) => i.max ?? i.value), 1);
 
   return (
-    <div ref={ref} className={cn('space-y-2', className)} {...props}>
+    <div
+      ref={ref}
+      className={cn(
+        'grid grid-cols-[150px_minmax(0,1fr)_minmax(34px,auto)] gap-x-2.5 gap-y-2 max-md:grid-cols-[110px_minmax(0,1fr)_minmax(30px,auto)]',
+        className,
+      )}
+      {...props}
+    >
       {items.map((item, index) => {
         const itemMax = item.max ?? globalMax;
         const widthPct = itemMax > 0 ? Math.min(100, Math.max(0, (item.value / itemMax) * 100)) : 0;
-        const tooltipText = item.tooltip ?? `${item.label}\n${item.value} yêu cầu`;
         const displayCount =
           item.countText ?? (formatValue ? formatValue(item.value) : String(item.value));
+        const tooltipText = item.tooltip ?? `${item.label}\n${displayCount}`;
         const bgClass =
           item.className || (item.tone ? getStatusBgClass(item.tone) : 'bg-[var(--studio-accent)]');
 
@@ -60,7 +67,7 @@ export const HBarList = forwardRef<HTMLDivElement, HBarListProps>(function HBarL
             title={tooltipText}
             onClick={item.onClick}
             className={cn(
-              'grid grid-cols-[150px_1fr_34px] max-md:grid-cols-[110px_1fr_30px] items-center gap-2.5 py-1 text-xs group',
+              'col-span-3 grid grid-cols-subgrid items-center py-1 text-xs group',
               item.onClick && 'cursor-pointer hover:opacity-90',
             )}
           >
@@ -81,7 +88,7 @@ export const HBarList = forwardRef<HTMLDivElement, HBarListProps>(function HBarL
               />
             </div>
 
-            <span className='text-right font-semibold text-studio-ink dark:text-stone-100 tabular-nums'>
+            <span className='whitespace-nowrap text-right font-semibold text-studio-ink dark:text-stone-100 tabular-nums'>
               {displayCount}
             </span>
           </div>

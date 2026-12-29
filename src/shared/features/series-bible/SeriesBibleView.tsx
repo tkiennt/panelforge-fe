@@ -1,4 +1,5 @@
 import type { ToastOptions } from '@/shared/context/ToastContext';
+import { isStaleDataError } from '@/lib/api-error';
 import React, { useState, useMemo, useEffect, useCallback, useId, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
@@ -903,12 +904,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       }
     } catch (err: any) {
       if (err.code === 'CONFLICT' || err.status === 409) {
-        const isLockedConflict =
-          typeof err.message === 'string' &&
-          (err.message.toLowerCase().includes('khoá') ||
-            err.message.toLowerCase().includes('khoa') ||
-            err.message.toLowerCase().includes('locked') ||
-            err.message.toLowerCase().includes('canon'));
+        const isLockedConflict = err.code === 'CANON_LOCKED';
 
         if (isLockedConflict) {
           onShowToast(
@@ -928,7 +924,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           );
         } else {
           onShowToast(
-            t('bible.view.conflictTitleGeneric'),
+            isStaleDataError(err)
+              ? t('bible.view.conflictTitleGeneric')
+              : t('bible.view.conflictTitleLocked'),
             err.message || t('bible.view.conflictDescGeneric'),
           );
         }
@@ -1125,7 +1123,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     } catch (err: any) {
       const isConflict = err?.code === 'CONFLICT' || err?.status === 409;
       onShowToast(
-        isConflict
+        isStaleDataError(err)
           ? t('bible.view.conflictTitleGeneric', 'Xung đột phiên bản')
           : t('bible.detailModal.specSaveFailedTitle', 'Không lưu được đặc tả'),
         err?.message || '',

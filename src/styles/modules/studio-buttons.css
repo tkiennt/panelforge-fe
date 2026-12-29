@@ -64,3 +64,26 @@
     }
   }
 }
+
+/* Bên trong hộp thoại và ngăn kéo, ở cả Studio lẫn trang độc giả: thẻ, ô nhập và nút vuông góc như khung ngoài.
+   Hộp đăng nhập có kiểu riêng (auth.css). */
+dialog:not(.pf-auth-dialog)
+  :is(
+    [data-variant],
+    [class*='rounded-']:not(.rounded-full),
+    .rounded,
+    input:not([type='checkbox'], [type='radio'], [type='range']),
+    select,
+    textarea
+  ) {
+  border-radius: 0;
+}
+:root:not([data-panel-ui]) dialog:not(.pf-auth-dialog) {
+  & [data-variant='secondary'] {
+    border-color: var(--studio-ink);
+  }
+  & [data-variant='primary'] {
+    border: 2px solid var(--studio-ink);
+    box-shadow: 2px 2px 0 var(--studio-ink);
+  }
+}

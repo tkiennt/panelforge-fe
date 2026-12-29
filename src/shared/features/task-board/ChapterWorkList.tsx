@@ -2,11 +2,10 @@ import React, { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { Button, Skeleton } from '@/shared/ui';
+import { Button, ChoiceInput, Pressable, Skeleton } from '@/shared/ui';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { workStageLabel } from '@/shared/lib/workDisplay';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
-import { ChoiceInput, Pressable } from '@/shared/ui/Pressable';
 import { StageBadge } from './StageBadge';
 import { useBoardFormat } from './useBoardFormat';
 import {
@@ -102,6 +101,7 @@ export const ChapterWorkList: React.FC<Props> = ({
         <div className='grid min-h-15 grid-cols-[22px_minmax(0,1fr)] items-center gap-2.5 px-1.5 py-2 hover:bg-studio-hover @2xl:grid-cols-[28px_minmax(0,1fr)]'>
           <span className='flex self-start @2xl:self-center'>{checkbox(row, label)}</span>
           <Pressable
+            type='button'
             data-testid={'task-card-' + task.taskId}
             aria-expanded={many ? open : undefined}
             onClick={(event) => (many ? toggle(key, open) : onOpen(task, event.currentTarget))}
@@ -196,6 +196,7 @@ export const ChapterWorkList: React.FC<Props> = ({
               >
                 {checkbox([item], pageLabel([item]))}
                 <Pressable
+                  type='button'
                   onClick={(e) => onOpen(item, e.currentTarget)}
                   className='focus-ring min-h-9 cursor-pointer text-xs hover:underline'
                 >
@@ -223,6 +224,7 @@ export const ChapterWorkList: React.FC<Props> = ({
             <div className='flex min-h-12 flex-wrap items-center justify-between gap-2 border-b border-studio-line py-1'>
               <h3 className='min-w-0'>
                 <Pressable
+                  type='button'
                   aria-expanded={open}
                   onClick={() => toggle(key, open)}
                   className='focus-ring flex max-w-full min-h-9 cursor-pointer items-center gap-2.5 text-left text-lg font-bold text-studio-ink [overflow-wrap:anywhere]'

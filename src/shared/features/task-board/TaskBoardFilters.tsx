@@ -1,7 +1,7 @@
 import React, { useId, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button, Input, SearchInput, Select, Tabs } from '@/shared/ui';
+import { Button, Input, SearchInput, Select, Tabs, Pressable } from '@/shared/ui';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import {
@@ -17,7 +17,6 @@ import {
   type WhoFilter,
 } from './taskBoardModel';
 import { useBoardFormat } from './useBoardFormat';
-import { Pressable } from '@/shared/ui/Pressable';
 
 export interface TaskBoardFiltersProps {
   scope: BoardScope;
@@ -236,7 +235,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
         // Bộ lọc không có ô nào thì ẩn, trừ khi đang chọn.
         if (status.counts && !status.counts[lane] && !pressed) return null;
         return (
-          <button
+          <Pressable
             key={lane}
             type='button'
             aria-pressed={pressed}
@@ -255,7 +254,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
             {status.counts && (
               <span className='tabular-nums opacity-70'>{status.counts[lane]}</span>
             )}
-          </button>
+          </Pressable>
         );
       })}
     </div>
@@ -270,7 +269,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
         const pressed = filters.flags.includes(flag);
         if (flagCounts && !flagCounts[flag] && !pressed) return null;
         return (
-          <button
+          <Pressable
             key={flag}
             type='button'
             aria-pressed={pressed}
@@ -280,7 +279,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
           >
             {t(`taskBoard.flags.${flag}`)}
             {flagCounts && <span className='tabular-nums opacity-70'>{flagCounts[flag]}</span>}
-          </button>
+          </Pressable>
         );
       })}
     </div>

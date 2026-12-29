@@ -14,9 +14,8 @@ import {
 import { MY_COLLABORATIONS_KEY } from '@/shared/features/series-collaboration/useMyCollaborations';
 import { useToast } from '@/shared/context/ToastContext';
 import { CreatePersonalSeriesModal } from '@/shared/views/studio-overview/CreatePersonalSeriesModal';
-import { Button, ButtonLink, SearchInput } from '@/shared/ui';
+import { Button, ButtonLink, SearchInput, Pressable } from '@/shared/ui';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
-import { Pressable } from '@/shared/ui/Pressable';
 import { buildOwnSeries, buildStudioSeries } from './writerSeries';
 
 const INITIAL_ROWS = 4;
@@ -156,6 +155,7 @@ const SeriesGroup: React.FC<{
           </ul>
           {!needle && rows.length > INITIAL_ROWS && (
             <Pressable
+              type='button'
               aria-expanded={expanded}
               onClick={() => setExpanded((value) => !value)}
               className='focus-ring mt-auto min-h-11 w-full cursor-pointer border-t border-studio-line-soft px-5 text-left text-xs font-semibold text-studio-ink transition-colors hover:bg-studio-hover'

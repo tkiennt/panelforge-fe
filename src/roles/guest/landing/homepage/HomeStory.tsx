@@ -7,12 +7,13 @@ import {
   ChevronDown,
   ChevronLeft,
   Maximize,
+  PenTool,
   SignalHigh,
   Star,
   Wifi,
 } from 'lucide-react';
+import { InkThreadPart } from './InkThread';
 import { BrushButton, InkBrush, InkFrame } from './Ink';
-import { WetInkButton } from './WetInkButton';
 import { useTranslation } from '@/lib/i18n';
 import bible from './art/bible-character.webp';
 import sketch from './art/page-sketch.webp';
@@ -115,6 +116,7 @@ function Forge() {
   return (
     <section className='forge' data-act='pin' ref={act}>
       <div className='forge-stage'>
+        <InkThreadPart part='forge' />
         <div className='wrap forge-grid'>
           <div className='forge-copy'>
             <h2>{t('home.studioTitle')}</h2>
@@ -263,7 +265,10 @@ export function HomeStory({ studioPath }: { studioPath: string }) {
         <h2>{t('home.closeTitle')}</h2>
         <p>{t('home.closeBody')}</p>
         <div className='actions'>
-          <WetInkButton to={studioPath}>{t('home.studio')}</WetInkButton>
+          <BrushButton tone='flame' to={studioPath}>
+            <PenTool />
+            {t('home.studio')}
+          </BrushButton>
           <BrushButton tone='framed' to='/catalog/pricing'>
             {t('home.plans')} <ArrowRight />
           </BrushButton>

@@ -5,8 +5,8 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { buildSeriesPath } from '@/app/routePaths';
 import type { BibleEntryUsageDto, BibleReviewStatus } from '@/services/bible.service';
-import { Pressable } from '@/shared/ui/Pressable';
 import { StatusText } from '@/shared/ui/dashboard/StatusText';
+import { Pressable } from '@/shared/ui/Pressable';
 
 const cardClass = 'flex min-w-0 flex-col border border-studio-line bg-studio-paper-pure';
 const headClass =
@@ -251,6 +251,7 @@ export const ArtistEntryProgress: React.FC<{
             </p>
             {!flat && next.canUpload && onUpload && (
               <Pressable
+                type='button'
                 onClick={onUpload}
                 className='focus-ring inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 bg-studio-action px-3 py-1.5 text-xs font-bold text-studio-accent-ink hover:bg-studio-action-hover'
               >
@@ -270,6 +271,7 @@ export const ArtistEntryProgress: React.FC<{
           <span>{t('bible.detailModal.approvalHistoryTitle', 'Lịch sử duyệt')}</span>
           {onOpenHistory && (
             <Pressable
+              type='button'
               onClick={onOpenHistory}
               className='focus-ring ml-auto cursor-pointer text-control font-semibold text-studio-ink-muted underline hover:text-studio-ink'
             >

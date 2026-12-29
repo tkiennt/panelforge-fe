@@ -8,8 +8,8 @@ import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import type { ProductionPhaseKey } from '@/shared/ui/dashboard/statusTokens';
 import { SegTabPanel, SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { useTabListKeyboard } from '@/shared/ui/useTabListKeyboard';
-import { Pressable } from '@/shared/ui/Pressable';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
+import { Pressable } from '@/shared/ui/Pressable';
 
 export interface ChapterFrameHistoryProps {
   isOpen: boolean;

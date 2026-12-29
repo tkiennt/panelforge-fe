@@ -4,7 +4,15 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { Inbox, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { Alert, Button, EmptyState, Input, Select, Skeleton } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Input,
+  Select,
+  Skeleton,
+  Pressable,
+} from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
@@ -15,7 +23,6 @@ import { StudioBoardTabs } from '../components/StudioBoardTabs';
 import { BoardChapterRow } from '../components/BoardChapterRow';
 import { BoardMemberList } from '../components/BoardMemberList';
 import { allChaptersQueryKey, fetchAllChapters } from '@/shared/lib/fetchAllChapters';
-import { Pressable } from '@/shared/ui/Pressable';
 import { CHAPTER_COLUMNS, groupBoardChapters } from '../lib/chapterBoard';
 import { computeProducerChaptersList } from '../lib/chapterProduction';
 import { aggregateWorkload } from '../lib/studioDashboard';
@@ -329,6 +336,7 @@ const ChapterBoard: React.FC<{ workspaceId: string; members: boolean }> = ({
                     <section key={id} className='min-w-0' data-testid={'chapter-group-' + id}>
                       <h2>
                         <Pressable
+                          type='button'
                           aria-expanded={isOpen}
                           onClick={() => setOpen((prev) => ({ ...prev, [id]: !isOpen }))}
                           className='focus-ring flex min-h-12 w-full cursor-pointer items-center gap-2 border-b border-studio-line text-left text-lg font-bold text-studio-ink hover:bg-studio-hover'

@@ -92,7 +92,7 @@ export const BalloonFloatingToolbar: React.FC<BalloonFloatingToolbarProps> = ({
         onChange={(e) =>
           onChangeStyle({ balloonShape: e.target.value as TextStyleDto['balloonShape'] })
         }
-        className='h-8 min-h-8 w-auto min-w-16 flex-1 cursor-pointer px-2 py-1 text-xs font-medium'
+        className='h-8 min-h-0 w-auto min-w-16 flex-1 cursor-pointer rounded-none px-2 py-0 text-xs font-medium'
       >
         {shapeOptions.map((option) => (
           <option key={option.value} value={option.value}>

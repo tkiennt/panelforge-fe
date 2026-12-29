@@ -594,7 +594,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     const conflictErr = new Error('Xung đột phiên bản kịch bản');
     (conflictErr as any).status = 409;
-    (conflictErr as any).code = 'CONFLICT';
+    (conflictErr as any).code = 'STALE_DATA';
     vi.mocked(chapterService.saveChapterScript).mockRejectedValueOnce(conflictErr);
 
     renderView({ onShowToast });
@@ -1929,7 +1929,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         'Kịch bản đã được lưu ở phiên bản khác kể từ lần bạn tải.',
       );
       conflictErr.status = 409;
-      conflictErr.code = 'CONFLICT';
+      conflictErr.code = 'STALE_DATA';
       vi.mocked(chapterService.saveChapterScript).mockRejectedValueOnce(conflictErr);
 
       renderView();

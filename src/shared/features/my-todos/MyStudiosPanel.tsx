@@ -3,10 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { Button, Panel } from '@/shared/ui';
+import { Button, Panel, Pressable } from '@/shared/ui';
 import { buildStudioOverviewUrl } from '@/app/routePaths';
 import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
-import { Pressable } from '@/shared/ui/Pressable';
 import { describeTodoDeadline } from './myWorkBoard';
 import type { MyStudioSummary } from './mySeriesSummary';
 import { RoleCountChips } from './RoleCountChips';
@@ -104,6 +103,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
             {onSelect && (
               <li>
                 <Pressable
+                  type='button'
                   aria-pressed={selectedId === ''}
                   onClick={() => onSelect('')}
                   data-testid='my-studio-all'
@@ -149,6 +149,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
                   {onSelect ? (
                     <>
                       <Pressable
+                        type='button'
                         aria-pressed={active}
                         onClick={() => onSelect(active ? '' : s.workspaceId)}
                         data-testid={`my-studio-filter-${s.workspaceId}`}
@@ -167,6 +168,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
                         {flatDetails(s)}
                       </Pressable>
                       <Pressable
+                        type='button'
                         aria-label={t('workspace.myWorkHub.enterStudioNamed', {
                           name: s.workspaceName,
                         })}
@@ -181,6 +183,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
                     <>
                       <div className='min-w-0 flex-1'>{flatDetails(s)}</div>
                       <Pressable
+                        type='button'
                         onClick={() => navigate(buildStudioOverviewUrl(s.workspaceId))}
                         className='focus-ring inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 px-1.5 text-xs font-semibold text-studio-ink hover:underline'
                       >
@@ -251,6 +254,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
           {onSelect && (
             <li className='py-1'>
               <Pressable
+                type='button'
                 aria-pressed={selectedId === ''}
                 onClick={() => onSelect('')}
                 className={cn(
@@ -280,6 +284,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
               >
                 {onSelect ? (
                   <Pressable
+                    type='button'
                     aria-pressed={active}
                     onClick={() => onSelect(active ? '' : s.workspaceId)}
                     className={rowClass(active)}

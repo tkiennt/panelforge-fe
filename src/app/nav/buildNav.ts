@@ -315,7 +315,7 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
           icon: DollarSign,
           label: t('navigation.nav.items.revenue'),
           href: revenueHref,
-          isActive: pathname === revenueHref || pathname === buildWorkspacePath(ws, 'reader-stats'),
+          isActive: pathname === revenueHref || pathname.startsWith(revenueHref + '/'),
         },
         {
           id: 'studioSettings',

@@ -3,9 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Eye } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
-import { Spinner } from '@/shared/ui';
+import { Spinner, Pressable } from '@/shared/ui';
 import type { VisualDeviationDto } from '@/types/pipeline';
-import { Pressable } from '@/shared/ui/Pressable';
 
 export interface VisionFindingImagesProps {
   finding: VisualDeviationDto;
@@ -53,6 +52,7 @@ export const VisionFindingImages: React.FC<VisionFindingImagesProps> = ({
           {images.map((img) => (
             <figure key={img.label} className='text-center space-y-1'>
               <Pressable
+                type='button'
                 onClick={() =>
                   onPreview?.({
                     imageUrl: img.url,

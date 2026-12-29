@@ -90,7 +90,9 @@ export function usePublicReaderScroll(options: ScrollOptions) {
       if (anchor) {
         const exact = chapter.pages.findIndex((page) => page.id === anchor.pageId);
         const byNumber = chapter.pages.findIndex((page) => page.pageNumber >= anchor.pageNumber);
-        const targetIndex = exact >= 0 ? exact : byNumber >= 0 ? byNumber : frames.length - 1;
+        let targetIndex = exact >= 0 ? exact : byNumber >= 0 ? byNumber : frames.length - 1;
+        // Trang khoá đã gộp không có khung riêng: về khung khoá đứng trước nó.
+        while (targetIndex > 0 && 'collapsed' in frames[targetIndex].dataset) targetIndex--;
         const target = frames[targetIndex];
         const isChapterTop = targetIndex === 0 && anchor.offset <= 0;
         const top = isChapterTop

@@ -155,7 +155,9 @@
     "seriesUnavailable": "Could not load series details.",
     "backToStudio": "Back to studio",
     "forbiddenTitle": "Access denied",
-    "forbiddenDesc": "The {role} role can't open this page."
+    "forbiddenDesc": "The {role} role can't open this page.",
+    "backToStudios": "Back to studio list",
+    "forbiddenNoRole": "You do not have a role here yet, so this page is closed to you. Ask the Producer to add you to the crew."
   },
   "app": {
     "openEntityDetail": "Opened details for {name}",

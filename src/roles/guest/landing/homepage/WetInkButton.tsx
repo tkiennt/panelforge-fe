@@ -2,22 +2,22 @@ import { useId } from 'react';
 import { Link, type LinkProps } from 'react-router-dom';
 import './wet-ink-button.css';
 
-type InkProps = { compact?: boolean; children: string };
+type InkProps = { children: string };
 type ButtonProps = InkProps & Omit<LinkProps, 'children'>;
 
-export function WetInkButton({ to, compact, children, className, ...link }: ButtonProps) {
+export function WetInkButton({ to, children, className, ...link }: ButtonProps) {
   return (
     <Link {...link} to={to} className={['pf-wet-link', className].filter(Boolean).join(' ')}>
-      <WetInk compact={compact}>{children}</WetInk>
+      <WetInk>{children}</WetInk>
     </Link>
   );
 }
 
-export function WetInk({ compact, children }: InkProps) {
+function WetInk({ children }: InkProps) {
   const id = 'pf-wet-' + useId().replace(/\W/g, '');
   const grain = 'url(#' + id + '-grain)';
   return (
-    <span className={compact ? 'pf-wet pf-wet-compact' : 'pf-wet'}>
+    <span className='pf-wet'>
       <span className='pf-wet-bg' aria-hidden='true'>
         <span className='pf-wet-paint'>
           <svg className='pf-wet-noise' focusable='false'>

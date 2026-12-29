@@ -8,8 +8,7 @@ import {
   workStageLabel,
 } from '@/shared/lib/workDisplay';
 import type { MyTodo } from '@/shared/lib/myTodos';
-import { Badge, Panel, ProgressBar } from '@/shared/ui';
-import { Pressable } from '@/shared/ui/Pressable';
+import { Badge, Panel, ProgressBar, Pressable } from '@/shared/ui';
 import {
   describeTodoDeadline,
   overdueHoursUnderDay,

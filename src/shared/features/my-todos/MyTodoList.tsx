@@ -13,9 +13,8 @@ import {
   todoActionKey,
   todoTitle,
 } from './myWorkBoard';
-import { Badge, Button, EmptyState, type SurfaceTone } from '@/shared/ui';
+import { Badge, Button, EmptyState, type SurfaceTone, Pressable } from '@/shared/ui';
 import { cn } from '@/lib/utils';
-import { Pressable } from '@/shared/ui/Pressable';
 
 export interface MyTodoListProps {
   todos: readonly MyTodo[];
@@ -296,6 +295,7 @@ const FlatOpenButton: React.FC<{
   }
   return (
     <Pressable
+      type='button'
       onClick={() => onOpen(todo)}
       data-testid={`my-todo-open-${todo.key}`}
       className='focus-ring inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-1.5 text-xs font-semibold text-studio-ink transition-colors hover:underline'
@@ -371,6 +371,7 @@ const FlatBibleGroup: React.FC<{
   return (
     <li data-testid={`my-todo-bible-fold-${dueGroup}-${head.seriesId}-${groupState}`}>
       <Pressable
+        type='button'
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className='focus-ring grid min-h-15 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1.5 py-2.5 text-left transition-colors hover:bg-studio-hover motion-reduce:transition-none sm:grid-cols-[minmax(0,1fr)_auto_auto]'
@@ -547,6 +548,7 @@ const FlatTodoRow: React.FC<TodoRowProps> = ({
         )}
         {hasNotes && (
           <Pressable
+            type='button'
             aria-expanded={notesOpen}
             onClick={() => setNotesOpen((v) => !v)}
             className='focus-ring mt-1 ml-4.5 inline-flex min-h-6 cursor-pointer items-center gap-1 text-xs font-medium text-studio-ink-muted underline underline-offset-2 hover:text-studio-ink'
@@ -892,6 +894,7 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
           )}
           {briefs.length > 0 && (
             <Pressable
+              type='button'
               aria-expanded={briefOpen}
               onClick={() => setBriefOpen((v) => !v)}
               data-testid={`my-todo-notes-${head.key}`}

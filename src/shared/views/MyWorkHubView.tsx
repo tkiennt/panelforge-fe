@@ -16,7 +16,7 @@ import {
   type MyTodoState,
 } from '@/shared/lib/myTodos';
 import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
-import { OverviewLayout } from '@/shared/ui';
+import { OverviewLayout, Pressable } from '@/shared/ui';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoStateTabs } from '@/shared/features/my-todos/MyTodoStateTabs';
@@ -29,7 +29,6 @@ import { MyStudiosPanel } from '@/shared/features/my-todos/MyStudiosPanel';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
 import { summarizeStudios } from '@/shared/features/my-todos/mySeriesSummary';
 import { BibleArtistAssignments } from '@/shared/features/series-bible/BibleArtistAssignments';
-import { Pressable } from '@/shared/ui/Pressable';
 
 interface MyWorkHubViewProps {
   /** Mở trong một studio: chỉ việc của studio này. Bỏ trống ở cấp 1 (mọi studio). */
@@ -405,6 +404,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                 <div className='mb-4 flex flex-wrap items-center gap-3 text-xs text-studio-ink-muted'>
                   <span>{deadlineFilterLabel}</span>
                   <Pressable
+                    type='button'
                     onClick={() => setFilters({ due: null, day: null })}
                     className='focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-none border border-studio-line bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink transition-colors hover:border-studio-ink hover:bg-studio-hover'
                     data-testid='my-work-clear-deadline'

@@ -41,7 +41,7 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
   describe('1. API Error code to locale mapping (errors namespace)', () => {
     it('maps known backend error codes to English messages in EN mode', () => {
       expect(translate('errors.CONFLICT', undefined, 'en')).toBe(
-        'Data was updated by another user. Reload the page to continue.',
+        'This action does not fit the current state. Reload the page to see the latest state.',
       );
       expect(translate('errors.NOT_FOUND', undefined, 'en')).toBe(
         'The requested resource was not found.',
@@ -55,14 +55,14 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
       expect(translate('errors.CHAPTER_READ_ONLY', undefined, 'en')).toBe(
         'This chapter is approved or published, content is read-only.',
       );
-      expect(translate('errors.AI_QUOTA_EXCEEDED', undefined, 'en')).toBe(
+      expect(translate('errors.AI_TOKENS_EXHAUSTED', undefined, 'en')).toBe(
         'This studio is out of AI tokens. The Producer can add more, or you can work manually.',
       );
     });
 
     it('maps known backend error codes to Vietnamese messages in VI mode', () => {
       expect(translate('errors.CONFLICT', undefined, 'vi')).toBe(
-        'Dữ liệu vừa được người khác cập nhật. Tải lại trang để tiếp tục.',
+        'Thao tác không hợp với trạng thái hiện tại. Tải lại trang để xem trạng thái mới.',
       );
       expect(translate('errors.NOT_FOUND', undefined, 'vi')).toBe(
         'Tài nguyên yêu cầu không tồn tại.',

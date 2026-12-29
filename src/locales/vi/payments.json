@@ -78,7 +78,7 @@
     "notConfigured": "Chưa đặt giá"
   },
   "readerStats": {
-    "title": "Độc giả & doanh thu (360°)",
+    "title": "Thống kê độc giả",
     "totalViews": "Tổng lượt đọc",
     "uniqueReaders": "Người đọc",
     "series": "Series",
@@ -108,7 +108,12 @@
     "byLanguage": "Phân bố theo ấn bản ngôn ngữ",
     "language": "Ngôn ngữ",
     "viewShare": "Tỷ trọng lượt đọc",
-    "ratingNote": "Đánh giá tính từ trước đến nay, không theo kỳ."
+    "ratingNote": "Đánh giá tính từ trước đến nay, không theo kỳ.",
+    "backToRevenue": "Về Doanh thu",
+    "qualityBySeries": "Chất lượng đọc theo Series",
+    "qualityByChapter": "Chất lượng đọc theo chương",
+    "metricLabel": "Chỉ số đọc",
+    "detail": "Chi tiết theo Series"
   },
   "revenue": {
     "title": "Doanh thu theo Series",

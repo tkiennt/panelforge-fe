@@ -19,8 +19,7 @@ import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoStateTabs } from '@/shared/features/my-todos/MyTodoStateTabs';
 import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
-import { OverviewLayout } from '@/shared/ui';
-import { Pressable } from '@/shared/ui/Pressable';
+import { OverviewLayout, Pressable } from '@/shared/ui';
 import { WriterSeriesSection } from '../components/dashboard/WriterSeriesSection';
 
 const INITIAL_TODOS = 8;
@@ -156,6 +155,7 @@ export const WriterDashboardView: React.FC = () => {
               <div className='flex flex-wrap items-center gap-3 px-5 pt-3 text-xs text-studio-ink-muted'>
                 <span>{filterLabel}</span>
                 <Pressable
+                  type='button'
                   onClick={() =>
                     updateParams((params) => {
                       params.delete('due');
@@ -214,6 +214,7 @@ export const WriterDashboardView: React.FC = () => {
             )}
             {matched.length > INITIAL_TODOS && (
               <Pressable
+                type='button'
                 aria-expanded={expanded}
                 onClick={() => setExpanded((value) => !value)}
                 className='focus-ring min-h-11 w-full cursor-pointer border-t border-studio-line-soft px-5 text-left text-xs font-semibold text-studio-ink transition-colors hover:bg-studio-hover'

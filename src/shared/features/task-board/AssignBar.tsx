@@ -54,6 +54,7 @@ export const AssignBar: React.FC<AssignBarProps> = ({
       >
         {children}
         <Pressable
+          type='button'
           onClick={onClose}
           className='focus-ring min-h-9 cursor-pointer text-control underline'
         >
@@ -68,7 +69,7 @@ export const AssignBar: React.FC<AssignBarProps> = ({
       role='dialog'
       aria-label={title}
       data-testid='task-board-assign-bar'
-      className='fixed m-0 w-max max-w-[calc(100vw-2rem)] rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure px-4 py-3 text-left dark:border-stone-700 dark:bg-studio-paper-pure'
+      className='fixed m-0 w-max max-w-[calc(100vw-2rem)] rounded-none border-2 border-studio-ink bg-studio-paper-pure px-4 py-3 text-left'
       style={{ inset: 'auto', bottom: '1rem', left: '50%', translate: '-50% 0' }}
     >
       <div className='flex flex-wrap items-end gap-x-5 gap-y-2'>
@@ -82,6 +83,7 @@ export const AssignBar: React.FC<AssignBarProps> = ({
         </div>
         {children}
         <Pressable
+          type='button'
           onClick={onClose}
           aria-label={closeLabel}
           className='inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-studio-ink-subtle hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-studio-accent'

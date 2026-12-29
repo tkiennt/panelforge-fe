@@ -155,7 +155,9 @@
     "seriesUnavailable": "Không tải được thông tin Series.",
     "backToStudio": "Quay lại studio",
     "forbiddenTitle": "Không có quyền truy cập",
-    "forbiddenDesc": "Vai trò {role} không mở được trang này."
+    "forbiddenDesc": "Vai trò {role} không mở được trang này.",
+    "backToStudios": "Về danh sách Studio",
+    "forbiddenNoRole": "Bạn chưa có vai trò ở đây nên chưa mở được trang này. Hãy nhờ Producer thêm bạn vào ê-kíp."
   },
   "app": {
     "openEntityDetail": "Mở chi tiết {name}",

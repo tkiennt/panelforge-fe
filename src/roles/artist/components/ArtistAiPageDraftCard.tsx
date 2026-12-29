@@ -17,7 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Button, Pressable, Spinner, Textarea } from '@/shared/ui';
+import { Alert, Badge, Button, Spinner, Textarea, Pressable } from '@/shared/ui';
 import { AuthenticatedImage, resolveImageUrl } from '@/shared/components/AuthenticatedImage';
 import {
   aiImageDraftsService,

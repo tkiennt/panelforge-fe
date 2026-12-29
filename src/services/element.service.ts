@@ -204,12 +204,9 @@ function extractError(error: any, defaultMsg: string): any {
   // BR-12: chương đã duyệt/phát hành chỉ đọc cũng là 409 nhưng không phải xung đột phiên bản
   // BC-03: trang đã duyệt (PAGE_APPROVED) cũng là 409 nhưng phải mở lại trang, tải lại không giải quyết được
   // UHC-C1: trang đang chờ duyệt (PAGE_AWAITING_REVIEW) cũng vậy, phải trả trang về trước
-  const readOnly = ['CHAPTER_READ_ONLY', 'PAGE_APPROVED', 'PAGE_AWAITING_REVIEW'].includes(
-    data?.code,
-  );
-  err.conflict =
-    data?.conflict ||
-    (error.response?.status === 409 && !readOnly ? 'ELEMENT_VERSION_CONFLICT' : undefined);
+  // Mã khác STALE_DATA là lý do cụ thể, tải lại không giải quyết được
+  const stale = error.response?.status === 409 && (!data?.code || data.code === 'STALE_DATA');
+  err.conflict = data?.conflict || (stale ? 'ELEMENT_VERSION_CONFLICT' : undefined);
   err.code =
     data?.code ||
     (error.response?.status === 403

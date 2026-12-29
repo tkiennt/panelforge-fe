@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isStaleDataError } from '@/lib/api-error';
 import { isAxiosError } from 'axios';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -48,7 +49,10 @@ function useStoryWrite(onChanged: () => void) {
     } catch (err) {
       const response = isAxiosError<{ error?: string }>(err) ? err.response : undefined;
       const conflict = response?.status === 409;
-      setError({ message: response?.data?.error || t('features.story.failed'), conflict });
+      setError({
+        message: response?.data?.error || t('features.story.failed'),
+        conflict: isStaleDataError(err),
+      });
       if (conflict) onChanged();
       return false;
     } finally {

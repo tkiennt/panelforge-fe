@@ -32,7 +32,7 @@ export function Tooltip({ content, children, placement = 'top', delay = 400 }: T
           collisionPadding={8}
           className={positionerClass}
         >
-          <BaseTooltip.Popup className='max-w-64 rounded-md bg-studio-ink px-2 py-1 text-xs text-studio-paper-pure transition-opacity duration-100 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none'>
+          <BaseTooltip.Popup className='max-w-64 bg-studio-ink px-2 py-1 text-xs text-studio-paper-pure transition-opacity duration-100 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none'>
             {content}
           </BaseTooltip.Popup>
         </BaseTooltip.Positioner>

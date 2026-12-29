@@ -386,6 +386,7 @@ export const ReaderWalletView: React.FC = () => {
       {monthSummary && (
         <SummaryBand
           variant='tinted'
+          className='pf-frame pf-wallet-month'
           aria-label={t('workspace.reader.wallet.summaryLabel', { month: monthSummary.month })}
           items={[
             {
@@ -441,8 +442,13 @@ export const ReaderWalletView: React.FC = () => {
         </Alert>
       )}
 
-      <RevealGrid className='grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start'>
-        <Card ref={topupCardRef} as='section' className='scroll-mt-20' data-testid='wallet-topup'>
+      <RevealGrid className='grid grid-cols-1 gap-6 lg:grid-cols-2'>
+        <Card
+          ref={topupCardRef}
+          as='section'
+          className='pf-frame scroll-mt-20'
+          data-testid='wallet-topup'
+        >
           <CardHeader
             title={t('workspace.reader.wallet.topupTitle')}
             subtitle={t('workspace.reader.wallet.stepOf', {
@@ -619,7 +625,7 @@ export const ReaderWalletView: React.FC = () => {
           </CardBody>
         </Card>
 
-        <Card as='section'>
+        <Card as='section' className='pf-frame'>
           <CardHeader
             className='flex-wrap'
             title={t('workspace.reader.wallet.historyTitle')}
@@ -643,7 +649,7 @@ export const ReaderWalletView: React.FC = () => {
             {!wallet && !loadError ? (
               <Skeleton className='h-24 w-full' />
             ) : !wallet || wallet.transactions.length === 0 ? (
-              <p className='py-4 text-sm text-studio-ink-muted' data-testid='wallet-history-empty'>
+              <p className='pf-wallet-empty' data-testid='wallet-history-empty'>
                 {t('workspace.reader.wallet.historyEmpty')}{' '}
                 {t('workspace.reader.wallet.historyEmptyHint')}
               </p>

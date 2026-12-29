@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useId } from 'react';
 import { KeyRound, CheckCircle2, ShieldAlert, Mail, Send, RefreshCw } from 'lucide-react';
 import { authService } from '@/services/auth.service';
-import { Alert, Modal, Spinner } from '@/shared/ui';
+import { Alert, Button, Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 interface ChangePasswordModalProps {
@@ -277,7 +277,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 value={emailOtp}
                 onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, ''))}
                 placeholder={t('profile.changePasswordModal.emailOtpPlaceholder')}
-                className='w-full text-center tracking-[0.4em] text-base font-mono font-bold py-2 bg-studio-surface-0 border border-studio-line focus:border-studio-accent focus:bg-studio-surface-2 rounded-lg outline-none transition-all text-studio-ink'
+                className='w-full text-center tracking-[0.4em] text-base font-mono font-bold py-2 bg-studio-surface-2 border border-studio-line focus:border-studio-accent focus:bg-studio-surface-2 rounded-lg outline-none transition-all text-studio-ink'
                 disabled={isLoading}
               />
             </div>
@@ -314,28 +314,15 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             )}
 
             <div className='pt-3 flex items-center justify-end gap-2.5'>
-              <button
-                type='button'
-                onClick={handleResetForm}
-                disabled={isLoading}
-                className='px-4 py-2 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink hover:bg-studio-surface-0 rounded-lg transition-colors cursor-pointer disabled:opacity-50'
-              >
+              <Button type='button' variant='ghost' onClick={handleResetForm} disabled={isLoading}>
                 {t('profile.changePasswordModal.cancel')}
-              </button>
-              <button
-                type='submit'
-                disabled={isLoading || isSuccess}
-                className='bg-studio-accent hover:bg-studio-accent-hover disabled:opacity-50 disabled:cursor-not-allowed text-black text-xs font-semibold py-2 px-5 rounded-lg shadow-sm transition-all cursor-pointer flex items-center gap-2'
-              >
-                {isLoading ? (
-                  <>
-                    <Spinner size='xs' className='text-current' />
-                    {t('profile.changePasswordModal.saving')}
-                  </>
-                ) : (
-                  t('profile.changePasswordModal.saveChanges')
-                )}
-              </button>
+              </Button>
+              <Button type='submit' variant='primary' disabled={isLoading || isSuccess}>
+                {isLoading && <Spinner size='xs' className='text-current' />}
+                {isLoading
+                  ? t('profile.changePasswordModal.saving')
+                  : t('profile.changePasswordModal.saveChanges')}
+              </Button>
             </div>
           </form>
         </div>

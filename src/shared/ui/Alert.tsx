@@ -52,9 +52,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       className={cn(
         'flex w-full gap-2.5 border text-studio-ink',
         'border-[color-mix(in_srgb,var(--c)_25%,transparent)] bg-[color-mix(in_srgb,var(--c)_6%,var(--studio-paper-pure))]',
-        strip
-          ? 'items-center px-4 py-1.5 text-[13px]'
-          : 'items-start rounded-[var(--studio-radius-md)] px-3 py-2.5',
+        strip ? 'items-center px-4 py-1.5 text-[13px]' : 'items-start px-3 py-2.5',
         className,
       )}
     >

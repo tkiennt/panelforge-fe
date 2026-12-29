@@ -353,6 +353,7 @@ export const ChapterProvenanceContent: React.FC<ChapterProvenanceContentProps> =
               {parentDrafts.map((parent) => (
                 <li key={parent.id}>
                   <Pressable
+                    type='button'
                     onClick={() => jumpToNode(parent.id)}
                     className='text-xs font-semibold text-studio-accent-text hover:underline cursor-pointer text-left break-words'
                   >
@@ -373,6 +374,7 @@ export const ChapterProvenanceContent: React.FC<ChapterProvenanceContentProps> =
               {draftInputs.map((inp) => (
                 <li key={inp.id}>
                   <Pressable
+                    type='button'
                     onClick={() => jumpToNode(inp.id)}
                     className='text-xs font-semibold text-studio-accent-text hover:underline cursor-pointer text-left break-words'
                   >
@@ -478,6 +480,7 @@ export const ChapterProvenanceContent: React.FC<ChapterProvenanceContentProps> =
               {snapshots.map((s) => (
                 <li key={s.id}>
                   <Pressable
+                    type='button'
                     aria-pressed={selectedSnap === s.id}
                     onClick={() => setSelectedSnap(s.id)}
                     className={cn(
@@ -547,7 +550,7 @@ export const ChapterProvenanceContent: React.FC<ChapterProvenanceContentProps> =
                     ))}
                   </dl>
                   <DataTable density='compact'>
-                    <thead>
+                    <thead className='border-b border-studio-ink text-left text-studio-ink-muted'>
                       <tr>
                         <th className='py-2 pr-3 font-semibold'>
                           {t('provenance.snapshots.colPage')}
@@ -648,7 +651,7 @@ export const ChapterProvenanceContent: React.FC<ChapterProvenanceContentProps> =
                     aria-label={t('provenance.report.selectRevisionAria')}
                     value={activeTraceId}
                     onChange={(e) => setTraceId(e.target.value)}
-                    className='h-10 w-full cursor-pointer truncate text-xs'
+                    className='h-10 cursor-pointer truncate rounded-none py-0 text-xs'
                   >
                     {filteredRevisions.map((r) => {
                       const kind = String(detail(r, 'kind') ?? 'Script');
@@ -874,6 +877,7 @@ export const ChapterProvenanceContent: React.FC<ChapterProvenanceContentProps> =
                               {trace.aiDownloadedDrafts.map((dl) => (
                                 <li key={dl.id} className='space-y-1'>
                                   <Pressable
+                                    type='button'
                                     onClick={() => jumpToNode(dl.id)}
                                     className='font-semibold text-studio-accent-text hover:underline cursor-pointer text-left'
                                   >
@@ -1001,6 +1005,7 @@ export const ChapterProvenanceContent: React.FC<ChapterProvenanceContentProps> =
                                 {t('provenance.report.previousVersionLabel')}
                               </span>
                               <Pressable
+                                type='button'
                                 onClick={() => setTraceId(trace.previousVersion!.id)}
                                 className='text-xs font-bold text-studio-accent-text hover:underline cursor-pointer truncate max-w-[180px]'
                                 title={trace.previousVersion.summary}

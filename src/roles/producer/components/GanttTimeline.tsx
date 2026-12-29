@@ -168,6 +168,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                     className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 max-sm:[&>button]:basis-full py-2.5 hover:bg-studio-hover'
                   >
                     <Pressable
+                      type='button'
                       onClick={() => onSelectChapter?.(series.id, chapter, phase)}
                       className='focus-ring flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 text-left'
                       title={chapterTitleText}
@@ -248,6 +249,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                     <span>{t('producer.schedule.seriesLoadError', 'Lỗi tải lịch chương')}</span>
                     {onRetry && (
                       <Pressable
+                        type='button'
                         onClick={onRetry}
                         className='focus-ring ml-2 inline-flex min-h-10 cursor-pointer items-center gap-1 border border-studio-line bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink hover:bg-studio-hover'
                       >
@@ -339,6 +341,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                         className='group grid grid-cols-[230px_1fr] items-center hover:bg-studio-hover'
                       >
                         <Pressable
+                          type='button'
                           onClick={() => onSelectChapter?.(series.id, chapter, phase)}
                           className='focus-ring flex cursor-pointer items-center gap-1.5 truncate px-1 py-1.5 text-left'
                           title={chapterTitleText}
@@ -386,6 +389,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                           {bounds && (
                             <>
                               <Pressable
+                                type='button'
                                 onClick={() => onSelectChapter?.(series.id, chapter, phase)}
                                 className='peer z-6 absolute inset-y-0 cursor-pointer bg-transparent'
                                 style={{
@@ -421,6 +425,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                   })}
                   {undatedCount > 0 && (
                     <Pressable
+                      type='button'
                       onClick={() => toggleUndated(series.id)}
                       aria-expanded={!hideUndated}
                       data-testid={`gantt-undated-toggle-${series.id}`}

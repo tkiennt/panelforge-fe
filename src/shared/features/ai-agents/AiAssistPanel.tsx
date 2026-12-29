@@ -29,7 +29,6 @@ import {
 import { SCRIPT_WORKING_COPY_CHANGED_EVENT } from '@/services/scriptLine.service';
 import type { AiWorkflowType } from '@/services/aiAgents.service';
 import { translate, useTranslation } from '@/lib/i18n';
-import { getAiQuotaError } from '@/lib/api-error';
 import { StepOutputView } from './StepOutputView';
 import { SuggestionCard } from './SuggestionCard';
 import { collectLines, formatMs, toAiReadingDirection } from './aiViewUtils';
@@ -255,8 +254,9 @@ function toUiError(e: unknown, fallback: string): UiError {
       };
     case 'FORBIDDEN':
       return { message: msg, lockAi: false };
+    case 'AI_TOKENS_EXHAUSTED':
+      return { message: translate('errors.AI_TOKENS_EXHAUSTED'), outOfTokens: true, lockAi: false };
     case 'AI_QUOTA_EXCEEDED':
-      return { ...getAiQuotaError(serverMsg), lockAi: false };
     case 'CONFLICT':
     case 'PAGE_APPROVED':
       return { message: msg, lockAi: false };

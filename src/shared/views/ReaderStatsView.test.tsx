@@ -177,7 +177,7 @@ describe('ReaderStatsView charts (BR-32)', () => {
     expect(await screen.findByText(/2\/3/)).toBeInTheDocument();
     expect(screen.getByText(/1 ph 30|1 min 30/)).toBeInTheDocument();
 
-    expect(screen.getAllByText('Mobile').length).toBeGreaterThan(1);
+    expect(screen.getByText(/33[.,]3\s?% · 66[.,]7\s?%/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Đánh giá|Rating/ }));
     expect(screen.getByText(/4[.,]5\/5 \(7\)/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'en' } });

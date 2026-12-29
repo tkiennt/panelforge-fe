@@ -962,6 +962,7 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
                     </Button>
                   ) : (
                     <Pressable
+                      type='button'
                       onClick={() => navigate(deskUrl(group.lot, firstPage))}
                       data-testid='author-work-open-desk'
                       className='focus-ring inline-flex min-h-10 cursor-pointer items-center gap-1 whitespace-nowrap px-1 text-xs font-semibold text-studio-ink hover:underline'
@@ -978,6 +979,7 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
       {doneItems.length > 0 && (
         <div className={cn(openGroups.length > 0 && 'border-t border-studio-line-soft')}>
           <Pressable
+            type='button'
             aria-expanded={doneOpen}
             onClick={() => setDoneOpen((v) => !v)}
             data-testid='author-work-done-toggle'

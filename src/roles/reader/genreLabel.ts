@@ -12,6 +12,7 @@ const GENRE_TERMS: ReadonlyArray<{ en: string; vi: string }> = [
   { en: 'Comedy', vi: 'Hài hước' },
   { en: 'Drama', vi: 'Chính kịch' },
   { en: 'Fantasy', vi: 'Kỳ ảo' },
+  { en: 'Food', vi: 'Ẩm thực' },
   { en: 'General', vi: 'Tổng hợp' },
   { en: 'Historical', vi: 'Lịch sử' },
   { en: 'Horror', vi: 'Kinh dị' },

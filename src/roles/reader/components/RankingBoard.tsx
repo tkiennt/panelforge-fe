@@ -22,6 +22,7 @@ import {
 import { SeriesCover } from '@/shared/components/SeriesCover';
 import { EmptyState, Skeleton } from '@/shared/ui';
 import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
+import { formatGenre } from '../genreLabel';
 import { FilterTabs } from './FilterTabs';
 import './ranking-board.css';
 
@@ -86,6 +87,7 @@ function Entry({
   featured,
   backTo,
   tr,
+  lang,
   originAuthorLabel,
   number,
   position,
@@ -94,6 +96,7 @@ function Entry({
   featured?: boolean;
   backTo: string;
   tr: Copy;
+  lang: string;
   originAuthorLabel: (name: string) => string;
   number: FormatNumber;
   position: FormatNumber;
@@ -115,6 +118,15 @@ function Entry({
     </span>
   );
   const movement = <Movement movement={entry.movement} tr={tr} number={number} />;
+  const genres = entry.genres.map((genre) => formatGenre(genre, lang));
+  const status = tr(entry.publicationStatus === 'COMPLETED' ? 'completed' : 'ongoing');
+  const detail = [
+    chapterName,
+    entry.entryType === 'chapter' ? chapter?.title : null,
+    entry.studioName,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   if (featured) {
     return (
@@ -137,7 +149,12 @@ function Entry({
           </span>
         </div>
         <div className='pf-rank-feature-body'>
-          <p className='pf-rank-feature-genres'>{entry.genres.join(' · ')}</p>
+          <p className='pf-rank-tags'>
+            <span>{status}</span>
+            {genres.map((genre) => (
+              <span key={genre}>{genre}</span>
+            ))}
+          </p>
           <h3>
             <Link to={target} state={state}>
               {entry.seriesTitle}
@@ -148,7 +165,7 @@ function Entry({
               {originAuthorLabel(entry.originAuthorName.trim())}
             </p>
           )}
-          {chapterName && <p className='pf-rank-secondary'>{chapterName}</p>}
+          {detail && <p className='pf-rank-secondary'>{detail}</p>}
           <div className='pf-rank-feature-footer'>
             <div className='pf-rank-feature-score'>
               {metric}
@@ -185,16 +202,12 @@ function Entry({
               {originAuthorLabel(entry.originAuthorName.trim())}
             </p>
           )}
-          <p className='pf-rank-secondary'>
-            {[chapterName, entry.entryType === 'chapter' ? chapter?.title : null, entry.studioName]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
+          <p className='pf-rank-secondary'>{detail}</p>
           <p className='pf-rank-row-tags'>
-            {entry.genres.map((genre) => (
+            {genres.map((genre) => (
               <span key={genre}>{genre}</span>
             ))}
-            <span>{tr(entry.publicationStatus === 'COMPLETED' ? 'completed' : 'ongoing')}</span>
+            <span>{status}</span>
           </p>
         </div>
         {metric}
@@ -301,7 +314,6 @@ export function RankingBoard() {
 
   const pages = rankings.data?.pages ?? [];
   const firstPage = pages[0];
-  const podium = firstPage?.items.slice(0, 3) ?? [];
   const entries = Array.from(
     new Map(
       pages
@@ -309,6 +321,9 @@ export function RankingBoard() {
         .map((entry) => [entry.chapterId ?? entry.seriesId, entry] as const),
     ).values(),
   );
+  // Ba hạng đầu đã có khung riêng, danh sách bên dưới đi tiếp từ hạng 4.
+  const podium = entries.slice(0, 3);
+  const rest = entries.slice(3);
 
   const dateOptions: Intl.DateTimeFormatOptions = {
     dateStyle: 'medium',
@@ -383,11 +398,11 @@ export function RankingBoard() {
             <option value=''>{tr('allGenres')}</option>
             {genres.data?.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name}
+                {formatGenre(item.name, lang)}
               </option>
             ))}
             {genre && !genres.data?.some((item) => item.id === genre) && (
-              <option value={genre}>{genre}</option>
+              <option value={genre}>{formatGenre(genre, lang)}</option>
             )}
           </select>
         </label>
@@ -403,9 +418,16 @@ export function RankingBoard() {
       )}
       {podium.length > 0 && (
         <section aria-labelledby='ranking-podium-title'>
-          <h2 id='ranking-podium-title' className='pf-rank-section-title'>
-            {tr('featured')}
-          </h2>
+          <div className='pf-rank-detail-heading'>
+            <h2 id='ranking-podium-title' className='pf-rank-section-title'>
+              {tr('featured')}
+            </h2>
+            {firstPage && (
+              <p className='pf-rank-secondary'>
+                {tr('updated', { date: timestamp(new Date(firstPage.generatedAt)) })}
+              </p>
+            )}
+          </div>
           <ol className='pf-rank-podium' data-count={podium.length}>
             {podium.map((entry) => (
               <Entry
@@ -414,6 +436,7 @@ export function RankingBoard() {
                 featured
                 backTo={backTo}
                 tr={tr}
+                lang={lang}
                 originAuthorLabel={originAuthorLabel}
                 number={number}
                 position={position}
@@ -432,14 +455,14 @@ export function RankingBoard() {
       )}
       {stats && (
         <section className='pf-rank-overview' aria-label={tr('overview')}>
-          <p>
-            {stats.isPlatformWide
-              ? tr('platformScope')
-              : tr('genreScope', { genre: stats.genre ?? genre })}
-          </p>
           <dl>
             <div>
               <dt>{tr('totalReads')}</dt>
+              <dd className='pf-rank-scope'>
+                {stats.isPlatformWide
+                  ? tr('platformScope')
+                  : tr('genreScope', { genre: formatGenre(stats.genre ?? genre, lang) })}
+              </dd>
               <dd>{number(stats.totalReads)}</dd>
             </div>
             <div>
@@ -459,218 +482,222 @@ export function RankingBoard() {
       )}
       {overview.isError && !stats && !rankings.isError && sideError(() => void overview.refetch())}
 
-      <div className='pf-rank-columns'>
-        <div className='pf-rank-main'>
-          <section aria-labelledby='ranking-detail-title' aria-busy={rankings.isPending}>
-            <div className='pf-rank-detail-heading'>
-              <h2 id='ranking-detail-title' className='pf-rank-section-title'>
-                {tr('detailed')}
-              </h2>
-              {firstPage && (
-                <p className='pf-rank-secondary'>
-                  {tr('updated', { date: timestamp(new Date(firstPage.generatedAt)) })}
-                </p>
-              )}
-            </div>
-            {rankings.isPending && (
-              <div className='pf-rank-list pf-rank-list-skeleton'>
-                <span role='status' className='sr-only'>
-                  {tr('loading')}
-                </span>
-                {[0, 1, 2, 3].map((index) => (
-                  <div key={index} aria-hidden='true'>
-                    <Skeleton className='h-16 w-12 rounded-md' />
-                    <Skeleton className='h-4 w-1/2 rounded-sm' />
-                    <Skeleton className='ml-auto h-4 w-12 rounded-sm' />
-                  </div>
-                ))}
-              </div>
-            )}
-            {!firstPage && rankings.isError && (
-              <EmptyState
-                icon={<Trophy />}
-                title={tr('error')}
-                description={tr('errorDetail')}
-                action={retry(() => void rankings.refetch())}
-              />
-            )}
-            {firstPage && firstPage.totalCount === 0 && (
-              <EmptyState
-                icon={<Trophy />}
-                title={tr('emptyTitle')}
-                description={tr(genre ? 'emptyGenre' : 'emptyPeriod')}
-                action={
-                  filtered ? (
-                    <button className='pf-rank-button' type='button' onClick={resetFilters}>
-                      {tr('reset')}
-                    </button>
-                  ) : undefined
-                }
-              />
-            )}
-            {entries.length > 0 && (
-              <>
-                <ol className='pf-rank-list'>
-                  {entries.map((entry) => (
-                    <Entry
-                      key={entry.chapterId ?? entry.seriesId}
-                      entry={entry}
-                      backTo={backTo}
-                      tr={tr}
-                      originAuthorLabel={originAuthorLabel}
-                      number={number}
-                      position={position}
-                    />
-                  ))}
-                </ol>
-                <div className='pf-rank-list-footer'>
-                  <p aria-live='polite'>
-                    {tr('showing', {
-                      shown: number(entries.length),
-                      total: number(firstPage?.totalCount ?? entries.length),
-                    })}
-                  </p>
-                  {rankings.isFetchNextPageError && <p role='alert'>{tr('loadMoreError')}</p>}
-                  {rankings.hasNextPage && (
-                    <button
-                      className='pf-rank-button'
-                      type='button'
-                      disabled={rankings.isFetching}
-                      onClick={() => void rankings.fetchNextPage({ cancelRefetch: false })}
-                    >
-                      {tr(
-                        rankings.isFetchingNextPage
-                          ? 'loading'
-                          : rankings.isFetchNextPageError
-                            ? 'retry'
-                            : 'loadMore',
-                      )}
-                    </button>
-                  )}
+      {(rest.length > 0 || !podium.length) && (
+        <section
+          className='pf-rank-detail'
+          aria-labelledby='ranking-detail-title'
+          aria-busy={rankings.isPending}
+        >
+          <div className='pf-rank-detail-heading'>
+            <h2 id='ranking-detail-title' className='pf-rank-section-title'>
+              {tr('detailed')}
+            </h2>
+          </div>
+          {rankings.isPending && (
+            <div className='pf-rank-list pf-rank-list-skeleton'>
+              <span role='status' className='sr-only'>
+                {tr('loading')}
+              </span>
+              {[0, 1, 2, 3].map((index) => (
+                <div key={index} aria-hidden='true'>
+                  <Skeleton className='h-16 w-12 rounded-md' />
+                  <Skeleton className='h-4 w-1/2 rounded-sm' />
+                  <Skeleton className='ml-auto h-4 w-12 rounded-sm' />
                 </div>
-              </>
-            )}
-          </section>
-
-          <section className='pf-rank-method'>
-            <Info aria-hidden='true' size={20} />
-            <div>
-              <h2>{tr('methodTitle')}</h2>
-              <p>{tr('method')}</p>
-              <p>{tr('periodNote', { period: displayPeriod })}</p>
-              <p>
-                {tr(
-                  period === 'all'
-                    ? 'movementAll'
-                    : firstPage?.movementUnavailableReason === 'INSUFFICIENT_HISTORY'
-                      ? 'movementHistory'
-                      : 'movementNote',
-                )}
-              </p>
+              ))}
             </div>
-          </section>
-        </div>
-
-        <aside className='pf-rank-side' aria-label={tr('discover')}>
-          <SidebarPanel title={tr('trending')} icon={<Flame aria-hidden='true' />}>
-            <p className='pf-rank-secondary'>{tr('trendingWindow')}</p>
-            {trending.isPending && <SideSkeleton />}
-            {trending.isError && !trending.data && sideError(() => void trending.refetch())}
-            {trending.data &&
-              (trending.data.items.length ? (
-                <ol className='pf-rank-side-list'>
-                  {trending.data.items.map((item) => (
-                    <li key={item.seriesId}>
-                      <Link
-                        to={catalogSeriesPath(item.seriesId)}
-                        state={state}
-                        className='pf-rank-side-row group'
-                      >
-                        <span className='pf-rank-side-position'>{position(item.rank)}</span>
-                        <SeriesCover
-                          title={item.seriesTitle}
-                          coverUrl={item.seriesCoverUrl}
-                          className='pf-rank-side-cover'
-                        />
-                        <span className='pf-rank-side-copy'>
-                          <strong>{item.seriesTitle}</strong>
-                          {item.originAuthorName?.trim() && (
-                            <span className='pf-rank-secondary text-xs'>
-                              {originAuthorLabel(item.originAuthorName.trim())}
-                            </span>
-                          )}
-                          <span className='pf-rank-secondary'>{item.genres.join(' · ')}</span>
-                        </span>
-                        <span
-                          className='pf-rank-movement'
-                          data-state='UP'
-                          title={tr('growth', { count: number(item.growth) })}
-                        >
-                          <ArrowUp size={14} aria-hidden='true' />
-                          {item.growthPercent === null
-                            ? number(item.growth)
-                            : percent(item.growthPercent / 100)}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className='pf-rank-note'>
-                  {tr(trending.data.available ? 'trendingEmpty' : 'trendingUnavailable')}
+          )}
+          {!firstPage && rankings.isError && (
+            <EmptyState
+              icon={<Trophy />}
+              title={tr('error')}
+              description={tr('errorDetail')}
+              action={retry(() => void rankings.refetch())}
+            />
+          )}
+          {firstPage && firstPage.totalCount === 0 && (
+            <EmptyState
+              icon={<Trophy />}
+              title={tr('emptyTitle')}
+              description={tr(genre ? 'emptyGenre' : 'emptyPeriod')}
+              action={
+                filtered ? (
+                  <button className='pf-rank-button' type='button' onClick={resetFilters}>
+                    {tr('reset')}
+                  </button>
+                ) : undefined
+              }
+            />
+          )}
+          {rest.length > 0 && (
+            <>
+              <ol className='pf-rank-list'>
+                {rest.map((entry) => (
+                  <Entry
+                    key={entry.chapterId ?? entry.seriesId}
+                    entry={entry}
+                    backTo={backTo}
+                    tr={tr}
+                    lang={lang}
+                    originAuthorLabel={originAuthorLabel}
+                    number={number}
+                    position={position}
+                  />
+                ))}
+              </ol>
+              <div className='pf-rank-list-footer'>
+                <p aria-live='polite'>
+                  {tr('showing', {
+                    shown: number(entries.length),
+                    total: number(firstPage?.totalCount ?? entries.length),
+                  })}
                 </p>
-              ))}
-          </SidebarPanel>
-
-          <SidebarPanel title={tr('recent')} icon={<BookOpen aria-hidden='true' />}>
-            {recent.isPending && <SideSkeleton />}
-            {recent.isError && !recent.data && sideError(() => void recent.refetch())}
-            {recent.data &&
-              (recent.data.length ? (
-                <ul className='pf-rank-side-list'>
-                  {recent.data.map((item) => (
-                    <li key={item.seriesId}>
-                      <Link
-                        to={catalogReadPath(item.latestChapter.chapterId)}
-                        state={state}
-                        className='pf-rank-side-row group'
-                      >
-                        <SeriesCover
-                          title={item.seriesTitle}
-                          coverUrl={item.latestChapterCoverUrl ?? item.seriesCoverUrl}
-                          className='pf-rank-side-cover'
-                        />
-                        <span className='pf-rank-side-copy'>
-                          <strong>{item.seriesTitle}</strong>
-                          {item.originAuthorName?.trim() && (
-                            <span className='pf-rank-secondary text-xs'>
-                              {originAuthorLabel(item.originAuthorName.trim())}
-                            </span>
-                          )}
-                          <span className='pf-rank-secondary'>
-                            {tr('chapter', { number: number(item.latestChapter.chapterNumber) })}
-                            {item.latestChapter.publishedAt && (
-                              <>
-                                {' '}
-                                ·{' '}
-                                <time dateTime={item.latestChapter.publishedAt}>
-                                  {date(new Date(item.latestChapter.publishedAt))}
-                                </time>
-                              </>
-                            )}
+                {rankings.isFetchNextPageError && <p role='alert'>{tr('loadMoreError')}</p>}
+                {rankings.hasNextPage && (
+                  <button
+                    className='pf-rank-button'
+                    type='button'
+                    disabled={rankings.isFetching}
+                    onClick={() => void rankings.fetchNextPage({ cancelRefetch: false })}
+                  >
+                    {tr(
+                      rankings.isFetchingNextPage
+                        ? 'loading'
+                        : rankings.isFetchNextPageError
+                          ? 'retry'
+                          : 'loadMore',
+                    )}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+      <aside
+        className='pf-rank-side'
+        data-trending={trending.data?.items.length === 0 ? 'empty' : undefined}
+        aria-label={tr('discover')}
+      >
+        <SidebarPanel title={tr('trending')} icon={<Flame aria-hidden='true' />}>
+          <p className='pf-rank-secondary'>{tr('trendingWindow')}</p>
+          {trending.isPending && <SideSkeleton />}
+          {trending.isError && !trending.data && sideError(() => void trending.refetch())}
+          {trending.data &&
+            (trending.data.items.length ? (
+              <ol className='pf-rank-side-list'>
+                {trending.data.items.map((item) => (
+                  <li key={item.seriesId}>
+                    <Link
+                      to={catalogSeriesPath(item.seriesId)}
+                      state={state}
+                      className='pf-rank-side-row group'
+                    >
+                      <span className='pf-rank-side-position'>{position(item.rank)}</span>
+                      <SeriesCover
+                        title={item.seriesTitle}
+                        coverUrl={item.seriesCoverUrl}
+                        className='pf-rank-side-cover'
+                      />
+                      <span className='pf-rank-side-copy'>
+                        <strong>{item.seriesTitle}</strong>
+                        {item.originAuthorName?.trim() && (
+                          <span className='pf-rank-secondary text-xs'>
+                            {originAuthorLabel(item.originAuthorName.trim())}
                           </span>
+                        )}
+                        <span className='pf-rank-secondary'>
+                          {item.genres.map((g) => formatGenre(g, lang)).join(' · ')}
                         </span>
-                        <ChevronRight size={16} aria-hidden='true' />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className='pf-rank-note'>{tr('recentEmpty')}</p>
-              ))}
-          </SidebarPanel>
-        </aside>
-      </div>
+                      </span>
+                      <span
+                        className='pf-rank-movement'
+                        data-state='UP'
+                        title={tr('growth', { count: number(item.growth) })}
+                      >
+                        <ArrowUp size={14} aria-hidden='true' />
+                        {item.growthPercent === null
+                          ? number(item.growth)
+                          : percent(item.growthPercent / 100)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className='pf-rank-note'>
+                {tr(trending.data.available ? 'trendingEmpty' : 'trendingUnavailable')}
+              </p>
+            ))}
+        </SidebarPanel>
+
+        <SidebarPanel title={tr('recent')} icon={<BookOpen aria-hidden='true' />}>
+          {recent.isPending && <SideSkeleton />}
+          {recent.isError && !recent.data && sideError(() => void recent.refetch())}
+          {recent.data &&
+            (recent.data.length ? (
+              <ul className='pf-rank-side-list'>
+                {recent.data.map((item) => (
+                  <li key={item.seriesId}>
+                    <Link
+                      to={catalogReadPath(item.latestChapter.chapterId)}
+                      state={state}
+                      className='pf-rank-side-row group'
+                    >
+                      <SeriesCover
+                        title={item.seriesTitle}
+                        coverUrl={item.latestChapterCoverUrl ?? item.seriesCoverUrl}
+                        className='pf-rank-side-cover'
+                      />
+                      <span className='pf-rank-side-copy'>
+                        <strong>{item.seriesTitle}</strong>
+                        {item.originAuthorName?.trim() && (
+                          <span className='pf-rank-secondary text-xs'>
+                            {originAuthorLabel(item.originAuthorName.trim())}
+                          </span>
+                        )}
+                        <span className='pf-rank-secondary'>
+                          {tr('chapter', { number: number(item.latestChapter.chapterNumber) })}
+                          {item.latestChapter.publishedAt && (
+                            <>
+                              {' '}
+                              ·{' '}
+                              <time dateTime={item.latestChapter.publishedAt}>
+                                {date(new Date(item.latestChapter.publishedAt))}
+                              </time>
+                            </>
+                          )}
+                        </span>
+                      </span>
+                      <ChevronRight size={16} aria-hidden='true' />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className='pf-rank-note'>{tr('recentEmpty')}</p>
+            ))}
+        </SidebarPanel>
+      </aside>
+      <details className='pf-rank-method'>
+        <summary>
+          <Info aria-hidden='true' size={20} />
+          {tr('methodTitle')}
+        </summary>
+        <div>
+          <p>{tr('method')}</p>
+          <p>{tr('periodNote', { period: displayPeriod })}</p>
+          <p>
+            {tr(
+              period === 'all'
+                ? 'movementAll'
+                : firstPage?.movementUnavailableReason === 'INSUFFICIENT_HISTORY'
+                  ? 'movementHistory'
+                  : 'movementNote',
+            )}
+          </p>
+        </div>
+      </details>
     </div>
   );
 }

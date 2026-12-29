@@ -3,8 +3,11 @@
    đặt cùng tên token dưới :root[data-kit='<tên>'] và :root[data-kit='<tên>'][data-theme='dark'].
    Màn và component chỉ đọc --studio-* (qua class studio-*), không đọc giá trị trong file này.
    Danh sách token mọi bộ phải có: kitContract.test.ts. */
-/* .pf-paper-light: vùng trang truyện/canvas luôn là giấy trắng, giữ bảng màu sáng cả khi app ở dark mode. */
+/* .pf-paper-light: vùng trang truyện/canvas luôn là giấy trắng, giữ bảng màu sáng cả khi app ở dark mode.
+   Khu độc giả luôn sáng; đặt ở :root để cả hộp thoại portal ra <body> cũng sáng theo. */
 :root,
+:root:root:has([data-catalog='true']),
+:root:root:has(.pf-chapter-reader),
 .pf-paper-light {
   /* --- INK (Mực than & văn bản) --- */
   --studio-ink: #1c1917;

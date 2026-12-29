@@ -132,7 +132,7 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
 
   it('không mở báo cáo Studio từ URL Admin cũ', () => {
     renderAt('/admin?tab=analytics');
-    expect(screen.queryByText('Độc giả & doanh thu (360°)')).not.toBeInTheDocument();
+    expect(screen.queryByText('Thống kê độc giả')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument();
   });
 

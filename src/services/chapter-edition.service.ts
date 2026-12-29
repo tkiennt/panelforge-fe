@@ -321,6 +321,7 @@ function extractError(err: any, defaultMsg: string): string {
   if (workConflict) return workConflict;
   if (code === 'AI_QUOTA_EXCEEDED')
     return getAiQuotaError(err.response?.data?.error || err.response?.data?.message).message;
+  if (code === 'AI_TOKENS_EXHAUSTED') return translate('errors.AI_TOKENS_EXHAUSTED');
   if (code === 'AI_DISABLED') return translate('production.lettererTranslate.aiDisabled');
   if (code === 'AI_NOT_CONFIGURED') return translate('production.lettererTranslate.aiNotReady');
   if (code === 'AI_PROVIDERS_UNAVAILABLE' || code === 'AI_UNAVAILABLE')

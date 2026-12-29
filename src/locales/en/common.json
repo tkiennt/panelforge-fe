@@ -501,5 +501,12 @@
     "noMatch": "No matches",
     "toggle": "Show options",
     "clear": "Clear selection"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This address does not exist or has changed. Check the link, or continue from here.",
+    "studio": "Back to Studio",
+    "catalog": "Browse series",
+    "home": "Home"
   }
 }

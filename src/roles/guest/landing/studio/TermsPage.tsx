@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { BrandMark } from '@/shared/components/BrandMark';
-import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
+import './terms-page.css';
 
 /** Thứ tự mục và số đoạn của từng mục; nội dung ở landing.portal.terms.sections.* (vi/en). */
 const SECTIONS = [
@@ -21,96 +20,112 @@ const SECTIONS = [
 
 const UPDATED_AT = new Date(2026, 10, 30);
 
+/** Mục đang đọc: mục cuối cùng có tiêu đề đã lên tới 1/3 trên của màn hình. */
+function useActiveSection() {
+  const [active, setActive] = useState<string>(SECTIONS[0][0]);
+  useEffect(() => {
+    const update = () => {
+      const line = window.innerHeight / 3;
+      const atEnd =
+        window.scrollY > 0 &&
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const passed = SECTIONS.filter(([key]) => {
+        const el = document.getElementById(`terms-${key}`);
+        return el && el.getBoundingClientRect().top <= line;
+      });
+      setActive((atEnd ? SECTIONS : passed).at(-1)?.[0] ?? SECTIONS[0][0]);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+  return active;
+}
+
 /** Trang Điều khoản sử dụng công khai (/terms), soạn theo đúng những gì Ví, mở khóa chương và gói Studio đang làm. */
-export const TermsPage: React.FC = () => {
+export function TermsPage() {
   const { t, lang } = useTranslation('landing');
+  const active = useActiveSection();
   const updated = useMemo(
     () => new Intl.DateTimeFormat(lang, { dateStyle: 'long' }).format(UPDATED_AT),
     [lang],
   );
 
   useEffect(() => {
+    const previous = document.title;
     document.title = t('portal.terms.metaTitle');
+    return () => {
+      document.title = previous;
+    };
   }, [t]);
 
+  // Vào từ chân trang khác thì về đầu trang; mở thẳng /terms#terms-… thì tới đúng mục (trang tải lười nên trình duyệt không tự cuộn).
+  useEffect(() => {
+    const section = document.getElementById(window.location.hash.slice(1));
+    if (section) section.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, []);
+
+  const contents = (
+    <ol>
+      {SECTIONS.map(([key], i) => (
+        <li key={key}>
+          <a
+            href={`#terms-${key}`}
+            aria-current={active === key ? 'location' : undefined}
+            onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}
+          >
+            <span aria-hidden='true'>{i + 1}</span>
+            {t(`portal.terms.sections.${key}.title`)}
+          </a>
+        </li>
+      ))}
+    </ol>
+  );
+
   return (
-    <div className='min-h-screen bg-studio-canvas text-studio-ink'>
-      <header className='sticky top-0 z-10 border-b border-studio-line-soft bg-studio-paper-warm'>
-        <div className='mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6'>
-          <Link to='/' className='inline-flex items-center gap-2.5' aria-label='PanelForge'>
-            <BrandMark size={28} className='shrink-0' />
-            <span className='pf-wordmark'>PanelForge</span>
-          </Link>
-          <div className='flex items-center gap-3'>
-            <LanguageSwitcher />
-            <Link
-              to='/'
-              className='inline-flex items-center gap-1.5 text-sm font-semibold text-studio-ink-muted hover:text-studio-ink focus-visible:underline underline-offset-4'
-            >
-              <ArrowLeft className='w-4 h-4' aria-hidden='true' />
-              {t('portal.terms.back')}
-            </Link>
-          </div>
-        </div>
+    <main className='pf-terms pf-reader-frame'>
+      <header>
+        <h1>
+          <span>{t('portal.terms.title')}</span>
+        </h1>
+        <p className='terms-intro'>{t('portal.terms.intro')}</p>
+        <p className='terms-date'>{t('portal.terms.updated', { date: updated })}</p>
       </header>
 
-      <main className='mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[220px_1fr] lg:py-16'>
-        <nav aria-label={t('portal.terms.tocTitle')} className='hidden lg:block'>
-          <div className='sticky top-24'>
-            <p className='mb-3 text-sm font-semibold text-studio-ink-subtle'>
-              {t('portal.terms.tocTitle')}
-            </p>
-            <ol className='space-y-2 text-sm'>
-              {SECTIONS.map(([key], i) => (
-                <li key={key}>
-                  <a
-                    href={`#terms-${key}`}
-                    className='flex gap-2 text-studio-ink-muted hover:text-studio-ink focus-visible:underline underline-offset-4'
-                  >
-                    <span className='font-mono text-xs text-studio-ink-subtle pt-0.5'>
-                      {i + 1}.
-                    </span>
-                    {t(`portal.terms.sections.${key}.title`)}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </div>
+      <div className='terms-body'>
+        <nav className='terms-side' aria-label={t('portal.terms.tocTitle')}>
+          <h2>{t('portal.terms.tocTitle')}</h2>
+          {contents}
         </nav>
+        <details className='terms-fold'>
+          <summary>
+            {t('portal.terms.tocTitle')}
+            <ChevronDown aria-hidden='true' />
+          </summary>
+          <nav aria-label={t('portal.terms.tocTitle')}>{contents}</nav>
+        </details>
 
-        <article className='max-w-3xl'>
-          <h1 className='font-serif text-4xl font-bold leading-tight sm:text-5xl'>
-            {t('portal.terms.title')}
-          </h1>
-          <p className='mt-3 font-mono text-xs text-studio-ink-subtle'>
-            {t('portal.terms.updated', { date: updated })}
-          </p>
-          <p className='mt-6 text-base leading-relaxed text-studio-ink-muted [text-wrap:pretty]'>
-            {t('portal.terms.intro')}
-          </p>
-
-          <div className='mt-10 space-y-10'>
-            {SECTIONS.map(([key, count], i) => (
-              <section
-                key={key}
-                id={`terms-${key}`}
-                aria-labelledby={`terms-${key}-title`}
-                className='scroll-mt-24 border-t border-studio-line-soft pt-6'
-              >
-                <h2 id={`terms-${key}-title`} className='font-serif text-2xl font-bold'>
-                  <span className='mr-2 font-mono text-base text-studio-ink-subtle'>{i + 1}.</span>
-                  {t(`portal.terms.sections.${key}.title`)}
-                </h2>
-                <div className='mt-3 space-y-3 text-[15px] leading-relaxed text-studio-ink-muted'>
-                  {Array.from({ length: count }, (_, p) => (
-                    <p key={p}>{t(`portal.terms.sections.${key}.p${p + 1}`)}</p>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
+        <article>
+          {SECTIONS.map(([key, count], i) => (
+            <section key={key} id={`terms-${key}`} aria-labelledby={`terms-${key}-title`}>
+              <span className='terms-number' aria-hidden='true'>
+                {i + 1}
+              </span>
+              <div>
+                <h2 id={`terms-${key}-title`}>{t(`portal.terms.sections.${key}.title`)}</h2>
+                {Array.from({ length: count }, (_, p) => (
+                  <p key={p}>{t(`portal.terms.sections.${key}.p${p + 1}`)}</p>
+                ))}
+              </div>
+            </section>
+          ))}
         </article>
-      </main>
-    </div>
+      </div>
+    </main>
   );
-};
+}

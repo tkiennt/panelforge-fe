@@ -26,7 +26,7 @@ import {
 import { BrandMark } from '@/shared/components/BrandMark';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { RouteFallback } from '@/shared/components/RouteFallback';
-import { CountChip } from '@/shared/ui';
+import { CountChip, Pressable } from '@/shared/ui';
 import { Button } from '@/shared/ui/Button';
 import { Spinner } from '@/shared/ui/Spinner';
 import { FocusResubmitControl } from './FocusResubmitControl';
@@ -60,7 +60,6 @@ import {
   type FocusHeaderConfig,
   type FocusHeaderContextValue,
 } from './focusHeaderContext';
-import { Pressable } from '@/shared/ui/Pressable';
 
 export type { FocusChapterOption, FocusHeaderConfig, FocusStageItem } from './focusHeaderContext';
 export { useFocusHeaderContext };
@@ -240,6 +239,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
   const submitButton = headerConfig?.onSubmitStage && (
     <div className={resubmitPrimary ? 'flex w-full' : 'inline-flex items-center gap-2 shrink-0'}>
       <Pressable
+        type='button'
         onClick={() => {
           if (resubmitPrimary) safeHidePopover(stageMenuRef.current);
           headerConfig.onSubmitStage?.();
@@ -511,6 +511,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                   )}
                   {isClickable ? (
                     <Pressable
+                      type='button'
                       onClick={() => onSelectStage(idx)}
                       role='listitem'
                       data-testid={`focus-stage-step-${idx}`}
@@ -584,7 +585,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
         {showWithdrawBtn && withdrawInMenu && (
           <div className={artistDesk ? 'order-last shrink-0' : 'shrink-0'}>
-            <button
+            <Pressable
               ref={stageMenuTriggerRef}
               type='button'
               data-testid='focus-stage-menu-btn'
@@ -601,7 +602,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               }
             >
               <MoreHorizontal className='w-4 h-4' aria-hidden='true' />
-            </button>
+            </Pressable>
             <div
               ref={stageMenuRef}
               id={stageMenuId}
@@ -635,7 +636,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                     !isStageFlowCompleted &&
                     submitButton}
                   {showFocusControls && onEnterFocusMode && (
-                    <button
+                    <Pressable
                       type='button'
                       className='focus-ring flex w-full items-center gap-2 px-3 text-xs font-medium hover:bg-studio-hover cursor-pointer'
                       data-testid='focus-zen-toggle-btn'
@@ -643,11 +644,11 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                     >
                       <Maximize2 className='size-4' aria-hidden='true' />
                       {t('navigation.focus.zenModeBtn')}
-                    </button>
+                    </Pressable>
                   )}
                 </>
               )}
-              <button
+              <Pressable
                 type='button'
                 onClick={canWithdraw ? runWithdrawFromMenu : undefined}
                 disabled={Boolean(headerConfig?.isWithdrawingStage) || !canWithdraw}
@@ -670,7 +671,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                     ? t('navigation.focus.withdrawing')
                     : headerConfig?.withdrawButtonLabel || t('navigation.focus.withdrawBtn')}
                 </span>
-              </button>
+              </Pressable>
               {artistDesk && (
                 <div className='border-t border-studio-line-soft px-3 pt-2 pb-1'>
                   <LanguageSwitcher />
@@ -681,7 +682,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
         )}
 
         {showWithdrawBtn && !withdrawInMenu && (
-          <button
+          <Pressable
             type='button'
             onClick={canWithdraw ? headerConfig?.onWithdrawStage : undefined}
             disabled={Boolean(headerConfig?.isWithdrawingStage) || !canWithdraw}
@@ -700,7 +701,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                 ? t('navigation.focus.withdrawing')
                 : headerConfig?.withdrawButtonLabel || t('navigation.focus.withdrawBtn')}
             </span>
-          </button>
+          </Pressable>
         )}
 
         {artistDesk ? (
@@ -778,7 +779,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
           !(artistDesk && showWithdrawBtn && withdrawInMenu) &&
           showFocusControls &&
           onEnterFocusMode && (
-            <button
+            <Pressable
               type='button'
               onClick={onEnterFocusMode}
               title={t('navigation.focus.zenModeTooltip')}
@@ -792,7 +793,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               <Maximize2 className='w-3.5 h-3.5 text-studio-ink-subtle' />
               <span className='hidden 2xl:inline'>{t('navigation.focus.zenModeBtn')}</span>
               <span className='sr-only 2xl:hidden'>{t('navigation.focus.zenModeBtn')}</span>
-            </button>
+            </Pressable>
           )}
       </div>
     </header>
@@ -1089,7 +1090,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             data-testid='focus-zen-pill'
             className='absolute top-3 right-4 z-50 animate-in fade-in zoom-in-95 duration-200'
           >
-            <button
+            <Pressable
               type='button'
               onClick={() => setIsZenMode(false)}
               className='flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-studio-paper-pure border border-studio-line-soft text-xs text-studio-ink hover:bg-studio-paper-warm shadow-md cursor-pointer transition-all active:scale-95'
@@ -1097,7 +1098,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             >
               <Minimize2 className='w-3.5 h-3.5 text-studio-accent-text' />
               <span className='font-semibold'>{t('navigation.focus.exitZenBtn')}</span>
-            </button>
+            </Pressable>
           </div>
         ) : (
           <AppShellSidebar

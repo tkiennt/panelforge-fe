@@ -570,10 +570,10 @@ describe('AiAssistPanel (Writer · Script)', () => {
     expect(screen.getByTestId('ai-run-btn')).toBeDisabled();
   });
 
-  it('429 AI_QUOTA_EXCEEDED: báo hết token, chủ Studio có nút Mua token, không khoá hẳn', async () => {
+  it('429 AI_TOKENS_EXHAUSTED: báo hết token, chủ Studio có nút Mua token, không khoá hẳn', async () => {
     localStorage.setItem('activeWorkspace', JSON.stringify({ id: 'w1', isOwner: true }));
     vi.spyOn(aiAgentsService, 'runWorkflow').mockRejectedValue(
-      new AiApiError('Studio đã hết token AI.', 'AI_QUOTA_EXCEEDED', 429),
+      new AiApiError('Studio đã hết token AI.', 'AI_TOKENS_EXHAUSTED', 429),
     );
     renderPanel();
     await screen.findByLabelText('Brief');

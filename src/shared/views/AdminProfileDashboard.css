@@ -408,7 +408,7 @@
   gap: 0.65rem;
   padding: 0.75rem;
   border: 1px solid var(--studio-line);
-  border-radius: var(--studio-radius-sm);
+  border-radius: 0;
   background: var(--studio-surface-2);
 }
 

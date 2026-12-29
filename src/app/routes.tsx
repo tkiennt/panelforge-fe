@@ -40,6 +40,7 @@ import {
 import { readerPathFor } from './readerAccount';
 import type { PendingInvitation } from '@/shared/views/WorkspaceShelfSections';
 import { ReaderLayout } from '@/roles/reader/layout/ReaderLayout';
+import { NotFoundView } from './NotFoundView';
 import { getRoleDefaultPath } from '@/roles/roles';
 import {
   buildLettererDeskUrl,
@@ -850,7 +851,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           }
         />
 
-        <Route path='/terms' element={<TermsPage />} />
+        <Route element={readerLayoutElement}>
+          <Route path='/terms' element={<TermsPage />} />
+        </Route>
 
         <Route
           path='/login'
@@ -981,7 +984,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               </PrivateRoute>
             }
           />
-          <Route path='*' element={<Navigate to='/catalog' replace />} />
         </Route>
 
         <Route
@@ -993,16 +995,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             </PrivateRoute>
           }
         >
-          {/* D12: kho tài nguyên Producer (dung lượng + token mua một lần) chia cho từng Studio */}
-          <Route
-            path='workspaces/resources'
-            element={
-              <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-studio-canvas'>
-                <StudioResourcesView />
-              </div>
-            }
-          />
-
           <Route
             element={
               <AppShell
@@ -1039,6 +1031,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 )
               }
             />
+            {/* D12: kho tài nguyên Producer (dung lượng + token mua một lần) chia cho từng Studio */}
+            <Route path='workspaces/resources' element={<StudioResourcesView />} />
             {/* UIQ-11q: việc của tôi xuyên mọi Studio */}
             <Route path='my-work' element={<AccountMyWork />} />
             <Route path='writer' element={<WriterDashboardView />} />
@@ -1766,8 +1760,18 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               </Route>
             </Route>
           </Route>
+        </Route>
 
-          <Route path='*' element={<Navigate to={defaultRedirectPath} replace />} />
+        {/* Mọi địa chỉ lạ, kể cả khi chưa đăng nhập: nói rõ thay vì lặng lẽ chuyển trang. */}
+        <Route element={readerLayoutElement}>
+          <Route
+            path='*'
+            element={
+              <NotFoundView
+                studioPath={isAuthenticated && isReader === false ? studioPath : undefined}
+              />
+            }
+          />
         </Route>
       </Routes>
     </Suspense>

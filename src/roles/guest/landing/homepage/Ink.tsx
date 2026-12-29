@@ -10,7 +10,7 @@ const art = {
   focusable: false,
 } as const;
 
-/** Vệt cọ cam làm nền nút. Nút mực đen cháy cam là `WetInkButton`. */
+/** Vệt cọ cam dùng chung. Chỉ nút Studio ở hero dùng `WetInkButton`. */
 export function InkBrush() {
   return (
     <svg {...art} viewBox='0 0 200 56'>

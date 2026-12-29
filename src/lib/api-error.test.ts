@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import axios from 'axios';
-import { getAiQuotaError, getApiErrorMessage, isPageApprovedError } from './api-error';
+import { isStaleDataError, getApiErrorMessage, isPageApprovedError } from './api-error';
 
 describe('getApiErrorMessage utility', () => {
   it('dịch mã lỗi chuẩn (code) từ Backend response sang tiếng Việt', () => {
@@ -37,11 +37,22 @@ describe('getApiErrorMessage utility', () => {
     );
   });
 
-  it('chỉ báo hết token khi thật sự hết token', () => {
-    expect(getAiQuotaError().outOfTokens).toBe(true);
-    expect(getAiQuotaError('Studio không còn đủ token AI cho lượt này.').outOfTokens).toBe(true);
+  it('hết token có câu riêng; gọi quá nhanh giữ câu Backend', () => {
+    vi.spyOn(axios, 'isAxiosError').mockReturnValue(true);
+    const quota = (code: string, error: string) => ({
+      isAxiosError: true,
+      response: { status: 429, data: { code, error } },
+    });
     const tooFast = 'Studio đang gọi AI quá nhanh. Thử lại sau 20 giây.';
-    expect(getAiQuotaError(tooFast)).toEqual({ message: tooFast, outOfTokens: false });
+    expect(getApiErrorMessage(quota('AI_QUOTA_EXCEEDED', tooFast))).toBe(tooFast);
+    expect(getApiErrorMessage(quota('AI_TOKENS_EXHAUSTED', 'x'))).toContain('hết token AI');
+  });
+
+  it('chỉ STALE_DATA mới là dữ liệu cũ cần tải lại', () => {
+    expect(isStaleDataError({ code: 'STALE_DATA', status: 409 })).toBe(true);
+    expect(isStaleDataError({ response: { data: { code: 'STALE_DATA' } } })).toBe(true);
+    expect(isStaleDataError({ code: 'CONFLICT', status: 409 })).toBe(false);
+    expect(isStaleDataError({ code: 'CANON_LOCKED', status: 409 })).toBe(false);
   });
 
   it('fallback về data.error của backend nếu code chưa có trong từ điển', () => {

@@ -1,11 +1,10 @@
 import React, { useMemo } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { Popover, Skeleton } from '@/shared/ui';
+import { Popover, Skeleton, Pressable } from '@/shared/ui';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { seriesService } from '@/services/series.service';
 import { buildChapterRows } from '@/roles/producer/lib/studioDashboard';
-import { Pressable } from '@/shared/ui/Pressable';
 
 /**
  * Khung nhỏ dưới thẻ studio (Producer): tiến độ các chương đang làm.
@@ -58,7 +57,12 @@ export const StudioChapterProgress: React.FC<{ workspaceId: string }> = ({ works
           className='wd-popover wd-chapter-list'
           aria-label={t('shelf.chapterProgress.title')}
           trigger={(props) => (
-            <Pressable {...props} className='wd-chapters' title={t('shelf.chapterProgress.title')}>
+            <Pressable
+              {...props}
+              type='button'
+              className='wd-chapters'
+              title={t('shelf.chapterProgress.title')}
+            >
               <span>{t('shelf.directory.active', { count: active.length })}</span>
               {!failed && (
                 <>

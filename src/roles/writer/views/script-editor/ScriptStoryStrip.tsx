@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isStaleDataError } from '@/lib/api-error';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Lock, Pencil } from 'lucide-react';
@@ -149,7 +150,7 @@ export function ScriptStoryStrip({
         setEditingTarget(null);
       }
     } catch (err: any) {
-      if (editingTarget === 'outline' && (err?.status === 409 || err?.code === 'CONFLICT')) {
+      if (editingTarget === 'outline' && isStaleDataError(err)) {
         setConflictError(true);
       } else {
         setSaveError(err?.message || t('writer.scriptEditor.story.saveFailed'));

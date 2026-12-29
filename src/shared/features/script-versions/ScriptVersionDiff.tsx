@@ -180,7 +180,7 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
             </span>
             <Select
               data-testid='version-compare-with'
-              className='h-9 min-w-0 flex-1 cursor-pointer text-xs'
+              className='h-9 w-auto min-w-0 flex-1 cursor-pointer rounded-none py-0 text-xs'
               value={fromId}
               onChange={(e) => setFromId(e.target.value)}
             >

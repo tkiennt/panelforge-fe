@@ -214,9 +214,9 @@ describe('RankingBoard', () => {
 
     renderBoard();
 
-    // Appears in podium, detailed list, trending sidebar, and recent sidebar (4 places)
+    // Khung hạng đầu, thịnh hành và mới phát hành; hạng 1–3 không lặp lại ở danh sách chi tiết.
     const originLabels = await screen.findAllByText('Nguyên tác: Minh Khôi');
-    expect(originLabels).toHaveLength(4);
-    expect(screen.getAllByText(/Nguyên tác:/)).toHaveLength(4);
+    expect(originLabels).toHaveLength(3);
+    expect(screen.getAllByText(/Nguyên tác:/)).toHaveLength(3);
   });
 });

@@ -64,6 +64,25 @@ describe('Public catalog', () => {
     fireEvent.click(screen.getByText('Cơn mưa'));
     expect(await screen.findByText('Reader opened')).toBeInTheDocument();
   });
+  it('gives every studio one card however many series it has, and reveals more studios on demand', async () => {
+    const items = Array.from({ length: 5 }, (_, i) => ({
+      ...series('S' + i),
+      studioName: 'Studio ' + i,
+    }));
+    const { container } = mount([], '/catalog', [
+      ...items,
+      ...['X', 'Y', 'Z'].map((id) => ({ ...series(id), studioName: 'Studio 0' })),
+    ]);
+    const all = await screen.findByRole('link', { name: 'Xem tất cả · Studio 0' });
+    expect(all).toHaveAttribute('href', '/catalog?tab=browse&q=Studio%200');
+    const cards = () => [...container.querySelectorAll('.pf-studio')];
+    expect(cards()).toHaveLength(4);
+    expect(cards().every((card) => card.querySelectorAll('.pf-studio-newest').length === 1)).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Xem thêm Studio' }));
+    expect(cards()).toHaveLength(5);
+  });
   it('uses the API rank and read count instead of the local list position', async () => {
     vi.mocked(catalogRankingService.getRankings).mockResolvedValue({
       items: [{ seriesId: 'B', seriesTitle: 'Bộ B', rank: 1, readCount: 42 }],

@@ -78,7 +78,7 @@ export const ArtistPageRequests: React.FC<ArtistPageRequestsProps> = ({
                   onChange={(e) => setNotes((prev) => ({ ...prev, [request.id]: e.target.value }))}
                   placeholder={t('pageBrief.resolveNote')}
                   aria-label={t('pageBrief.resolveNote')}
-                  className='h-8 min-h-8 w-auto min-w-0 flex-1 px-2.5 py-1 text-xs'
+                  className='h-8 min-h-0 w-auto min-w-0 flex-1 rounded-none px-2.5 py-0 text-xs'
                 />
                 <Button
                   size='sm'
