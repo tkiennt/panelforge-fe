@@ -75,6 +75,10 @@ async function parseErrorResponse(error: any, defaultMessage: string): Promise<s
     if (status === 403) {
       return translate('errors.services.auth.forbidden');
     }
+    // Giới hạn đăng nhập 10 lần/phút/IP: nói rõ để không bị hiểu là sai mật khẩu.
+    if (status === 429) {
+      return translate('errors.RATE_LIMIT_EXCEEDED');
+    }
   }
   return defaultMessage;
 }

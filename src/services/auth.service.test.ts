@@ -93,6 +93,12 @@ describe('authService', () => {
     await expect(authService.login('test@test.com', 'pass')).rejects.toThrow('Đăng nhập thất bại');
   });
 
+  it('báo quá nhiều yêu cầu khi đăng nhập bị giới hạn tần suất (429 rỗng body)', async () => {
+    post.mockRejectedValue({ response: { status: 429, data: '' } });
+
+    await expect(authService.login('test@test.com', 'pass')).rejects.toThrow('Quá nhiều yêu cầu');
+  });
+
   it('xử lý an toàn khi server trả về 401 rỗng body mà không ném lỗi cú pháp JSON', async () => {
     post.mockRejectedValue({ response: { status: 401, data: '' } });
 
