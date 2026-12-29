@@ -338,13 +338,13 @@ describe('AppShell Component', () => {
     const sidebar = screen.getByTestId('app-shell-sidebar');
     expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
       'href',
-      '#/workspaces/ws-1/my-work',
+      '/workspaces/ws-1/my-work',
     );
     expect(within(sidebar).getByRole('link', { name: 'Doanh thu' })).toHaveAttribute(
       'href',
-      '#/workspaces/ws-1/revenue',
+      '/workspaces/ws-1/revenue',
     );
-    expect(sidebar.querySelector('a[href^="#/publisher"]')).toBeNull();
+    expect(sidebar.querySelector('a[href^="/publisher"]')).toBeNull();
   });
 
   it('hiển thị menu Admin cho vai trò ADMINISTRATOR', () => {
@@ -361,12 +361,12 @@ describe('AppShell Component', () => {
     // Plan 27 §4a: mỗi nhóm một mục; các màn trong nhóm là tab ở đầu trang.
     const sidebar = screen.getByTestId('app-shell-sidebar');
     for (const [name, href] of [
-      ['Bảng điều khiển', '#/admin'],
-      ['Người dùng & Studio', '#/admin/users'],
-      ['Doanh thu', '#/admin/transactions'],
-      ['AI', '#/admin/ai/providers'],
-      ['Hệ thống', '#/admin/storage'],
-      ['Giám sát', '#/admin/health'],
+      ['Bảng điều khiển', '/admin'],
+      ['Người dùng & Studio', '/admin/users'],
+      ['Doanh thu', '/admin/transactions'],
+      ['AI', '/admin/ai/providers'],
+      ['Hệ thống', '/admin/storage'],
+      ['Giám sát', '/admin/health'],
     ]) {
       expect(within(sidebar).getByRole('link', { name })).toHaveAttribute('href', href);
     }
@@ -1022,18 +1022,18 @@ describe('AppShell Component', () => {
         const sidebar = screen.getByTestId('app-shell-sidebar');
         expect(within(sidebar).getByRole('link', { name: 'Tổng quan' })).toHaveAttribute(
           'href',
-          '#/my-work',
+          '/my-work',
         );
         expect(within(sidebar).getByRole('link', { name: 'Thông báo' })).toHaveAttribute(
           'href',
-          '#/notifications',
+          '/notifications',
         );
         expect(within(sidebar).queryByRole('link', { name: 'Hồ sơ' })).toBeNull();
         expect(within(sidebar).getByText('TÀI KHOẢN')).toBeInTheDocument();
         expect(within(sidebar).getByTestId('sidebar-user-profile-btn')).toBeInTheDocument();
         expect(await within(sidebar).findByRole('link', { name: /KomaForge/ })).toHaveAttribute(
           'href',
-          '#/workspaces/ws-1',
+          '/workspaces/ws-1',
         );
         expect(within(sidebar).queryByTestId('sidebar-workspace-switcher')).toBeNull();
         expect(within(sidebar).queryByText('Old Studio')).toBeNull();
@@ -1047,7 +1047,7 @@ describe('AppShell Component', () => {
       const sidebar = screen.getByTestId('app-shell-sidebar');
       expect(within(sidebar).getByRole('link', { name: 'Xem gói Mở Studio' })).toHaveAttribute(
         'href',
-        '#/catalog/pricing',
+        '/catalog/pricing',
       );
     });
   });

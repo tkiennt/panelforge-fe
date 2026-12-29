@@ -156,11 +156,11 @@ describe('FocusWorkspaceLayout Component', () => {
     // TASK-42.6 #1: cấp series của Letterer mở đầu bằng Tổng quan series (không còn mục Việc của tôi).
     expect(sidebar.getByRole('link', { name: 'Tổng quan Series' })).toHaveAttribute(
       'href',
-      '#/workspaces/ws-1/series/ser-1/overview',
+      '/workspaces/ws-1/series/ser-1/overview',
     );
     expect(sidebar.getByRole('link', { name: 'Lịch' })).toHaveAttribute(
       'href',
-      '#/workspaces/ws-1/schedule?series=ser-1',
+      '/workspaces/ws-1/schedule?series=ser-1',
     );
     expect(screen.getByTestId('letterer-desk-content')).toBeInTheDocument();
     expect(screen.queryByTestId('focus-studio-header')).not.toBeInTheDocument();

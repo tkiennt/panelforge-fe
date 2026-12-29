@@ -739,6 +739,8 @@ export function AppShell({
   const navSections = markActiveNavItem(getNavSections(), location.pathname, location.search);
 
   const handleNavClick = (e: React.MouseEvent, href: string) => {
+    // Ctrl/Cmd/Shift+click: để trình duyệt mở tab mới theo href thật của link.
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     setIsMobileDrawerOpen(false);
     if (onNavigate) {

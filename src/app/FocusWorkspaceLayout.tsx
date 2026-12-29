@@ -1033,6 +1033,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
 
   const handleNavClick = useCallback(
     (e: React.MouseEvent, href: string) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       navigate(href);
     },

@@ -816,7 +816,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                       return (
                         <SidebarItem
                           key={`${item.href}-${i}`}
-                          href={`#${item.href}`}
+                          href={item.href}
                           currentPath={location.pathname}
                           active={pendingHref ? item.href === pendingHref : item.isActive}
                           icon={item.icon}
@@ -829,7 +829,9 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                           colorSquare={item.colorSquare}
                           showChevron={item.showChevron}
                           onClick={(event) => {
-                            setPendingHref(item.href);
+                            if (!event.metaKey && !event.ctrlKey && !event.shiftKey) {
+                              setPendingHref(item.href);
+                            }
                             handleNavClick(event, item.href);
                           }}
                           {...tipProps}
