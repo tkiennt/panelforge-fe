@@ -250,6 +250,12 @@ describe('LettererDeskView', () => {
     );
   });
 
+  it('không có việc chữ ở series và không chọn chương: chuyển về Sản xuất chương', async () => {
+    vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([]);
+    renderDesk('ARTIST', '/workspaces/ws-1/series/series-1/letterer/desk');
+    expect(await screen.findByTestId('production-target')).toBeInTheDocument();
+  });
+
   it('trang không có cờ kiểm tra bóng thoại: không hiện banner', async () => {
     renderDesk('LETTERER');
     expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();

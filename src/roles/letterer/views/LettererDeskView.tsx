@@ -241,11 +241,13 @@ function LettererLetterMode({
     });
 
   const firstChapterId = data.myChapters[0]?.id ?? null;
+  // Không có chương nào có việc chữ thì bàn trống, không còn chương để chọn: cũng chuyển về Sản xuất.
   const hasNoWorkHere =
     !data.isFrameLoading &&
     !data.frameError &&
-    Boolean(chapterParam) &&
-    !data.myChapters.some((ch) => ch.id === chapterParam);
+    (chapterParam
+      ? !data.myChapters.some((ch) => ch.id === chapterParam)
+      : !firstChapterId);
 
   useEffect(() => {
     if (chapterParam || !firstChapterId) return;
@@ -261,9 +263,11 @@ function LettererLetterMode({
 
   useEffect(() => {
     if (!hasNoWorkHere) return;
-    toast.warning(
-      t('production.lettererDesk.noWorkInChapter', 'Bạn chưa được giao việc ở chương này'),
-    );
+    if (chapterParam) {
+      toast.warning(
+        t('production.lettererDesk.noWorkInChapter', 'Bạn chưa được giao việc ở chương này'),
+      );
+    }
     navigate(productionUrl(chapterParam), { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasNoWorkHere]);
