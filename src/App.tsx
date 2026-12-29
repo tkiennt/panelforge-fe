@@ -539,6 +539,9 @@ function AppContent() {
           })
           .catch((err) => {
             console.warn('Failed to load series for URL sync:', err);
+            // Series trên URL không mở được: bỏ tên series cũ để sidebar và breadcrumb không nói sai.
+            localStorage.removeItem('activeProject');
+            setActiveProject(undefined);
           });
       }
     }
