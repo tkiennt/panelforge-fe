@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { buildSeriesOverviewUrl } from '@/app/routePaths';
+import { buildSeriesEntryUrl } from '@/app/routePaths';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { seriesService, type MySeriesDto } from '@/services/series.service';
 import {
@@ -209,7 +209,7 @@ export const WriterSeriesSection: React.FC<{
     ({ series, collaboration: c }): Row => ({
       id: series.id,
       title: series.title,
-      href: buildSeriesOverviewUrl(series.workspaceId, series.id),
+      href: buildSeriesEntryUrl(series.workspaceId, series.id),
       meta: [t('workspace.personal.chapters', { count: series.chaptersCount ?? 0 }), c?.studioName]
         .filter(Boolean)
         .join(' · '),
@@ -223,7 +223,7 @@ export const WriterSeriesSection: React.FC<{
       pair:
         c?.status === 'Active' && c.studioSeriesId
           ? {
-              href: buildSeriesOverviewUrl(c.studioWorkspaceId, c.studioSeriesId),
+              href: buildSeriesEntryUrl(c.studioWorkspaceId, c.studioSeriesId),
               label: t('workspace.writerDashboard.openStudioCopy'),
             }
           : undefined,
@@ -237,7 +237,7 @@ export const WriterSeriesSection: React.FC<{
   ).map(({ series, origin }): Row => ({
     id: series.seriesId,
     title: series.title,
-    href: buildSeriesOverviewUrl(series.workspaceId, series.seriesId),
+    href: buildSeriesEntryUrl(series.workspaceId, series.seriesId),
     meta: series.workspaceName,
     // Chưa biết đề nghị hợp tác thì chưa kết luận được series do ai giao.
     // Series Studio giao là đa số trong mục này; chỉ đánh dấu series đi từ bản gốc của mình.
@@ -247,7 +247,7 @@ export const WriterSeriesSection: React.FC<{
     pair:
       origin && personalWorkspaceId
         ? {
-            href: buildSeriesOverviewUrl(personalWorkspaceId, origin.sourceSeriesId),
+            href: buildSeriesEntryUrl(personalWorkspaceId, origin.sourceSeriesId),
             label: t('workspace.writerDashboard.openOriginal'),
           }
         : undefined,

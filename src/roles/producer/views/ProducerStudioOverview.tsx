@@ -55,7 +55,7 @@ import { StudioUsageChips } from '@/shared/views/studio-overview/StudioUsageChip
 import { formatReadingDirection } from '@/shared/views/studio-overview/formatters';
 import { useToast } from '@/shared/context/ToastContext';
 import {
-  buildSeriesOverviewUrl,
+  buildSeriesEntryUrl,
   buildStudioBoardUrl,
   buildStudioScheduleUrl,
 } from '@/app/routePaths';
@@ -132,7 +132,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     if (onOpenSeries) {
       onOpenSeries(seriesId);
     } else {
-      navigate(buildSeriesOverviewUrl(workspaceId, seriesId));
+      navigate(buildSeriesEntryUrl(workspaceId, seriesId));
     }
   };
 

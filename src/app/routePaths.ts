@@ -31,7 +31,14 @@ export const buildSeriesPath = (
 export const buildStudioOverviewUrl = (workspaceId: string): string =>
   buildWorkspacePath(workspaceId);
 
-/** Tổng quan series: đích của mắt xích series và mọi link "mở series". */
+/**
+ * Mở series: route chỉ mục chọn điểm đáp theo khe việc (B1). Mắt xích và tên series trên thanh tiêu đề
+ * vẫn dùng `buildSeriesOverviewUrl`.
+ */
+export const buildSeriesEntryUrl = (workspaceId: string, seriesId: string): string =>
+  buildSeriesPath(workspaceId, seriesId);
+
+/** Tổng quan series: đích của mắt xích series và tên series trên thanh tiêu đề. */
 export const buildSeriesOverviewUrl = (workspaceId: string, seriesId: string): string =>
   buildSeriesPath(workspaceId, seriesId, 'overview');
 

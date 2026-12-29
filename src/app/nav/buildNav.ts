@@ -20,6 +20,7 @@ import type { SidebarNavItem } from '../AppShellSidebar';
 import {
   buildChapterProductionUrl,
   buildEditorReviewQueueUrl,
+  buildSeriesEntryUrl,
   buildSeriesOverviewUrl,
   buildSeriesPath,
   buildSeriesReviewQueueUrl,
@@ -335,8 +336,8 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
       items: seriesList.map((s) => ({
         id: `series:${s.id}` as const,
         label: s.title,
-        // Q2: vào series là Tổng quan series, với mọi vai.
-        href: buildSeriesOverviewUrl(ws, s.id),
+        // B1: vào series là chỗ làm việc của khe việc; route chỉ mục chọn đích.
+        href: buildSeriesEntryUrl(ws, s.id),
         isActive: false,
         colorClass: getSeriesToken(s.id, order).bgClass,
         badge: s.count && s.count > 0 ? { type: 'count', count: s.count } : undefined,

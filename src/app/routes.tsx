@@ -41,7 +41,7 @@ import { readerPathFor } from './readerAccount';
 import type { PendingInvitation } from '@/shared/views/WorkspaceShelfSections';
 import { ReaderLayout } from '@/roles/reader/layout/ReaderLayout';
 import { NotFoundView } from './NotFoundView';
-import { getRoleDefaultPath } from '@/roles/roles';
+import { getRoleDefaultPath, getSeriesLandingPath } from '@/roles/roles';
 import {
   buildLettererDeskUrl,
   buildEditorTranslationReviewUrl,
@@ -86,7 +86,7 @@ const SeriesEntryNotice: React.FC<{ unavailable?: boolean }> = ({ unavailable })
   );
 };
 
-/** Trang chủ series theo vai (Admin đã bị StudioAdminGate đưa về `/admin`). */
+/** Điểm đáp khi mở series, theo khe việc (Admin đã bị StudioAdminGate đưa về `/admin`). */
 const SeriesIndexRedirect: React.FC<
   RouteRoleProps & { verifiedSeriesRole?: WorkspaceRole | null; seriesUnavailable?: boolean }
 > = ({ verifiedSeriesRole, seriesUnavailable, ...roleProps }) => {
@@ -101,7 +101,7 @@ const SeriesIndexRedirect: React.FC<
   if (!role || role === 'MEMBER') {
     return <SeriesEntryNotice unavailable={seriesUnavailable} />;
   }
-  return <Navigate to={getRoleDefaultPath(role, workspaceId, seriesId)} replace />;
+  return <Navigate to={getSeriesLandingPath(role, workspaceId, seriesId)} replace />;
 };
 
 /**

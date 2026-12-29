@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AdminRoute, AppRoutes } from './routes';
@@ -294,25 +294,28 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     ).toBeInTheDocument();
   });
 
-  // CTR-04 · Q2: vào series mở Tổng quan series cho ba vai sáng tác.
-  it.each<WorkspaceRole>(['WRITER', 'ARTIST', 'LETTERER'])(
-    'opens the series overview for a verified %s in the series',
-    async (role) => {
-      renderRoutes('/workspaces/ws-1/series/ser-1', {
-        currentWorkspaceRole: role,
-        activeProjectRoles: [role],
-        activeWorkspace: {
-          id: 'ws-1',
-          name: 'Studio Test',
-          currentUserRole: null,
-        } as React.ComponentProps<typeof AppRoutes>['activeWorkspace'],
-        verifiedSeriesRole: role,
-      });
-      const el = await screen.findByTestId('contributor-series-overview');
-      expect(el).toHaveAttribute('data-role', role);
-      expect(el).toHaveTextContent('/workspaces/ws-1/series/ser-1/overview');
-    },
-  );
+  // B1 (Kiên 29/12): mở series thì vào chỗ làm việc của khe việc; Tổng quan vẫn ở thanh tab.
+  it.each<[WorkspaceRole, string]>([
+    ['PRODUCER', '/workspaces/ws-1/series/ser-1/production'],
+    ['WRITER', '/workspaces/ws-1/series/ser-1/script-pool'],
+    ['ARTIST', '/workspaces/ws-1/series/ser-1/production'],
+    ['LETTERER', '/workspaces/ws-1/series/ser-1/production'],
+    ['EDITOR', '/workspaces/ws-1/series/ser-1/review-queue'],
+  ])('lands a verified %s on its work slot when opening the series', async (role, path) => {
+    renderRoutes('/workspaces/ws-1/series/ser-1', {
+      currentWorkspaceRole: role,
+      activeProjectRoles: [role],
+      activeWorkspace: {
+        id: 'ws-1',
+        name: 'Studio Test',
+        currentUserRole: null,
+      } as React.ComponentProps<typeof AppRoutes>['activeWorkspace'],
+      verifiedSeriesRole: role,
+    });
+    await waitFor(() => expect(screen.getByTestId('location-probe').textContent).toBe(path), {
+      timeout: 12_000,
+    });
+  }, 15_000);
 
   it.each<WorkspaceRole>(['WRITER', 'ARTIST', 'LETTERER'])(
     'redirects series my-work to the overview and keeps the query for %s',

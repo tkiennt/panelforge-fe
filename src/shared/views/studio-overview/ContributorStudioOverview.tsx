@@ -6,7 +6,7 @@ import { useTranslation } from '@/lib/i18n';
 import { seriesService, type MySeriesDto } from '@/services/series.service';
 import {
   buildEditorReviewQueueUrl,
-  buildSeriesOverviewUrl,
+  buildSeriesEntryUrl,
   buildWorkspacePath,
 } from '@/app/routePaths';
 import { filterTodos, todoState } from '@/shared/lib/myTodos';
@@ -437,7 +437,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                         <span className='hidden lg:block lg:w-28' aria-hidden='true' />
                       )}
                       <Link
-                        to={buildSeriesOverviewUrl(workspaceId, row.seriesId)}
+                        to={buildSeriesEntryUrl(workspaceId, row.seriesId)}
                         className='focus-ring col-start-3 row-start-1 inline-flex min-h-10 items-center gap-1.5 justify-self-end whitespace-nowrap text-xs font-semibold text-studio-ink hover:underline lg:col-start-auto lg:row-start-auto'
                       >
                         {t('workspace.contributorOverview.openSeries')}

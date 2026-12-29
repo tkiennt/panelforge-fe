@@ -187,11 +187,9 @@ describe('Route 4 cấp của Writer / Artist / Letterer (TASK-42.6)', () => {
   });
 
   describe.each(ROLES)('%s', (role) => {
-    it('series index → tổng quan series, một bước', async () => {
+    it('series index → chỗ làm việc của khe việc, một bước (B1)', async () => {
       renderAs(role, S);
-      const el = await screen.findByTestId('contributor-series-overview');
-      expect(el).toHaveAttribute('data-role', role);
-      await expectLanded(S, `${S}/overview`);
+      await expectLanded(S, role === 'WRITER' ? `${S}/script-pool` : `${S}/production`);
     });
 
     it('tổng quan series là màn cuối', async () => {

@@ -57,14 +57,14 @@ describe('buildNav · cấp studio', () => {
     expect(href('LETTERER')).toBeUndefined();
   });
 
-  it('nhóm SERIES: mọi vai mở Tổng quan series (Q2)', () => {
+  it('nhóm SERIES: mọi vai mở series, route chỉ mục chọn chỗ làm việc (B1)', () => {
     const list = [{ id: sid, title: 'Series A', count: 2 }];
     expect(item(studio('EDITOR', { series: list }), `series:${sid}`)).toMatchObject({
-      href: `/workspaces/${ws}/series/${sid}/overview`,
+      href: `/workspaces/${ws}/series/${sid}`,
       badge: { type: 'count', count: 2 },
     });
     expect(item(studio('ARTIST', { series: list }), `series:${sid}`)?.href).toBe(
-      `/workspaces/${ws}/series/${sid}/overview`,
+      `/workspaces/${ws}/series/${sid}`,
     );
     expect(ids(studio('EDITOR'))).not.toContainEqual(expect.arrayContaining(['series']));
   });

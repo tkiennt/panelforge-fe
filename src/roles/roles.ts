@@ -85,3 +85,25 @@ export function getRoleDefaultPath(
   const subPath = manifest?.defaultRoute || 'dashboard';
   return `/workspaces/${workspaceId}/series/${seriesId}/${subPath}`;
 }
+
+/**
+ * B1 (Kiên 29/12, PF-SPEC-ROUTING §5): mở một series thì vào thẳng chỗ làm việc của khe việc.
+ * Vai không có trong bảng (Publisher) vào trang chủ series như cũ; Tổng quan vẫn mở được từ thanh tab.
+ */
+const SERIES_LANDING: Partial<Record<string, string>> = {
+  PRODUCER: 'production',
+  WRITER: 'script-pool',
+  ARTIST: 'production',
+  LETTERER: 'production',
+  EDITOR: 'review-queue',
+};
+
+export function getSeriesLandingPath(
+  role: string | number | null | undefined,
+  workspaceId?: string | number | null,
+  seriesId?: string | number | null,
+): string {
+  const subPath = SERIES_LANDING[String(role ?? '').toUpperCase()];
+  if (!subPath || !workspaceId || !seriesId) return getRoleDefaultPath(role, workspaceId, seriesId);
+  return `/workspaces/${workspaceId}/series/${seriesId}/${subPath}`;
+}
