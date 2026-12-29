@@ -8,6 +8,7 @@ import type { WorkspaceRole } from '@/types';
 import { assignmentService } from '@/services/assignment.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import { workspaceService } from '@/services/workspace.service';
+import { seriesService } from '@/services/series.service';
 
 // TASK-42.6 #5, #6 (plan 17 §4.2): route 4 cấp của Writer / Artist / Letterer, mỗi đường cũ tới màn
 // cuối bằng đúng một lần chuyển hướng.
@@ -60,6 +61,9 @@ vi.mock('@/roles/producer/views/StudioScheduleView', () => ({
 }));
 vi.mock('@/shared/views/MyWorkHubView', () => ({
   MyWorkHubView: () => <div data-testid='my-work-hub' />,
+}));
+vi.mock('@/roles/editor/views/studio/EditorReviewQueueView', () => ({
+  EditorReviewQueueView: () => <div data-testid='editor-review-queue' />,
 }));
 vi.mock('@/shared/features/collaboration/NotificationBell', () => ({
   NotificationBell: () => <div data-testid='notification-bell' />,
@@ -410,5 +414,24 @@ describe('spec V3 §13 — Writer không có tầng Studio', () => {
     expect(await screen.findByTestId('writer-personal-series')).toBeInTheDocument();
     expect(screen.queryByTestId('contributor-series-overview')).toBeNull();
     await waitFor(() => expect(visited.at(-1)).toBe(`${S}/overview`));
+  });
+});
+
+// Plan 41: vai duyệt nằm ở series; cấp studio người duyệt chỉ là thành viên (không có vai).
+describe('Cần duyệt cấp studio', () => {
+  it('mở cho thành viên được giao duyệt ở một series của studio', async () => {
+    vi.mocked(seriesService.getMySeries).mockResolvedValueOnce([
+      { workspaceId: 'ws-1', seriesId: 'ser-1', myRole: 'Editor' } as any,
+    ]);
+    renderAs(null, '/workspaces/ws-1/review-queue', false);
+    expect(await screen.findByTestId('editor-review-queue')).toBeInTheDocument();
+  });
+
+  it('chặn thành viên không duyệt series nào của studio', async () => {
+    vi.mocked(seriesService.getMySeries).mockResolvedValueOnce([
+      { workspaceId: 'ws-2', seriesId: 'ser-9', myRole: 'Editor' } as any,
+    ]);
+    renderAs(null, '/workspaces/ws-1/review-queue', false);
+    expect(await screen.findByTestId('workspace-role-forbidden')).toBeInTheDocument();
   });
 });

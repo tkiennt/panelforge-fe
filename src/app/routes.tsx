@@ -349,6 +349,22 @@ const useOnlyWriter = (): boolean | undefined => {
     return undefined;
   return onlyWriter;
 };
+/**
+ * Plan 41: vai Editor nằm ở series, cấp studio chỉ là thành viên. Hàng Cần duyệt cấp studio mở cho ai
+ * được giao duyệt ở ít nhất một series của studio này; còn lại đi qua guard vai như cũ.
+ */
+const StudioReviewerGate: React.FC<{ children: React.ReactNode; denied: React.ReactNode }> = ({
+  children,
+  denied,
+}) => {
+  const { workspaceId } = useParams();
+  const series = useAccountSeries();
+  if (series.isLoading) return <RouteFallback />;
+  const reviewsHere = series.data?.some(
+    (s) => s.workspaceId === workspaceId && s.myRole.toUpperCase() === 'EDITOR',
+  );
+  return <>{reviewsHere ? children : denied}</>;
+};
 /** `/my-work` xuyên studio. Người chỉ làm Writer có dashboard riêng nên link cũ chuyển sang đó. */
 const AccountMyWork: React.FC = () => {
   const { search } = useLocation();
@@ -1078,13 +1094,22 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     <ByRole
                       {...rp}
                       cases={{ PRODUCER: <LegacyRedirect {...rp} resolve={toStudioBoard} /> }}
-                      fallback={guard(
-                        ['EDITOR'],
-                        <EditorReviewQueueView
-                          currentUserId={currentUserInfo?.id}
-                          workspaceRole={currentWorkspaceRole}
-                        />,
-                      )}
+                      fallback={
+                        <StudioReviewerGate
+                          denied={guard(
+                            ['EDITOR'],
+                            <EditorReviewQueueView
+                              currentUserId={currentUserInfo?.id}
+                              workspaceRole={currentWorkspaceRole}
+                            />,
+                          )}
+                        >
+                          <EditorReviewQueueView
+                            currentUserId={currentUserInfo?.id}
+                            workspaceRole='EDITOR'
+                          />
+                        </StudioReviewerGate>
+                      }
                     />
                   }
                 />
