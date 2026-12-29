@@ -732,9 +732,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   );
 
   useEffect(() => {
+    setDraftRegion(null);
+    setFormError(null);
+  }, [currentPage?.id]);
+
+  useEffect(() => {
     if (currentPage && stages.length > 0) {
-      setDraftRegion(null);
-      setFormError(null);
       void loadActivePageComposite(currentPage);
     }
   }, [currentPage, stages, loadActivePageComposite]);

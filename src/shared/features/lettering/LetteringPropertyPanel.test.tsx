@@ -252,4 +252,73 @@ describe('LetteringPropertyPanel – kiểu chữ & xóa', () => {
     expect(screen.getByTestId('lettering-btn-bold')).toBeDisabled();
     expect(screen.queryByTestId('lettering-fit-balloon')).toBeNull();
   });
+
+  it('giữ nguyên chữ đang gõ khi element.version tăng và nội dung đổi; cập nhật nếu chưa sửa gì', () => {
+    const { rerender } = render(
+      <LetteringPropertyPanel
+        element={balloon({
+          scriptLineId: null,
+          content: 'Thoại gốc',
+          texts: { en: 'Old EN' },
+          version: 1,
+        })}
+        activeLang='en'
+        originalLang='vi'
+        onCommitText={vi.fn()}
+        onChangeStyle={vi.fn()}
+      />,
+    );
+
+    const input = screen.getByTestId('lettering-text-input');
+    fireEvent.change(input, { target: { value: 'Draft EN' } });
+
+    rerender(
+      <LetteringPropertyPanel
+        element={balloon({
+          scriptLineId: null,
+          content: 'Thoại gốc',
+          texts: { en: 'Server EN' },
+          version: 2,
+        })}
+        activeLang='en'
+        originalLang='vi'
+        onCommitText={vi.fn()}
+        onChangeStyle={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('lettering-text-input')).toHaveValue('Draft EN');
+
+    // Khi chưa gõ gì, cập nhật từ server được đồng bộ
+    rerender(
+      <LetteringPropertyPanel
+        element={balloon({
+          elementId: 'el-2',
+          scriptLineId: null,
+          content: 'Thoại 2',
+          texts: { en: 'Initial EN' },
+          version: 1,
+        })}
+        activeLang='en'
+        originalLang='vi'
+        onCommitText={vi.fn()}
+        onChangeStyle={vi.fn()}
+      />,
+    );
+    rerender(
+      <LetteringPropertyPanel
+        element={balloon({
+          elementId: 'el-2',
+          scriptLineId: null,
+          content: 'Thoại 2',
+          texts: { en: 'Synced EN' },
+          version: 2,
+        })}
+        activeLang='en'
+        originalLang='vi'
+        onCommitText={vi.fn()}
+        onChangeStyle={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('lettering-text-input')).toHaveValue('Synced EN');
+  });
 });

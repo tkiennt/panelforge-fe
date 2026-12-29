@@ -108,9 +108,9 @@ async function doRefresh(): Promise<string | null> {
     sessionEnded = false;
     return (data?.token as string) ?? 'ok';
   } catch (error) {
-    // Refresh cookie bị từ chối (hết hạn / đã thu hồi) → hết phiên. Lỗi mạng / 5xx thì giữ nguyên phiên.
+    // Refresh cookie bị từ chối (hết hạn / đã thu hồi) → hết phiên. Lỗi mạng / 429 / 5xx thì giữ nguyên phiên.
     const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-    if (status && status < 500) clearSession();
+    if (status && status < 500 && status !== 429) clearSession();
     return null;
   }
 }

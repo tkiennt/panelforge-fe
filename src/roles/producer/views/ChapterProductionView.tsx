@@ -43,6 +43,7 @@ import { ChapterHistoryDrawer } from './chapter-production/ChapterHistoryDrawer'
 import { PostProductionTab } from './chapter-production/PostProductionTab';
 import { LanguagesTab } from './chapter-production/LanguagesTab';
 import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
+import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 
 export interface ChapterProductionViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -154,6 +155,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
 
   const selectedChapter = selection.chapter;
   const activeTab: ProductionTab = selection.tab;
+  useChapterLiveUpdates(selectedChapter?.chapter.id);
 
   // Bước công đoạn của khung chương dùng lưới việc của chương như ba vai sáng tác (CTR-11).
   const { data: stepperTaskGrid = null } = useQuery({

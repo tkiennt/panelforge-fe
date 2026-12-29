@@ -1,7 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render as renderUi, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import {
+  render as renderUi,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+  act,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ChapterReviewView } from './ChapterReviewView';
@@ -14,6 +21,8 @@ import { bibleService } from '@/services/bible.service';
 import { panelService } from '@/services/panel.service';
 import { elementService } from '@/services/element.service';
 import { workspaceService } from '@/services/workspace.service';
+import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
+import { loadPreviousStageArtworks } from '@/shared/utils/stageArtworks';
 
 const render = (ui: React.ReactElement) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -97,6 +106,13 @@ vi.mock('@/shared/utils/compositePageRenderer', () => ({
 
 vi.mock('@/shared/utils/stageArtworks', () => ({
   loadPreviousStageArtworks: vi.fn(async () => []),
+}));
+
+let latestChapterChangeCallback: (() => void) | undefined;
+vi.mock('@/shared/features/production-workspace/useChapterLiveUpdates', () => ({
+  useChapterLiveUpdates: (_chapterId?: string | null, onChange?: () => void) => {
+    latestChapterChangeCallback = onChange;
+  },
 }));
 
 const mockAssignment: ReviewTask = {
@@ -195,6 +211,13 @@ const mockPanelsPage1 = [
 describe('ChapterReviewView Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    latestChapterChangeCallback = undefined;
+    vi.mocked(loadPreviousStageArtworks).mockResolvedValue([]);
+    vi.mocked(buildPageComposite).mockResolvedValue({
+      dataUrl: 'data:image/png;base64,mockCompositeDataUrl',
+      failedImages: 0,
+      mode: 'panels',
+    });
     (pageService.getPagesByChapter as any).mockResolvedValue(mockPages);
     (pipelineService.getSeriesPipeline as any).mockResolvedValue({ stages: mockStages });
     (assignmentService.getTaskGrid as any).mockResolvedValue(null);
@@ -992,5 +1015,105 @@ describe('ChapterReviewView Component', () => {
       'https://cdn.example/art-open.png',
     );
     expect(within(fallbackOpenItem).queryByAltText('Character sheet')).not.toBeInTheDocument();
+  });
+
+  const drawDraftRegion = async () => {
+    const canvas = await screen.findByTestId('composite-page-canvas');
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 400,
+      bottom: 600,
+      width: 400,
+      height: 600,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    });
+    fireEvent.mouseDown(canvas, { clientX: 40, clientY: 60 });
+    fireEvent.mouseMove(window, { clientX: 200, clientY: 300 });
+    fireEvent.mouseUp(window);
+    expect(await screen.findByRole('button', { name: 'Xoá vùng vẽ' })).toBeInTheDocument();
+    expect(screen.getByText(/Vùng yêu cầu sửa/)).toBeInTheDocument();
+  };
+
+  it('preserves draftRegion and reloads composite when ChapterChanged refreshes the same page', async () => {
+    vi.mocked(loadPreviousStageArtworks).mockResolvedValue([
+      {
+        id: 'art-1',
+        chapterId: 'chap-1',
+        pageId: 'page-1',
+        pipelineStageId: 'stage-letter',
+        versionNumber: 1,
+        assetReferenceId: 'asset-1',
+      } as any,
+    ]);
+
+    render(
+      <MemoryRouter>
+        <ChapterReviewView
+          assignment={mockAssignment}
+          chapterId='chap-1'
+          seriesId='series-1'
+          effectiveWsId='ws-1'
+          effectiveRole='EDITOR'
+          currentUserId='editor-1'
+        />
+      </MemoryRouter>,
+    );
+
+    await drawDraftRegion();
+    expect(buildPageComposite).toHaveBeenCalledTimes(1);
+
+    (pageService.getPagesByChapter as any).mockResolvedValueOnce(mockPages.map((p) => ({ ...p })));
+    (pipelineService.getSeriesPipeline as any).mockResolvedValueOnce({
+      stages: mockStages.map((s) => ({ ...s })),
+    });
+
+    act(() => {
+      latestChapterChangeCallback?.();
+    });
+
+    await waitFor(() => {
+      expect(buildPageComposite).toHaveBeenCalledTimes(2);
+    });
+    expect(await screen.findByText(/Vùng yêu cầu sửa/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Xoá vùng vẽ' })).toBeInTheDocument();
+  });
+
+  it('clears draftRegion when switching to another page', async () => {
+    vi.mocked(loadPreviousStageArtworks).mockResolvedValue([
+      {
+        id: 'art-1',
+        chapterId: 'chap-1',
+        pageId: 'page-1',
+        pipelineStageId: 'stage-letter',
+        versionNumber: 1,
+        assetReferenceId: 'asset-1',
+      } as any,
+    ]);
+
+    render(
+      <MemoryRouter>
+        <ChapterReviewView
+          assignment={mockAssignment}
+          chapterId='chap-1'
+          seriesId='series-1'
+          effectiveWsId='ws-1'
+          effectiveRole='EDITOR'
+          currentUserId='editor-1'
+        />
+      </MemoryRouter>,
+    );
+
+    await drawDraftRegion();
+
+    fireEvent.click(screen.getByTestId('page-item-page-2'));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Trang 2 \/ 2/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: 'Xoá vùng vẽ' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Vùng yêu cầu sửa/)).not.toBeInTheDocument();
   });
 });
