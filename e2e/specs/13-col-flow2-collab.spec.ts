@@ -6,7 +6,6 @@ import {
   api,
   call,
   createFirstSeries,
-  knownBug,
   login,
   open,
   saveScript,
@@ -107,20 +106,9 @@ test('0. A new Writer signs up, picks "Viết truyện ngay", creates the first 
   page,
 }) => {
   // Plan 40 P2-7: the Writer is a fresh account with no Studio, so the path to writing is the UI one (A+).
-  const email = await signUp(page, `Tác giả COL2 ${RUN}`, 'writer');
+  await signUp(page, `Tác giả COL2 ${RUN}`, 'writer');
   await page.getByRole('button', { name: 'Viết truyện ngay' }).click();
   await expect(page).toHaveURL(/\/writer$/, { timeout: 15_000 });
-  // BUG-P41-1: CreatePersonalWorkspace adds the owner as `Member`, so POST /workspaces/{id}/series
-  // (Producer or Writer) answers 403. Lift the row on the test database to keep the flow going.
-  const ownerRole = `from workspace_members m join studio_workspaces w on w.id = m.workspace_id
-    join users u on u.id = m.user_id where u.email = '${email}' and w.kind = 'Personal'`;
-  const role = sql(`select m.role ${ownerRole}`);
-  knownBug(
-    role === 'Member',
-    `BUG-P41-1 new Personal workspace owner has role ${role}; series create -> 403`,
-  );
-  if (role === 'Member')
-    sql(`update workspace_members set role = 'Producer' where id in (select m.id ${ownerRole})`);
   ({ personal: ids.personal, series: ids.sources.main } = await createFirstSeries(
     page,
     `COL2 Bến Sông ${RUN}`,

@@ -130,20 +130,8 @@ async function api<T = unknown>(
 const setSlot = (page: Page, seriesId: string, workType: string, userIds: string[]) =>
   api(page, 'put', `/series/${seriesId}/work-slots/${workType}`, { userIds });
 
-/**
- * A forced assign must be refused with 409 WORK_CONFLICT and the reason (plan 41 §3.5).
- * BUG-P41-2: TaskGridController.ToResult has no WORK_CONFLICT case, so lots answer 400 without code or reason;
- * recorded as a `bug` annotation while the refusal itself is still asserted.
- */
+/** A forced assign must be refused with 409 WORK_CONFLICT and the reason (plan 41 §3.5). */
 function expectWorkConflict(res: Awaited<ReturnType<typeof call>>, reason: string) {
-  expect(res.status, res.text).not.toBe(200);
-  if (res.status === 400 && !res.body?.code) {
-    bug(
-      `BUG-P41-2 task-grid/lots WORK_CONFLICT (${reason}) answered 400 without code: ${res.text}`,
-    );
-    expect(String(res.body?.error)).toMatch(/Duyệt|duyệt/);
-    return;
-  }
   expect(res.status, res.text).toBe(409);
   expect(res.body?.code).toBe('WORK_CONFLICT');
   expect((res.body?.errorDetails as { blockedReason?: string })?.blockedReason).toBe(reason);
@@ -435,17 +423,12 @@ test('4. Writer holding Script and Review sees both desks but cannot approve the
   await setSlot(page, ids.seriesB, 'Review', [SEED.writer]);
 
   await login(page, 'writer');
-  // BUG-P41-3: script edits read one primary Series role (Review outranks Script), so a Writer who also holds
-  // Review gets 403 on their own script. Recorded, not failed, so the desk and approval checks still run.
+  // Holding Review too must not take the Writer's own script away (SWS-D6).
   const save = await call(page, 'put', `/chapters/${ids.chB}/script`, {
     expectedRevisionId: submitted.revisionId,
     pages,
   });
-  if (save.status === 403) {
-    bug(`BUG-P41-3 Script+Review holder cannot save own script: PUT script -> 403 ${save.text}`);
-  } else {
-    expect(save.status, save.text).toBe(200);
-  }
+  expect(save.status, save.text).toBe(200);
 
   await open(page, seriesPath(ids.seriesB, 'production'));
   const writerDesk = page.getByTestId('desk-switch-writer');
@@ -462,13 +445,7 @@ test('4. Writer holding Script and Review sees both desks but cannot approve the
   const poolRow = page.getByTestId(`script-pool-row-${ids.chB}`);
   await expect(poolRow).toBeVisible();
   await shot(page, '07b-writer-review-pool');
-  if ((await poolRow.getByRole('link', { name: 'Viết kịch bản' }).count()) === 0) {
-    bug(
-      `BUG-P41-3 Script+Review holder: script pool row offers "${await poolRow
-        .getByRole('link')
-        .allInnerTexts()}" but not "Viết kịch bản"`,
-    );
-  }
+  await expect(poolRow.getByRole('link', { name: 'Viết kịch bản' })).toBeVisible();
 
   // Only the Producer approves a script (SWS-D9), so the Writer's own submission stays out of reach.
   const approve = await call(page, 'post', `/chapters/${ids.chB}/start-production`, {
@@ -482,12 +459,7 @@ test('4. Writer holding Script and Review sees both desks but cannot approve the
     const comment = await call(letterer, 'post', `/chapters/${ids.chB}/script-comments`, {
       body: 'Trang 1 thiếu lời thoại.',
     });
-    // BUG-P41-4: the endpoint lets Studio readers in, but ScriptReviewAccess still asks for a Series role.
-    if (comment.status === 403) {
-      bug(`BUG-P41-4 Studio member without work: POST script-comments -> 403 ${comment.text}`);
-    } else {
-      expect(comment.status, comment.text).toBe(200);
-    }
+    expect(comment.status, comment.text).toBe(200);
   });
 });
 
