@@ -2399,7 +2399,7 @@
     "translateRemaining": "Translate chapter",
     "translatingPages": "Translating {done}/{total}...",
     "stopTranslate": "Stop",
-    "translateRemainingDone": "Translated {count} page(s)",
+    "translateRemainingDone": "Suggestions ready for {count} page(s), waiting for your review",
     "fixOverflowOne": "Click to auto-fit text",
     "filter": {
       "aria": "Filter cells by status",

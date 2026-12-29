@@ -12,7 +12,6 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
 import type { TabItem } from '@/shared/ui/Tabs';
-import { ChapterHistoryDrawer } from '@/shared/features/production/ChapterHistoryDrawer';
 import { useLetteringDesk } from '@/shared/features/lettering/useLetteringDesk';
 import {
   BALLOON_TYPE_LABELS,
@@ -118,7 +117,6 @@ function LettererLetterMode({
   const [backgroundOpacity, setBackgroundOpacity] = useState(1);
   const [showKeepOut, setShowKeepOut] = useState(true);
   const [showPanelFrames, setShowPanelFrames] = useState(true);
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isBalloonCheckModalOpen, setIsBalloonCheckModalOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<LetterPanelTab>('script');
   const [draggedLine, setDraggedLine] = useState<ScriptLineItem | null>(null);
@@ -801,7 +799,6 @@ function LettererLetterMode({
         }
         donePages={donePages}
         canvasTitle={canvasTitle}
-        onOpenHistory={() => setIsHistoryOpen(true)}
         pages={pageItems}
         selectedPageId={page?.id ?? null}
         onSelectPage={selectPage}
@@ -897,16 +894,6 @@ function LettererLetterMode({
           setIsBalloonCheckModalOpen(false);
         }}
       />
-      {data.chapter && (
-        <ChapterHistoryDrawer
-          isOpen={isHistoryOpen}
-          onClose={() => setIsHistoryOpen(false)}
-          seriesId={seriesId}
-          chapterId={data.chapter.id}
-          chapterNumber={data.chapter.chapterNumber}
-          chapterTitle={data.chapter.title}
-        />
-      )}
     </>
   );
 }

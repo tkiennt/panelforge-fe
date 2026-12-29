@@ -6,7 +6,6 @@ import {
   MoreHorizontal,
   CheckCircle2,
   Eye,
-  Languages,
   Plus,
   Send,
   Trash2,
@@ -29,7 +28,6 @@ import {
   type TranslationWorkspaceDto,
   type TranslationWorkspacePageDto,
 } from '@/services/chapter-edition.service';
-import { isAutoTranslateSupportedPair, translateText } from '@/services/translation.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { BibleGlossaryPanel } from '@/shared/features/series-bible/BibleGlossaryPanel';
 import { getStoredCurrentUserId } from '@/types/workspace';
@@ -289,6 +287,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
     return () => setHeaderConfig?.(null);
   }, [setHeaderConfig, chapter]);
   const openHistory = async () => {
+    if (!canViewHistory) return;
     try {
       setHistoryChapter(chapter ?? (await chapterService.getChapterById(chapterId)));
     } catch (err) {
@@ -319,6 +318,12 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
   const roles = new Set([workspaceRole ?? '', ...userRoles].map((r) => r.toUpperCase()));
   const isEditor = roles.has('EDITOR');
   const isProducer = roles.has('PRODUCER') || roles.has('ADMINISTRATOR');
+  const historyViewerRole =
+    [workspaceRole, ...userRoles].find((r) => {
+      const upper = (r ?? '').toUpperCase();
+      return upper === 'PRODUCER' || upper === 'EDITOR' || upper === 'WRITER';
+    }) ?? null;
+  const canViewHistory = Boolean(historyViewerRole);
   const effectiveUserId = currentUserId ?? getStoredCurrentUserId();
   const isEditionAssignee = Boolean(
     effectiveUserId &&
@@ -367,7 +372,6 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
   const canEdit = Boolean(ws?.canEdit);
   const reviewing = step === 'InReview' && isEditor;
   const langName = formatContentLanguageName(lang, uiLang);
-  const autoTranslate = ws ? isAutoTranslateSupportedPair(ws.originalLanguage, lang) : false;
 
   const totals = useMemo(() => {
     const all = ws?.pages ?? [];
@@ -497,17 +501,6 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
     }
   };
 
-  const machineTranslate = async (el: TranslationElementDto) => {
-    if (!ws || !el.sourceText?.trim()) return;
-    try {
-      const res = await translateText(el.sourceText, ws.originalLanguage, lang);
-      if (res.isFallback) onShowToast?.(t('translationEdition.desk.mtUnavailable'), langName);
-      else setDrafts((d) => ({ ...d, [el.elementId]: res.text }));
-    } catch (err: any) {
-      onShowToast?.(t('translationEdition.desk.mtUnavailable'), err.message);
-    }
-  };
-
   const runEditionAction = async (action: () => Promise<unknown>, doneTitle: string) => {
     setBusy(true);
     try {
@@ -569,23 +562,25 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
             to: lang.toUpperCase(),
           })}
         </h1>
-        <DeskMenu
-          menuClassName='rounded-none border-studio-ink [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
-          label={<MoreHorizontal className='size-4' aria-hidden='true' />}
-          ariaLabel={t('lettererDesk.moreActions')}
-          title={t('lettererDesk.moreActions')}
-          variant='secondary'
-          placement='bottom-end'
-          testId='translation-desk-more'
-        >
-          <DeskMenuItem
-            icon={<History className='size-4' aria-hidden='true' />}
-            onSelect={() => void openHistory()}
-            disabled={!chapterId}
+        {canViewHistory && (
+          <DeskMenu
+            menuClassName='rounded-none border-studio-ink [&_button]:rounded-none max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
+            label={<MoreHorizontal className='size-4' aria-hidden='true' />}
+            ariaLabel={t('lettererDesk.moreActions')}
+            title={t('lettererDesk.moreActions')}
+            variant='secondary'
+            placement='bottom-end'
+            testId='translation-desk-more'
           >
-            {t('historyButton')}
-          </DeskMenuItem>
-        </DeskMenu>
+            <DeskMenuItem
+              icon={<History className='size-4' aria-hidden='true' />}
+              onSelect={() => void openHistory()}
+              disabled={!chapterId}
+            >
+              {t('historyButton')}
+            </DeskMenuItem>
+          </DeskMenu>
+        )}
         <span
           className='text-xs text-studio-ink-muted empty:hidden'
           data-testid='translation-progress'
@@ -654,7 +649,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
           )}
         </span>
       </header>
-      {historyChapter?.id === chapterId && (
+      {canViewHistory && historyChapter?.id === chapterId && (
         <ChapterHistoryDrawer
           isOpen
           onClose={() => setHistoryChapter(null)}
@@ -662,6 +657,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
           chapterId={chapterId}
           chapterNumber={historyChapter.chapterNumber}
           chapterTitle={historyChapter.title}
+          viewerRole={historyViewerRole}
         />
       )}
 
@@ -1048,16 +1044,6 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                               )}
                               {canEdit && (
                                 <div className='flex items-center gap-1'>
-                                  {autoTranslate && el.sourceText && (
-                                    <Button
-                                      size='sm'
-                                      variant='ghost'
-                                      onClick={() => void machineTranslate(el)}
-                                      leadingIcon={<Languages aria-hidden='true' />}
-                                    >
-                                      {t('translationEdition.desk.machineTranslate')}
-                                    </Button>
-                                  )}
                                   <Button
                                     size='sm'
                                     variant='ghost'

@@ -470,4 +470,24 @@ describe('ChapterHistoryDrawer', () => {
     expect(await screen.findByText('Bước số 34')).toBeInTheDocument();
     expect(screen.queryByTestId('history-drawer-load-more')).not.toBeInTheDocument();
   });
+
+  it.each(['ARTIST', 'LETTERER', null] as const)(
+    'không gọi provenance API khi viewerRole là %s',
+    async (viewerRole) => {
+      renderDrawer({ viewerRole });
+      expect(await screen.findByText('Không có sự kiện.')).toBeInTheDocument();
+      expect(aiAgentsService.getProvenanceReport).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: /Truy vết đầy đủ/i })).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(['PRODUCER', 'EDITOR', 'WRITER'] as const)(
+    'cho phép %s gọi provenance API',
+    async (viewerRole) => {
+      renderDrawer({ viewerRole });
+      await waitFor(() => {
+        expect(aiAgentsService.getProvenanceReport).toHaveBeenCalledWith('series-1', 'chap-1');
+      });
+    },
+  );
 });

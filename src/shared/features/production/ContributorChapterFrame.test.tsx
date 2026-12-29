@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { HubConnectionBuilder } from '@microsoft/signalr';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
@@ -203,6 +203,22 @@ describe('ContributorChapterFrame (CTR-05)', () => {
     renderFrame('WRITER', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work');
     expect(await screen.findByTestId('writer-script-work-item')).toHaveTextContent('Đang viết');
     expect(screen.getByRole('button', { name: 'Viết kịch bản' })).toBeEnabled();
+  });
+
+  it('hides history button for ARTIST and LETTERER, keeps it for WRITER', async () => {
+    renderFrame('ARTIST', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work');
+    await screen.findByTestId('author-chapter-frame');
+    expect(screen.queryByTestId('chapter-frame-history')).not.toBeInTheDocument();
+
+    cleanup();
+    renderFrame('LETTERER', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=board');
+    await screen.findByTestId('letterer-chapter-frame');
+    expect(screen.queryByTestId('chapter-frame-history')).not.toBeInTheDocument();
+
+    cleanup();
+    renderFrame('WRITER', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work');
+    await screen.findByTestId('author-chapter-frame');
+    expect(screen.getByTestId('chapter-frame-history')).toBeInTheDocument();
   });
 
   it('Letterer có tab Bản dịch', async () => {

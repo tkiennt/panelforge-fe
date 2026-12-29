@@ -29,11 +29,7 @@ import { assignmentService } from '@/services/assignment.service';
 import { type ScriptVersionRow } from '@/services/chapter.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import type { ContributorRole } from './contributorChapterConfig';
-import {
-  pageCommentService,
-  type PageCommentDto,
-  type PageCommentApiError,
-} from '@/services/pageComment.service';
+import { pageCommentService, type PageCommentDto } from '@/services/pageComment.service';
 import { PageCommentList } from '@/shared/features/page-comments/PageCommentList';
 import { PageCommentPins } from '@/shared/features/page-comments/PageCommentPins';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
@@ -254,11 +250,9 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   });
 
   // 6. Only writers can read page comments among contributors.
-  const canReadComments = contributorRole !== 'ARTIST' && contributorRole !== 'LETTERER';
-  const unknownViewer = role === 'viewer' && !contributorRole;
+  const canReadComments = role !== 'viewer' || contributorRole === 'WRITER';
   const {
     data: commentData,
-    error: commentsError,
     isLoading: isLoadingComments,
     isError: commentsFailed,
     refetch: refetchComments,
@@ -266,12 +260,9 @@ export const ReadTab: React.FC<ReadTabProps> = ({
     queryKey: ['series', effectiveSeriesId, 'pageComments', chapter.id],
     queryFn: () => pageCommentService.listBySeries(effectiveSeriesId, { chapterId: chapter.id }),
     enabled: canReadComments && Boolean(effectiveSeriesId && chapter.id),
-    ...(unknownViewer ? { retry: false } : {}),
   });
   // Disabled queries can still expose a previous viewer's cache. Hide notes and pins too.
-  const commentsAvailable =
-    canReadComments &&
-    !(unknownViewer && (commentsError as PageCommentApiError | null)?.status === 403);
+  const commentsAvailable = canReadComments;
   const pageComments = useMemo(
     () => (commentsAvailable ? (commentData ?? []) : []),
     [commentsAvailable, commentData],
@@ -701,7 +692,8 @@ export const ReadTab: React.FC<ReadTabProps> = ({
 
   const showFeedback =
     commentsAvailable || pageChangeRequests.length > 0 || isLoadingCr || isErrorCr || isErrorPanels;
-  const historyButton = (
+  const canViewHistory = role !== 'viewer' || contributorRole === 'WRITER';
+  const historyButton = canViewHistory ? (
     <Button
       variant='secondary'
       className={showFeedback ? 'w-full' : 'ml-auto'}
@@ -713,7 +705,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
         `Lịch sử trang ${activePageNumber}`,
       )}
     </Button>
-  );
+  ) : null;
   return (
     <div className='space-y-3 min-w-0 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10 max-sm:[&_summary]:min-h-10'>
       <div className='flex min-w-0 items-center gap-1 sm:gap-2'>

@@ -31,7 +31,6 @@ import {
   toneTokens,
   type DashboardTone,
 } from '@/shared/ui/dashboard/statusTokens';
-import { ChapterHistoryDrawer } from '@/shared/features/production/ChapterHistoryDrawer';
 import { shouldIgnoreCanvasKey } from '@/shared/features/lettering/keyboard';
 import { buildCharacterLookup } from '@/shared/features/lettering/deskScript';
 import { bibleService } from '@/services/bible.service';
@@ -55,7 +54,6 @@ import {
   planOverflowFix,
   sfxShapeOf,
   submitBlockOf,
-  toEditionStyle,
   type CellFit,
   type SubmitBlock,
   type TranslationCell,
@@ -138,14 +136,13 @@ export default function LettererTranslationMode({
   const [sideBySide, setSideBySide] = useState(false);
   const [showSourceText, setShowSourceText] = useState(false);
   const [sfxView, setSfxView] = useState<SfxViewMode>('translated');
-  const [applyAiDirectly, setApplyAiDirectly] = useState(true);
+  const [applyAiDirectly, setApplyAiDirectly] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
   const batchCancelRef = useRef(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [searchScope, setSearchScope] = useState<'page' | 'chapter'>('page');
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [fontForAll, setFontForAll] = useState<TranslationCell | null>(null);
   const [focusRequest, setFocusRequest] = useState<{
     pageNumber: number;
@@ -392,6 +389,7 @@ export default function LettererTranslationMode({
       status.status !== 'ReworkRequired' &&
       status.status !== 'Approved' &&
       status.status !== 'Submitted';
+    const pending = desk.pendingSuggestionKeys(p).size;
     return {
       id: p.pageId,
       pageNumber: p.pageNumber,
@@ -407,7 +405,13 @@ export default function LettererTranslationMode({
           imageUrl={page?.pageId === p.pageId ? desk.artUrl : null}
         />
       ),
-      detail: total ? t('production.lettererTranslate.pageDetail', { done, total }) : undefined,
+      detail:
+        [
+          total ? t('production.lettererTranslate.pageDetail', { done, total }) : '',
+          pending ? t('production.lettererTranslate.pendingSuggestions', { count: pending }) : '',
+        ]
+          .filter(Boolean)
+          .join(' · ') || undefined,
       badge: p.canEdit ? t('production.lettererTranslate.mineBadge') : undefined,
       status: overflowing
         ? {
@@ -667,12 +671,17 @@ export default function LettererTranslationMode({
 
   const translateRemainingPages = async () => {
     if (!chapterId || !canSuggest || batchProgress) return;
+    let waiting = 0;
     const candidates = desk.pages
       .map((p) => {
         const st = desk.statusByPageId.get(p.pageId)?.status;
         if (!p.canEdit || st === 'Submitted' || st === 'Approved') return null;
+        // Ô đã có gợi ý chờ duyệt thì không xin lại: tốn quota và ghi đè gợi ý đang chờ.
+        const pending = desk.pendingSuggestionKeys(p);
+        waiting += pending.size;
         const pageCells = buildCells(p).filter(
           (c) =>
+            !pending.has(c.key) &&
             c.element.disposition !== 'NotApplicable' &&
             !(p.pageId === page?.pageId ? textOf(c) : c.element.text)?.trim() &&
             c.element.sourceElementId &&
@@ -685,7 +694,11 @@ export default function LettererTranslationMode({
       .filter((x): x is NonNullable<typeof x> => x !== null);
 
     if (candidates.length === 0) {
-      toast.info(t('production.lettererTranslate.allDone'));
+      toast.info(
+        waiting > 0
+          ? t('production.lettererTranslate.pendingSuggestions', { count: waiting })
+          : t('production.lettererTranslate.allDone'),
+      );
       return;
     }
 
@@ -695,44 +708,16 @@ export default function LettererTranslationMode({
     try {
       for (const { p, pageCells } of candidates) {
         if (batchCancelRef.current) break;
-        if (p.pageId === page?.pageId) {
-          const applied = await desk.requestBatchSuggestions(pageCells, { applyDirectly: true });
-          if (applied.length > 0) fixOverflow(applied);
-        } else {
-          const bySource = new Map(pageCells.map((c) => [c.element.sourceElementId!, c]));
-          const batch = await chapterEditionService.requestTranslationBatch(
-            chapterId,
-            lang,
-            p.pageId,
-            [...bySource.keys()],
-          );
-          for (const item of batch.elements) {
-            const cell = bySource.get(item.elementId);
-            if (!cell || !item.text.trim()) continue;
-            const el = cell.element;
-            const fix = planOverflowFix(item.text, el, cell.isSfx);
-            await chapterEditionService.saveTranslationElement(p.pageId, lang, el.elementId, {
-              elementType: el.elementType,
-              x: fix.box?.x ?? el.x,
-              y: fix.box?.y ?? el.y,
-              width: fix.box?.width ?? el.width,
-              height: fix.box?.height ?? el.height,
-              rotation: el.rotation,
-              zIndex: el.zIndex,
-              text: item.text,
-              style: toEditionStyle({ ...cellStyle(el), fontSize: clampFontSize(fix.fontSize) }),
-              overflowAckReason: null,
-              expectedVersion:
-                el.version === 0 && el.elementId === el.sourceElementId ? null : el.version,
-              acceptanceToken: item.acceptanceToken,
-            });
-          }
-        }
+        // Giữ kết quả ở trạng thái gợi ý chờ Letterer duyệt/chấp nhận cho mọi trang (không lưu thẳng).
+        await desk.requestBatchSuggestions(pageCells, {
+          page: p,
+          applyDirectly: false,
+          throwOnError: true,
+        });
         completed += 1;
         setBatchProgress({ done: completed, total: candidates.length });
       }
       if (completed > 0) {
-        desk.reload();
         toast.success(
           t('production.lettererTranslate.translateRemainingDone', { count: completed }),
         );
@@ -1214,7 +1199,6 @@ export default function LettererTranslationMode({
         mode={lang}
         onSelectMode={changeMode}
         headerActions={headerActions}
-        onOpenHistory={() => setIsHistoryOpen(true)}
         pages={pageItems}
         selectedPageId={page?.pageId ?? null}
         onSelectPage={(id) => {
@@ -1306,16 +1290,6 @@ export default function LettererTranslationMode({
         }}
         onCancel={() => setFontForAll(null)}
       />
-      {frame.chapter && (
-        <ChapterHistoryDrawer
-          isOpen={isHistoryOpen}
-          onClose={() => setIsHistoryOpen(false)}
-          seriesId={seriesId}
-          chapterId={frame.chapter.id}
-          chapterNumber={frame.chapter.chapterNumber}
-          chapterTitle={frame.chapter.title}
-        />
-      )}
     </>
   );
 }

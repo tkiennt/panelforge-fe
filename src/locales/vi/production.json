@@ -2399,7 +2399,7 @@
     "translateRemaining": "Dịch cả chương",
     "translatingPages": "Đang dịch {done}/{total}...",
     "stopTranslate": "Dừng",
-    "translateRemainingDone": "Đã dịch {count} trang",
+    "translateRemainingDone": "Đã có gợi ý cho {count} trang, chờ bạn duyệt",
     "fixOverflowOne": "Bấm để tự co chữ vừa bóng",
     "filter": {
       "aria": "Lọc ô dịch theo trạng thái",

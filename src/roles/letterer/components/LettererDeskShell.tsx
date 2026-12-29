@@ -44,7 +44,8 @@ export interface LettererDeskShellProps {
   onSelectMode: (mode: string) => void;
   /** Trạng thái ô / nút nộp của trang đang mở (lt-04, lt-05). */
   headerActions?: React.ReactNode;
-  onOpenHistory: () => void;
+  /** Đã bỏ ở bàn Letterer để tránh 403 provenance; truyền callback nếu cần hiện nút Lịch sử. */
+  onOpenHistory?: () => void;
   /** Đường dẫn đọc thử chương; bỏ trống thì không hiện nút. */
   readerUrl?: string;
   /** Mục thêm trong menu "…" trên Lịch sử. */
@@ -196,13 +197,15 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
             testId='letterer-desk-more'
           >
             {menuItems}
-            <DeskMenuItem
-              icon={<History className='h-3.5 w-3.5' aria-hidden='true' />}
-              onSelect={onOpenHistory}
-              disabled={!chapterId}
-            >
-              {t('production.historyButton', 'Lịch sử')}
-            </DeskMenuItem>
+            {onOpenHistory && (
+              <DeskMenuItem
+                icon={<History className='h-3.5 w-3.5' aria-hidden='true' />}
+                onSelect={onOpenHistory}
+                disabled={!chapterId}
+              >
+                {t('production.historyButton', 'Lịch sử')}
+              </DeskMenuItem>
+            )}
             <div className='border-t border-studio-line-soft px-3 pt-2 pb-1'>
               <LanguageSwitcher className='rounded-none!' />
             </div>

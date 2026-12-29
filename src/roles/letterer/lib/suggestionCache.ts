@@ -29,7 +29,8 @@ const isEntry = (value: unknown): value is CachedSuggestion => {
   );
 };
 
-export function loadSuggestions(
+/** Chỉ đọc, không dọn cache: gọi được lúc render. */
+export function readSuggestions(
   scope: string,
   sourceTextOf: (key: string) => string | undefined,
   now = Date.now(),
@@ -41,7 +42,6 @@ export function loadSuggestions(
   try {
     parsed = JSON.parse(raw);
   } catch {
-    store.removeItem(PREFIX + scope);
     return {};
   }
   const kept: Record<string, CachedSuggestion> = {};
@@ -53,6 +53,16 @@ export function loadSuggestions(
     )
       kept[key] = entry;
   }
+  return kept;
+}
+
+/** Đọc và bỏ hẳn các gợi ý hết hạn hoặc đã đổi chữ gốc. */
+export function loadSuggestions(
+  scope: string,
+  sourceTextOf: (key: string) => string | undefined,
+  now = Date.now(),
+): Record<string, CachedSuggestion> {
+  const kept = readSuggestions(scope, sourceTextOf, now);
   saveSuggestions(scope, kept);
   return kept;
 }

@@ -181,15 +181,11 @@ describe('ReadTab – ghim góp ý khi đọc liền cả chương (Q31)', () =>
     );
     expect(await screen.findByText(pinnedComment.message)).toBeInTheDocument();
   });
-  it.each([403, 500])('vai chưa rõ chỉ ẩn lỗi ghi chú 403, mã %i', async (status) => {
-    vi.mocked(pageCommentService.listBySeries).mockRejectedValueOnce(
-      Object.assign(new Error('notes'), { status }),
-    );
+  it('vai viewer chưa rõ không gọi page-comments và không hiện lỗi ghi chú', async () => {
     renderTab(<ReadTab chapterInfo={chapterInfo} role='viewer' onNavigateTab={vi.fn()} />);
     await screen.findByRole('tabpanel');
-    expect(pageCommentService.listBySeries).toHaveBeenCalledTimes(1);
-    if (status === 403) expect(screen.queryByText('Không thể tải ghi chú')).not.toBeInTheDocument();
-    else expect(await screen.findByText('Không thể tải ghi chú')).toBeInTheDocument();
+    expect(pageCommentService.listBySeries).not.toHaveBeenCalled();
+    expect(screen.queryByText('Không thể tải ghi chú')).not.toBeInTheDocument();
   });
   it('vai chỉ đọc (viewer) không có nút ghim và không có khu xử lý góp ý', async () => {
     const renderPageNotes = vi.fn(() => <div data-testid='notes-slot' />);
