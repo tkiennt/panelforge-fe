@@ -149,6 +149,7 @@ describe('App Integration Smoke Test', () => {
         chaptersInProduction: 1,
         myCells: { done: 0, pendingReview: 0, inProgress: 1, rework: 0, notStarted: 0, total: 1 },
         nextDueDate: null,
+        myWorkTypes: ['Artwork'],
       },
     ]);
 

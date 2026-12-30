@@ -197,23 +197,6 @@ export const fromSeriesWorkBoard: RedirectResolver = (ctx) => {
   return `${url.split('?')[0]}?${query.toString()}`;
 };
 
-/**
- * Editor không còn bảng việc riêng: lọc theo series thì mở tab Phân công (chỉ xem) của series đó,
- * không thì về Cần duyệt, danh sách việc cấp studio của Editor.
- */
-export const fromEditorStudioBoard: RedirectResolver = (ctx) => {
-  const seriesId = ctx.search.get('series');
-  if (!seriesId) return buildEditorReviewQueueUrl(ctx.workspaceId);
-  const rest = new URLSearchParams(ctx.search);
-  rest.delete('series');
-  return fromSeriesWorkBoard({
-    ...ctx,
-    seriesId,
-    chapterId: rest.get('chapter') ?? undefined,
-    search: rest,
-  });
-};
-
 /** Màn chọn chương của vai khác (`script`, `artist`, `letterer`) khi Producer mở. */
 export const toProductionTab =
   (tab?: ProductionTab): RedirectResolver =>

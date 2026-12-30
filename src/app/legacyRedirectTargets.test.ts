@@ -3,7 +3,6 @@ import {
   fromChapterManagement,
   fromChapterReader,
   fromEditorDesk,
-  fromEditorStudioBoard,
   fromExport,
   fromProductionWorkspace,
   fromScrollReview,
@@ -119,13 +118,9 @@ describe('legacy series redirects', () => {
     expect(fromExport(ctx('WRITER', '', 'c1'))).toBe(`${SS}/overview`);
   });
 
-  it('Editor task board: series board opens the read-only assign tab, studio board the review queue', () => {
+  it('Editor task board: series board opens the read-only assign tab', () => {
     expect(fromSeriesWorkBoard(ctx('EDITOR', 'chapter=c1&flags=overdue', 'c1'))).toBe(
       `${SS}/production?chapter=c1&tab=grid&flags=overdue`,
-    );
-    expect(fromEditorStudioBoard(ctx('EDITOR', ''))).toBe(`${S}/review-queue`);
-    expect(fromEditorStudioBoard(ctx('EDITOR', 'series=ser-1&chapter=c1&st=review'))).toBe(
-      `${SS}/production?chapter=c1&tab=grid&st=review`,
     );
   });
 
