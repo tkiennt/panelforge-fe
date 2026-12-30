@@ -14,6 +14,7 @@ import { AuthResponse, SystemRole, normalizeSystemRole } from '@/types';
 import { useTranslation } from '@/lib/i18n';
 import { Spinner } from '@/shared/ui/Spinner';
 import { Alert } from '@/shared/ui/Alert';
+import { SESSION_EXPIRED_FLAG } from '@/api/axiosClient';
 import '@/styles/modules/auth.css';
 import { safeRedirectTarget } from '../redirectTarget';
 import { resolveMemberLanding } from '@/app/memberLanding';
@@ -71,6 +72,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
+  const [sessionExpired] = useState(() => {
+    const ended = sessionStorage.getItem(SESSION_EXPIRED_FLAG) === '1';
+    sessionStorage.removeItem(SESSION_EXPIRED_FLAG);
+    return ended;
+  });
 
   // Handle successful login routing
   const handleAuthTransition = async (response: AuthResponse) => {
@@ -348,6 +354,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       {successNotice && (
         <Alert tone='success' announce className='mb-5'>
           {successNotice}
+        </Alert>
+      )}
+
+      {sessionExpired && !serverError && !successNotice && step === 'login' && (
+        <Alert tone='warning' announce className='mb-5'>
+          {t('navigation.app.sessionExpiredTitle')}. {t('navigation.app.sessionExpiredDesc')}
         </Alert>
       )}
 

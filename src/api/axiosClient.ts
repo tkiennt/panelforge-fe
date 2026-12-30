@@ -76,6 +76,8 @@ export function clearSession() {
     localStorage.removeItem('activeProject');
     localStorage.removeItem('pf_has_session');
     if (!alreadyEnded && hadSession) {
+      // Trang đăng nhập đọc cờ này để nói lý do ngay trong hộp đăng nhập (TASK-98.6)
+      sessionStorage.setItem(SESSION_EXPIRED_FLAG, '1');
       window.dispatchEvent(new CustomEvent('auth:unauthorized', { detail: { hadSession: true } }));
     }
   }
@@ -88,6 +90,8 @@ export function clearSession() {
 export function storeRefreshToken(_data?: { refreshToken?: string | null } | null | undefined) {
   // Không lưu refreshToken vào localStorage nữa
 }
+
+export const SESSION_EXPIRED_FLAG = 'pf_session_expired';
 
 let refreshing: Promise<string | null> | null = null;
 
@@ -108,9 +112,9 @@ async function doRefresh(): Promise<string | null> {
     sessionEnded = false;
     return (data?.token as string) ?? 'ok';
   } catch (error) {
-    // Refresh cookie bị từ chối (hết hạn / đã thu hồi) → hết phiên. Lỗi mạng / 5xx thì giữ nguyên phiên.
+    // Chỉ khi máy chủ từ chối refresh token (401/403) mới hết phiên. 429, 5xx, mất mạng, hết giờ: giữ phiên (TASK-98.6).
     const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-    if (status && status < 500) clearSession();
+    if (status === 401 || status === 403) clearSession();
     return null;
   }
 }

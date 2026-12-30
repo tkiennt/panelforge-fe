@@ -123,6 +123,25 @@ describe('LoginPage Component', () => {
     vi.clearAllMocks();
   });
 
+  it('hết phiên thì hộp đăng nhập nói lý do một lần', () => {
+    sessionStorage.setItem('pf_session_expired', '1');
+    const { unmount } = render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/hết hạn|expired/i);
+    expect(sessionStorage.getItem('pf_session_expired')).toBeNull();
+    unmount();
+
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('hiển thị đầy đủ form đăng nhập với đúng autocomplete và nhãn hiển thị', () => {
     const { container } = render(
       <MemoryRouter>

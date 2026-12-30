@@ -168,6 +168,57 @@ describe('axiosClient', () => {
     expect(unauthorizedEvents).toBe(0);
   });
 
+  it.each([429, 500, 502, 503])(
+    'refresh trả %i thì giữ phiên, không phát auth:unauthorized',
+    async (status) => {
+      localStorage.setItem('token', 'old-access');
+      localStorage.setItem('refreshToken', 'refresh-1');
+      useAdapter();
+      vi.spyOn(axios, 'post').mockRejectedValue(
+        new AxiosError('x', 'ERR_BAD_RESPONSE', undefined, null, {
+          data: '',
+          status,
+          statusText: '',
+          headers: {},
+          config: {} as InternalAxiosRequestConfig,
+        }),
+      );
+
+      await expect(axiosClient.get('/Workspaces')).rejects.toBeDefined();
+
+      expect(localStorage.getItem('token')).toBe('old-access');
+      expect(unauthorizedEvents).toBe(0);
+    },
+  );
+
+  it('refresh hết giờ (không có phản hồi) thì giữ phiên', async () => {
+    localStorage.setItem('token', 'old-access');
+    vi.spyOn(axios, 'post').mockRejectedValue(new AxiosError('timeout', 'ECONNABORTED'));
+
+    expect(await refreshAccessToken()).toBeNull();
+    expect(localStorage.getItem('token')).toBe('old-access');
+    expect(unauthorizedEvents).toBe(0);
+  });
+
+  it('refresh trả 403 thì kết thúc phiên như 401', async () => {
+    localStorage.setItem('token', 'old-access');
+    useAdapter();
+    vi.spyOn(axios, 'post').mockRejectedValue(
+      new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, null, {
+        data: {},
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config: {} as InternalAxiosRequestConfig,
+      }),
+    );
+
+    await expect(axiosClient.get('/Workspaces')).rejects.toBeDefined();
+
+    expect(localStorage.getItem('token')).toBeNull();
+    expect(unauthorizedEvents).toBe(1);
+  });
+
   it('401 khi không có refresh token thì dọn phiên và phát auth:unauthorized', async () => {
     localStorage.setItem('token', 'old-access');
     useAdapter();
