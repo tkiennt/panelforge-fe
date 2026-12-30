@@ -2034,6 +2034,7 @@
     "seriesLoadError": "Could not load your series",
     "noSeries": "You are not on any series in this studio yet",
     "noSeriesHint": "The Producer adds you to a series when assigning work.",
+    "unassigned": "You are not assigned to a series yet",
     "chaptersInProduction": "{count} active chapters",
     "chapterWork": "Chapter work",
     "bibleWorkCount": "{count} Bible tasks",

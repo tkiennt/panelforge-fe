@@ -2034,6 +2034,7 @@
     "seriesLoadError": "Không tải được Series của bạn",
     "noSeries": "Bạn chưa tham gia Series nào ở studio này",
     "noSeriesHint": "Producer sẽ thêm bạn vào Series khi giao việc.",
+    "unassigned": "Bạn chưa được phân công vào Series nào",
     "chaptersInProduction": "{count} chương đang làm",
     "chapterWork": "Việc theo chương",
     "bibleWorkCount": "{count} việc Bible",

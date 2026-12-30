@@ -201,6 +201,17 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     ).toBeInTheDocument();
   });
 
+  it('B6: a member with no series and no work sees one waiting state', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
+    vi.mocked(seriesService.getMySeries).mockResolvedValue([]);
+    renderOverview();
+    expect(await screen.findByTestId('studio-unassigned')).toHaveTextContent(
+      'Bạn chưa được phân công vào Series nào',
+    );
+    expect(screen.queryByTestId('studio-next-tasks')).toBeNull();
+    expect(screen.queryByTestId('studio-my-series')).toBeNull();
+  });
+
   it('TASK-77.3: counts Writer script todos in Series của tôi when myCells.total is 0', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([
       {

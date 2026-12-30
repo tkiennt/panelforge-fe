@@ -163,6 +163,32 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
       ? t(`workspace.myTodos.bible.kind.${item.bibleCell.kind}`)
       : workStageLabel(item.stageName, lang);
 
+  // B6 (PF-SPEC-ROUTING §4): thành viên mới chưa được giao việc ở series nào thấy trạng thái chờ,
+  // không phải ba khung trống "không còn việc".
+  const isUnassigned =
+    !isLoading &&
+    !isError &&
+    !seriesQuery.isLoading &&
+    !seriesQuery.isError &&
+    mySeries.length === 0 &&
+    todos.length === 0;
+  if (isUnassigned) {
+    return (
+      <OverviewLayout
+        className='mx-auto w-full max-w-[1440px] font-sans text-studio-ink'
+        data-testid='contributor-studio-overview'
+        header={<PageHeader title={name || t('workspace.contributorOverview.title')} />}
+        main={
+          <EmptyState
+            title={t('workspace.contributorOverview.unassigned')}
+            description={t('workspace.contributorOverview.noSeriesHint')}
+            data-testid='studio-unassigned'
+          />
+        }
+      />
+    );
+  }
+
   return (
     <OverviewLayout
       className='mx-auto w-full max-w-[1440px] font-sans text-studio-ink'
