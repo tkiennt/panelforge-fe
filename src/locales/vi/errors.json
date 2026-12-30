@@ -467,5 +467,7 @@
   "FILE_TOO_LARGE": "File vượt giới hạn kích thước do Quản trị viên đặt. Chọn file nhỏ hơn rồi thử lại.",
   "WORK_CONFLICT_HOLDS_PRODUCTION_WORK": "Người này đang giữ việc Vẽ, Chữ hoặc Dịch ở Series này nên chưa nhận việc Duyệt được.",
   "WORK_CONFLICT_REVIEWER_LOCKED": "Người này đã duyệt ở Series này. Chọn người khác.",
-  "WORK_CONFLICT_REVIEWER_LOCKED_CHAPTER": "Người này đã duyệt chương này. Chọn chương khác."
+  "WORK_CONFLICT_REVIEWER_LOCKED_CHAPTER": "Người này đã duyệt chương này. Chọn chương khác.",
+  "REQUEST_TIMEOUT": "Máy chủ phản hồi quá lâu. Thử lại sau ít phút.",
+  "REQUEST_TIMEOUT_WRITE": "Máy chủ phản hồi quá lâu. Tải lại để xem thay đổi đã lưu chưa rồi mới gửi lại."
 }

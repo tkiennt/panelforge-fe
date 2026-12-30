@@ -81,7 +81,27 @@ const STATUS_KEYS: Record<number, string> = {
   429: 'errors.RATE_LIMIT_EXCEEDED',
 };
 
+const WRITE_METHODS = new Set(['post', 'put', 'patch', 'delete']);
+
+/**
+ * Hết giờ (web tự dừng, hoặc máy chủ trả 504/REQUEST_TIMEOUT) khác mất mạng. Thao tác ghi có thể đã xong
+ * ở máy chủ, nên câu nhắc kiểm tra trước khi gửi lại (TASK-98.10).
+ */
+function timeoutMessage(error: unknown): string | undefined {
+  if (!axios.isAxiosError(error)) return undefined;
+  const clientTimeout =
+    !error.response && (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT');
+  const serverTimeout =
+    error.response?.status === 504 ||
+    (error.response?.data as ApiErrorResponse | undefined)?.code === 'REQUEST_TIMEOUT';
+  if (!clientTimeout && !serverTimeout) return undefined;
+  const isWrite = WRITE_METHODS.has((error.config?.method ?? 'get').toLowerCase());
+  return translate(isWrite ? 'errors.REQUEST_TIMEOUT_WRITE' : 'errors.REQUEST_TIMEOUT');
+}
+
 export function getApiErrorMessage(error: unknown, fallbackKey = 'common.errors.unknown'): string {
+  const timedOut = timeoutMessage(error);
+  if (timedOut) return timedOut;
   // Không có phản hồi: mất mạng hoặc máy chủ không trả lời. Chữ gốc của axios ("Network Error") là tiếng Anh kỹ thuật.
   if (axios.isAxiosError(error) && !error.response && !axios.isCancel(error)) {
     return translate('errors.NETWORK_UNREACHABLE');
@@ -148,6 +168,8 @@ function messageFromBody(data: ApiErrorResponse): string | undefined {
  */
 export function getServiceErrorMessage(error: unknown, defaultMsg: string): string {
   if (axios.isCancel(error)) return defaultMsg;
+  const timedOut = timeoutMessage(error);
+  if (timedOut) return timedOut;
   const response = (error as { response?: { status: number; data?: unknown } } | null)?.response;
   if (!response) {
     return axios.isAxiosError(error) ? translate('errors.NETWORK_UNREACHABLE') : defaultMsg;

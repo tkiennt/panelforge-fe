@@ -1,6 +1,7 @@
 // src/services/aiAgents.service.ts
 // Trợ lý AI trong màn làm việc của từng role (BE: AiAgentsController). Mỗi nhiệm vụ (workflowType) chạy một tập agent
 // riêng. AI chỉ ĐỀ XUẤT; người có quyền quyết định Accept / Reject / RequestChanges.
+import { getServiceErrorMessage } from '@/lib/api-error';
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 
@@ -653,7 +654,10 @@ function toError(error: any, fallback: string): AiApiError {
     return new AiApiError(translate('errors.services.aiAgents.invalidOutput'), code, status);
   }
   const message =
-    serverMsg || (status === 403 ? translate('errors.services.aiAgents.forbidden') : fallback);
+    serverMsg ||
+    (status === 403
+      ? translate('errors.services.aiAgents.forbidden')
+      : getServiceErrorMessage(error, fallback));
   return new AiApiError(message, code, status);
 }
 

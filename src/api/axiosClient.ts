@@ -19,11 +19,27 @@ export function clearLegacyTokens() {
 // Chạy dọn dẹp token legacy ngay khi module được nạp
 clearLegacyTokens();
 
+/**
+ * Mức chờ của web (TASK-98.10), đều trên mức máy chủ (BE 30 s, AI ảnh 100 s, REPORT §2.3).
+ * Upload và tải file không đặt tổng thời gian: tệp lớn trên mạng chậm vẫn chạy được.
+ */
+export const REQUEST_TIMEOUT_MS = 40_000;
+export const AI_TIMEOUT_MS = 120_000;
+const AI_ROUTE = /\/(ai|copilot|translate|translations|consistency|suggestions)(\/|$)/i;
+
+/** Nhóm của request: chỉ đổi khi người gọi chưa tự đặt `timeout`. */
+export function timeoutFor(config: { data?: unknown; responseType?: string; url?: string }) {
+  if (config.data instanceof FormData || config.responseType === 'blob') return 0;
+  if (AI_ROUTE.test(config.url ?? '')) return AI_TIMEOUT_MS;
+  return REQUEST_TIMEOUT_MS;
+}
+
 const axiosClient = axios.create({
   baseURL:
     import.meta.env.VITE_API_URL ||
     import.meta.env.VITE_API_BASE_URL ||
     'http://localhost:5044/api',
+  timeout: REQUEST_TIMEOUT_MS,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -151,6 +167,8 @@ axiosClient.interceptors.request.use(
       }
     }
 
+    if (config.timeout === REQUEST_TIMEOUT_MS) config.timeout = timeoutFor(config);
+
     config.withCredentials = true;
     if (config.headers) {
       if (!config.headers['X-Requested-With']) {
@@ -223,7 +241,7 @@ axiosClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Access token (30 phút) hết hạn: thử đổi refresh token qua cookie HttpOnly một lần rồi gửi lại request
+    // Access token (60 phút, Jwt__AccessTokenMinutes) hết hạn: thử đổi refresh token qua cookie HttpOnly một lần rồi gửi lại request
     if (!original._retry) {
       original._retry = true;
       const newToken = await refreshAccessToken();
