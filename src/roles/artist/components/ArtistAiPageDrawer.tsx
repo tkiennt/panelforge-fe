@@ -1,8 +1,26 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Paintbrush, RefreshCw } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Columns2,
+  Paintbrush,
+  RefreshCw,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
-import { Alert, Button, Drawer, EmptyState, Skeleton, Spinner, Textarea } from '@/shared/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Drawer,
+  EmptyState,
+  Modal,
+  Skeleton,
+  Spinner,
+  Textarea,
+} from '@/shared/ui';
+import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { downloadBlob } from '@/services/admin.service';
 import {
@@ -37,6 +55,70 @@ const DRAWER_LEVEL_CTAS = new Set<AiPageCtaKind>([
   'editInstruction',
   'reloadChangeRequests',
 ]);
+
+const isSelfCheckPending = (draft: Pick<AiImageDraftDto, 'status' | 'selfCheckStatus'>): boolean =>
+  draft.status === 'Ready' &&
+  (draft.selfCheckStatus === 'Pending' || draft.selfCheckStatus === 'Checking');
+
+const stripVisionMismatchWarnings = (draft: AiImageDraftDto): AiImageDraftDto => {
+  if (draft.selfCheckStatus !== 'Failed' || !draft.checkResult?.warnings?.length) {
+    return draft;
+  }
+  const otherWarnings = draft.checkResult.warnings.filter((w) => w.code !== 'VISION_MISMATCH');
+  if (otherWarnings.length === draft.checkResult.warnings.length) {
+    return draft;
+  }
+  return {
+    ...draft,
+    checkResult: {
+      ...draft.checkResult,
+      warnings: otherWarnings,
+    },
+  };
+};
+
+interface SelfCheckBadgeMeta {
+  tone: 'brand' | 'success' | 'warning' | 'neutral';
+  icon: React.ReactNode;
+  labelKey: string;
+}
+
+const getSelfCheckBadgeMeta = (
+  draft: Pick<AiImageDraftDto, 'status' | 'selfCheckStatus'>,
+): SelfCheckBadgeMeta | null => {
+  const status = draft.selfCheckStatus;
+  if (!status || status === 'Skipped') return null;
+  if (status === 'Pending' || status === 'Checking') {
+    if (draft.status !== 'Ready') return null;
+    return {
+      tone: 'brand',
+      icon: <Spinner size='sm' tone='current' />,
+      labelKey: `aiPage.selfCheck.${status}`,
+    };
+  }
+  if (status === 'Passed') {
+    return {
+      tone: 'success',
+      icon: <CheckCircle2 className='size-3.5' aria-hidden='true' />,
+      labelKey: 'aiPage.selfCheck.Passed',
+    };
+  }
+  if (status === 'Failed') {
+    return {
+      tone: 'warning',
+      icon: <AlertTriangle className='size-3.5' aria-hidden='true' />,
+      labelKey: 'aiPage.selfCheck.Failed',
+    };
+  }
+  if (status === 'Unavailable') {
+    return {
+      tone: 'neutral',
+      icon: <AlertCircle className='size-3.5' aria-hidden='true' />,
+      labelKey: 'aiPage.selfCheck.Unavailable',
+    };
+  }
+  return null;
+};
 
 export interface ArtistAiPageDrawerProps {
   isOpen: boolean;
@@ -102,6 +184,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
   const [downloadingDraftId, setDownloadingDraftId] = useState<string | null>(null);
   const [regeneratingDraftId, setRegeneratingDraftId] = useState<string | null>(null);
   const [discardingDraftId, setDiscardingDraftId] = useState<string | null>(null);
+  const [comparingDraftId, setComparingDraftId] = useState<string | null>(null);
 
   const isPatchMode = Boolean(patchTarget);
   const patchChangeRequestId = patchTarget?.changeRequestId ?? null;
@@ -231,6 +314,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
     setDownloadingDraftId(null);
     setRegeneratingDraftId(null);
     setDiscardingDraftId(null);
+    setComparingDraftId(null);
     setIsLoading(true);
     setLoadError(null);
     setSubmitErrors([]);
@@ -268,13 +352,14 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
   useEffect(() => {
     if (!isOpen) {
       loadSeqRef.current += 1;
+      setComparingDraftId(null);
       return;
     }
     void loadInitialData();
   }, [isOpen, loadInitialData]);
 
   const hasActiveDrafts = useMemo(
-    () => drafts.some((draft) => isActiveDraftStatus(draft.status)),
+    () => drafts.some((draft) => isActiveDraftStatus(draft.status) || isSelfCheckPending(draft)),
     [drafts],
   );
 
@@ -292,6 +377,9 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
       const prevActiveIds = new Set(
         draftsRef.current.filter((d) => isActiveDraftStatus(d.status)).map((d) => d.id),
       );
+      const prevSelfCheckingIds = new Set(
+        draftsRef.current.filter((d) => isSelfCheckPending(d)).map((d) => d.id),
+      );
       aiImageDraftsService
         .listPageDrafts(chapterId, pageId, { stageId, includeDiscarded: false })
         .then((fresh) => {
@@ -302,9 +390,17 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
           const stillActiveIds = new Set(
             sorted.filter((d) => isActiveDraftStatus(d.status)).map((d) => d.id),
           );
+          const stillSelfCheckingIds = new Set(
+            sorted.filter((d) => isSelfCheckPending(d)).map((d) => d.id),
+          );
           setDraftsSynced(sorted);
+          const selfCheckFinishedAny = [...prevSelfCheckingIds].some(
+            (id) => !stillSelfCheckingIds.has(id),
+          );
           const finishedAny = [...prevActiveIds].some((id) => !stillActiveIds.has(id));
-          if (finishedAny) {
+          if (selfCheckFinishedAny) {
+            void refreshDraftsAndEstimate(reqKey, seq);
+          } else if (finishedAny) {
             void refreshEstimate(reqKey, seq);
           }
         })
@@ -330,6 +426,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
     stageId,
     pollIntervalMs,
     refreshEstimate,
+    refreshDraftsAndEstimate,
     setDraftsSynced,
   ]);
 
@@ -339,6 +436,31 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
       (draft) => draft.kind === 'Patch' && draft.changeRequestId === patchChangeRequestId,
     );
   }, [drafts, patchChangeRequestId]);
+
+  const visibleDraftNumberById = useMemo(() => {
+    const map = new Map<string, number>();
+    visibleDrafts.forEach((d, idx) => {
+      map.set(d.id, visibleDrafts.length - idx);
+    });
+    return map;
+  }, [visibleDrafts]);
+
+  const comparingDraft = useMemo(
+    () => (comparingDraftId ? (drafts.find((d) => d.id === comparingDraftId) ?? null) : null),
+    [comparingDraftId, drafts],
+  );
+
+  const comparingParentDraft = useMemo(() => {
+    if (!comparingDraft?.parentDraftId) return null;
+    return (
+      visibleDrafts.find((d) => d.id === comparingDraft.parentDraftId) ??
+      drafts.find((d) => d.id === comparingDraft.parentDraftId) ??
+      null
+    );
+  }, [comparingDraft, visibleDrafts, drafts]);
+
+  const compareDisplayWidth = pageWidthPx && pageWidthPx > 0 ? pageWidthPx : 800;
+  const compareDisplayHeight = pageHeightPx && pageHeightPx > 0 ? pageHeightPx : 1131;
 
   const activePatchDraft = useMemo(
     () =>
@@ -1024,39 +1146,238 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
               />
             ) : (
               <div className='space-y-3' data-testid='ai-page-drafts-list'>
-                {visibleDrafts.map((draft, index) => (
-                  <ArtistAiPageDraftCard
-                    key={draft.id}
-                    draft={draft}
-                    draftNumber={visibleDrafts.length - index}
-                    pageNumber={pageNumber}
-                    pageWidthPx={pageWidthPx}
-                    pageHeightPx={pageHeightPx}
-                    seriesId={seriesId}
-                    messageContext={messageContext}
-                    isUsing={usingDraftId === draft.id}
-                    isDownloading={downloadingDraftId === draft.id}
-                    isRegenerating={regeneratingDraftId === draft.id}
-                    isDiscarding={discardingDraftId === draft.id}
-                    regenerateDisabled={isGenerateBlocked}
-                    regenerateBlockedReason={regenerateBlockedReason}
-                    onSelectPanel={onSelectPanel}
-                    onUploadManualPage={onUploadManualPage}
-                    onOpenLayoutEditor={onOpenLayoutEditor}
-                    onFocusInstruction={focusMainInstruction}
-                    onPreviewImage={onPreviewImage}
-                    onUse={(item) => void handleUse(item)}
-                    onDownload={(item, num) => void handleDownload(item, num)}
-                    onRegenerate={handleRegenerate}
-                    onDiscard={(id) => void handleDiscard(id)}
-                    onReloadChangeRequests={onReloadChangeRequests}
-                  />
-                ))}
+                {visibleDrafts.map((draft, index) => {
+                  const selfCheckBadge = getSelfCheckBadgeMeta(draft);
+                  const visionMismatchWarnings =
+                    draft.selfCheckStatus === 'Failed'
+                      ? (draft.checkResult?.warnings ?? []).filter(
+                          (w) => w.code === 'VISION_MISMATCH',
+                        )
+                      : [];
+                  const parentDraft =
+                    draft.isAutoFix && draft.parentDraftId
+                      ? (visibleDrafts.find((d) => d.id === draft.parentDraftId) ??
+                        drafts.find((d) => d.id === draft.parentDraftId) ??
+                        null)
+                      : null;
+                  const cardDraft = stripVisionMismatchWarnings(draft);
+                  const hasSelfCheckSection =
+                    Boolean(selfCheckBadge) ||
+                    Boolean(draft.isAutoFix) ||
+                    visionMismatchWarnings.length > 0;
+
+                  return (
+                    <div
+                      key={draft.id}
+                      className={
+                        hasSelfCheckSection
+                          ? 'border-b border-studio-line-soft pb-3 [&>article]:border-b-0 [&>article]:pb-0'
+                          : undefined
+                      }
+                    >
+                      {(selfCheckBadge || draft.isAutoFix) && (
+                        <div className='flex flex-wrap items-center justify-between gap-2 pt-2'>
+                          <div className='flex flex-wrap items-center gap-1.5'>
+                            {draft.isAutoFix && (
+                              <Badge
+                                tone='brand'
+                                size='sm'
+                                className='rounded-none'
+                                data-testid={`ai-page-draft-autofix-${draft.id}`}
+                              >
+                                {t('aiPage.autoFixBadge')}
+                              </Badge>
+                            )}
+                            {selfCheckBadge && (
+                              <Badge
+                                tone={selfCheckBadge.tone}
+                                size='sm'
+                                icon={selfCheckBadge.icon}
+                                className='rounded-none'
+                                data-testid={`ai-page-draft-selfcheck-${draft.id}`}
+                              >
+                                {t(selfCheckBadge.labelKey)}
+                              </Badge>
+                            )}
+                          </div>
+                          {draft.isAutoFix &&
+                            draft.parentDraftId &&
+                            (parentDraft ? (
+                              <Button
+                                size='sm'
+                                variant='secondary'
+                                onClick={() => setComparingDraftId(draft.id)}
+                                leadingIcon={<Columns2 className='size-3.5' aria-hidden='true' />}
+                                data-testid={`ai-page-draft-compare-${draft.id}`}
+                                className='rounded-none'
+                              >
+                                {t('aiPage.compareOriginalBtn')}
+                              </Button>
+                            ) : (
+                              <span
+                                className='text-xs text-studio-ink-muted'
+                                data-testid={`ai-page-draft-compare-missing-${draft.id}`}
+                              >
+                                {t('aiPage.compareMissingParent')}
+                              </span>
+                            ))}
+                        </div>
+                      )}
+                      {visionMismatchWarnings.length > 0 && (
+                        <div className='pt-2'>
+                          <Alert
+                            tone='warning'
+                            title={t('aiPage.selfCheck.mismatchWarningLabel')}
+                            data-testid={`ai-page-draft-selfcheck-warnings-${draft.id}`}
+                            className='text-xs'
+                          >
+                            <ul className='mt-1 list-disc space-y-0.5 pl-4'>
+                              {visionMismatchWarnings.map((issue, idx) => (
+                                <li key={`${draft.id}-vision-${idx}`}>
+                                  {issue.message?.trim() || t('aiPage.selfCheck.Failed')}
+                                </li>
+                              ))}
+                            </ul>
+                          </Alert>
+                        </div>
+                      )}
+                      <ArtistAiPageDraftCard
+                        draft={cardDraft}
+                        draftNumber={visibleDrafts.length - index}
+                        pageNumber={pageNumber}
+                        pageWidthPx={pageWidthPx}
+                        pageHeightPx={pageHeightPx}
+                        seriesId={seriesId}
+                        messageContext={messageContext}
+                        isUsing={usingDraftId === draft.id}
+                        isDownloading={downloadingDraftId === draft.id}
+                        isRegenerating={regeneratingDraftId === draft.id}
+                        isDiscarding={discardingDraftId === draft.id}
+                        regenerateDisabled={isGenerateBlocked}
+                        regenerateBlockedReason={regenerateBlockedReason}
+                        onSelectPanel={onSelectPanel}
+                        onUploadManualPage={onUploadManualPage}
+                        onOpenLayoutEditor={onOpenLayoutEditor}
+                        onFocusInstruction={focusMainInstruction}
+                        onPreviewImage={onPreviewImage}
+                        onUse={() => void handleUse(draft)}
+                        onDownload={(item, num) => void handleDownload(item, num)}
+                        onRegenerate={handleRegenerate}
+                        onDiscard={(id) => void handleDiscard(id)}
+                        onReloadChangeRequests={onReloadChangeRequests}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>
         )}
       </div>
+
+      <Modal
+        isOpen={Boolean(comparingDraft)}
+        onClose={() => setComparingDraftId(null)}
+        title={t('aiPage.compareModalTitle')}
+        closeLabel={t('aiPage.compareCloseBtn')}
+        size='xl'
+        data-testid='ai-page-compare-modal'
+        footer={
+          <Button
+            size='sm'
+            variant='secondary'
+            onClick={() => setComparingDraftId(null)}
+            data-testid='ai-page-compare-close-btn'
+            className='rounded-none'
+          >
+            {t('aiPage.compareCloseBtn')}
+          </Button>
+        }
+      >
+        {comparingDraft && (
+          <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
+            <div className='space-y-2' data-testid='ai-page-compare-original'>
+              <h4 className='text-xs font-bold text-studio-ink'>
+                {comparingParentDraft && visibleDraftNumberById.has(comparingParentDraft.id)
+                  ? t('aiPage.compareOriginalLabel', {
+                      index: visibleDraftNumberById.get(comparingParentDraft.id) ?? '',
+                    })
+                  : t('aiPage.compareOriginalFallbackLabel')}
+              </h4>
+              {comparingParentDraft ? (
+                comparingParentDraft.status === 'Ready' ||
+                comparingParentDraft.status === 'Used' ? (
+                  <div className='overflow-hidden border border-studio-line-soft bg-studio-ink/5'>
+                    <AuthenticatedImage
+                      src={aiImageDraftsService.getDraftImagePath(
+                        seriesId,
+                        comparingParentDraft.id,
+                      )}
+                      alt={
+                        visibleDraftNumberById.has(comparingParentDraft.id)
+                          ? t('aiPage.compareOriginalLabel', {
+                              index: visibleDraftNumberById.get(comparingParentDraft.id) ?? '',
+                            })
+                          : t('aiPage.compareOriginalFallbackLabel')
+                      }
+                      width={compareDisplayWidth}
+                      height={compareDisplayHeight}
+                      loading='lazy'
+                      showLoader
+                      errorText={t('aiPage.imageError')}
+                      retryLabel={t('aiPage.imageRetry')}
+                      className='max-h-[60dvh] w-full object-contain'
+                    />
+                  </div>
+                ) : (
+                  <p className='text-xs text-studio-ink-muted'>
+                    {t(`aiPage.status.${comparingParentDraft.status}`)}
+                  </p>
+                )
+              ) : (
+                <Alert tone='info' data-testid='ai-page-compare-missing-parent' className='text-xs'>
+                  {t('aiPage.compareMissingParent')}
+                </Alert>
+              )}
+            </div>
+
+            <div className='space-y-2' data-testid='ai-page-compare-autofix'>
+              <h4 className='text-xs font-bold text-studio-ink'>
+                {visibleDraftNumberById.has(comparingDraft.id)
+                  ? t('aiPage.compareAutoFixLabel', {
+                      index: visibleDraftNumberById.get(comparingDraft.id) ?? '',
+                    })
+                  : t('aiPage.compareAutoFixFallbackLabel')}
+              </h4>
+              {comparingDraft.status === 'Ready' || comparingDraft.status === 'Used' ? (
+                <div className='overflow-hidden border border-studio-line-soft bg-studio-ink/5'>
+                  <AuthenticatedImage
+                    src={aiImageDraftsService.getDraftImagePath(seriesId, comparingDraft.id)}
+                    alt={
+                      visibleDraftNumberById.has(comparingDraft.id)
+                        ? t('aiPage.compareAutoFixLabel', {
+                            index: visibleDraftNumberById.get(comparingDraft.id) ?? '',
+                          })
+                        : t('aiPage.compareAutoFixFallbackLabel')
+                    }
+                    width={compareDisplayWidth}
+                    height={compareDisplayHeight}
+                    loading='lazy'
+                    showLoader
+                    errorText={t('aiPage.imageError')}
+                    retryLabel={t('aiPage.imageRetry')}
+                    className='max-h-[60dvh] w-full object-contain'
+                  />
+                </div>
+              ) : (
+                <p className='text-xs text-studio-ink-muted'>
+                  {t(`aiPage.status.${comparingDraft.status}`)}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
     </Drawer>
   );
 };

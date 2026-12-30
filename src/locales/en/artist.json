@@ -695,6 +695,23 @@
       "Used": "Used",
       "Discarded": "Discarded"
     },
+    "selfCheck": {
+      "Pending": "AI self-checking",
+      "Checking": "AI self-checking",
+      "Passed": "Matches design",
+      "Failed": "Design mismatch",
+      "Unavailable": "Self-check unavailable",
+      "mismatchWarningLabel": "Design mismatch warnings"
+    },
+    "autoFixBadge": "AI auto-fix",
+    "compareOriginalBtn": "Compare original",
+    "compareModalTitle": "Compare with original",
+    "compareOriginalLabel": "Original (#{index})",
+    "compareOriginalFallbackLabel": "Original",
+    "compareAutoFixLabel": "AI auto-fix (#{index})",
+    "compareAutoFixFallbackLabel": "AI auto-fix",
+    "compareMissingParent": "Original draft is not in the current list.",
+    "compareCloseBtn": "Close",
     "flagInputOutdated": "Input is outdated",
     "flagInputOutdatedFrom": "Input is outdated ({stage} v{version})",
     "flagContentChanged": "Content changed",

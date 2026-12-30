@@ -695,6 +695,23 @@
       "Used": "Đã dùng",
       "Discarded": "Đã bỏ"
     },
+    "selfCheck": {
+      "Pending": "AI đang tự kiểm",
+      "Checking": "AI đang tự kiểm",
+      "Passed": "Khớp thiết kế",
+      "Failed": "Lệch thiết kế",
+      "Unavailable": "Chưa tự kiểm được",
+      "mismatchWarningLabel": "Cảnh báo lệch thiết kế"
+    },
+    "autoFixBadge": "AI tự sửa",
+    "compareOriginalBtn": "So với bản gốc",
+    "compareModalTitle": "So sánh với bản gốc",
+    "compareOriginalLabel": "Bản gốc (#{index})",
+    "compareOriginalFallbackLabel": "Bản gốc",
+    "compareAutoFixLabel": "AI tự sửa (#{index})",
+    "compareAutoFixFallbackLabel": "Bản AI tự sửa",
+    "compareMissingParent": "Không tìm thấy bản gốc trong danh sách nháp hiện tại.",
+    "compareCloseBtn": "Đóng",
     "flagInputOutdated": "Đầu vào đã cũ",
     "flagInputOutdatedFrom": "Đầu vào đã cũ ({stage} v{version})",
     "flagContentChanged": "Nội dung đã đổi",

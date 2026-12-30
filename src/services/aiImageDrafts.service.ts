@@ -12,6 +12,10 @@ export type AiImageDraftKind = 'Panel' | 'Page' | 'Patch' | 'Bible';
 
 export type AiImageDraftStatus = 'Queued' | 'Running' | 'Ready' | 'Failed' | 'Used' | 'Discarded';
 
+/** Trạng thái tự kiểm Vision sau khi sinh nháp (BE: AiImageSelfCheckStatus). */
+export type AiImageSelfCheckStatus =
+  'Pending' | 'Checking' | 'Passed' | 'Failed' | 'Skipped' | 'Unavailable';
+
 export interface AiImageCheckIssue {
   code?: string | null;
   message?: string | null;
@@ -120,6 +124,10 @@ export interface AiImageDraftDto {
   baseReferenceId?: string | null;
   patchPanelId?: string | null;
   changeRequestId?: string | null;
+  /** TASK-521: trạng thái tự kiểm Vision sau khi sinh nháp; null = không thuộc diện tự kiểm. */
+  selfCheckStatus?: AiImageSelfCheckStatus | null;
+  /** true = nháp do hệ thống tự vẽ lại từ parentDraftId khi bản cha lệch thiết kế. */
+  isAutoFix?: boolean;
 }
 
 export interface UseAiImageDraftRequest {
