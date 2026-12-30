@@ -545,7 +545,8 @@ describe('StudioOverviewView Library UX/UI', () => {
     expect(screen.queryByTestId('producer-studio-overview')).not.toBeInTheDocument();
   });
 
-  it('opens the series overview when a studio member clicks Open series (CTR-03)', async () => {
+  // B1: link mở series trỏ vào route chỉ mục, nơi chọn điểm đáp theo khe việc.
+  it('opens the series entry when a studio member clicks Open series (CTR-03, B1)', async () => {
     const memberWorkspace = { ...mockWorkspace, isOwner: false, currentUserRole: null };
     localStorage.setItem('activeWorkspace', JSON.stringify(memberWorkspace));
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([memberWorkspace]);
@@ -553,7 +554,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     renderWithRouter();
 
     fireEvent.click(await screen.findByRole('link', { name: 'Vào Series' }));
-    expect(await screen.findByTestId('series-overview-entry')).toBeInTheDocument();
+    expect(await screen.findByTestId('series-entry')).toBeInTheDocument();
   });
 
   it('calls getWorkspaceUsage only once for Producer even under StrictMode and when activeWorkspace updates', async () => {

@@ -204,11 +204,19 @@ describe('App Integration Smoke Test', () => {
     expect(window.location.pathname.startsWith('/workspaces/ws-b')).toBe(true);
     expect(screen.queryByTestId('btn-create-series')).not.toBeInTheDocument();
 
-    // 10. Vào series: Artist mở Tổng quan series
+    // 10. Vào series: Artist vào thẳng Sản xuất chương (B1, khe việc vẽ)
+    vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
+      id: 's-1',
+      title: 'Series One',
+      currentUserRole: 'ARTIST',
+    } as any);
     fireEvent.click(screen.getByRole('link', { name: 'Vào Series' }));
-    await waitFor(() => {
-      expect(window.location.pathname).toBe('/workspaces/ws-b/series/s-1/overview');
-    });
+    await waitFor(
+      () => {
+        expect(window.location.pathname).toBe('/workspaces/ws-b/series/s-1/production');
+      },
+      { timeout: 10000 },
+    );
     expect(screen.queryByTestId('btn-create-series')).not.toBeInTheDocument();
   }, 30000);
 
