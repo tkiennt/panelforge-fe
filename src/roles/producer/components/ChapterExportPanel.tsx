@@ -130,6 +130,9 @@ export const ChapterExportPanel: React.FC<ChapterExportPanelProps> = ({
               <span className='text-studio-ink-muted tabular-nums'>
                 {formatDateTime(job.createdAt)}
               </span>
+              {job.status === 'Failed' && job.error && (
+                <span className='order-last basis-full text-studio-danger'>{job.error}</span>
+              )}
               <span className='flex-1' />
               {job.status === 'Completed' && (
                 <Button
