@@ -5,7 +5,11 @@ import axiosClient, {
   clearLegacyTokens,
   resetSessionEnded,
   clearSession,
+  timeoutFor,
+  REQUEST_TIMEOUT_MS,
+  AI_TIMEOUT_MS,
 } from './axiosClient';
+import { translate } from '@/lib/i18n';
 
 // Cờ "hết phiên" là state cấp module: đặt lại để các test không ảnh hưởng nhau
 beforeEach(() => resetSessionEnded());
@@ -168,6 +172,57 @@ describe('axiosClient', () => {
     expect(unauthorizedEvents).toBe(0);
   });
 
+  it.each([429, 500, 502, 503])(
+    'refresh trả %i thì giữ phiên, không phát auth:unauthorized',
+    async (status) => {
+      localStorage.setItem('token', 'old-access');
+      localStorage.setItem('refreshToken', 'refresh-1');
+      useAdapter();
+      vi.spyOn(axios, 'post').mockRejectedValue(
+        new AxiosError('x', 'ERR_BAD_RESPONSE', undefined, null, {
+          data: '',
+          status,
+          statusText: '',
+          headers: {},
+          config: {} as InternalAxiosRequestConfig,
+        }),
+      );
+
+      await expect(axiosClient.get('/Workspaces')).rejects.toBeDefined();
+
+      expect(localStorage.getItem('token')).toBe('old-access');
+      expect(unauthorizedEvents).toBe(0);
+    },
+  );
+
+  it('refresh hết giờ (không có phản hồi) thì giữ phiên', async () => {
+    localStorage.setItem('token', 'old-access');
+    vi.spyOn(axios, 'post').mockRejectedValue(new AxiosError('timeout', 'ECONNABORTED'));
+
+    expect(await refreshAccessToken()).toBeNull();
+    expect(localStorage.getItem('token')).toBe('old-access');
+    expect(unauthorizedEvents).toBe(0);
+  });
+
+  it('refresh trả 403 thì kết thúc phiên như 401', async () => {
+    localStorage.setItem('token', 'old-access');
+    useAdapter();
+    vi.spyOn(axios, 'post').mockRejectedValue(
+      new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, null, {
+        data: {},
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config: {} as InternalAxiosRequestConfig,
+      }),
+    );
+
+    await expect(axiosClient.get('/Workspaces')).rejects.toBeDefined();
+
+    expect(localStorage.getItem('token')).toBeNull();
+    expect(unauthorizedEvents).toBe(1);
+  });
+
   it('401 khi không có refresh token thì dọn phiên và phát auth:unauthorized', async () => {
     localStorage.setItem('token', 'old-access');
     useAdapter();
@@ -185,6 +240,65 @@ describe('axiosClient', () => {
 
     expect(localStorage.getItem('token')).toBeNull();
     expect(unauthorizedEvents).toBe(1);
+  });
+
+  it('TASK-98.10: mỗi nhóm request có mức chờ riêng', async () => {
+    expect(timeoutFor({ url: '/chapters/1/script' })).toBe(REQUEST_TIMEOUT_MS);
+    expect(timeoutFor({ url: '/series/1/ai/copilot' })).toBe(AI_TIMEOUT_MS);
+    expect(timeoutFor({ url: '/assets', data: new FormData() })).toBe(0);
+    expect(timeoutFor({ url: '/exports/1/download', responseType: 'blob' })).toBe(0);
+
+    const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => ok(config));
+    axiosClient.defaults.adapter = adapter;
+    await axiosClient.post('/series/1/ai/copilot', {});
+    await axiosClient.post('/x', {}, { timeout: 5000 });
+    expect(adapter.mock.calls[0][0].timeout).toBe(AI_TIMEOUT_MS);
+    expect(adapter.mock.calls[1][0].timeout).toBe(5000);
+  });
+
+  it('TASK-98.10: hết giờ có câu riêng, thao tác ghi nhắc kiểm tra trước khi gửi lại', async () => {
+    axiosClient.defaults.adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
+      throw new AxiosError('timeout of 40000ms exceeded', 'ECONNABORTED', config);
+    });
+    const read = await axiosClient.get('/x').catch((e) => e);
+    const write = await axiosClient.put('/x', {}).catch((e) => e);
+    expect(read.message).toBe(translate('errors.REQUEST_TIMEOUT'));
+    expect(write.message).toBe(translate('errors.REQUEST_TIMEOUT_WRITE'));
+    expect(read.message).not.toBe(translate('errors.NETWORK_UNREACHABLE'));
+
+    axiosClient.defaults.adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
+      throw new AxiosError('x', 'ERR_BAD_RESPONSE', config, null, {
+        data: { code: 'REQUEST_TIMEOUT', error: 'Máy chủ xử lý quá lâu.' },
+        status: 504,
+        statusText: '',
+        headers: {},
+        config,
+      });
+    });
+    const server = await axiosClient.post('/x', {}).catch((e) => e);
+    expect(server.message).toBe(translate('errors.REQUEST_TIMEOUT_WRITE'));
+  });
+
+  it('lỗi tải file dạng Blob JSON được đọc ra để nói đúng lý do (TASK-98.9, F4)', async () => {
+    const blob = new Blob([JSON.stringify({ code: 'FORBIDDEN', error: 'Link tải đã hết hạn.' })], {
+      type: 'application/json',
+    });
+    axiosClient.defaults.adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
+      throw new AxiosError('Forbidden', 'ERR_BAD_REQUEST', config, null, {
+        data: blob,
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config,
+      });
+    });
+
+    const err = await axiosClient
+      .get('/exports/1/download', { responseType: 'blob' })
+      .catch((e) => e);
+
+    expect(err.response.data.code).toBe('FORBIDDEN');
+    expect(err.message).toBe('Link tải đã hết hạn.');
   });
 
   it('401 ở endpoint đăng nhập (sai mật khẩu) không refresh và không dọn phiên', async () => {

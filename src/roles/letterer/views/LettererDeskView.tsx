@@ -245,9 +245,7 @@ function LettererLetterMode({
   const hasNoWorkHere =
     !data.isFrameLoading &&
     !data.frameError &&
-    (chapterParam
-      ? !data.myChapters.some((ch) => ch.id === chapterParam)
-      : !firstChapterId);
+    (chapterParam ? !data.myChapters.some((ch) => ch.id === chapterParam) : !firstChapterId);
 
   useEffect(() => {
     if (chapterParam || !firstChapterId) return;
@@ -664,6 +662,19 @@ function LettererLetterMode({
           sourceErrors.pipeline.error,
           sourceErrors.pipeline.retry,
         )}
+      {desk.balloons.loadError && (
+        <Alert
+          className='rounded-none flex-wrap'
+          tone='danger'
+          data-testid='balloons-load-error'
+          title={t('artist.deskView.balloonsLoadError')}
+          action={
+            <Button size='sm' variant='secondary' onClick={() => void reloadElements()}>
+              {t('production.retry', 'Thử lại')}
+            </Button>
+          }
+        />
+      )}
       {desk.balloonCheckCount > 0 && (
         <Alert
           className='rounded-none flex-wrap'

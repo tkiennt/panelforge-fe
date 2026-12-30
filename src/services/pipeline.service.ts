@@ -1,6 +1,7 @@
 // src/services/pipeline.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 export type PipelineRole = 'Producer' | 'Writer' | 'Artist' | 'Letterer' | 'Editor';
 
@@ -49,7 +50,7 @@ export interface SeriesPipelineDto {
 }
 
 function handlePipelineError(error: any, defaultError: string): never {
-  const message = error.response?.data?.error || error.response?.data?.message || defaultError;
+  const message = getServiceErrorMessage(error, defaultError);
   const err: any = new Error(message);
   if (error.response?.status === 409 || error.response?.data?.code === 'CONFLICT') {
     err.code = 'CONFLICT';

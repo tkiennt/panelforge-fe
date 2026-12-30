@@ -1,6 +1,7 @@
 // src/services/element.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 export const IMAGE_LAYER_TYPES = [
   'BACKGROUND',
@@ -189,16 +190,16 @@ function extractError(error: any, defaultMsg: string): any {
   let msg = defaultMsg;
   if (data?.conflict === 'ELEMENT_VERSION_CONFLICT') {
     msg = translate('errors.services.element.versionConflict');
-  } else if (data?.message) {
-    msg = data.message;
-  } else if (data?.error) {
-    msg = data.error;
+  } else if (!error.response || data?.code || data?.error || data?.message) {
+    msg = getServiceErrorMessage(error, defaultMsg);
   } else if (error.response?.status === 403 || data?.code === 'FORBIDDEN') {
     msg = translate('errors.services.element.forbidden');
   } else if (error.response?.status === 409) {
     msg = translate('errors.services.element.conflict');
   } else if (error.response?.status === 404) {
     msg = translate('errors.services.element.notFound');
+  } else {
+    msg = getServiceErrorMessage(error, defaultMsg);
   }
   const err: any = new Error(msg);
   // BR-12: chương đã duyệt/phát hành chỉ đọc cũng là 409 nhưng không phải xung đột phiên bản

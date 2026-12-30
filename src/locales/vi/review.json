@@ -249,7 +249,8 @@
       "needAtLeastOneDraft": "Cần khoanh hoặc chọn ít nhất một vùng cần sửa trên trang.",
       "noPanelsOnPage": "Trang này chưa có khung panel nào để gắn yêu cầu sửa.",
       "blockingDeviations": "Trang này còn {count} độ lệch hình ảnh mức chặn chưa xử lý.",
-      "missingSubmissionId": "Chưa có lần nộp để duyệt."
+      "missingSubmissionId": "Chưa có lần nộp để duyệt.",
+      "blockedByLoadFailed": "Chưa tải đủ dữ liệu kiểm tra. Tải lại rồi mới duyệt."
     },
     "toast": {
       "returnedTitle": "Đã trả bài",
@@ -262,7 +263,9 @@
       "load": "Không tải được dữ liệu duyệt.",
       "notFound": "Không tìm thấy việc cần duyệt.",
       "noChapter": "Thiếu chương. Hãy mở màn duyệt từ bàn thẩm định.",
-      "artwork": "Không tải được ảnh bản nộp."
+      "artwork": "Không tải được ảnh bản nộp.",
+      "visualLoadFailed": "Không tải được kết quả kiểm tra hình ảnh. Cảnh báo có thể còn mà chưa hiện.",
+      "submissionsLoadFailed": "Không tải được lịch sử nộp và quyết định của ô này."
     }
   },
   "bibleReview": {

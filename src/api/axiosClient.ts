@@ -19,11 +19,27 @@ export function clearLegacyTokens() {
 // Chạy dọn dẹp token legacy ngay khi module được nạp
 clearLegacyTokens();
 
+/**
+ * Mức chờ của web (TASK-98.10), đều trên mức máy chủ (BE 30 s, AI ảnh 100 s, REPORT §2.3).
+ * Upload và tải file không đặt tổng thời gian: tệp lớn trên mạng chậm vẫn chạy được.
+ */
+export const REQUEST_TIMEOUT_MS = 40_000;
+export const AI_TIMEOUT_MS = 120_000;
+const AI_ROUTE = /\/(ai|copilot|translate|translations|consistency|suggestions)(\/|$)/i;
+
+/** Nhóm của request: chỉ đổi khi người gọi chưa tự đặt `timeout`. */
+export function timeoutFor(config: { data?: unknown; responseType?: string; url?: string }) {
+  if (config.data instanceof FormData || config.responseType === 'blob') return 0;
+  if (AI_ROUTE.test(config.url ?? '')) return AI_TIMEOUT_MS;
+  return REQUEST_TIMEOUT_MS;
+}
+
 const axiosClient = axios.create({
   baseURL:
     import.meta.env.VITE_API_URL ||
     import.meta.env.VITE_API_BASE_URL ||
     'http://localhost:5044/api',
+  timeout: REQUEST_TIMEOUT_MS,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -76,6 +92,8 @@ export function clearSession() {
     localStorage.removeItem('activeProject');
     localStorage.removeItem('pf_has_session');
     if (!alreadyEnded && hadSession) {
+      // Trang đăng nhập đọc cờ này để nói lý do ngay trong hộp đăng nhập (TASK-98.6)
+      sessionStorage.setItem(SESSION_EXPIRED_FLAG, '1');
       window.dispatchEvent(new CustomEvent('auth:unauthorized', { detail: { hadSession: true } }));
     }
   }
@@ -88,6 +106,8 @@ export function clearSession() {
 export function storeRefreshToken(_data?: { refreshToken?: string | null } | null | undefined) {
   // Không lưu refreshToken vào localStorage nữa
 }
+
+export const SESSION_EXPIRED_FLAG = 'pf_session_expired';
 
 let refreshing: Promise<string | null> | null = null;
 
@@ -108,9 +128,9 @@ async function doRefresh(): Promise<string | null> {
     sessionEnded = false;
     return (data?.token as string) ?? 'ok';
   } catch (error) {
-    // Refresh cookie bị từ chối (hết hạn / đã thu hồi) → hết phiên. Lỗi mạng / 5xx thì giữ nguyên phiên.
+    // Chỉ khi máy chủ từ chối refresh token (401/403) mới hết phiên. 429, 5xx, mất mạng, hết giờ: giữ phiên (TASK-98.6).
     const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-    if (status && status < 500) clearSession();
+    if (status === 401 || status === 403) clearSession();
     return null;
   }
 }
@@ -147,6 +167,8 @@ axiosClient.interceptors.request.use(
       }
     }
 
+    if (config.timeout === REQUEST_TIMEOUT_MS) config.timeout = timeoutFor(config);
+
     config.withCredentials = true;
     if (config.headers) {
       if (!config.headers['X-Requested-With']) {
@@ -181,12 +203,24 @@ function localizeFileTooLarge(error: AxiosError) {
   response.data = { ...data, code: 'FILE_TOO_LARGE', error: message, message };
 }
 
+/** Tải file (`responseType: 'blob'`) nhận lỗi JSON dưới dạng Blob: đọc ra để biết mã và câu (F4). */
+async function readBlobError(error: AxiosError) {
+  const data = error.response?.data;
+  if (!(data instanceof Blob) || !/json/i.test(data.type)) return;
+  try {
+    error.response!.data = JSON.parse(await data.text());
+  } catch {
+    // Không phải JSON hợp lệ: giữ Blob, câu lỗi đi theo mã HTTP
+  }
+}
+
 axiosClient.interceptors.response.use(
   (response) => {
     if (SESSION_RESTORE_ENDPOINTS.test(response.config?.url ?? '')) sessionEnded = false;
     return response;
   },
   async (error: AxiosError) => {
+    await readBlobError(error);
     localizeFileTooLarge(error);
     // Mọi nơi hiện `err.message` đều nhận câu đã dịch, không phải "Request failed with status code 409".
     if (!axios.isCancel(error)) error.message = getApiErrorMessage(error);
@@ -207,7 +241,7 @@ axiosClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Access token (30 phút) hết hạn: thử đổi refresh token qua cookie HttpOnly một lần rồi gửi lại request
+    // Access token (60 phút, Jwt__AccessTokenMinutes) hết hạn: thử đổi refresh token qua cookie HttpOnly một lần rồi gửi lại request
     if (!original._retry) {
       original._retry = true;
       const newToken = await refreshAccessToken();

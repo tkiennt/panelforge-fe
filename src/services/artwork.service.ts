@@ -6,6 +6,7 @@ import { panelService } from './panel.service';
 import { pageService } from './page.service';
 import { elementService } from './element.service';
 import { selectPageArtwork, type StageOrderInfo } from './selectPageArtwork';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 export type { StageOrderInfo };
 
@@ -88,9 +89,8 @@ export const artworkService = {
       return res.data;
     } catch (error: any) {
       const data = error?.response?.data;
-      const serverMsg = (data?.error || data?.message || '').trim();
       const err: any = new Error(
-        serverMsg || error?.message || translate('errors.services.artwork.uploadFailed'),
+        getServiceErrorMessage(error, translate('errors.services.artwork.uploadFailed')),
       );
       err.status = error?.response?.status;
       err.code =
@@ -145,9 +145,8 @@ export const artworkService = {
       return res.data;
     } catch (error: any) {
       const data = error?.response?.data;
-      const serverMsg = (data?.error || data?.message || '').trim();
       const err: any = new Error(
-        serverMsg || error?.message || translate('errors.services.artwork.restoreFailed'),
+        getServiceErrorMessage(error, translate('errors.services.artwork.restoreFailed')),
       );
       err.status = error?.response?.status;
       err.code =

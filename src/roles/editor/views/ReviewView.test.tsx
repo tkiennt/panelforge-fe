@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render as renderUi, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render as renderUi, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
@@ -398,6 +398,39 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     renderView('EDITOR', 'artist-1');
     expect(await screen.findByText(/không thể tự duyệt/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Duyệt bản nộp' })).not.toBeInTheDocument();
+  });
+
+  it('TASK-98.8: kiểm tra hình ảnh tải lỗi thì khoá Duyệt, báo ở tab kiểm tra và Thử lại tải lại', async () => {
+    const user = userEvent.setup();
+    vi.mocked(assignmentService.getVisualConsistencyReport).mockRejectedValueOnce(new Error('x'));
+    renderView();
+
+    const approveBtn = await screen.findByRole('button', { name: 'Duyệt bản nộp' });
+    expect(approveBtn).toBeDisabled();
+    expect(screen.getByText(/Chưa tải đủ dữ liệu kiểm tra/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /Kiểm tra/ }));
+    const alert = await screen.findByTestId('review-visual-load-error');
+    await user.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Duyệt bản nộp' })).not.toBeDisabled(),
+    );
+  });
+
+  it('TASK-98.8: lịch sử nộp tải lỗi thì báo lỗi, khoá Duyệt và Thử lại tải lại', async () => {
+    const user = userEvent.setup();
+    vi.mocked(assignmentService.getStageTaskSubmissions).mockRejectedValueOnce(new Error('x'));
+    renderView();
+
+    const alert = await screen.findByTestId('review-submissions-load-error');
+    expect(screen.getByRole('button', { name: 'Duyệt bản nộp' })).toBeDisabled();
+    await user.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Duyệt bản nộp' })).not.toBeDisabled(),
+    );
+    expect(screen.queryByTestId('review-submissions-load-error')).not.toBeInTheDocument();
   });
 
   it('returns to the editor queue after approving the submission', async () => {

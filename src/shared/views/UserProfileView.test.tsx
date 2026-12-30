@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { I18nProvider } from '@/lib/i18n';
 import { UserProfileView, type UserProfileProps } from './UserProfileView';
+import { signOut } from 'firebase/auth';
 import { userService, type UserProfileDto } from '@/services/user.service';
 import { workspaceService } from '@/services/workspace.service';
 import { seriesService, type SeriesDto } from '@/services/series.service';
@@ -13,6 +14,11 @@ import { authService } from '@/services/auth.service';
 import { catalogService } from '@/services/catalog.service';
 import { walletService } from '@/services/wallet.service';
 import { PROFILE_COVER_PRESETS } from '@/shared/utils/profileCovers';
+
+vi.mock('firebase/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('firebase/auth')>()),
+  signOut: vi.fn().mockResolvedValue(undefined),
+}));
 
 const profile: UserProfileDto = {
   id: 'user-001',
@@ -292,6 +298,18 @@ describe('UserProfileView', () => {
     await renderView();
     expect(await screen.findByText(/không có mật khẩu/)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Đổi mật khẩu' })).toBeNull();
+  });
+
+  it('TASK-98.11: đăng xuất Google lỗi vẫn kết thúc phiên PanelForge', async () => {
+    vi.mocked(signOut).mockRejectedValueOnce(new Error('popup closed'));
+    localStorage.setItem('token', 't');
+    const onLogout = vi.fn();
+    await renderView({}, { onLogout });
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Đăng xuất' })[0]);
+
+    await waitFor(() => expect(onLogout).toHaveBeenCalledOnce());
+    expect(localStorage.getItem('token')).toBeNull();
   });
 
   it('đăng xuất một thiết bị, các thiết bị khác, hoặc tất cả sau khi xác nhận', async () => {

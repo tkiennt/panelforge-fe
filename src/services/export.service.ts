@@ -1,6 +1,7 @@
 // src/services/export.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 /** UC-12 / UC-14: xuất chương đã duyệt, chạy nền ở Backend. */
 export type ExportJobStatus = 'Queued' | 'Processing' | 'Completed' | 'Failed' | 'Cancelled';
@@ -27,7 +28,7 @@ export interface ExportJobDto {
 }
 
 function extractError(error: any, defaultMsg: string): Error {
-  return new Error(error?.response?.data?.error || error?.response?.data?.message || defaultMsg);
+  return new Error(getServiceErrorMessage(error, defaultMsg));
 }
 
 export const exportService = {

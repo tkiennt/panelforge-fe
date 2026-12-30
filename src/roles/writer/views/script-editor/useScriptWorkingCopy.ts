@@ -257,9 +257,8 @@ export function useScriptWorkingCopy(
         if (classifyScriptSaveError(err) === 'forbidden') onForbidden?.();
         // 409 do xóa trang/khung đang có bản vẽ hoặc công đoạn sản xuất: hiện banner + toast rõ ràng, giữ nguyên bản nháp.
         if (
-          err?.code === 'CANNOT_DELETE_ACTIVE_PRODUCTION_PAGE' ||
-          err?.message?.startsWith('Không thể xoá') ||
-          err?.message?.startsWith('Không thể xóa')
+          // TASK-98.14 (F5): nhận diện bằng code/status, không theo câu chữ
+          err?.code === 'CANNOT_DELETE_ACTIVE_PRODUCTION_PAGE'
         ) {
           const blockedPageIds: string[] = Array.isArray(err?.details?.blockedPageIds)
             ? err.details.blockedPageIds
@@ -279,12 +278,7 @@ export function useScriptWorkingCopy(
           );
           return false;
         }
-        if (
-          err?.status === 409 ||
-          err?.code === 'CONFLICT' ||
-          err?.message?.includes('409') ||
-          err?.message?.includes('phiên bản khác')
-        ) {
+        if (classifyScriptSaveError(err) === 'conflict') {
           if (await handleLockedSaveConflict(err, chapterId)) return false;
           if (!isStaleDataError(err) && err?.message) {
             notify(t('scriptStudio.gn.saveFailed', 'Chưa lưu được kịch bản'), err.message);
@@ -403,7 +397,7 @@ export function useScriptWorkingCopy(
         if (gen !== autosaveGenRef.current) return;
         const kind = classifyScriptSaveError(err);
         if (kind === 'forbidden') onForbidden?.();
-        if (kind === 'conflict' || err?.message?.includes('409')) {
+        if (kind === 'conflict') {
           autosavePausedByConflictRef.current = true;
           clearAutosaveTimer();
           if (await handleLockedSaveConflict(err, chapId)) return;
@@ -607,11 +601,7 @@ export function useScriptWorkingCopy(
       }
     } catch (err: any) {
       if (classifyScriptSaveError(err) === 'forbidden') onForbidden?.();
-      if (
-        err?.code === 'CANNOT_DELETE_ACTIVE_PRODUCTION_PAGE' ||
-        err?.message?.startsWith('Không thể xoá') ||
-        err?.message?.startsWith('Không thể xóa')
-      ) {
+      if (err?.code === 'CANNOT_DELETE_ACTIVE_PRODUCTION_PAGE') {
         const msg = err?.message || t('writer.scriptEditor.deleteBlockedGeneric');
         setDeleteBlockedError(msg);
         notify(t('scriptStudio.save.deleteBlocked', 'Không xóa được trang đang sản xuất'), msg);
@@ -632,12 +622,7 @@ export function useScriptWorkingCopy(
         );
         return;
       }
-      if (
-        err?.status === 409 ||
-        err?.code === 'CONFLICT' ||
-        err?.message?.includes('409') ||
-        err?.message?.includes('phiên bản khác')
-      ) {
+      if (classifyScriptSaveError(err) === 'conflict') {
         if (await handleLockedSaveConflict(err, currentChapter.id)) return;
         if (!isStaleDataError(err) && err?.message) {
           notify(t('scriptStudio.lifecycle.submitFailed'), err.message);

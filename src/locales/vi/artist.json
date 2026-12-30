@@ -241,6 +241,8 @@
     "preflightArtworkOversizedDesc": "Ảnh ở khung {panels} vượt giới hạn {max} MB. Bố cục cũ trên máy chủ vẫn được giữ nguyên.",
     "preflightArtworkCorruptDesc": "Ảnh ở khung {panels} bị hỏng hoặc không đọc được. Hãy nạp lại ảnh cho khung đó; bố cục cũ trên máy chủ vẫn được giữ nguyên.",
     "panelCountChangedTitle": "Số khung đổi: {old} → {new}",
+    "balloonsLoadError": "Không tải được bóng thoại của trang này. Chưa nộp được tới khi tải lại.",
+    "balloonsNotLoaded": "Chưa tải được bóng thoại của {count} trang. Tải lại rồi nộp.",
     "unplacedLinesIssue": "{count} dòng thoại chưa đặt bóng",
     "emptyBalloonsIssue": "{count} bóng chưa có chữ",
     "letteringCheckHint": "{issues}. Lọc \"Chưa gắn\" ở tab Letter để xem.",

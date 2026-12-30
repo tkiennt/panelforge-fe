@@ -166,6 +166,8 @@
     "sessionExpiredTitle": "Session expired",
     "sessionExpiredDesc": "Sign in again to continue.",
     "reloginBtn": "Sign in again",
+    "logoutServerFailedTitle": "The server did not confirm sign-out",
+    "logoutServerFailedDesc": "This device is signed out. On a shared computer, close the browser fully.",
     "loggedOutTitle": "Signed out",
     "loggedOutDesc": "You have signed out of PanelForge.",
     "twoFactorUpdatedTitle": "2FA security updated",

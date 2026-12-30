@@ -302,11 +302,14 @@ describe('App Integration Smoke Test', () => {
     const { container } = renderApp();
 
     const fill = async (sel: string, value: string) => {
-      const input = await waitFor(() => {
-        const el = container.ownerDocument.querySelector(sel) as HTMLInputElement | null;
-        expect(el).not.toBeNull();
-        return el!;
-      }, { timeout: 15000 });
+      const input = await waitFor(
+        () => {
+          const el = container.ownerDocument.querySelector(sel) as HTMLInputElement | null;
+          expect(el).not.toBeNull();
+          return el!;
+        },
+        { timeout: 15000 },
+      );
       fireEvent.change(input, { target: { value } });
     };
     await fill('#register-fullname', 'Người Mới');
@@ -683,6 +686,37 @@ describe('App Integration Smoke Test', () => {
     const syncedCache = JSON.parse(localStorage.getItem('activeWorkspace') || '{}');
     expect(syncedCache.currentUserRole).toBe('PRODUCER');
     expect(syncedCache.cachedForUserId).toBe('user-producer');
+  });
+
+  it('TASK-98.12 (N8): mất mạng lúc kiểm Studio thì giữ vai đang có, không coi là bị gỡ quyền', async () => {
+    const user = { id: 'user-producer', fullName: 'Producer A', email: 'producer@panelforge.com' };
+    writeCachedWorkspace(
+      {
+        id: 'ws-shared',
+        name: 'Studio Chung',
+        isOwner: true,
+        currentUserRole: 'PRODUCER',
+      } as never,
+      user.id,
+    );
+    localStorage.setItem('workspaceRole', 'PRODUCER');
+    localStorage.setItem('token', unsignedJwt('User'));
+    localStorage.setItem('userRole', 'USER');
+    localStorage.setItem('user', JSON.stringify(user));
+    window.history.pushState({}, '', '/workspaces/ws-shared/series');
+    const getWsById = vi
+      .spyOn(workspaceService, 'getWorkspaceById')
+      .mockRejectedValue(new Error('Không kết nối được máy chủ.'));
+    const getMine = vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([]);
+    vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([]);
+    vi.spyOn(seriesService, 'getSeriesList').mockResolvedValue([]);
+
+    renderApp();
+
+    await waitFor(() => expect(getWsById).toHaveBeenCalledWith('ws-shared'));
+    await act(async () => {});
+    expect(getMine).not.toHaveBeenCalled();
+    expect(localStorage.getItem('workspaceRole')).toBe('PRODUCER');
   });
 
   it('giữ vai series khi /Auth/me về sau vai series trong phiên mới chưa có cache studio', async () => {

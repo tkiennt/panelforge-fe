@@ -833,6 +833,8 @@
       "viewComments": "Xem góp ý",
       "openCrew": "Mở Ê-kíp",
       "lockedReason": "Nhập lý do để tiếp tục",
+      "lockedLoadFailed": "Chưa tải đủ dữ liệu kiểm tra",
+      "loadFailedTitle": "Không tải được góp ý, nhân vật hoặc trang của chương. Số liệu bên dưới có thể thiếu.",
       "lockedNoPages": "Chương chưa có trang",
       "lockedBible": "Series Bible chưa khoá đủ"
     }

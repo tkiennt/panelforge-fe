@@ -833,6 +833,8 @@
       "viewComments": "View comments",
       "openCrew": "Open crew",
       "lockedReason": "Enter a reason to continue",
+      "lockedLoadFailed": "Check data did not fully load",
+      "loadFailedTitle": "Could not load the chapter comments, cast or pages. The figures below may be incomplete.",
       "lockedNoPages": "The chapter has no pages",
       "lockedBible": "Series Bible is not fully locked"
     }

@@ -169,6 +169,8 @@ export function useLetteringBalloons(
   );
 
   const reloadSeq = useRef(0);
+  // Bóng thoại của trang đang mở không tải được: báo kèm Thử lại thay vì như trang trống (TASK-98.12, N6)
+  const [loadError, setLoadError] = useState(false);
   const reloadElements = useCallback(async () => {
     const seq = ++reloadSeq.current;
     if (!selectedPage?.id || isPlaceholderPage(selectedPage.id)) return;
@@ -185,8 +187,10 @@ export function useLetteringBalloons(
       // Bỏ kết quả cũ nếu đã đổi trang/ngôn ngữ trong lúc chờ
       if (seq !== reloadSeq.current) return;
       setElementsByPageId((prev) => ({ ...prev, [selectedPage.id]: letterElements }));
+      setLoadError(false);
     } catch (err) {
       console.warn('Không thể nạp bóng thoại từ server:', err);
+      if (seq === reloadSeq.current) setLoadError(true);
     }
   }, [selectedPage?.id, activeLang]);
 
@@ -1516,6 +1520,7 @@ export function useLetteringBalloons(
     applySfxStyleToPage,
     fitElementToText,
     reloadElements,
+    loadError,
     prefetchPages,
     linkedByScriptLine,
     allLoadedElements,

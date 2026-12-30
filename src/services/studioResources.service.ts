@@ -4,6 +4,7 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import { WalletApiError } from './wallet.service';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 export interface ResourceBudgetDto {
   total: number;
@@ -59,7 +60,7 @@ export const STUDIO_LIMIT_REACHED = 'STUDIO_LIMIT_REACHED';
 function toError(error: any, fallbackKey: string): WalletApiError {
   const data = error?.response?.data;
   return new WalletApiError(
-    data?.message || data?.error || translate(fallbackKey),
+    getServiceErrorMessage(error, translate(fallbackKey)),
     error?.response?.status,
     data?.code,
   );

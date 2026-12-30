@@ -150,6 +150,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [submissions, setSubmissions] = useState<ReviewSubmission[]>([]);
   const [changeRequests, setChangeRequests] = useState<ChangeRequestDto[]>([]);
   const [visualReport, setVisualReport] = useState<VisualConsistencyReportDto | null>(null);
+  // Phần tải lỗi không được hiện như "không có mục nào" (TASK-98.8, N2)
+  const [visualLoadFailed, setVisualLoadFailed] = useState(false);
+  const [submissionsLoadFailed, setSubmissionsLoadFailed] = useState(false);
   const [triageConflict, setTriageConflict] = useState<string | null>(null);
   const [chapterSeriesId, setChapterSeriesId] = useState<string>('');
   const [chapterNumber, setChapterNumber] = useState<number | null>(null);
@@ -188,7 +191,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         const [grid, report, chapter] = await Promise.all([
           assignmentService.getTaskGrid(chapterId),
           typeof assignmentService.getVisualConsistencyReport === 'function'
-            ? assignmentService.getVisualConsistencyReport(chapterId).catch(() => null)
+            ? assignmentService.getVisualConsistencyReport(chapterId).catch(() => undefined)
             : Promise.resolve(null),
           chapterService.getChapterById(chapterId).catch(() => null),
         ]);
@@ -277,15 +280,19 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
 
         const rawSubs =
           typeof assignmentService.getStageTaskSubmissions === 'function'
-            ? await assignmentService.getStageTaskSubmissions(chapterId, cell.id).catch(() => [])
+            ? await assignmentService
+                .getStageTaskSubmissions(chapterId, cell.id)
+                .catch(() => undefined)
             : [];
+        setSubmissionsLoadFailed(rawSubs === undefined);
+        setVisualLoadFailed(report === undefined);
 
         setGridIsInputOutdated(Boolean(cell.isInputOutdated));
         setGridReviewerUserId(cell.reviewerUserId ?? null);
         setGridReviewerName(resolvedReviewerName);
         setGridAwaitingStageName(resolvedAwaitingStage);
         setGridLatestComment(
-          cell.lastDecisionComment?.trim() || pickLatestDecisionComment(rawSubs) || null,
+          cell.lastDecisionComment?.trim() || pickLatestDecisionComment(rawSubs ?? []) || null,
         );
         setGridReopenReason(cell.reopenReason?.trim() || null);
         setAssignment(
@@ -300,8 +307,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           }),
         );
         setChangeRequests([]);
-        setSubmissions(toReviewSubmissions(cell.id, rawSubs));
-        setVisualReport(report);
+        setSubmissions(toReviewSubmissions(cell.id, rawSubs ?? []));
+        setVisualReport(report ?? null);
         setChapterSeriesId(chapter?.seriesId ?? '');
         setChapterNumber(chapter?.chapterNumber ?? null);
         if (pg?.pageNumber != null) setPageNumber(pg.pageNumber);
@@ -717,6 +724,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       'visual',
       async () => {
         setVisualReport(await assignmentService.getVisualConsistencyReport(chapterId));
+        setVisualLoadFailed(false);
         setTriageConflict(null);
       },
       t('artworkReview.toast.visualFailed'),
@@ -951,7 +959,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     : null;
   const approveBlocker = lockedByOtherText
     ? lockedByOtherText
-    : !submissionId
+    : submissionsLoadFailed || visualLoadFailed
+      ? t('artworkReview.decision.blockedByLoadFailed')
+      : !submissionId
       ? t('artworkReview.decision.missingSubmissionId')
       : gridAwaitingStageName
         ? t('chapterReview.awaitingStageBadge', {
@@ -1392,6 +1402,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                   )
                 }
               />
+            ) : visualLoadFailed ? (
+              <Alert tone='danger' className='m-4' data-testid='review-visual-load-error'>
+                <p>{t('artworkReview.errors.visualLoadFailed')}</p>
+                <Button size='sm' className='mt-2' onClick={handleReloadVisual}>
+                  {t('common.retry')}
+                </Button>
+              </Alert>
             ) : (
               <VisualChecksTab
                 report={visualReportWithSheets}
@@ -1407,6 +1424,15 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               />
             )}
           </div>
+
+          {submissionsLoadFailed && (
+            <Alert tone='danger' className='m-3' data-testid='review-submissions-load-error'>
+              <p>{t('artworkReview.errors.submissionsLoadFailed')}</p>
+              <Button size='sm' className='mt-2' onClick={() => void loadData()}>
+                {t('common.retry')}
+              </Button>
+            </Alert>
+          )}
 
           {showDecisionBar && (
             <DecisionBar

@@ -44,7 +44,6 @@ import { isForbiddenError, seriesService, type SeriesDetailDto } from './service
 import { seriesRolesOf } from './services/seriesWork.service';
 import { SERIES_QUERY_KEYS } from './hooks/queries/useSeries';
 import { workspaceService } from './services/workspace.service';
-import { offlineQueueService } from './services/offlineQueue.service';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { auth, onAuthStateChanged } from '@/config/firebase';
 import { User } from 'firebase/auth';
@@ -587,12 +586,14 @@ function AppContent() {
     let cancelled = false;
     workspaceService
       .getWorkspaceById(wsId)
-      .catch(() =>
-        workspaceService
+      .catch((err: { status?: number }) => {
+        // Mất mạng, 5xx, 429: giữ vai đang có, lần mở sau kiểm lại (TASK-98.12, N8)
+        if (!err?.status || err.status >= 500 || err.status === 429) throw err;
+        return workspaceService
           .getMyWorkspaces()
           .then((list) => list?.find((w) => w.id === wsId) ?? null)
-          .catch(() => null),
-      )
+          .catch(() => null);
+      })
       .then((ws) => {
         if (cancelled) return;
         if (!ws) {
@@ -894,9 +895,25 @@ function AppContent() {
 
   const handleLogout = () => {
     setSignedOutByUser(true);
-    void authService.logout(); // thu hồi refresh token trên BE (đọc token trước khi xoá bên dưới)
-    auth.signOut();
-    offlineQueueService.clearQueue();
+    // thu hồi refresh token trên BE (đọc token trước khi xoá bên dưới)
+    void authService.logout().then((ok) => {
+      if (!ok) {
+        showToast(
+          t('navigation.app.logoutServerFailedTitle'),
+          t('navigation.app.logoutServerFailedDesc'),
+          {
+            id: 'auth-logout-server-failed',
+            type: 'warning',
+            duration: 10000,
+          },
+        );
+      }
+    });
+    auth.signOut().catch(() => undefined);
+    // Hàng đợi ngoại tuyến cũ đã bỏ (TASK-98.15): dọn bản còn sót trong trình duyệt
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('panelforge_offline_queue_'))
+      .forEach((key) => localStorage.removeItem(key));
     markWorkspaceVerified(null);
     clearCachedWorkspaceState();
     queryClient.clear(); // không để dữ liệu của user này lộ sang user đăng nhập sau trên cùng tab
@@ -996,12 +1013,17 @@ function AppContent() {
           const workspaces = await workspaceService.getMyWorkspaces();
           const landingPath = resolveMemberLanding(workspaces);
           // B2 (b): Writer giữ `/writer` (Kiên 22/12); vai khác vào lại studio/series mở gần nhất nếu còn quyền.
-          const lastContext = landingPath === '/writer' ? null : readLastContext(authResponse?.user?.id);
+          const lastContext =
+            landingPath === '/writer' ? null : readLastContext(authResponse?.user?.id);
           const mySeries = lastContext?.seriesId
             ? await seriesService.getMySeries().catch(() => null)
             : null;
           navigate(
-            resolveLastContextPath(lastContext, workspaces.map((w) => w.id), mySeries) ?? landingPath,
+            resolveLastContextPath(
+              lastContext,
+              workspaces.map((w) => w.id),
+              mySeries,
+            ) ?? landingPath,
           );
         }
       })
