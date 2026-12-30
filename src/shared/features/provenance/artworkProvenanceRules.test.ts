@@ -520,4 +520,62 @@ describe('buildArtworkProvenanceRows', () => {
     expect(noAiRow.origin).toBe('NoAiDetected');
     expect(noAiRow.model).toBeNull();
   });
+
+  it('TASK-522: AiCandidate đánh dấu isAiCandidate=true, không lấy model từ nháp tải và giữ tương thích ngược cho dòng cũ', () => {
+    const report: ProvenanceReportResponse = {
+      chapterId: 'c1',
+      generatedAtUtc: '2026-12-30T10:00:00Z',
+      stats: baseStats,
+      nodes: [
+        node({
+          nodeType: 'Suggestion',
+          id: 'draft-dl',
+          details: { kind: 'AiImage', provider: 'Gemini', model: 'imagen-3' },
+        }),
+        node({
+          nodeType: 'Revision',
+          id: 'art-cand',
+          details: {
+            kind: 'Artwork',
+            origin: 'AiCandidate',
+            evidenceLevel: 'System',
+            production: {
+              pageNumber: 1,
+              stage: 'Ink',
+              isSelected: true,
+              aiSource: 'AiDownload',
+              isAiCandidate: true,
+            },
+          },
+        }),
+        node({
+          nodeType: 'Revision',
+          id: 'art-legacy-dl',
+          details: {
+            kind: 'Artwork',
+            production: {
+              pageNumber: 2,
+              stage: 'Ink',
+              isSelected: true,
+              aiSource: 'AiDownload',
+            },
+          },
+        }),
+      ],
+      edges: [{ fromId: 'draft-dl', toId: 'art-cand', relationship: 'aiDownload' }],
+      timeline: [],
+    };
+
+    const byId = new Map(buildArtworkProvenanceRows(report).map((r) => [r.revisionId, r]));
+    const candRow = byId.get('art-cand')!;
+    expect(candRow.origin).toBe('AiCandidate');
+    expect(candRow.isAiCandidate).toBe(true);
+    expect(candRow.aiSource).toBe('AiDownload');
+    expect(candRow.model).toBeNull();
+
+    const legacyRow = byId.get('art-legacy-dl')!;
+    expect(legacyRow.origin).toBe('AI');
+    expect(legacyRow.isAiCandidate).toBe(false);
+    expect(legacyRow.aiSource).toBe('AiDownload');
+  });
 });

@@ -858,4 +858,353 @@ describe('ChapterProvenanceModal (CF4)', () => {
     await userEvent.click(footerCloseBtn);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('TASK-522: bảng & thống kê hiển thị AiCandidate là "Ứng viên AI (đã tải nháp)", không hiện model, giữ nguyên dòng AI thật', async () => {
+    vi.mocked(aiAgentsService.getProvenanceReport).mockResolvedValue({
+      chapterId: 'c1',
+      generatedAtUtc: '2026-12-30T10:00:00Z',
+      stats: {
+        totalRuns: 0,
+        totalSteps: 0,
+        totalSuggestions: 2,
+        acceptedSuggestions: 1,
+        rejectedSuggestions: 0,
+        pendingSuggestions: 0,
+        modifiedByHumanDecisions: 0,
+        totalRevisions: 2,
+        aiOriginatedRevisions: 1,
+        manualRevisions: 0,
+        totalSnapshots: 0,
+        totalPromptTokens: 0,
+        totalCompletionTokens: 0,
+        aiArtworkVersions: 1,
+        aiCandidateArtworkVersions: 2,
+      },
+      nodes: [
+        {
+          nodeType: 'Suggestion',
+          id: 'draft-cand',
+          timestamp: '2026-12-30T08:00:00Z',
+          summary: 'Nháp ảnh AI tải nháp #1',
+          details: {
+            kind: 'AiImage',
+            draftKind: 'Page',
+            provider: 'Gemini',
+            model: 'imagen-3',
+          },
+        },
+        {
+          nodeType: 'Suggestion',
+          id: 'draft-real',
+          timestamp: '2026-12-30T07:30:00Z',
+          summary: 'Nháp ảnh AI dùng thật #2',
+          details: {
+            kind: 'AiImage',
+            draftKind: 'Page',
+            provider: 'OpenAI',
+            model: 'gpt-image-1',
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'art-cand',
+          timestamp: '2026-12-30T09:00:00Z',
+          summary: 'v2 [Artwork] Ink — Trang 1',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 2,
+            origin: 'AiCandidate',
+            evidenceLevel: 'System',
+            production: {
+              stage: 'Ink',
+              pageNumber: 1,
+              isSelected: true,
+              aiSource: 'AiDownload',
+              isAiCandidate: true,
+            },
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'art-real',
+          timestamp: '2026-12-30T08:30:00Z',
+          summary: 'v1 [Artwork] Pencil — Trang 1',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 1,
+            origin: 'AI',
+            evidenceLevel: 'EditorApproved',
+            production: {
+              stage: 'Pencil',
+              pageNumber: 1,
+              isSelected: true,
+              aiSource: 'AiDraft',
+              sourceAiImageDraftId: 'draft-real',
+            },
+          },
+        },
+      ],
+      edges: [
+        { fromId: 'draft-cand', toId: 'art-cand', relationship: 'aiDownload' },
+        { fromId: 'draft-real', toId: 'art-real', relationship: 'originatedFrom' },
+      ],
+      timeline: [],
+    });
+
+    open('Producer');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Nguồn gốc' }));
+
+    const candStatLabel = await screen.findByText('Ảnh ứng viên AI');
+    expect(candStatLabel.nextElementSibling).toHaveTextContent('2');
+    expect(screen.getByText('Artwork từ AI').nextElementSibling).toHaveTextContent('1');
+
+    const candRow = screen.getByTestId('artwork-provenance-row-art-cand');
+    const candCells = within(candRow).getAllByRole('cell');
+    expect(candCells[2]).toHaveTextContent('Ứng viên AI (đã tải nháp)');
+    expect(candCells[2]).not.toHaveTextContent('Tải PNG ảnh AI');
+    expect(candCells[2]).not.toHaveTextContent('Từ đề xuất AI');
+    expect(candCells[3]).toHaveTextContent('—');
+    expect(candCells[3]).not.toHaveTextContent('Gemini');
+    expect(candCells[3]).not.toHaveTextContent('imagen-3');
+
+    const realRow = screen.getByTestId('artwork-provenance-row-art-real');
+    const realCells = within(realRow).getAllByRole('cell');
+    expect(realCells[2]).toHaveTextContent('Nháp ảnh AI');
+    expect(realCells[3]).toHaveTextContent('OpenAI • gpt-image-1');
+  });
+
+  it('TASK-522: ẩn thống kê Ảnh ứng viên AI khi thiếu và ẩn cột Model khi chỉ có dòng AiCandidate', async () => {
+    vi.mocked(aiAgentsService.getProvenanceReport).mockResolvedValue({
+      chapterId: 'c1',
+      generatedAtUtc: '2026-12-30T10:00:00Z',
+      stats: {
+        totalRuns: 0,
+        totalSteps: 0,
+        totalSuggestions: 1,
+        acceptedSuggestions: 0,
+        rejectedSuggestions: 0,
+        pendingSuggestions: 0,
+        modifiedByHumanDecisions: 0,
+        totalRevisions: 1,
+        aiOriginatedRevisions: 0,
+        manualRevisions: 0,
+        totalSnapshots: 0,
+        totalPromptTokens: 0,
+        totalCompletionTokens: 0,
+      },
+      nodes: [
+        {
+          nodeType: 'Suggestion',
+          id: 'draft-cand-only',
+          timestamp: '2026-12-30T08:00:00Z',
+          summary: 'Nháp ảnh AI tải nháp',
+          details: { kind: 'AiImage', provider: 'Gemini', model: 'imagen-3' },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'art-cand-only',
+          timestamp: '2026-12-30T09:00:00Z',
+          summary: 'v1 [Artwork] Ink — Trang 1',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 1,
+            origin: 'AiCandidate',
+            evidenceLevel: 'System',
+            production: {
+              stage: 'Ink',
+              pageNumber: 1,
+              isSelected: true,
+              aiSource: 'AiDownload',
+              isAiCandidate: true,
+            },
+          },
+        },
+      ],
+      edges: [{ fromId: 'draft-cand-only', toId: 'art-cand-only', relationship: 'aiDownload' }],
+      timeline: [],
+    });
+
+    open('Editor');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Nguồn gốc' }));
+
+    const row = await screen.findByTestId('artwork-provenance-row-art-cand-only');
+    expect(within(row).getAllByRole('cell')[2]).toHaveTextContent('Ứng viên AI (đã tải nháp)');
+    expect(screen.queryByText('Ảnh ứng viên AI')).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Model' })).not.toBeInTheDocument();
+  });
+
+  it('TASK-522: chi tiết AiCandidate hiện câu giải thích (kể cả khi nối draft/suggestion), đủ 3 mức bằng chứng và ẩn khi thiếu/lạ', async () => {
+    vi.mocked(aiAgentsService.getProvenanceReport).mockResolvedValue({
+      chapterId: 'c1',
+      generatedAtUtc: '2026-12-30T11:00:00Z',
+      stats: {
+        totalRuns: 0,
+        totalSteps: 0,
+        totalSuggestions: 2,
+        acceptedSuggestions: 0,
+        rejectedSuggestions: 0,
+        pendingSuggestions: 0,
+        modifiedByHumanDecisions: 0,
+        totalRevisions: 5,
+        aiOriginatedRevisions: 0,
+        manualRevisions: 1,
+        totalSnapshots: 0,
+        totalPromptTokens: 0,
+        totalCompletionTokens: 0,
+        aiCandidateArtworkVersions: 4,
+      },
+      nodes: [
+        {
+          nodeType: 'Suggestion',
+          id: 'draft-linked',
+          timestamp: '2026-12-30T06:00:00Z',
+          summary: 'Nháp ảnh AI liên kết',
+          details: { kind: 'AiImage', provider: 'Gemini', model: 'imagen-3' },
+        },
+        {
+          nodeType: 'Suggestion',
+          id: 'sug-linked',
+          timestamp: '2026-12-30T06:10:00Z',
+          summary: 'Đề xuất AI liên kết',
+          details: { provider: 'OpenAI', model: 'gpt-4o' },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'rev-cand-dl',
+          timestamp: '2026-12-30T10:00:00Z',
+          summary: 'v5 [Artwork] Ink — Trang 1 (tải nháp)',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 5,
+            origin: 'AiCandidate',
+            evidenceLevel: 'System',
+            production: {
+              stage: 'Ink',
+              pageNumber: 1,
+              isSelected: true,
+              aiSource: 'AiDownload',
+              isAiCandidate: true,
+            },
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'rev-cand-draft',
+          timestamp: '2026-12-30T09:00:00Z',
+          summary: 'v4 [Artwork] Color — Trang 1 (nối nháp)',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 4,
+            origin: 'AiCandidate',
+            evidenceLevel: 'SelfDeclared',
+            production: {
+              stage: 'Color',
+              pageNumber: 1,
+              isSelected: false,
+              aiSource: 'AiDownload',
+              isAiCandidate: true,
+            },
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'rev-cand-plain',
+          timestamp: '2026-12-30T08:00:00Z',
+          summary: 'v3 [Artwork] Pencil — Trang 1 (không cạnh)',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 3,
+            origin: 'AiCandidate',
+            evidenceLevel: 'EditorApproved',
+            production: {
+              stage: 'Pencil',
+              pageNumber: 1,
+              isSelected: false,
+              aiSource: 'AiDownload',
+              isAiCandidate: true,
+            },
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'rev-cand-unknown-ev',
+          timestamp: '2026-12-30T07:30:00Z',
+          summary: 'v2 [Artwork] Ink — Trang 2 (mức lạ)',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 2,
+            origin: 'AiCandidate',
+            evidenceLevel: 'UnknownLevel',
+            production: { isSelected: false },
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'rev-human-missing-ev',
+          timestamp: '2026-12-30T07:00:00Z',
+          summary: 'v1 [Script] Sửa tay không có mức bằng chứng',
+          details: {
+            kind: 'Script',
+            versionNumber: 1,
+            origin: 'Human',
+          },
+        },
+      ],
+      edges: [
+        { fromId: 'draft-linked', toId: 'rev-cand-dl', relationship: 'aiDownload' },
+        { fromId: 'draft-linked', toId: 'rev-cand-draft', relationship: 'originatedFrom' },
+        { fromId: 'sug-linked', toId: 'rev-cand-unknown-ev', relationship: 'originatedFrom' },
+      ],
+      timeline: [],
+    });
+
+    open('Producer');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Nguồn gốc' }));
+
+    const select = await screen.findByLabelText('Chọn revision để truy vết');
+
+    // Mặc định chọn rev-cand-dl (System + aiDownload edge)
+    expect(screen.getByTestId('ai-candidate-provenance')).toHaveTextContent(
+      'Artist đã tải nháp AI trước khi tải ảnh này lên. Chưa đủ căn cứ để kết luận ảnh dùng AI.',
+    );
+    expect(screen.getByTestId('revision-evidence-level')).toHaveTextContent('Hệ thống ghi nhận');
+    expect(screen.queryByText(/thực hiện thủ công/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Từ đề xuất AI')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tải PNG ảnh AI')).not.toBeInTheDocument();
+    expect(screen.queryByText(/imagen-3/)).not.toBeInTheDocument();
+
+    // rev-cand-draft: SelfDeclared + AiImage draft nối qua originatedFrom -> vẫn giải thích ứng viên, không khẳng định AI
+    await userEvent.selectOptions(select, 'rev-cand-draft');
+    expect(screen.getByTestId('ai-candidate-provenance')).toHaveTextContent(
+      'Artist đã tải nháp AI trước khi tải ảnh này lên. Chưa đủ căn cứ để kết luận ảnh dùng AI.',
+    );
+    expect(screen.getByTestId('revision-evidence-level')).toHaveTextContent('Người vẽ tự khai');
+    expect(screen.queryByTestId('ai-image-draft-details')).not.toBeInTheDocument();
+    expect(screen.queryByText('Từ đề xuất AI')).not.toBeInTheDocument();
+    expect(screen.queryByText(/imagen-3/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/thực hiện thủ công/)).not.toBeInTheDocument();
+
+    // rev-cand-plain: EditorApproved + không có cạnh liên kết -> không rơi vào manualRevisionNote
+    await userEvent.selectOptions(select, 'rev-cand-plain');
+    expect(screen.getByTestId('ai-candidate-provenance')).toHaveTextContent(
+      'Artist đã tải nháp AI trước khi tải ảnh này lên. Chưa đủ căn cứ để kết luận ảnh dùng AI.',
+    );
+    expect(screen.getByTestId('revision-evidence-level')).toHaveTextContent('Editor đã duyệt');
+    expect(screen.queryByText(/thực hiện thủ công/)).not.toBeInTheDocument();
+
+    // rev-cand-unknown-ev: evidenceLevel lạ + Suggestion nối qua originatedFrom -> ẩn mức bằng chứng, không khẳng định AI
+    await userEvent.selectOptions(select, 'rev-cand-unknown-ev');
+    expect(screen.getByTestId('ai-candidate-provenance')).toHaveTextContent(
+      'Artist đã tải nháp AI trước khi tải ảnh này lên. Chưa đủ căn cứ để kết luận ảnh dùng AI.',
+    );
+    expect(screen.queryByTestId('revision-evidence-level')).not.toBeInTheDocument();
+    expect(screen.queryByText('UnknownLevel')).not.toBeInTheDocument();
+    expect(screen.queryByText('Đề xuất AI liên kết')).not.toBeInTheDocument();
+    expect(screen.queryByText(/gpt-4o/)).not.toBeInTheDocument();
+
+    // rev-human-missing-ev: thiếu evidenceLevel -> ẩn gọn
+    await userEvent.selectOptions(select, 'rev-human-missing-ev');
+    expect(screen.queryByTestId('revision-evidence-level')).not.toBeInTheDocument();
+    expect(screen.queryByText('Mức bằng chứng:')).not.toBeInTheDocument();
+  });
 });

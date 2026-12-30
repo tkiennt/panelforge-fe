@@ -536,12 +536,29 @@ export interface AiRunHistoryFilter {
 export type ProvenanceNodeType =
   'Run' | 'Step' | 'Suggestion' | 'Decision' | 'Revision' | 'Snapshot';
 
+/** TASK-455: mức bằng chứng của nút Revision trong báo cáo nguồn gốc. */
+export type ProvenanceEvidenceLevel = 'System' | 'SelfDeclared' | 'EditorApproved';
+
+/** TASK-455: các trường bổ sung trong details.production của Revision Artwork. */
+export interface ProvenanceProductionDetails {
+  stage?: string;
+  pageNumber?: number;
+  panelNumber?: number | null;
+  patchPanelNumber?: number | null;
+  isSelected?: boolean;
+  aiSource?: string;
+  isAiCandidate?: boolean;
+  evidenceLevel?: ProvenanceEvidenceLevel | string;
+  inputFreshness?: string | null;
+  [key: string]: unknown;
+}
+
 export interface ProvenanceNode {
   nodeType: ProvenanceNodeType;
   id: string;
   timestamp: string;
   summary: string;
-  /** Trường provenance theo loại node (model, promptRef, người quyết, mức sửa, hash...). */
+  /** Trường provenance theo loại node (model, promptRef, người quyết, mức sửa, mức bằng chứng, hash...). */
   details?: Record<string, unknown> | null;
 }
 
@@ -565,10 +582,11 @@ export interface ProvenanceStats {
   totalSnapshots: number;
   totalPromptTokens: number;
   totalCompletionTokens: number;
-  /** TASK-431 / TASK-432: số liệu nháp ảnh AI và phiên bản artwork có nguồn AI. */
+  /** TASK-431 / TASK-432 / TASK-455: số liệu nháp ảnh AI, artwork nguồn AI và ảnh ứng viên AI. */
   aiImageDrafts?: number;
   usedAiImageDrafts?: number;
   aiArtworkVersions?: number;
+  aiCandidateArtworkVersions?: number;
 }
 
 export type ProvenanceEventType =

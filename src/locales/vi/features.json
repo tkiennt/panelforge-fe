@@ -735,15 +735,18 @@
         "aiTokensUsed": "Token AI tiêu thụ",
         "aiImageDrafts": "Nháp ảnh AI",
         "usedAiImageDrafts": "Nháp ảnh đã dùng",
-        "aiArtworkVersions": "Artwork từ AI"
+        "aiArtworkVersions": "Artwork từ AI",
+        "aiCandidateArtworkVersions": "Ảnh ứng viên AI"
       },
       "traceTitle": "Nguồn gốc từng phiên bản",
       "selectRevisionAria": "Chọn revision để truy vết",
       "noRevisionsInScope": "Chưa ghi nhận nguồn gốc nào",
       "originAi": "Từ đề xuất AI",
+      "originAiCandidate": "Ứng viên AI (đã tải nháp)",
       "originHuman": "Do người viết/sửa",
       "originNoAiDetected": "Không thấy dấu AI",
       "originUnassessed": "Chưa đối chiếu",
+      "aiCandidateNote": "Artist đã tải nháp AI trước khi tải ảnh này lên. Chưa đủ căn cứ để kết luận ảnh dùng AI.",
       "noAiDetectedNote": "Hệ thống đã đối chiếu và không thấy dấu AI trên bản ảnh này; không phải bằng chứng về nguồn gốc.",
       "unassessedRevisionNote": "Bản ảnh này chưa được đối chiếu dấu AI.",
       "aiOriginNoDraftNote": "Phiên bản có nguồn AI nhưng không có chi tiết nháp kèm theo.",
@@ -769,6 +772,13 @@
       "aiDownloadTitle": "Đã tải ảnh AI gốc",
       "aiDownloadDeclinedNote": "Artist xác nhận không dùng ảnh AI đã tải; hệ thống vẫn lưu vết tải PNG.",
       "aiSourceLabel": "Nguồn AI:",
+      "sourceFieldLabel": "Nguồn:",
+      "evidenceLevelLabel": "Mức bằng chứng:",
+      "evidenceLevels": {
+        "System": "Hệ thống ghi nhận",
+        "SelfDeclared": "Người vẽ tự khai",
+        "EditorApproved": "Editor đã duyệt"
+      },
       "draftScopeLabel": "Phạm vi nháp:",
       "panelNumberSuffix": " · Khung #{number}",
       "draftKinds": {

@@ -1,5 +1,6 @@
 import type {
   ProvenanceEdge,
+  ProvenanceEvidenceLevel,
   ProvenanceEventType,
   ProvenanceNode,
   ProvenanceReportResponse,
@@ -86,9 +87,14 @@ export const eventTone = (type: ProvenanceEventType): 'ai' | 'human' | 'error' |
   return 'ai';
 };
 
-export type RevisionOrigin = 'AI' | 'Human' | 'NoAiDetected' | 'Unassessed';
+export type RevisionOrigin = 'AI' | 'AiCandidate' | 'Human' | 'NoAiDetected' | 'Unassessed';
 
 const AI_ARTWORK_SOURCES = new Set(['AiDraft', 'AiThumbnail', 'AiDownload', 'AiBackground']);
+const VALID_EVIDENCE_LEVELS = new Set<ProvenanceEvidenceLevel>([
+  'System',
+  'SelfDeclared',
+  'EditorApproved',
+]);
 
 const readRecordField = (obj: unknown, key: string): unknown => {
   if (!obj || typeof obj !== 'object') return undefined;
@@ -101,11 +107,12 @@ const readRecordField = (obj: unknown, key: string): unknown => {
   return rec[alt];
 };
 
-/** Nguồn gốc revision: AI | Human | NoAiDetected | Unassessed (không gộp NoAiDetected/Unassessed vào Human). */
+/** Nguồn gốc revision: AI | AiCandidate | Human | NoAiDetected | Unassessed (không gộp ứng viên / chưa đối chiếu vào AI hay Human). */
 export const revisionOrigin = (node: ProvenanceNode): RevisionOrigin => {
   const origin = detail(node, 'origin');
   if (
     origin === 'AI' ||
+    origin === 'AiCandidate' ||
     origin === 'Human' ||
     origin === 'NoAiDetected' ||
     origin === 'Unassessed'
@@ -114,7 +121,9 @@ export const revisionOrigin = (node: ProvenanceNode): RevisionOrigin => {
   }
   if (detail(node, 'sourceSuggestionId')) return 'AI';
   if (String(detail(node, 'kind') ?? '') === 'Artwork') {
-    const aiSource = readRecordField(detail(node, 'production'), 'aiSource');
+    const prod = detail(node, 'production');
+    if (readRecordField(prod, 'isAiCandidate') === true) return 'AiCandidate';
+    const aiSource = readRecordField(prod, 'aiSource');
     if (typeof aiSource === 'string') {
       if (AI_ARTWORK_SOURCES.has(aiSource)) return 'AI';
       if (aiSource === 'NoAiDetected' || aiSource === 'Unassessed') return aiSource;
@@ -122,6 +131,18 @@ export const revisionOrigin = (node: ProvenanceNode): RevisionOrigin => {
     return 'Unassessed';
   }
   return 'Human';
+};
+
+/** Đọc mức bằng chứng hợp lệ (System | SelfDeclared | EditorApproved) từ Revision; thiếu hoặc lạ thì trả null để ẩn gọn. */
+export const revisionEvidenceLevel = (node?: ProvenanceNode): ProvenanceEvidenceLevel | null => {
+  const top = detail(node, 'evidenceLevel');
+  const raw =
+    top !== undefined && top !== null
+      ? top
+      : readRecordField(detail(node, 'production'), 'evidenceLevel');
+  return typeof raw === 'string' && VALID_EVIDENCE_LEVELS.has(raw as ProvenanceEvidenceLevel)
+    ? (raw as ProvenanceEvidenceLevel)
+    : null;
 };
 
 /** Đọc một trường trong details không phân biệt PascalCase/camelCase (BE trả object ẩn danh). */

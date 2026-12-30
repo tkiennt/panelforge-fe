@@ -21,6 +21,7 @@ import {
   eventTone,
   formatDateTime,
   isAiImageDraft,
+  revisionEvidenceLevel,
   revisionsOf,
   shortHash,
   traceAiImageDraft,
@@ -55,6 +56,7 @@ const KIND_ROLE: Record<string, string> = {
 
 const ORIGIN_LABEL_KEY: Record<RevisionOrigin, string> = {
   AI: 'provenance.report.originAi',
+  AiCandidate: 'provenance.report.originAiCandidate',
   Human: 'provenance.report.originHuman',
   NoAiDetected: 'provenance.report.originNoAiDetected',
   Unassessed: 'provenance.report.originUnassessed',
@@ -203,6 +205,7 @@ export const ChapterProvenanceContent: React.FC<ChapterProvenanceContentProps> =
     () => (report && activeTraceId ? traceRevision(report, activeTraceId) : null),
     [report, activeTraceId],
   );
+  const traceEvidenceLevel = trace ? revisionEvidenceLevel(trace.revision) : null;
   const draftTrace = useMemo(
     () => (report && activeTraceId && !trace ? traceAiImageDraft(report, activeTraceId) : null),
     [report, activeTraceId, trace],
@@ -444,6 +447,7 @@ export const ChapterProvenanceContent: React.FC<ChapterProvenanceContentProps> =
           ['aiImageDrafts', stats.aiImageDrafts],
           ['usedAiImageDrafts', stats.usedAiImageDrafts],
           ['aiArtworkVersions', stats.aiArtworkVersions],
+          ['aiCandidateArtworkVersions', stats.aiCandidateArtworkVersions],
           [
             'aiTokensUsed',
             (stats.totalPromptTokens + stats.totalCompletionTokens || 0) &&
@@ -817,7 +821,38 @@ export const ChapterProvenanceContent: React.FC<ChapterProvenanceContentProps> =
                         <span className='text-xs font-bold text-studio-ink flex items-center gap-1'>
                           {t('provenance.report.aiGenesisTitle')}
                         </span>
-                        {trace.run ? (
+                        {trace.origin === 'AiCandidate' ? (
+                          <div className='space-y-2' data-testid='ai-candidate-provenance'>
+                            <p className='text-xs text-studio-ink-muted'>
+                              {t('provenance.report.aiCandidateNote')}
+                            </p>
+                            {trace.aiDownloadedDrafts.length > 0 && (
+                              <div className='space-y-2' data-testid='ai-download-provenance'>
+                                <div className='inline-flex items-center gap-1.5 font-semibold text-studio-ink'>
+                                  <span>{t('provenance.report.aiDownloadTitle')}</span>
+                                </div>
+                                <ul className='space-y-2'>
+                                  {trace.aiDownloadedDrafts.map((dl) => (
+                                    <li key={dl.id} className='space-y-1'>
+                                      <Pressable
+                                        type='button'
+                                        onClick={() => jumpToNode(dl.id)}
+                                        className='font-semibold text-studio-accent-text hover:underline cursor-pointer text-left'
+                                      >
+                                        {dl.summary}
+                                      </Pressable>
+                                      {str(detail(dl, 'prompt')) && (
+                                        <p className='text-studio-ink-muted break-words'>
+                                          {str(detail(dl, 'prompt'))}
+                                        </p>
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        ) : trace.run ? (
                           <div className='space-y-1.5'>
                             <div className='flex justify-between gap-4'>
                               <span className='shrink-0 text-studio-ink-subtle'>
@@ -981,6 +1016,19 @@ export const ChapterProvenanceContent: React.FC<ChapterProvenanceContentProps> =
                               {formatAuthor(detail(trace.revision, 'createdBy'))}
                             </span>
                           </div>
+                          {traceEvidenceLevel && (
+                            <div
+                              className='flex justify-between gap-4'
+                              data-testid='revision-evidence-level'
+                            >
+                              <span className='shrink-0 text-studio-ink-subtle'>
+                                {t('provenance.report.evidenceLevelLabel')}
+                              </span>
+                              <span className='font-semibold text-studio-ink'>
+                                {t(`provenance.report.evidenceLevels.${traceEvidenceLevel}`)}
+                              </span>
+                            </div>
+                          )}
                           {detail(trace.revision, 'role') != null && (
                             <div className='flex justify-between gap-4'>
                               <span className='shrink-0 text-studio-ink-subtle'>
@@ -1028,13 +1076,19 @@ export const ChapterProvenanceContent: React.FC<ChapterProvenanceContentProps> =
                                 {prod.aiSource != null && (
                                   <div className='flex justify-between gap-4'>
                                     <span className='shrink-0 text-studio-ink-subtle'>
-                                      {t('provenance.report.aiSourceLabel')}
+                                      {trace.origin === 'AiCandidate' || prod.isAiCandidate === true
+                                        ? t('provenance.report.sourceFieldLabel')
+                                        : t('provenance.report.aiSourceLabel')}
                                     </span>
                                     <span className='font-semibold text-studio-ink'>
-                                      {t(
-                                        `provenance.report.aiSources.${String(prod.aiSource)}`,
-                                        String(prod.aiSource),
-                                      )}
+                                      {(trace.origin === 'AiCandidate' ||
+                                        prod.isAiCandidate === true) &&
+                                      String(prod.aiSource) === 'AiDownload'
+                                        ? t('provenance.report.originAiCandidate')
+                                        : t(
+                                            `provenance.report.aiSources.${String(prod.aiSource)}`,
+                                            String(prod.aiSource),
+                                          )}
                                     </span>
                                   </div>
                                 )}

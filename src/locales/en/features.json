@@ -735,15 +735,18 @@
         "aiTokensUsed": "AI Tokens Used",
         "aiImageDrafts": "AI Image Drafts",
         "usedAiImageDrafts": "Used AI Drafts",
-        "aiArtworkVersions": "AI Artwork Versions"
+        "aiArtworkVersions": "AI Artwork Versions",
+        "aiCandidateArtworkVersions": "AI Candidate Artworks"
       },
       "traceTitle": "Origin of each version",
       "selectRevisionAria": "Select revision to trace",
       "noRevisionsInScope": "No origin recorded yet",
       "originAi": "From AI suggestion",
+      "originAiCandidate": "AI candidate (downloaded draft)",
       "originHuman": "Written/edited by human",
       "originNoAiDetected": "No AI detected",
       "originUnassessed": "Unassessed",
+      "aiCandidateNote": "Artist downloaded an AI draft before uploading this image. Not enough evidence to conclude AI was used.",
       "noAiDetectedNote": "Checked with no AI trace detected on this artwork; not proof of authorship.",
       "unassessedRevisionNote": "This artwork has not been assessed for AI trace.",
       "aiOriginNoDraftNote": "This revision has an AI origin without linked draft details.",
@@ -769,6 +772,13 @@
       "aiDownloadTitle": "Downloaded original AI image",
       "aiDownloadDeclinedNote": "Artist confirmed not using the downloaded AI image; download trace is preserved.",
       "aiSourceLabel": "AI source:",
+      "sourceFieldLabel": "Source:",
+      "evidenceLevelLabel": "Evidence level:",
+      "evidenceLevels": {
+        "System": "System recorded",
+        "SelfDeclared": "Self-declared by artist",
+        "EditorApproved": "Editor approved"
+      },
       "draftScopeLabel": "Draft scope:",
       "panelNumberSuffix": " · Panel #{number}",
       "draftKinds": {
