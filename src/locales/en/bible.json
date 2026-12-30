@@ -581,7 +581,9 @@
     "defaultEraBadge": "Default",
     "setDefaultEraBtn": "Set as default",
     "newEraFromLockedBtn": "Create new era",
-    "newEraFromLockedTitle": "A locked version cannot be edited. To change the design, create a new era and pick it for the chapter."
+    "newEraFromLockedTitle": "A locked version cannot be edited. To change the design, create a new era and pick it for the chapter.",
+    "visualDnaTitle": "Visual DNA",
+    "visualDnaHint": "Extracted by AI from concept art · read-only"
   },
   "view": {
     "canonHub": "Canon Hub",

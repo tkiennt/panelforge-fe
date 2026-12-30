@@ -1968,4 +1968,90 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(onCloseSpy).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('TASK-520: Visual DNA read-only display', () => {
+    it('renders read-only visualDna with lang="en" when present on active revision', () => {
+      const dnaText = 'Face: sharp jawline, dark eyes; Hair: short messy black hair';
+      const rawWithDna: BibleEntryDto = {
+        ...mockRawEntry,
+        effectiveRevision: {
+          ...mockRawEntry.effectiveRevision!,
+          visualDna: dnaText,
+        },
+      };
+
+      render(<BibleEntityDetailModal {...defaultProps} rawEntry={rawWithDna} />);
+
+      const block = screen.getByTestId('bible-visual-dna');
+      expect(block).toHaveTextContent('Visual DNA');
+      const textEl = within(block).getByText(dnaText);
+      expect(textEl).toHaveAttribute('lang', 'en');
+      expect(block.querySelector('input, textarea')).toBeNull();
+    });
+
+    it('hides visualDna block when visualDna is null or whitespace', () => {
+      const rawNull: BibleEntryDto = {
+        ...mockRawEntry,
+        effectiveRevision: {
+          ...mockRawEntry.effectiveRevision!,
+          visualDna: null,
+        },
+      };
+
+      const { rerender } = render(<BibleEntityDetailModal {...defaultProps} rawEntry={rawNull} />);
+      expect(screen.queryByTestId('bible-visual-dna')).not.toBeInTheDocument();
+
+      rerender(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          rawEntry={{
+            ...mockRawEntry,
+            effectiveRevision: {
+              ...mockRawEntry.effectiveRevision!,
+              visualDna: '   ',
+            },
+          }}
+        />,
+      );
+      expect(screen.queryByTestId('bible-visual-dna')).not.toBeInTheDocument();
+    });
+
+    it('updates and hides visualDna when switching between revisions', async () => {
+      const dnaText = 'Face: oval face, amber eyes; Hair: braided silver hair';
+      const rev2: BibleEntryRevisionDto = {
+        ...mockRawEntry.effectiveRevision!,
+        id: 'rev-2',
+        versionNumber: 2,
+        visualDna: dnaText,
+      };
+      const rev1: BibleEntryRevisionDto = {
+        ...mockRawEntry.effectiveRevision!,
+        id: 'rev-1',
+        versionNumber: 1,
+        reviewStatus: 'Draft',
+        isLocked: false,
+        visualDna: null,
+      };
+      vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([rev2, rev1]);
+
+      render(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          seriesId='ser-1'
+          rawEntry={{ ...mockRawEntry, effectiveRevision: rev2 }}
+        />,
+      );
+
+      expect(
+        await within(screen.getByTestId('bible-visual-dna')).findByText(dnaText),
+      ).toBeInTheDocument();
+
+      const versionsCard = screen.getByTestId('bible-versions-card');
+      fireEvent.click(within(versionsCard).getByRole('button', { name: /v1/i }));
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('bible-visual-dna')).not.toBeInTheDocument();
+      });
+    });
+  });
 });

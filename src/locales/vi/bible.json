@@ -581,7 +581,9 @@
     "defaultEraBadge": "Mặc định",
     "setDefaultEraBtn": "Đặt làm Mặc định",
     "newEraFromLockedBtn": "Tạo thời kỳ mới",
-    "newEraFromLockedTitle": "Bản đã khoá không sửa được. Muốn đổi thiết kế, tạo thời kỳ mới rồi chọn cho chương."
+    "newEraFromLockedTitle": "Bản đã khoá không sửa được. Muốn đổi thiết kế, tạo thời kỳ mới rồi chọn cho chương.",
+    "visualDnaTitle": "Visual DNA",
+    "visualDnaHint": "AI rút từ ảnh concept · chỉ đọc"
   },
   "view": {
     "canonHub": "Kho Canon",

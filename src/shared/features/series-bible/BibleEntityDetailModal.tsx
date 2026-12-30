@@ -1486,6 +1486,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const entryDescription = isInheritedDescription ? artistNotes : ownDescription;
   const normalizedDescription = entryDescription.replace(/\s+/g, ' ');
   const distinctNotes = normalizedDescription === normalizedNotes ? '' : artistNotes;
+  const visualDna = !isHistoricalConcept ? (activeRevision?.visualDna?.trim() ?? '') : '';
   const showDescription =
     entryDescription && (!distinctNotes || !normalizedNotes.includes(normalizedDescription));
   const specDraftDirty = specDraft !== null && specDraft.trim() !== artistNotes;
@@ -3023,6 +3024,27 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             </div>
                           </div>
                         )
+                      )}
+                      {visualDna && (
+                        <div
+                          className='space-y-1 border-t border-studio-line-soft pt-3'
+                          data-testid='bible-visual-dna'
+                        >
+                          <div className='flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5'>
+                            <p className='text-xs font-semibold text-studio-ink-muted'>
+                              {t('bible.detailModal.visualDnaTitle')}
+                            </p>
+                            <span className='text-xs text-studio-ink-subtle'>
+                              {t('bible.detailModal.visualDnaHint')}
+                            </span>
+                          </div>
+                          <p
+                            lang='en'
+                            className='break-words text-sm leading-relaxed text-studio-ink'
+                          >
+                            {visualDna}
+                          </p>
+                        </div>
                       )}
                     </div>
                   </div>

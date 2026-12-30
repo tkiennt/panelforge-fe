@@ -104,6 +104,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
     Boolean(a && b && a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim());
   // Bản cũ hay lưu mô tả vào cả ghi chú: chỉ hiện một lần.
   const artistNotes = sameText(details.artistNotes, description) ? '' : details.artistNotes;
+  const visualDna = revision?.visualDna?.trim() ?? '';
   const isVisual = ['char', 'loc', 'prop'].includes(toCategoryKey(entry.category));
   // Màn danh sách: mô tả là nội dung chính cạnh ảnh, nên nhãn nhỏ in hoa và chữ lớn hơn.
   const dtClass = overview
@@ -339,6 +340,17 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
                     ) : (
                       artistNotes
                     )}
+                  </dd>
+                </div>
+              )}
+              {visualDna && (
+                <div data-testid='bible-visual-dna'>
+                  <dt className={dtClass}>{t('bible.detailModal.visualDnaTitle')}</dt>
+                  <dd className={cn('break-words', ddClass)}>
+                    <p lang='en'>{visualDna}</p>
+                    <p className='mt-0.5 text-xs text-studio-ink-subtle'>
+                      {t('bible.detailModal.visualDnaHint')}
+                    </p>
                   </dd>
                 </div>
               )}

@@ -426,6 +426,18 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
             ),
           ],
         ];
+  const visualDna = selectedRevision?.visualDna?.trim() ?? '';
+  if (selectedItem && visualDna) {
+    rows.push([
+      t('bible.detailModal.visualDnaTitle'),
+      <div key='visual-dna' data-testid='bible-visual-dna' className='space-y-0.5'>
+        <p lang='en' className='break-words'>
+          {visualDna}
+        </p>
+        <p className='text-xs text-studio-ink-muted'>{t('bible.detailModal.visualDnaHint')}</p>
+      </div>,
+    ]);
+  }
   const reworkFeedback =
     selectedRevision?.reviewStatus === 'ReworkRequired' ? selectedRevision.reworkFeedback : null;
   const awaitingEditor =
