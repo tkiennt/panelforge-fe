@@ -414,6 +414,16 @@
       "invalidRefund": "Nhập số tiền > 0 và lý do tối thiểu 5 ký tự.",
       "refund": "Không hoàn được vào Ví.",
       "runReconciliation": "Không chạy được đối soát SePay."
+    },
+    "exceptionReasons": {
+      "PaidTwice": "Trả hai lần",
+      "AccountMismatch": "Sai tài khoản nhận",
+      "AmountTooLow": "Chuyển thiếu tiền",
+      "ReaderDispute": "Độc giả khiếu nại",
+      "SePayMissingInSystem": "Có ở SePay, thiếu trong hệ thống",
+      "Unmatched": "Không khớp đơn nào",
+      "Overpaid": "Chuyển dư tiền",
+      "PlayVoided": "Google Play đã huỷ"
     }
   },
   "aiConfig": {

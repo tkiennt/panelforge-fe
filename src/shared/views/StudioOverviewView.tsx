@@ -47,6 +47,7 @@ import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
 import { useRemoveMemberDialog } from '@/shared/features/member-work/RemoveMemberDialog';
 import { UnassignedWorkPanel } from '@/shared/features/member-work/UnassignedWorkPanel';
+import { AttentionPanel } from '@/shared/features/attention/AttentionPanel';
 
 const STUDIO_TABS = ['series', 'members', 'schedule', 'audit'] as const;
 type StudioTab = (typeof STUDIO_TABS)[number];
@@ -876,6 +877,7 @@ export const StudioOverviewView: React.FC = () => {
                   notice={
                     activeWorkspace && (
                       <>
+                        <AttentionPanel workspaceId={activeWorkspace.id} />
                         <UnassignedWorkPanel
                           workspaceId={activeWorkspace.id}
                           onAssign={(target) => removeMemberDialog.open(target, 'reassign')}

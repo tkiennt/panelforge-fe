@@ -113,5 +113,41 @@
     "restoreGroup_other": "Restore group ({count})",
     "pagesValue_one": "Page {pages} ({count} page)",
     "pagesValue_other": "Page {pages} ({count} pages)"
+  },
+  "attention": {
+    "title": "Needs attention",
+    "filterLabel": "Filter by type",
+    "filterAll": "All types",
+    "chapter": "Chapter {number}",
+    "unlock": "Release lock",
+    "nudge": "Remind",
+    "open": "Open",
+    "resolve": "Mark handled",
+    "unlockReason": "Review lock held past the limit, released by the Producer from Needs attention",
+    "toast": {
+      "unlock": "Review lock released, the cell is back in the queue.",
+      "nudge": "Reminder sent to the person holding it.",
+      "resolve": "Marked as handled."
+    },
+    "kinds": {
+      "ChangeRequestDue": "Change request due soon",
+      "ChangeRequestOverdue": "Change request overdue",
+      "LotDue": "Batch due soon",
+      "LotOverdue": "Batch overdue",
+      "CellsStale": "Cells idle too long",
+      "ThreadOverdue": "Plot thread overdue",
+      "ReviewLockHeld": "Stuck review lock",
+      "ReviewQueueStale": "Waiting for review",
+      "ReleaseAtRisk": "Release at risk",
+      "EditionDue": "Translation due soon",
+      "EditionOverdue": "Translation overdue",
+      "BibleDesignDue": "Bible design due",
+      "PreProductionIdle": "Pre-production idle",
+      "PaymentUnmatched": "Unmatched payment",
+      "WalletDrift": "Wallet balance mismatch",
+      "OrphanWork": "Work left by a former member",
+      "DownstreamSqueezed": "Next step squeezed",
+      "DownstreamOverdue": "Next step overdue"
+    }
   }
 }
