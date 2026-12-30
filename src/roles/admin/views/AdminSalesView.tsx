@@ -538,7 +538,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                         </td>
                         <td data-label={t('admin.sales.table.reason')} className={adminTable.td}>
                           <StatusText tone={r.status === 'Open' ? 'rework' : 'done'}>
-                            {r.reason}
+                            {t(`admin.sales.exceptionReasons.${r.reason}`)}
                           </StatusText>
                         </td>
                         <td

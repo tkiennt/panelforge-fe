@@ -71,6 +71,7 @@ import { SeriesBiblePanel } from './series-overview/SeriesBiblePanel';
 import { SeriesInsightsPanel } from './series-overview/SeriesInsightsPanel';
 import { StageLoadChart } from './series-overview/StageLoadChart';
 import { NeedsYouPanel, type NeedsYouSourceError } from '@/shared/features/needs-you/NeedsYouPanel';
+import { AttentionPanel } from '@/shared/features/attention/AttentionPanel';
 import { StageGateMarker } from '@/shared/features/production/StageGateMarker';
 import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
 import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
@@ -945,6 +946,7 @@ export const SeriesOverviewView: React.FC = () => {
           )}
         </Panel>
         <div className='min-w-0 space-y-4 order-first lg:order-last [--studio-action:var(--studio-ink)] [--studio-action-hover:var(--studio-ink)] [--studio-accent-ink:var(--studio-paper-pure)]'>
+          <AttentionPanel workspaceId={workspaceId} seriesId={seriesId} />
           <NeedsYouPanel
             primaryRowAction
             limit={3}

@@ -26,6 +26,7 @@ import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { workspaceService } from '@/services/workspace.service';
 import { isPersonalWorkspace } from '@/types/workspace';
 import { MyStudiosPanel } from '@/shared/features/my-todos/MyStudiosPanel';
+import { AttentionPanel } from '@/shared/features/attention/AttentionPanel';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
 import { summarizeStudios } from '@/shared/features/my-todos/mySeriesSummary';
 import { BibleArtistAssignments } from '@/shared/features/series-bible/BibleArtistAssignments';
@@ -381,6 +382,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
             </section>
           ) : noWorkAtAll ? (
             <section className='min-w-0 space-y-6' data-testid='my-work-list'>
+              <AttentionPanel />
               <p className='text-sm text-studio-ink-muted'>{t('workspace.myWorkHub.empty')}</p>
               <MyStudiosPanel
                 flat
@@ -400,6 +402,9 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               {viewMode === 'board' && (
                 <h2 className='sr-only'>{t('workspace.myWorkHub.todoTitle')}</h2>
               )}
+              <div className='mb-6 empty:hidden'>
+                <AttentionPanel />
+              </div>
               {deadlineFilterLabel && (
                 <div className='mb-4 flex flex-wrap items-center gap-3 text-xs text-studio-ink-muted'>
                   <span>{deadlineFilterLabel}</span>
