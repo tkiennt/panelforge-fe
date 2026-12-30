@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { resolveMemberLanding } from './memberLanding';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  readLastContext,
+  rememberLastContext,
+  resolveLastContextPath,
+  resolveMemberLanding,
+} from './memberLanding';
 
 describe('resolveMemberLanding (plan 17 Q1)', () => {
   it('sends a member of one studio straight to that studio overview', () => {
@@ -57,5 +62,30 @@ describe('resolveMemberLanding (plan 17 Q1)', () => {
         { id: 'p1', isOwner: true, kind: 'Personal', currentUserRole: 'Writer' },
       ]),
     ).toBe('/writer');
+  });
+});
+
+describe('last active context (B2 b)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('remembers the studio and series of the last studio page, per user', () => {
+    rememberLastContext('u1', '/workspaces/w1/series/s1/production');
+    expect(readLastContext('u1')).toEqual({ userId: 'u1', workspaceId: 'w1', seriesId: 's1' });
+    expect(readLastContext('u2')).toBeNull();
+    rememberLastContext('u1', '/workspaces');
+    rememberLastContext('u1', '/catalog');
+    expect(readLastContext('u1')?.seriesId).toBe('s1');
+    rememberLastContext('u1', '/workspaces/w2');
+    expect(readLastContext('u1')).toEqual({ userId: 'u1', workspaceId: 'w2' });
+  });
+
+  it('opens the remembered series only while the user still works in it', () => {
+    const context = { userId: 'u1', workspaceId: 'w1', seriesId: 's1' };
+    const mine = [{ workspaceId: 'w1', seriesId: 's1' }];
+    expect(resolveLastContextPath(context, ['w1'], mine)).toBe('/workspaces/w1/series/s1');
+    expect(resolveLastContextPath(context, ['w1'], [])).toBe('/workspaces/w1');
+    expect(resolveLastContextPath(context, ['w1'], null)).toBe('/workspaces/w1');
+    expect(resolveLastContextPath(context, ['w2'], mine)).toBeNull();
+    expect(resolveLastContextPath(null, ['w1'], mine)).toBeNull();
   });
 });

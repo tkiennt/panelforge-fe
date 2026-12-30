@@ -23,7 +23,12 @@ import {
 import { BrowserRouter, useNavigate, useLocation } from 'react-router-dom';
 import { UiKitScope } from './app/UiKitScope';
 import { buildSeriesPath } from './app/routePaths';
-import { resolveMemberLanding } from './app/memberLanding';
+import {
+  readLastContext,
+  rememberLastContext,
+  resolveLastContextPath,
+  resolveMemberLanding,
+} from './app/memberLanding';
 import { AppRoutes, SignedOutByUserContext } from './app/routes';
 import { ROLE_MANIFEST } from './roles/roles';
 import { useToast, ToastProvider } from '@/shared/context/ToastContext';
@@ -252,6 +257,10 @@ function AppContent() {
     workspaceIdInPath === 'resources' ||
     (!!checkedWorkspaceKey?.endsWith(`:${workspaceIdInPath}`) &&
       (!seriesIdInPath || checkedSeries?.id === seriesIdInPath));
+
+  useEffect(() => {
+    rememberLastContext(currentUserInfo?.id ?? getStoredCurrentUserId(), location.pathname);
+  }, [location.pathname, currentUserInfo?.id]);
 
   useEffect(() => {
     if (location.pathname === '/workspaces' || location.pathname === '/') {
@@ -972,6 +981,12 @@ function AppContent() {
         readerAccount.setFromLanding(landing);
         if (landing?.suggestedLanding === 'AdminDashboard' || role === 'ADMINISTRATOR') {
           navigate('/admin');
+          return;
+        }
+        // B2 (a) (Kiên 29/12): có lời mời đang chờ thì vào màn Studio, nơi nhận hoặc từ chối lời mời.
+        const invitations = await workspaceService.getPendingInvitations();
+        if (invitations.length > 0) {
+          navigate('/workspaces');
         } else if (landing?.suggestedLanding === 'PublicCatalog') {
           // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
           navigate(readerLanding);
@@ -979,7 +994,15 @@ function AppContent() {
           // Spec V3 §13 cấp 1: ai ở đúng 1 studio vào thẳng tổng quan studio đó; nhiều studio thì
           // Producer giữ màn chọn Studio, vai khác vào Bàn việc.
           const workspaces = await workspaceService.getMyWorkspaces();
-          navigate(resolveMemberLanding(workspaces));
+          const landingPath = resolveMemberLanding(workspaces);
+          // B2 (b): Writer giữ `/writer` (Kiên 22/12); vai khác vào lại studio/series mở gần nhất nếu còn quyền.
+          const lastContext = landingPath === '/writer' ? null : readLastContext(authResponse?.user?.id);
+          const mySeries = lastContext?.seriesId
+            ? await seriesService.getMySeries().catch(() => null)
+            : null;
+          navigate(
+            resolveLastContextPath(lastContext, workspaces.map((w) => w.id), mySeries) ?? landingPath,
+          );
         }
       })
       .catch(async () => {
