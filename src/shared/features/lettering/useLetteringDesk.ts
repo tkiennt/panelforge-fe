@@ -15,6 +15,7 @@ import {
   type Rect,
 } from '@/shared/lib/lettering/keepOutZones';
 import { useLetteringBalloons, type BalloonType } from './useLetteringBalloons';
+import { isPlaceholderPage } from './pageArtworks';
 import { useKeepOutZones } from './useKeepOutZones';
 import { sfxElementEdgeGap } from '@/shared/lib/lettering/sfxEdge';
 import { suggestBalloonType } from './letteringScript';
@@ -294,6 +295,9 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
   // Bóng của mọi trang vẫn được nạp để một dòng đặt ở trang khác không bị tính là chưa đặt.
   const checkLettering = async (pageIds?: readonly string[]): Promise<string | null> => {
     const byPage = await balloons.prefetchPages(pages.map((p) => p.id));
+    // Trang chưa tải được bóng thì không kết luận đủ chữ: chặn nộp (TASK-98.12, N6)
+    const unloaded = pages.filter((p) => !isPlaceholderPage(p.id) && !(p.id in byPage)).length;
+    if (unloaded > 0) return t('artist.deskView.balloonsNotLoaded', { count: unloaded });
     const all = Object.values(byPage).flat();
     const linked = new Set(all.map((el) => el.scriptLineId).filter(Boolean));
     const scope = pageIds ? new Set(pageIds) : null;

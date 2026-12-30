@@ -325,8 +325,12 @@ export const workspaceService = {
       const response = await axiosClient.get(`/Workspaces/${id}`);
       return response.data;
     } catch (error) {
-      throw new Error(
-        await parseErrorResponse(error, translate('errors.services.workspace.getByIdFailed')),
+      // Giữ mã HTTP: App phân biệt "bị gỡ quyền" (403/404) với mất mạng (TASK-98.12, N8)
+      throw Object.assign(
+        new Error(
+          await parseErrorResponse(error, translate('errors.services.workspace.getByIdFailed')),
+        ),
+        { status: (error as { response?: { status?: number } })?.response?.status },
       );
     }
   },

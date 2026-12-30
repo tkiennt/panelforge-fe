@@ -256,6 +256,18 @@ describe('LettererDeskView', () => {
     expect(await screen.findByTestId('production-target')).toBeInTheDocument();
   });
 
+  it('TASK-98.12 (N6): bóng thoại tải lỗi thì báo kèm Thử lại, tải lại được thì hết báo', async () => {
+    vi.mocked(elementService.getPageSnapshot).mockRejectedValueOnce(new Error('offline'));
+    renderDesk('LETTERER');
+
+    const alert = await screen.findByTestId('balloons-load-error');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('balloons-load-error')).not.toBeInTheDocument(),
+    );
+  });
+
   it('trang không có cờ kiểm tra bóng thoại: không hiện banner', async () => {
     renderDesk('LETTERER');
     expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();

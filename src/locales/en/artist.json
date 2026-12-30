@@ -241,6 +241,8 @@
     "preflightArtworkOversizedDesc": "Artwork in panel(s) {panels} exceeds the {max} MB limit. The existing server layout was kept unchanged.",
     "preflightArtworkCorruptDesc": "Artwork in panel(s) {panels} is corrupted or unreadable. Re-upload it; the existing server layout was kept.",
     "panelCountChangedTitle": "Panel count changed: {old} → {new}",
+    "balloonsLoadError": "Could not load the balloons on this page. Submitting stays blocked until they load.",
+    "balloonsNotLoaded": "Balloons for {count} pages did not load. Reload, then submit.",
     "unplacedLinesIssue": "{count} dialogue line(s) not placed in balloons",
     "emptyBalloonsIssue": "{count} empty balloon(s)",
     "letteringCheckHint": "{issues}. Filter \"Unlinked\" in the Letter tab to inspect.",

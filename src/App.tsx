@@ -586,12 +586,14 @@ function AppContent() {
     let cancelled = false;
     workspaceService
       .getWorkspaceById(wsId)
-      .catch(() =>
-        workspaceService
+      .catch((err: { status?: number }) => {
+        // Mất mạng, 5xx, 429: giữ vai đang có, lần mở sau kiểm lại (TASK-98.12, N8)
+        if (!err?.status || err.status >= 500 || err.status === 429) throw err;
+        return workspaceService
           .getMyWorkspaces()
           .then((list) => list?.find((w) => w.id === wsId) ?? null)
-          .catch(() => null),
-      )
+          .catch(() => null);
+      })
       .then((ws) => {
         if (cancelled) return;
         if (!ws) {
