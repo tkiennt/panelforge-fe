@@ -808,7 +808,10 @@ describe('ChapterReviewView Component', () => {
     await waitFor(() =>
       expect(assignmentService.getConsistencyFindings).toHaveBeenCalledTimes(beforeCalls + 1),
     );
-    expect(screen.queryByTestId('chapter-triage-conflict')).not.toBeInTheDocument();
+    // Cảnh báo chỉ gỡ sau khi tải lại xong, không phải ngay lúc gọi API.
+    await waitFor(() =>
+      expect(screen.queryByTestId('chapter-triage-conflict')).not.toBeInTheDocument(),
+    );
   });
 
   it('mở trực tiếp tab Nhất quán qua ?tab=consistency và gắn nhãn Cũ – cần kiểm ảnh lại cho lỗi ảnh Stale (TASK-417)', async () => {

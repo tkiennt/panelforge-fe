@@ -2048,7 +2048,8 @@ describe('BibleEntityDetailModal UX/UI', () => {
       ).toBeInTheDocument();
 
       const versionsCard = screen.getByTestId('bible-versions-card');
-      fireEvent.click(within(versionsCard).getByRole('button', { name: /v1/i }));
+      // v1 chỉ hiện sau khi lịch sử phiên bản tải xong.
+      fireEvent.click(await within(versionsCard).findByRole('button', { name: /v1/i }));
 
       await waitFor(() => {
         expect(screen.queryByTestId('bible-visual-dna')).not.toBeInTheDocument();
