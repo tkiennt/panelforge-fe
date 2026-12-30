@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render as rtlRender, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render as rtlRender, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { StartProductionModal } from './StartProductionModal';
 import { chapterService } from '@/services/chapter.service';
@@ -108,6 +108,22 @@ describe('StartProductionModal Component', () => {
       expect(defaultProps.onSuccess).toHaveBeenCalledWith(result);
       expect(defaultProps.onClose).toHaveBeenCalled();
     });
+  });
+
+  it.each([
+    ['góp ý', () => vi.mocked(chapterService.getScriptComments).mockRejectedValueOnce(new Error('x'))],
+    ['nhân vật', () => vi.mocked(chapterCastService.getChapterCast).mockRejectedValueOnce(new Error('x'))],
+    ['trang', () => vi.mocked(pageService.getPagesByChapter).mockRejectedValueOnce(new Error('x'))],
+  ])('tải %s lỗi thì báo lỗi, khoá nút và Thử lại tải lại', async (_name, fail) => {
+    fail();
+    render(<StartProductionModal {...defaultProps} />);
+
+    const alert = await screen.findByTestId('gate1-load-error');
+    expect(screen.getByTestId('gate1-submit-btn')).toBeDisabled();
+
+    fireEvent.click(within(alert).getByRole('button'));
+    await waitFor(() => expect(screen.getByTestId('gate1-submit-btn')).not.toBeDisabled());
+    expect(screen.queryByTestId('gate1-load-error')).not.toBeInTheDocument();
   });
 
   it('chương chưa có trang thì khoá nút bắt đầu', async () => {

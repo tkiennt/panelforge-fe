@@ -71,6 +71,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   const [pages, setPages] = useState<PageDto[]>([]);
   // MK-8/MK-9/PG-4: cảnh báo Gate 1 lấy từ dòng của chương trong Kho kịch bản
   const [pool, setPool] = useState<ScriptPoolDto | null>(null);
+  // Lời gọi kiểm tra nào lỗi thì không được coi là 0 góp ý / không có nhân vật (TASK-98.8, N4)
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [outOfOrder, setOutOfOrder] = useState<number[]>([]);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | null>(null);
@@ -141,19 +144,20 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     resetForm();
 
     Promise.all([
-      chapterCastService.getChapterCast(chapterId).catch(() => null),
-      chapterService.getScriptComments(chapterId).catch(() => []),
-      pageService.getPagesByChapter(chapterId).catch(() => []),
-      scriptPoolService.get(seriesId).catch(() => null),
+      chapterCastService.getChapterCast(chapterId).catch(() => undefined),
+      chapterService.getScriptComments(chapterId).catch(() => undefined),
+      pageService.getPagesByChapter(chapterId).catch(() => undefined),
+      scriptPoolService.get(seriesId).catch(() => undefined),
     ])
       .then(([castData, commentsData, pagesData, poolData]) => {
         if (!isMounted) return;
+        setLoadFailed([castData, commentsData, pagesData].includes(undefined));
 
-        setPool(poolData);
+        setPool(poolData ?? null);
         setOutOfOrder(
           poolData?.chapters.find((c) => c.chapterId === chapterId)?.outOfOrderChapterNumbers ?? [],
         );
-        setCast(castData);
+        setCast(castData ?? null);
         const unresolved = (commentsData || []).filter(
           (c) => !c.resolvedAt && !c.withdrawnAt,
         ).length;
@@ -172,7 +176,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
       isMounted = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- t chỉ dùng cho thông báo lỗi; thêm vào sẽ tải lại khi đổi ngôn ngữ
-  }, [isOpen, chapterId, seriesId, resetForm]);
+  }, [isOpen, chapterId, seriesId, resetForm, reloadKey]);
 
   const isBibleBlocked = Boolean(cast?.gate && !cast.gate.canStart);
 
@@ -187,7 +191,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   const lockedReason =
     loading || submitting
       ? undefined
-      : pages.length === 0
+      : loadFailed
+        ? t('seriesChaptersModal.startProductionModal.lockedLoadFailed')
+        : pages.length === 0
         ? t('seriesChaptersModal.startProductionModal.lockedNoPages')
         : isBibleBlocked
           ? t('seriesChaptersModal.startProductionModal.lockedBible')
@@ -196,7 +202,12 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
             : undefined;
 
   const canSubmit =
-    !loading && !submitting && !isBibleBlocked && pages.length > 0 && !reasonMissing;
+    !loading &&
+    !submitting &&
+    !loadFailed &&
+    !isBibleBlocked &&
+    pages.length > 0 &&
+    !reasonMissing;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -446,6 +457,18 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
         ) : (
           <>
             {/* Lỗi chặn trước, cảnh báo sau, thông tin cuối */}
+            {loadFailed && (
+              <Alert
+                tone='danger'
+                title={t('seriesChaptersModal.startProductionModal.loadFailedTitle')}
+                data-testid='gate1-load-error'
+              >
+                <Button size='sm' onClick={() => setReloadKey((k) => k + 1)}>
+                  {t('common.retry')}
+                </Button>
+              </Alert>
+            )}
+
             {submitError && (
               <Alert tone='danger' title={submitError} data-testid='gate1-submit-error'>
                 {submitBlockers.length > 0 && <BlockerList blockers={submitBlockers} />}
