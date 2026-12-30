@@ -261,6 +261,7 @@ describe('MyWorkHubView', () => {
         chaptersInProduction: 1,
         myCells: { done: 0, pendingReview: 0, inProgress: 1, rework: 1, notStarted: 0, total: 2 },
         nextDueDate: null,
+        myWorkTypes: ['Artwork'],
       },
       {
         workspaceId: 'w1',
@@ -273,6 +274,7 @@ describe('MyWorkHubView', () => {
         chaptersInProduction: 1,
         myCells: { done: 0, pendingReview: 0, inProgress: 0, rework: 0, notStarted: 0, total: 0 },
         nextDueDate: null,
+        myWorkTypes: ['Review'],
       },
       {
         workspaceId: 'w2',
@@ -285,6 +287,7 @@ describe('MyWorkHubView', () => {
         chaptersInProduction: 0,
         myCells: { done: 0, pendingReview: 0, inProgress: 0, rework: 0, notStarted: 0, total: 0 },
         nextDueDate: null,
+        myWorkTypes: ['Script'],
       },
     ]);
     renderHub();
@@ -356,6 +359,7 @@ describe('MyWorkHubView', () => {
         chaptersInProduction: 1,
         myCells: { done: 0, pendingReview: 0, inProgress: 0, rework: 0, notStarted: 0, total: 0 },
         nextDueDate: null,
+        myWorkTypes: [],
       },
     ]);
     renderHub();

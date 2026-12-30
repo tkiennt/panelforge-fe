@@ -46,6 +46,7 @@ const series = (over: Partial<MySeriesDto>): MySeriesDto => ({
   chaptersInProduction: 1,
   myCells: { done: 1, pendingReview: 2, inProgress: 1, rework: 1, notStarted: 2, total: 7 },
   nextDueDate: '2026-12-10T00:00:00Z',
+  myWorkTypes: ['Artwork'],
   ...over,
 });
 
@@ -183,11 +184,21 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     ] as any);
     vi.mocked(seriesService.getMySeries).mockResolvedValue([
       series({}),
-      series({ seriesId: 's2', title: 'Trăng Giấy', myRole: 'Editor' }),
+      series({ seriesId: 's2', title: 'Trăng Giấy', myRole: 'Editor', myWorkTypes: ['Review'] }),
     ]);
     renderOverview();
     const block = await screen.findByTestId('studio-awaiting-review');
     expect(block).toHaveTextContent('1 ô đang chờ bạn duyệt.');
+  });
+
+  it('B4: a member holding Script + Review in one series gets the review block', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
+    vi.mocked(seriesService.getMySeries).mockResolvedValue([
+      series({ myRole: 'Writer', myWorkTypes: ['Script', 'Review'] }),
+    ]);
+    renderOverview();
+    const block = await screen.findByTestId('studio-awaiting-review');
+    expect(block).toHaveTextContent('Không có ô nào chờ bạn duyệt.');
   });
 
   it('shows error states with retry and an empty series state', async () => {
@@ -236,6 +247,7 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
         seriesId: 'ser-w',
         title: 'Writer Series',
         myRole: 'WRITER',
+        myWorkTypes: ['Script'],
         chaptersInProduction: 0,
         myCells: { total: 0, notStarted: 0, inProgress: 0, pendingReview: 0, rework: 0, done: 0 },
         nextDueDate: null,

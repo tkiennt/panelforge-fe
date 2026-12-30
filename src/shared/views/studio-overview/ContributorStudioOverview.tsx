@@ -92,7 +92,8 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
 
   const myWorkPath = buildWorkspacePath(workspaceId, 'my-work');
   const hubPath =
-    mySeries.length > 0 && mySeries.every((s) => s.myRole.toUpperCase() === 'WRITER')
+    mySeries.length > 0 &&
+    mySeries.every((s) => s.myWorkTypes.length > 0 && s.myWorkTypes.every((w) => w === 'Script'))
       ? '/writer'
       : '/my-work';
   const hubUrl = (query: string) => `${hubPath}?studio=${workspaceId}${query ? `&${query}` : ''}`;
@@ -125,7 +126,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
   const sameRole = new Set(mySeries.map((s) => s.myRole.toUpperCase())).size === 1;
   const reviewCount = todos.filter((i) => i.kind === 'review').length;
   const isEditorSomewhere =
-    mySeries.some((s) => s.myRole.toUpperCase() === 'EDITOR') || reviewCount > 0;
+    mySeries.some((s) => s.myWorkTypes.includes('Review')) || reviewCount > 0;
   const name =
     workspaceName ||
     mySeries[0]?.workspaceName ||

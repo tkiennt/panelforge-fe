@@ -44,6 +44,8 @@ export interface MySeriesDto {
   chaptersInProduction: number;
   myCells: MyCellCounts;
   nextDueDate: string | null;
+  /** Mọi loại việc tôi giữ trong series (plan 41). Guard theo khe việc đọc trường này, không đọc `myRole`. */
+  myWorkTypes: WorkType[];
 }
 
 export type ReaderLayout = 'Paged' | 'VerticalScroll';

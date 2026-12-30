@@ -113,5 +113,41 @@
     "restoreGroup_other": "Khôi phục cả nhóm ({count})",
     "pagesValue_one": "Trang {pages} ({count} trang)",
     "pagesValue_other": "Trang {pages} ({count} trang)"
+  },
+  "attention": {
+    "title": "Cần xử lý",
+    "filterLabel": "Lọc theo loại",
+    "filterAll": "Tất cả loại",
+    "chapter": "Chương {number}",
+    "unlock": "Gỡ khoá",
+    "nudge": "Nhắc",
+    "open": "Mở",
+    "resolve": "Đã xử lý",
+    "unlockReason": "Khoá duyệt giữ quá ngưỡng, Producer gỡ từ mục Cần xử lý",
+    "toast": {
+      "unlock": "Đã gỡ khoá duyệt, ô về lại hàng đợi.",
+      "nudge": "Đã nhắc người đang giữ việc.",
+      "resolve": "Đã đánh dấu đã xử lý."
+    },
+    "kinds": {
+      "ChangeRequestDue": "Phiếu sửa sắp đến hạn",
+      "ChangeRequestOverdue": "Phiếu sửa quá hạn",
+      "LotDue": "Lô việc sắp đến hạn",
+      "LotOverdue": "Lô việc quá hạn",
+      "CellsStale": "Ô đứng yên lâu",
+      "ThreadOverdue": "Mạch truyện quá hạn",
+      "ReviewLockHeld": "Khoá duyệt treo",
+      "ReviewQueueStale": "Chờ duyệt lâu",
+      "ReleaseAtRisk": "Có thể trễ phát hành",
+      "EditionDue": "Ấn bản dịch sắp đến hạn",
+      "EditionOverdue": "Ấn bản dịch quá hạn",
+      "BibleDesignDue": "Thiết kế Bible đến hạn",
+      "PreProductionIdle": "Tiền kỳ đứng yên",
+      "PaymentUnmatched": "Tiền vào không khớp",
+      "WalletDrift": "Số dư Ví lệch",
+      "OrphanWork": "Việc của người đã rời",
+      "DownstreamSqueezed": "Bước sau bị dồn hạn",
+      "DownstreamOverdue": "Bước sau quá hạn"
+    }
   }
 }

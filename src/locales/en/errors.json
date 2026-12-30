@@ -462,6 +462,11 @@
       "assignableFailed": "Couldn't load who can take this work.",
       "slotsFailed": "Couldn't load this series' work slots.",
       "setSlotFailed": "Couldn't save the work slot."
+    },
+    "attention": {
+      "loadFailed": "Could not load items that need attention.",
+      "resolveFailed": "Could not mark as handled.",
+      "nudgeFailed": "Could not send the reminder."
     }
   },
   "FILE_TOO_LARGE": "The file exceeds the size limit set by the administrator. Choose a smaller file and try again.",

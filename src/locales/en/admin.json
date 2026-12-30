@@ -414,6 +414,16 @@
       "invalidRefund": "Enter an amount greater than 0 and a reason of at least 5 characters.",
       "refund": "Could not refund the Wallet.",
       "runReconciliation": "Could not run SePay reconciliation."
+    },
+    "exceptionReasons": {
+      "PaidTwice": "Paid twice",
+      "AccountMismatch": "Wrong receiving account",
+      "AmountTooLow": "Paid too little",
+      "ReaderDispute": "Reader dispute",
+      "SePayMissingInSystem": "In SePay, missing here",
+      "Unmatched": "Matches no order",
+      "Overpaid": "Paid too much",
+      "PlayVoided": "Voided by Google Play"
     }
   },
   "aiConfig": {

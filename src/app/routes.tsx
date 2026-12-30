@@ -27,7 +27,6 @@ import {
   needsStudioHomeRedirect,
   toContributorChapter,
   toProductionTab,
-  fromEditorStudioBoard,
   fromSeriesWorkBoard,
   toSeriesCrewDialog,
   toSeriesSubPath,
@@ -101,7 +100,10 @@ const SeriesIndexRedirect: React.FC<
   if (!role || role === 'MEMBER') {
     return <SeriesEntryNotice unavailable={seriesUnavailable} />;
   }
-  return <Navigate to={getSeriesLandingPath(role, workspaceId, seriesId)} replace />;
+  // Người kiêm nhiều khe: vai chính cộng mỗi khe đang giữ, getSeriesLandingPath chọn theo thứ tự cố định.
+  const roles =
+    role === verifiedSeriesRole ? [role, ...(roleProps.activeProjectRoles ?? [])] : [role];
+  return <Navigate to={getSeriesLandingPath(roles, workspaceId, seriesId)} replace />;
 };
 
 /**
@@ -361,7 +363,7 @@ const StudioReviewerGate: React.FC<{ children: React.ReactNode; denied: React.Re
   const series = useAccountSeries();
   if (series.isLoading) return <RouteFallback />;
   const reviewsHere = series.data?.some(
-    (s) => s.workspaceId === workspaceId && s.myRole.toUpperCase() === 'EDITOR',
+    (s) => s.workspaceId === workspaceId && s.myWorkTypes.includes('Review'),
   );
   return <>{reviewsHere ? children : denied}</>;
 };
@@ -1078,11 +1080,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       {...rp}
                       cases={{
                         PUBLISHER: <PublisherDeskView onShowToast={showToast} />,
-                        WRITER: (
-                          <WriterStudioGate>
-                            <StudioMyWork />
-                          </WriterStudioGate>
-                        ),
                       }}
                       fallback={<StudioMyWork />}
                     />
@@ -1122,11 +1119,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         PUBLISHER: (
                           <PublisherDeskView onShowToast={showToast} initialTab='published' />
                         ),
-                        WRITER: (
-                          <WriterStudioGate>
-                            <StudioScheduleView readOnly defaultScope='mine' />
-                          </WriterStudioGate>
-                        ),
                       }}
                       fallback={
                         <StudioScheduleView
@@ -1150,16 +1142,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       <ByRole
                         {...rp}
                         cases={{
-                          EDITOR: <LegacyRedirect {...rp} resolve={fromEditorStudioBoard} />,
-                          WRITER: (
-                            <WriterStudioGate>
-                              <TaskBoard
-                                scope='studio'
-                                viewerRole='WRITER'
-                                currentUserId={currentUserInfo?.id}
-                              />
-                            </WriterStudioGate>
-                          ),
                           PRODUCER: <StudioBoardView currentUserId={currentUserInfo?.id} />,
                         }}
                         fallback={guard(
@@ -1174,16 +1156,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     )
                   }
                 />
-                <Route
-                  path='members'
-                  element={
-                    <ByRole
-                      {...rp}
-                      cases={{ EDITOR: <LegacyRedirect {...rp} resolve={toStudioHome} /> }}
-                      fallback={guard(['PRODUCER'], <StudioMembersView />)}
-                    />
-                  }
-                />
+                <Route path='members' element={guard(['PRODUCER'], <StudioMembersView />)} />
                 <Route path='settings' element={guard(['PRODUCER'], <StudioSettingsView />)} />
                 <Route
                   path='revenue'

@@ -462,6 +462,11 @@
       "assignableFailed": "Không tải được danh sách người nhận việc.",
       "slotsFailed": "Không tải được phân việc của Series.",
       "setSlotFailed": "Không lưu được phân việc."
+    },
+    "attention": {
+      "loadFailed": "Không tải được danh sách cần xử lý.",
+      "resolveFailed": "Không đánh dấu được.",
+      "nudgeFailed": "Không gửi được lời nhắc."
     }
   },
   "FILE_TOO_LARGE": "File vượt giới hạn kích thước do Quản trị viên đặt. Chọn file nhỏ hơn rồi thử lại.",

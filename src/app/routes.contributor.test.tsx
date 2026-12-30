@@ -376,15 +376,12 @@ describe('spec V3 §13 — Writer không có tầng Studio', () => {
         { id: 'ws-1', name: 'Studio', kind: 'Studio', currentUserRole: 'WRITER', ...over },
       ] as never);
 
-  it.each(['', '/my-work', '/schedule', '/board'])(
-    'người chỉ làm Writer: /workspaces/ws-1%s → /writer lọc theo studio',
-    async (page) => {
-      mine({});
-      renderAs('WRITER', `/workspaces/ws-1${page}`, false);
-      expect(await screen.findByTestId('writer-dashboard')).toBeInTheDocument();
-      await waitFor(() => expect(visited.at(-1)).toBe('/writer?studio=ws-1'));
-    },
-  );
+  it('người chỉ làm Writer: /workspaces/ws-1 → /writer lọc theo studio', async () => {
+    mine({});
+    renderAs('WRITER', '/workspaces/ws-1', false);
+    expect(await screen.findByTestId('writer-dashboard')).toBeInTheDocument();
+    await waitFor(() => expect(visited.at(-1)).toBe('/writer?studio=ws-1'));
+  });
 
   it('không gian viết riêng → /writer; tài khoản còn vai khác giữ trang Studio', async () => {
     mine({ kind: 'Personal' });
@@ -419,7 +416,20 @@ describe('spec V3 §13 — Writer không có tầng Studio', () => {
 describe('Cần duyệt cấp studio', () => {
   it('mở cho thành viên được giao duyệt ở một series của studio', async () => {
     vi.mocked(seriesService.getMySeries).mockResolvedValueOnce([
-      { workspaceId: 'ws-1', seriesId: 'ser-1', myRole: 'Editor' } as any,
+      { workspaceId: 'ws-1', seriesId: 'ser-1', myRole: 'Editor', myWorkTypes: ['Review'] } as any,
+    ]);
+    renderAs(null, '/workspaces/ws-1/review-queue', false);
+    expect(await screen.findByTestId('editor-review-queue')).toBeInTheDocument();
+  });
+
+  it('B4: mở cho người giữ cả Kịch bản và Duyệt dù vai đơn là Writer', async () => {
+    vi.mocked(seriesService.getMySeries).mockResolvedValueOnce([
+      {
+        workspaceId: 'ws-1',
+        seriesId: 'ser-1',
+        myRole: 'Writer',
+        myWorkTypes: ['Script', 'Review'],
+      } as any,
     ]);
     renderAs(null, '/workspaces/ws-1/review-queue', false);
     expect(await screen.findByTestId('editor-review-queue')).toBeInTheDocument();
@@ -427,7 +437,8 @@ describe('Cần duyệt cấp studio', () => {
 
   it('chặn thành viên không duyệt series nào của studio', async () => {
     vi.mocked(seriesService.getMySeries).mockResolvedValueOnce([
-      { workspaceId: 'ws-2', seriesId: 'ser-9', myRole: 'Editor' } as any,
+      { workspaceId: 'ws-2', seriesId: 'ser-9', myRole: 'Editor', myWorkTypes: ['Review'] } as any,
+      { workspaceId: 'ws-1', seriesId: 'ser-1', myRole: 'Editor', myWorkTypes: ['Script'] } as any,
     ]);
     renderAs(null, '/workspaces/ws-1/review-queue', false);
     expect(await screen.findByTestId('workspace-role-forbidden')).toBeInTheDocument();
