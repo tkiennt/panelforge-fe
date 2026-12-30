@@ -301,21 +301,49 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     ['ARTIST', '/workspaces/ws-1/series/ser-1/production'],
     ['LETTERER', '/workspaces/ws-1/series/ser-1/production'],
     ['EDITOR', '/workspaces/ws-1/series/ser-1/review-queue'],
-  ])('lands a verified %s on its work slot when opening the series', async (role, path) => {
-    renderRoutes('/workspaces/ws-1/series/ser-1', {
-      currentWorkspaceRole: role,
-      activeProjectRoles: [role],
-      activeWorkspace: {
-        id: 'ws-1',
-        name: 'Studio Test',
-        currentUserRole: null,
-      } as React.ComponentProps<typeof AppRoutes>['activeWorkspace'],
-      verifiedSeriesRole: role,
-    });
-    await waitFor(() => expect(screen.getByTestId('location-probe').textContent).toBe(path), {
-      timeout: 12_000,
-    });
-  }, 15_000);
+  ])(
+    'lands a verified %s on its work slot when opening the series',
+    async (role, path) => {
+      renderRoutes('/workspaces/ws-1/series/ser-1', {
+        currentWorkspaceRole: role,
+        activeProjectRoles: [role],
+        activeWorkspace: {
+          id: 'ws-1',
+          name: 'Studio Test',
+          currentUserRole: null,
+        } as React.ComponentProps<typeof AppRoutes>['activeWorkspace'],
+        verifiedSeriesRole: role,
+      });
+      await waitFor(() => expect(screen.getByTestId('location-probe').textContent).toBe(path), {
+        timeout: 12_000,
+      });
+    },
+    15_000,
+  );
+
+  // B4: người kiêm nhiều khe vào theo thứ tự Producer → Publisher → Duyệt → Kịch bản → Vẽ → Chữ.
+  it.each<[string[], string]>([
+    [['ARTIST', 'WRITER', 'EDITOR'], '/workspaces/ws-1/series/ser-1/review-queue'],
+    [['ARTIST', 'WRITER'], '/workspaces/ws-1/series/ser-1/script-pool'],
+  ])(
+    'lands a member holding %j on the highest-priority slot',
+    async (roles, path) => {
+      renderRoutes('/workspaces/ws-1/series/ser-1', {
+        currentWorkspaceRole: roles[0] as WorkspaceRole,
+        activeProjectRoles: roles,
+        activeWorkspace: {
+          id: 'ws-1',
+          name: 'Studio Test',
+          currentUserRole: null,
+        } as React.ComponentProps<typeof AppRoutes>['activeWorkspace'],
+        verifiedSeriesRole: roles[0] as WorkspaceRole,
+      });
+      await waitFor(() => expect(screen.getByTestId('location-probe').textContent).toBe(path), {
+        timeout: 12_000,
+      });
+    },
+    15_000,
+  );
 
   it.each<WorkspaceRole>(['WRITER', 'ARTIST', 'LETTERER'])(
     'redirects series my-work to the overview and keeps the query for %s',
@@ -512,13 +540,13 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(await screen.findByTestId('studio-members-view')).toBeInTheDocument();
   });
 
-  // Editor không có màn nhân sự studio; trang chủ studio của Editor là E01 /overview.
-  it('sends EDITOR from members to EditorStudioOverview (E01)', async () => {
+  // Plan 41: cấp studio không còn vai Editor; người không phải Producer bị chặn ở màn nhân sự.
+  it('blocks a studio member without a studio role from members', async () => {
     renderRoutes('/workspaces/ws-1/members', {
-      currentWorkspaceRole: 'EDITOR' as any,
-      activeProjectRoles: ['EDITOR'],
+      currentWorkspaceRole: null,
+      activeProjectRoles: [],
     });
-    expect(await screen.findByTestId('editor-studio-overview')).toBeInTheDocument();
+    expect(await screen.findByTestId('workspace-role-forbidden')).toBeInTheDocument();
     expect(screen.queryByTestId('studio-members-view')).not.toBeInTheDocument();
   });
 

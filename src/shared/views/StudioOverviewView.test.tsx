@@ -182,6 +182,7 @@ describe('StudioOverviewView Library UX/UI', () => {
         chaptersInProduction: 1,
         myCells: { done: 1, pendingReview: 0, inProgress: 1, rework: 0, notStarted: 0, total: 2 },
         nextDueDate: null,
+        myWorkTypes: ['Artwork'],
       },
     ]);
   });

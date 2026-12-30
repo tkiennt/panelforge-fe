@@ -98,12 +98,17 @@ const SERIES_LANDING: Partial<Record<string, string>> = {
   EDITOR: 'review-queue',
 };
 
+/** B4: người giữ nhiều khe trong một series vào chỗ của vai đứng trước trong thứ tự này. */
+const LANDING_PRIORITY = ['PRODUCER', 'PUBLISHER', 'EDITOR', 'WRITER', 'ARTIST', 'LETTERER'];
+
 export function getSeriesLandingPath(
-  role: string | number | null | undefined,
+  roles: readonly string[],
   workspaceId?: string | number | null,
   seriesId?: string | number | null,
 ): string {
-  const subPath = SERIES_LANDING[String(role ?? '').toUpperCase()];
+  const held = roles.map((r) => r.toUpperCase());
+  const role = LANDING_PRIORITY.find((r) => held.includes(r)) ?? held[0];
+  const subPath = SERIES_LANDING[role ?? ''];
   if (!subPath || !workspaceId || !seriesId) return getRoleDefaultPath(role, workspaceId, seriesId);
   return `/workspaces/${workspaceId}/series/${seriesId}/${subPath}`;
 }
