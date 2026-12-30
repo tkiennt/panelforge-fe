@@ -1101,24 +1101,24 @@
       "filmstrip": "Images generated for this variant"
     },
     "bible": {
-      "openButton": "AI draw model sheet",
-      "drawerTitle": "AI model sheet · {name}",
+      "openButton": "Draw with AI",
+      "drawerTitle": "Draw with AI · {name}",
       "variantLabel": "Variant: {variant}",
       "description": "Writer's description",
       "instruction": "Extra request (optional)",
       "instructionPlaceholder": "e.g. add a winter coat, low-angle view",
-      "generate": "Generate model sheet",
+      "generate": "Generate image",
       "use": "Submit as concept",
       "discard": "Discard",
       "pendingCanon": "Submitted as concept. Waiting for an Editor to lock Canon.",
       "note": "Select \"Submit as concept\" to attach the image to this variant; an Editor will review and lock Canon.",
       "locked": "This variant is Canon-locked. The Writer needs to create a new revision before submitting a design.",
-      "empty": "No model sheets for this variant yet.",
+      "empty": "No AI images for this variant yet.",
       "imageAlt": "Model sheet for {name}",
       "usedBadge": "Submitted",
       "toast": {
-        "queued": "Model sheet queued.",
-        "used": "Model sheet submitted as concept. Waiting for an Editor to lock Canon.",
+        "queued": "Image queued.",
+        "used": "Image submitted as concept art. Waiting for an Editor to lock Canon.",
         "failed": "Action failed"
       }
     }

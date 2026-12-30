@@ -240,7 +240,12 @@ describe('SeriesBibleView UX/UI improvements', () => {
     const deck = await screen.findByTestId('bible-control-deck');
     expect(within(deck).getByRole('heading', { name: 'Tàn Lão Thôn' })).toBeInTheDocument();
     expect(within(deck).getByText('Bối cảnh & Địa điểm')).toBeInTheDocument();
-    expect(screen.getByText('Chưa có bản vẽ')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('bible-artwork-column')).getByText('Chưa có bản vẽ'),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('variant-selector')).getByText('Chưa có bản vẽ'),
+    ).toBeInTheDocument();
   });
 
   it('filters by status and clears filter with reset button', async () => {
