@@ -13,7 +13,7 @@ import { paymentService, type PaymentTransactionDto } from '@/services/payment.s
 import { quotaService, type AdminResourceOverviewDto } from '@/services/quota.service';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { SummaryBand, Button } from '@/shared/ui';
+import { SummaryBand, Button, Alert } from '@/shared/ui';
 import { AiCallsCard } from './components/AiCallsCard';
 import { SalesInflowCard } from './components/SalesCharts';
 import { BulletBar, DashboardErrorState } from '@/shared/ui/dashboard';
@@ -51,6 +51,8 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
   >([]);
   const [aiMonth, setAiMonth] = useState({ calls: 0, tokens: 0, costUsd: 0 });
   const [recentTx, setRecentTx] = useState<PaymentTransactionDto[]>([]);
+  // Khối phụ tải lỗi phải khác "chưa có số liệu" (TASK-98.12, N10)
+  const [failedParts, setFailedParts] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,16 +90,29 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
       const [h, m, st, res, stats, aiUsage, payments] = await Promise.all([
         adminDetailService.getSystemHealth(),
         adminService.getPlatformMonthlyRevenue(12),
-        adminService.getStorageUsage().catch(() => null),
-        quotaService.getResources().catch(() => null),
-        adminService.getSystemStats().catch(() => null),
-        adminService.getAiUsage({ from: monthStart }).catch(() => null),
-        paymentService.getPayments(null, { pageIndex: 1, pageSize: 5 }).catch(() => null),
+        adminService.getStorageUsage().catch(() => undefined),
+        quotaService.getResources().catch(() => undefined),
+        adminService.getSystemStats().catch(() => undefined),
+        adminService.getAiUsage({ from: monthStart }).catch(() => undefined),
+        paymentService.getPayments(null, { pageIndex: 1, pageSize: 5 }).catch(() => undefined),
       ]);
+      setFailedParts(
+        (
+          [
+            ['storage', st],
+            ['resources', res],
+            ['stats', stats],
+            ['ai', aiUsage],
+            ['tx', payments],
+          ] as const
+        )
+          .filter(([, v]) => v === undefined)
+          .map(([k]) => k),
+      );
       setHealth(h);
       setMonthly(m);
-      setStorage(st);
-      setResources(res);
+      setStorage(st ?? null);
+      setResources(res ?? null);
       setForecasts(stats?.forecasts ?? []);
       // Gộp mọi API (chữ, ảnh, dịch) của mọi Studio: đây là mức sử dụng AI chung của nền tảng.
       setAiMonth(
@@ -224,6 +239,21 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           {t('admin.home.reload')}
         </Button>
       </header>
+
+      {failedParts.length > 0 && (
+        <Alert
+          tone='warning'
+          data-testid='admin-home-partial-error'
+          title={t('admin.home.partialLoadError', {
+            parts: failedParts.map((k) => t(`admin.home.parts.${k}`)).join(', '),
+          })}
+          action={
+            <Button size='sm' variant='secondary' onClick={() => void load()}>
+              {t('admin.home.reload')}
+            </Button>
+          }
+        />
+      )}
 
       <div className='grid grid-cols-1 xl:grid-cols-2 gap-4'>
         <Panel
@@ -359,18 +389,28 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
               value: vnd(currentMonth?.packagesVnd ?? 0),
             },
             {
-              visible: Boolean(aiMonth.calls || aiMonth.tokens || aiMonth.costUsd),
+              visible: Boolean(
+                aiMonth.calls || aiMonth.tokens || aiMonth.costUsd || failedParts.includes('ai'),
+              ),
               label: t('admin.home.ai'),
-              value: t('admin.home.aiCalls', { count: num(aiMonth.calls) }),
-              hint: t('admin.home.aiHint', {
-                tokens: num(aiMonth.tokens),
-                cost: aiMonth.costUsd.toFixed(2),
-              }),
+              value: failedParts.includes('ai')
+                ? t('admin.home.notLoaded')
+                : t('admin.home.aiCalls', { count: num(aiMonth.calls) }),
+              hint: failedParts.includes('ai')
+                ? undefined
+                : t('admin.home.aiHint', {
+                    tokens: num(aiMonth.tokens),
+                    cost: aiMonth.costUsd.toFixed(2),
+                  }),
             },
             {
               visible: Boolean(storage?.totalBytes || !storage),
               label: t('admin.home.r2'),
-              value: storage ? formatBytes(storage.totalBytes) : t('admin.home.notMeasured'),
+              value: storage
+                ? formatBytes(storage.totalBytes)
+                : failedParts.includes('storage')
+                  ? t('admin.home.notLoaded')
+                  : t('admin.home.notMeasured'),
               hint: storage?.measuredAtUtc
                 ? t('admin.home.measuredAt', {
                     time: new Date(storage.measuredAtUtc).toLocaleTimeString(lang, {
@@ -404,6 +444,8 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
         >
           {loading && !health ? (
             <p className='text-sm text-studio-ink-subtle'>{t('admin.details.loading')}</p>
+          ) : failedParts.includes('tx') ? (
+            <p className='text-sm text-studio-danger'>{t('admin.home.txLoadError')}</p>
           ) : recentTx.length === 0 ? (
             <p className='text-sm text-studio-ink-subtle'>{t('admin.home.txEmpty')}</p>
           ) : (

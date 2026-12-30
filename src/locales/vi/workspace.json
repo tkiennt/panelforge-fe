@@ -836,6 +836,7 @@
     "directionLockedHint": "Series đã có chương nên không đổi được hướng đọc."
   },
   "overviewView": {
+    "partialLoadError": "Chưa tải được thành viên hoặc series của Studio. Danh sách dưới đây có thể thiếu.",
     "serverConnectError": "Không thể kết nối máy chủ.",
     "loadDataErrorTitle": "Lỗi tải dữ liệu",
     "errorTitle": "Chưa chọn Studio",

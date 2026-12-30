@@ -836,6 +836,7 @@
     "directionLockedHint": "This series already has chapters, so its reading direction can't change."
   },
   "overviewView": {
+    "partialLoadError": "Could not load this Studio's members or series. The lists below may be incomplete.",
     "serverConnectError": "Unable to connect to the server.",
     "loadDataErrorTitle": "Failed to load data",
     "errorTitle": "No studio selected",

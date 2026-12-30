@@ -1341,6 +1341,10 @@
     "measuredAt": "Đo lúc {time}",
     "txTitle": "Giao dịch gần đây",
     "ledger": "Sổ giao dịch",
+    "notLoaded": "Không tải được",
+    "txLoadError": "Không tải được giao dịch gần đây.",
+    "partialLoadError": "Chưa tải được: {parts}. Số liệu ở các khối này chưa đúng.",
+    "parts": {"storage": "dung lượng R2", "resources": "tài nguyên Studio", "stats": "dự báo dung lượng", "ai": "sử dụng AI", "tx": "giao dịch gần đây"},
     "txEmpty": "Chưa có giao dịch.",
     "aiChart": {
       "title": "Lượt gọi AI",
