@@ -76,14 +76,15 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
     try {
       const [chapterData, seriesData, allChapters, pagesData, crData, gridData] = await Promise.all(
         [
-          chapterService.getChapterById(chapterId).catch(() => null),
+          // Chương và trang là nội dung chính: lỗi thì hiện khung lỗi, không hiện chương trống (TASK-98.12, N5)
+          chapterService.getChapterById(chapterId),
           seriesId
             ? seriesService.getSeriesById(seriesId).catch(() => null)
             : Promise.resolve(null),
           seriesId
             ? fetchAllChapters(seriesId).catch(() => [] as ChapterDto[])
             : Promise.resolve([] as ChapterDto[]),
-          pageService.getPagesByChapter(chapterId).catch(() => [] as PageDto[]),
+          pageService.getPagesByChapter(chapterId),
           assignmentService.getChangeRequests(chapterId).catch(() => [] as ChangeRequestDto[]),
           assignmentService.getTaskGrid(chapterId).catch(() => null),
         ],

@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { ChapterReaderView } from './ChapterReaderView';
+import { pageService } from '@/services/page.service';
 import { assignmentService } from '@/services/assignment.service';
 
 vi.mock('@/services/chapter.service', () => ({
@@ -74,6 +75,19 @@ describe('ChapterReaderView – trả sửa theo khung (Q35 / BR-39)', () => {
     } as any);
     vi.mocked(assignmentService.requestStageTaskChanges).mockReset();
     vi.mocked(assignmentService.requestStageTaskChanges).mockResolvedValue({} as any);
+  });
+
+  it('TASK-98.12 (N5): trang của chương tải lỗi thì hiện khung lỗi kèm Thử lại, không hiện chương trống', async () => {
+    vi.mocked(pageService.getPagesByChapter).mockRejectedValueOnce(
+      new Error('Không kết nối được máy chủ.'),
+    );
+    renderReader();
+
+    expect(await screen.findByText('Không kết nối được máy chủ.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() =>
+      expect(screen.queryByText('Không kết nối được máy chủ.')).not.toBeInTheDocument(),
+    );
   });
 
   it('không tự chọn khung đầu tiên và chỉ gửi khi người duyệt đã chọn khung', async () => {
