@@ -185,12 +185,24 @@ function localizeFileTooLarge(error: AxiosError) {
   response.data = { ...data, code: 'FILE_TOO_LARGE', error: message, message };
 }
 
+/** Tải file (`responseType: 'blob'`) nhận lỗi JSON dưới dạng Blob: đọc ra để biết mã và câu (F4). */
+async function readBlobError(error: AxiosError) {
+  const data = error.response?.data;
+  if (!(data instanceof Blob) || !/json/i.test(data.type)) return;
+  try {
+    error.response!.data = JSON.parse(await data.text());
+  } catch {
+    // Không phải JSON hợp lệ: giữ Blob, câu lỗi đi theo mã HTTP
+  }
+}
+
 axiosClient.interceptors.response.use(
   (response) => {
     if (SESSION_RESTORE_ENDPOINTS.test(response.config?.url ?? '')) sessionEnded = false;
     return response;
   },
   async (error: AxiosError) => {
+    await readBlobError(error);
     localizeFileTooLarge(error);
     // Mọi nơi hiện `err.message` đều nhận câu đã dịch, không phải "Request failed with status code 409".
     if (!axios.isCancel(error)) error.message = getApiErrorMessage(error);

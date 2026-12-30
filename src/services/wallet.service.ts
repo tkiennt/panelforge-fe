@@ -1,6 +1,7 @@
 // src/services/wallet.service.ts — Ví VNĐ của độc giả (BR-33): số dư, nạp VietQR, mở khóa ấn bản.
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 export interface WalletTransactionDto {
   id: string;
@@ -60,7 +61,7 @@ export class WalletApiError extends Error {
 function toWalletError(error: any, fallbackKey: string): WalletApiError {
   const data = error?.response?.data;
   return new WalletApiError(
-    data?.message || data?.error || translate(fallbackKey),
+    getServiceErrorMessage(error, translate(fallbackKey)),
     error?.response?.status,
     data?.code,
   );

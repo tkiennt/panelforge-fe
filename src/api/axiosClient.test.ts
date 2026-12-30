@@ -238,6 +238,28 @@ describe('axiosClient', () => {
     expect(unauthorizedEvents).toBe(1);
   });
 
+  it('lỗi tải file dạng Blob JSON được đọc ra để nói đúng lý do (TASK-98.9, F4)', async () => {
+    const blob = new Blob([JSON.stringify({ code: 'FORBIDDEN', error: 'Link tải đã hết hạn.' })], {
+      type: 'application/json',
+    });
+    axiosClient.defaults.adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
+      throw new AxiosError('Forbidden', 'ERR_BAD_REQUEST', config, null, {
+        data: blob,
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config,
+      });
+    });
+
+    const err = await axiosClient
+      .get('/exports/1/download', { responseType: 'blob' })
+      .catch((e) => e);
+
+    expect(err.response.data.code).toBe('FORBIDDEN');
+    expect(err.message).toBe('Link tải đã hết hạn.');
+  });
+
   it('401 ở endpoint đăng nhập (sai mật khẩu) không refresh và không dọn phiên', async () => {
     localStorage.setItem('token', 'old-access');
     localStorage.setItem('refreshToken', 'refresh-1');

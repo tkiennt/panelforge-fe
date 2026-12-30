@@ -1,6 +1,7 @@
 // src/services/admin.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 export interface AdminUserItem {
   id: string;
@@ -339,12 +340,11 @@ export interface UpdateWorkspaceQuotaRequest {
 }
 
 function extractError(error: any, defaultMsg: string): string {
-  const data = error.response?.data;
-  if (data?.message) return data.message;
-  if (data?.error) return data.error;
-  if (error.response?.status === 401) return translate('errors.services.admin.unauthorized');
-  if (error.response?.status === 403) return translate('errors.services.admin.forbidden');
-  return defaultMsg;
+  if (error?.response?.status === 401) return translate('errors.services.admin.unauthorized');
+  if (error?.response?.status === 403 && !error.response.data?.error) {
+    return translate('errors.services.admin.forbidden');
+  }
+  return getServiceErrorMessage(error, defaultMsg);
 }
 
 /** Gói mở Studio (spec D11) cho Admin: giá hiện hành (null = chưa bán) và số lượt đã mua. */

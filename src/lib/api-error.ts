@@ -87,38 +87,8 @@ export function getApiErrorMessage(error: unknown, fallbackKey = 'common.errors.
     return translate('errors.NETWORK_UNREACHABLE');
   }
   if (axios.isAxiosError(error) && error.response?.data) {
-    const data = error.response.data as ApiErrorResponse;
-
-    // 1. Kiểm tra mã lỗi máy đọc được (ví dụ ERR_SERIES_NOT_FOUND, NOT_FOUND, CONFLICT)
-    if (data.code && typeof data.code === 'string') {
-      const code = data.code.trim();
-      const backendMessage = readableServerMessage(data);
-      if (code === 'AI_QUOTA_EXCEEDED') return getAiQuotaError(backendMessage).message;
-      const workConflict = workConflictText(data);
-      if (workConflict) return workConflict;
-      if (backendMessage && GENERIC_CODES.has(code.replace(/^ERR_/, ''))) return backendMessage;
-
-      const candidateKeys = [
-        `errors.${code}`,
-        `errors.ERR_${code}`,
-        `errors.${code.replace(/^ERR_/, '')}`,
-      ];
-
-      for (const k of candidateKeys) {
-        const translated = translate(k);
-        if (translated && translated !== k) {
-          return translated;
-        }
-      }
-
-      if (backendMessage) {
-        return backendMessage;
-      }
-    }
-
-    // 2. Không có code hoặc code chưa đăng ký: lấy message trực tiếp từ backend nếu có
-    const serverMessage = readableServerMessage(data);
-    if (serverMessage) return serverMessage;
+    const fromBody = messageFromBody(error.response.data as ApiErrorResponse);
+    if (fromBody) return fromBody;
   }
   // Phản hồi không kèm mã hay lời nhắn: nói theo mã HTTP thay vì "Request failed with status code …".
   if (axios.isAxiosError(error) && error.response) {
@@ -136,6 +106,57 @@ export function getApiErrorMessage(error: unknown, fallbackKey = 'common.errors.
   }
 
   return translate('errors.unknown');
+}
+
+/** Câu từ thân lỗi của máy chủ: mã có bản dịch, hoặc câu cụ thể của Backend. Không có thì undefined. */
+function messageFromBody(data: ApiErrorResponse): string | undefined {
+  if (!data || typeof data !== 'object') return undefined;
+  // 1. Kiểm tra mã lỗi máy đọc được (ví dụ ERR_SERIES_NOT_FOUND, NOT_FOUND, CONFLICT)
+  if (data.code && typeof data.code === 'string') {
+    const code = data.code.trim();
+    const backendMessage = readableServerMessage(data);
+    if (code === 'AI_QUOTA_EXCEEDED') return getAiQuotaError(backendMessage).message;
+    const workConflict = workConflictText(data);
+    if (workConflict) return workConflict;
+    if (backendMessage && GENERIC_CODES.has(code.replace(/^ERR_/, ''))) return backendMessage;
+
+    const candidateKeys = [
+      `errors.${code}`,
+      `errors.ERR_${code}`,
+      `errors.${code.replace(/^ERR_/, '')}`,
+    ];
+
+    for (const k of candidateKeys) {
+      const translated = translate(k);
+      if (translated && translated !== k) {
+        return translated;
+      }
+    }
+
+    if (backendMessage) {
+      return backendMessage;
+    }
+  }
+
+  // 2. Không có code hoặc code chưa đăng ký: lấy message trực tiếp từ backend nếu có
+  return readableServerMessage(data);
+}
+
+/**
+ * Câu lỗi cho tầng service (TASK-98.9, F1). Mất mạng, hết giờ, 5xx, 429 và lỗi có mã hay câu của máy chủ
+ * nói đúng nguyên nhân; 4xx trống thì dùng câu của màn gọi (vd "Không thể lưu kịch bản.").
+ */
+export function getServiceErrorMessage(error: unknown, defaultMsg: string): string {
+  if (axios.isCancel(error)) return defaultMsg;
+  const response = (error as { response?: { status: number; data?: unknown } } | null)?.response;
+  if (!response) {
+    return axios.isAxiosError(error) ? translate('errors.NETWORK_UNREACHABLE') : defaultMsg;
+  }
+  const fromBody = messageFromBody(response.data as ApiErrorResponse);
+  if (fromBody) return fromBody;
+  if (response.status >= 500) return translate('errors.INTERNAL_SERVER_ERROR');
+  if (response.status === 429) return translate('errors.RATE_LIMIT_EXCEEDED');
+  return defaultMsg;
 }
 
 function hasErrorCode(error: unknown, code: string): boolean {

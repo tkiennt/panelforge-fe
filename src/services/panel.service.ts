@@ -10,13 +10,15 @@ import {
   PanelSplitResult,
   PageLayoutDto,
 } from '../types/pipeline';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 function extractError(error: any, defaultMsg: string): any {
   const data = error.response?.data;
-  const serverMsg = (data?.error || data?.message || '').trim();
   const isForbidden = error.response?.status === 403 || data?.code === 'FORBIDDEN';
   const message =
-    serverMsg || (isForbidden ? translate('errors.services.panel.forbidden') : defaultMsg);
+    isForbidden && !(data?.error || data?.message)
+      ? translate('errors.services.panel.forbidden')
+      : getServiceErrorMessage(error, defaultMsg);
   const err: any = new Error(message);
   err.code =
     data?.code ||

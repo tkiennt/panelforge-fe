@@ -1,4 +1,5 @@
 import axiosClient from '../api/axiosClient';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 export type PageCommentStatus = 'Open' | 'Resolved' | 'ConvertedToRework';
 
@@ -58,10 +59,7 @@ function toApiError(error: unknown, fallbackMessage: string): PageCommentApiErro
     response?: { status?: number; data?: { error?: string; message?: string; code?: string } };
   };
   const data = errObj?.response?.data;
-  const serverMessage = (data?.error || data?.message || '').trim();
-  const wrapped: PageCommentApiError = new Error(
-    serverMessage || errObj?.message || fallbackMessage,
-  );
+  const wrapped: PageCommentApiError = new Error(getServiceErrorMessage(error, fallbackMessage));
   wrapped.status = errObj?.response?.status;
   wrapped.code =
     data?.code ||

@@ -4,6 +4,7 @@ import { translate } from '@/lib/i18n';
 import type { NarrationMode, ScriptLineKind, ScriptLineRefInput } from './scriptLine.service';
 import type { ChapterCastBlockerDto } from './chapterCast.service';
 import type { SfxSizeLevel } from './font.service';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 export interface ScriptTreeCast {
   entryId: string;
@@ -518,7 +519,7 @@ export interface PublishChapterRequest {
 }
 
 function extractError(error: any, defaultMsg: string): string {
-  return error.response?.data?.error || error.response?.data?.message || defaultMsg;
+  return getServiceErrorMessage(error, defaultMsg);
 }
 
 export const chapterService = {

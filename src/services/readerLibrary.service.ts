@@ -1,6 +1,7 @@
 // src/services/readerLibrary.service.ts — thư viện cá nhân của độc giả, dùng chung với app mobile.
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 export type LibraryList = 'read-later' | 'following' | 'favorites';
 
@@ -22,7 +23,7 @@ export interface ReaderLibraryDto {
 }
 
 function fail(error: any, key: string): Error {
-  return new Error(error?.response?.data?.message || translate(key));
+  return new Error(getServiceErrorMessage(error, translate(key)));
 }
 
 export const readerLibraryService = {

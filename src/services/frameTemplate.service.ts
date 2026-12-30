@@ -2,6 +2,7 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import { PageLayoutDto } from '../types/pipeline';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 export interface FrameSlot {
   x: number;
@@ -37,7 +38,7 @@ export interface CreateFrameTemplateRequest {
 }
 
 function extractError(error: any, defaultMsg: string): any {
-  const message = error.response?.data?.error || error.response?.data?.message || defaultMsg;
+  const message = getServiceErrorMessage(error, defaultMsg);
   const err: any = new Error(message);
   err.code =
     error.response?.data?.code ||

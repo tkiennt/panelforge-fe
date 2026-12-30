@@ -1,6 +1,12 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import axios from 'axios';
-import { isStaleDataError, getApiErrorMessage, isPageApprovedError } from './api-error';
+import {
+  isStaleDataError,
+  getApiErrorMessage,
+  getServiceErrorMessage,
+  isPageApprovedError,
+} from './api-error';
+import { translate } from '@/lib/i18n';
 
 describe('getApiErrorMessage utility', () => {
   it('dịch mã lỗi chuẩn (code) từ Backend response sang tiếng Việt', () => {
@@ -137,5 +143,51 @@ describe('isPageApprovedError', () => {
     };
     vi.spyOn(axios, 'isAxiosError').mockReturnValue(true);
     expect(getApiErrorMessage(error)).toContain('mở lại trang');
+  });
+});
+
+describe('getServiceErrorMessage (TASK-98.9)', () => {
+  beforeEach(() => vi.restoreAllMocks());
+  const fallback = 'Không thể lưu kịch bản.';
+  const axiosErr = (response?: { status: number; data?: unknown }) =>
+    new axios.AxiosError('x', 'ERR', undefined, null, response as any);
+
+  it('mất mạng, 5xx và 429 nói đúng loại lỗi thay vì câu chung của màn', () => {
+    expect(getServiceErrorMessage(axiosErr(), fallback)).toBe(
+      translate('errors.NETWORK_UNREACHABLE'),
+    );
+    expect(getServiceErrorMessage(axiosErr({ status: 500, data: '' }), fallback)).toBe(
+      translate('errors.INTERNAL_SERVER_ERROR'),
+    );
+    expect(getServiceErrorMessage(axiosErr({ status: 429, data: '' }), fallback)).toBe(
+      translate('errors.RATE_LIMIT_EXCEEDED'),
+    );
+  });
+
+  it('mã chung kèm câu cụ thể thì giữ câu máy chủ; 4xx trống thì dùng câu của màn', () => {
+    const verified = 'Tài khoản này đã xác thực email.';
+    expect(
+      getServiceErrorMessage(
+        axiosErr({ status: 409, data: { code: 'CONFLICT', error: verified } }),
+        fallback,
+      ),
+    ).toBe(verified);
+    expect(getServiceErrorMessage(axiosErr({ status: 400, data: '' }), fallback)).toBe(fallback);
+    expect(getServiceErrorMessage(new Error('boom'), fallback)).toBe(fallback);
+  });
+
+  it('mã có bản dịch thì dùng bản dịch thay vì câu tiếng Việt của máy chủ', () => {
+    expect(
+      getServiceErrorMessage(
+        axiosErr({ status: 403, data: { code: 'REQUEST_TIMEOUT_X_UNKNOWN', error: 'Câu BE' } }),
+        fallback,
+      ),
+    ).toBe('Câu BE');
+    expect(
+      getServiceErrorMessage(
+        axiosErr({ status: 404, data: { code: 'ERR_SERIES_NOT_FOUND', error: 'Câu BE' } }),
+        fallback,
+      ),
+    ).toBe(translate('errors.ERR_SERIES_NOT_FOUND'));
   });
 });

@@ -2,6 +2,7 @@
 import axiosClient from '../api/axiosClient';
 import { isAxiosError } from 'axios';
 import { translate } from '@/lib/i18n';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 export interface PublicSeriesDto {
   id: string;
@@ -125,7 +126,7 @@ export function resolveCatalogImageUrl(relativeUrl: string): string {
 }
 
 function extractError(error: any, defaultMsg: string): string {
-  return error.response?.data?.error || error.response?.data?.message || defaultMsg;
+  return getServiceErrorMessage(error, defaultMsg);
 }
 
 /** Body beacon đọc — khớp `ReadHeartbeatRequest` của Backend. */

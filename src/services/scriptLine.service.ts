@@ -2,6 +2,7 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import type { ScriptLineSfxHint } from './chapter.service';
+import { getServiceErrorMessage } from '@/lib/api-error';
 
 export type NarrationMode =
   'Present' | 'Flashback' | 'Dream' | 'Imagination' | 'Lie' | 'Rumor' | 'UnreliableNarrator';
@@ -50,7 +51,7 @@ export interface ScriptWorkingCopyChangedDetail {
 }
 
 function extractError(error: any, defaultMsg: string): any {
-  const message = error.response?.data?.error || error.response?.data?.message || defaultMsg;
+  const message = getServiceErrorMessage(error, defaultMsg);
   const err: any = new Error(message);
   err.code =
     error.response?.data?.code || (error.response?.status === 409 ? 'CONFLICT' : undefined);

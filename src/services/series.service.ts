@@ -1,7 +1,7 @@
 // src/services/series.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
-import { getApiErrorMessage } from '@/lib/api-error';
+import { getApiErrorMessage, getServiceErrorMessage } from '@/lib/api-error';
 import type { ChapterStatus } from './chapter.service';
 import type { WorkType } from './seriesWork.service';
 
@@ -270,7 +270,7 @@ export interface SeriesProgressDto {
 }
 
 function extractError(err: any, defaultMsg: string): string {
-  return err.response?.data?.error || err.response?.data?.message || defaultMsg;
+  return getServiceErrorMessage(err, defaultMsg);
 }
 
 /** Lỗi gọi API series còn giữ mã HTTP để màn hình phân biệt 403 (không có quyền) với lỗi khác. */
