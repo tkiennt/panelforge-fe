@@ -1835,9 +1835,9 @@
         "reasons": "Change reasons",
         "translation": "Translation"
       },
-      "scheduleNote": "Chapters with a target date · UTC",
-      "firstPassNote": "30 days",
-      "weeklyNote": "Currently ready pages · 8 weeks UTC",
+      "scheduleNote": "Chapters with a planned release date",
+      "firstPassNote": "Approved on first submission, last 30 days",
+      "weeklyNote": "Pages ready per week, last 8 weeks",
       "translationNote": "Approved pages / all pages",
       "schedule": {
         "onTime": "On time",
@@ -1862,19 +1862,26 @@
           "EditorApproved": "Editor approved",
           "Approved": "Approved",
           "Published": "Published"
-        }
+        },
+        "chapterShort": "Ch.{number}"
       },
-      "agingNote": "Time since submission"
+      "agingNote": "Submissions waiting, by time since submission",
+      "weeklyEmpty": "No pages became ready in the last 8 weeks."
     },
     "bible": {
       "note": "{locked} of {entries} entries locked as Canon",
       "draft": "Draft",
       "review": "In review",
       "rework": "Rework",
-      "byEra": "Canon by era",
-      "openState": "{state}: {count}",
+      "byEra": "Canon by stage",
       "empty": "No Bible data yet.",
-      "open": "Open Series Bible"
+      "open": "Open Series Bible",
+      "locked": "Canon locked",
+      "reviewHint": "Waiting for the Editor",
+      "reworkHint": "Sent back by the Editor",
+      "draftHint": "Not submitted yet",
+      "byEraNote": "Designs locked. One entry can have several stages.",
+      "title": "Series Bible"
     },
     "stageLoads": {
       "open": "Open",
@@ -1912,7 +1919,7 @@
       "pipelineStagesError": "Failed to load stages",
       "noInProgressChapters": "No chapters currently in progress.",
       "openStageGrid": "Open the {stage} stage grid",
-      "bibleGateBlock": "Bible blocks Gate 1",
+      "bibleGateBlock": "Chapters held back by the Bible",
       "bibleGateBlockChapter": "Ch.{number} · {title}",
       "bibleGateBlockChapterNoTitle": "Ch.{number}",
       "bibleGateBlockCount_one": "{count} entry blocking",

@@ -185,7 +185,7 @@ describe('ArtistAiPageDrawer (TASK-456.16)', () => {
       expect(screen.getByTestId('ai-page-estimated-tokens')).toHaveTextContent('2.000');
     });
     expect(screen.getByTestId('ai-page-remaining-tokens')).toHaveTextContent('Không giới hạn');
-    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('2/5');
+    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('Còn 3/5');
     expect(screen.getByTestId('ai-page-generate-btn')).toBeDisabled();
 
     // Renders ALL blocking reasons at once and allows selecting a panel or triggering CTAs
@@ -198,6 +198,34 @@ describe('ArtistAiPageDrawer (TASK-456.16)', () => {
     // Verify no "Dùng" or "Sắp có" UI exists in Part 1
     expect(screen.queryByText(/Sắp có/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Dùng$/i })).not.toBeInTheDocument();
+  });
+
+  it('adds the self-check cost, warns about the auto redraw and flags low Studio tokens', async () => {
+    vi.mocked(aiImageDraftsService.getPageEstimate).mockResolvedValueOnce(
+      makeEstimate({
+        estimatedTokens: 4841,
+        selfCheckTokens: 3504,
+        mayAutoRedraw: true,
+        remainingTokens: 20_950,
+      }),
+    );
+    renderDrawer();
+
+    expect(await screen.findByTestId('ai-page-estimated-tokens')).toHaveTextContent('8.400');
+    expect(screen.getByTestId('ai-page-selfcheck-cost')).toHaveTextContent('AI tự vẽ lại 1 lần');
+    expect(screen.getByTestId('ai-page-remaining-tokens')).toHaveTextContent(
+      'Studio sắp hết token, còn khoảng 20.000',
+    );
+  });
+
+  it('hides the self-check note when the page has nothing to check', async () => {
+    renderDrawer();
+
+    expect(await screen.findByTestId('ai-page-estimated-tokens')).toHaveTextContent('1.200');
+    expect(screen.queryByTestId('ai-page-selfcheck-cost')).not.toBeInTheDocument();
+    expect(screen.getByTestId('ai-page-remaining-tokens')).toHaveTextContent(
+      'Studio còn khoảng 8.000 token',
+    );
   });
 
   it('creates a page draft, prevents double submit, and updates queue + estimate', async () => {
@@ -245,7 +273,7 @@ describe('ArtistAiPageDrawer (TASK-456.16)', () => {
       expect(screen.getByTestId('ai-page-draft-card-draft-new')).toBeInTheDocument();
       expect(screen.getByTestId('ai-page-draft-queue-draft-new')).toHaveTextContent('Hàng đợi #1');
     });
-    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('2/5');
+    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('Còn 3/5');
   });
 
   it('displays 4xx error reason and refreshes estimate when create fails', async () => {
@@ -890,7 +918,7 @@ describe('ArtistAiPageDrawer — Patch mode (TASK-456.22)', () => {
     expect(await screen.findByTestId('ai-patch-scope-note')).toHaveTextContent(
       'AI chỉ sửa bên trong khung này, phần còn lại của trang giữ nguyên.',
     );
-    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('5/7');
+    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('Còn 2/7');
 
     const patchBtn = screen.getByTestId('ai-patch-generate-btn');
     expect(patchBtn).toHaveTextContent('Sửa khung bằng AI');
@@ -1196,7 +1224,7 @@ describe('ArtistAiPageDrawer — Patch mode (TASK-456.22)', () => {
     });
 
     expect(screen.getByTestId('ai-page-estimated-tokens')).toHaveTextContent('4.500');
-    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('3/7');
+    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('Còn 4/7');
   });
 
   it('TASK-456.26 LỖI 6: khoá nút xác nhận trong form Vẽ lại kèm lý do khi hết lượt hoặc đang có nháp vá chạy', async () => {
@@ -1418,7 +1446,7 @@ describe('ArtistAiPageDrawer — Self-check & Auto-fix (TASK-521)', () => {
       expect(screen.getByTestId('ai-page-draft-selfcheck-d-parent')).toHaveTextContent(
         'AI đang tự kiểm',
       );
-      expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('1/5');
+      expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('Còn 4/5');
     });
 
     await act(async () => {
@@ -1436,7 +1464,7 @@ describe('ArtistAiPageDrawer — Self-check & Auto-fix (TASK-521)', () => {
       expect(screen.getByTestId('ai-page-draft-selfcheck-d-parent')).toHaveTextContent(
         'Lệch thiết kế',
       );
-      expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('2/5');
+      expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('Còn 3/5');
       expect(screen.getByTestId('ai-page-remaining-tokens')).toHaveTextContent('6.500');
     });
 

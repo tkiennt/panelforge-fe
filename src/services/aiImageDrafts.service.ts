@@ -44,6 +44,10 @@ export interface AiPageEstimateDto {
   remainingTokens?: number | null;
   triesUsed: number;
   triesLimit: number;
+  /** Token AI so ảnh với Bible sau khi vẽ; estimatedTokens chỉ tính bước vẽ. */
+  selfCheckTokens?: number | null;
+  /** Ảnh lệch thiết kế thì AI tự vẽ lại 1 lần. */
+  mayAutoRedraw?: boolean | null;
   reasons?: AiPageBlock[] | null;
   canGenerate: boolean;
   missingVariants?: AiPageBlock[] | null;
@@ -209,7 +213,8 @@ export interface AiImageUsageRowDto {
   used: number;
   discarded: number;
   failed: number;
-  estimatedCostUsd: number;
+  /** null = chưa có giá. */
+  estimatedCostUsd: number | null;
 }
 
 export interface AiImageUsageDto {
@@ -228,12 +233,8 @@ export interface AiImageUsageDto {
   p95Seconds?: number | null;
   returnedAiSubmissions: number;
   usersReusingAcrossChapters: number;
-  estimatedCostUsd: number;
-  monthlyImageQuota: number;
-  usedImagesCurrentMonth: number;
-  dailyImageQuota: number;
-  usedImagesToday: number;
-  imageQuotaWarning: boolean;
+  /** null = chưa có giá. */
+  estimatedCostUsd: number | null;
   bySeries: AiImageUsageRowDto[];
   byUser: AiImageUsageRowDto[];
   byTool: AiImageUsageRowDto[];

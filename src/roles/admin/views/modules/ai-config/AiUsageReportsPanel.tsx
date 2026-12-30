@@ -150,6 +150,7 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
   const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
   const sum = (k: keyof AiUsageReportItemDto) =>
     reports.reduce((acc, r) => acc + (Number(r[k]) || 0), 0);
+  const hasPrice = reports.some((r) => r.totalCostUsd != null);
   const COLS = 6;
 
   const TOP_STUDIOS = 10;
@@ -195,10 +196,12 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
             value: fmt(sum('totalTokens')),
           },
           {
-            visible: Boolean(sum('totalCostUsd')),
+            visible: Boolean(sum('callCount')),
             label: t('admin.aiConfig.reports.statCost'),
-            value: `$${sum('totalCostUsd').toFixed(4)}`,
-            hint: t('admin.aiConfig.reports.statCostHint'),
+            value: hasPrice
+              ? `$${sum('totalCostUsd').toFixed(4)}`
+              : t('admin.aiConfig.reports.costUnpriced'),
+            hint: hasPrice ? t('admin.aiConfig.reports.statCostHint') : undefined,
           },
           {
             visible: Boolean(sum('blockedCount') || sum('failedCount')),
@@ -436,7 +439,7 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                         data-label={t('admin.aiConfig.reports.colCost')}
                         className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}
                       >
-                        ${(rec.costUsd || 0).toFixed(5)}
+                        {rec.costUsd == null ? '—' : `$${rec.costUsd.toFixed(5)}`}
                         {rec.durationMs ? (
                           <div className='text-xs text-studio-ink-subtle'>
                             {fmt(rec.durationMs)} ms

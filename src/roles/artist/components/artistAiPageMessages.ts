@@ -170,6 +170,17 @@ export function formatAiTokenCount(count: number, lang?: SupportedLanguage): str
   return new Intl.NumberFormat(locale).format(count);
 }
 
+/** Số token làm tròn để đọc nhanh: chi phí làm tròn lên, số còn lại làm tròn xuống. */
+export function formatApproxTokenCount(
+  count: number,
+  rounding: 'up' | 'down',
+  lang?: SupportedLanguage,
+): string {
+  const step = count >= 10_000 ? 1_000 : count >= 1_000 ? 100 : 1;
+  const rounded = (rounding === 'up' ? Math.ceil : Math.floor)(count / step) * step;
+  return formatAiTokenCount(rounded, lang);
+}
+
 /** Sắp xếp danh sách nháp AI mới nhất lên trước. */
 export function sortPageDraftsNewestFirst(drafts: readonly AiImageDraftDto[]): AiImageDraftDto[] {
   return [...drafts].sort((a, b) => {

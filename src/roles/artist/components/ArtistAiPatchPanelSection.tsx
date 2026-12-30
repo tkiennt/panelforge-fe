@@ -67,6 +67,7 @@ export interface ArtistAiPatchActionFormProps {
   isSubmitting: boolean;
   isLoading: boolean;
   activePatchNotice: string | null;
+  costSummary: React.ReactNode;
   onSubmit: (event: React.FormEvent) => void;
 }
 
@@ -75,6 +76,7 @@ export const ArtistAiPatchActionForm: React.FC<ArtistAiPatchActionFormProps> = (
   isSubmitting,
   isLoading,
   activePatchNotice,
+  costSummary,
   onSubmit,
 }) => {
   const { t } = useTranslation('artist');
@@ -114,7 +116,8 @@ export const ArtistAiPatchActionForm: React.FC<ArtistAiPatchActionFormProps> = (
         </p>
       )}
 
-      <div className='flex items-center justify-end gap-2'>
+      <div className='flex flex-wrap items-end justify-between gap-3'>
+        {costSummary}
         <Button
           type='submit'
           size='md'
@@ -124,7 +127,7 @@ export const ArtistAiPatchActionForm: React.FC<ArtistAiPatchActionFormProps> = (
           aria-describedby={describedBy}
           leadingIcon={<Paintbrush className='size-4' aria-hidden='true' />}
           data-testid='ai-patch-generate-btn'
-          className='rounded-none'
+          className='ml-auto rounded-none'
         >
           {isSubmitting ? t('aiPage.patch.generatingBtn') : t('aiPage.patch.generateBtn')}
         </Button>

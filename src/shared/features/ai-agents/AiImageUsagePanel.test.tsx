@@ -25,11 +25,6 @@ const MOCK_USAGE: AiImageUsageDto = {
   returnedAiSubmissions: 2,
   usersReusingAcrossChapters: 3,
   estimatedCostUsd: 1.45,
-  monthlyImageQuota: 100,
-  usedImagesCurrentMonth: 85,
-  dailyImageQuota: 20,
-  usedImagesToday: 16,
-  imageQuotaWarning: true,
   bySeries: [
     { key: 'ser-1', generated: 20, used: 12, discarded: 5, failed: 3, estimatedCostUsd: 1.45 },
   ],
@@ -44,7 +39,7 @@ describe('AiImageUsagePanel (TASK-425.20)', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders 80% quota warning, monthly/daily quotas, KPIs, and breakdowns for workspace scope', async () => {
+  it('renders KPIs and breakdowns without an image quota for workspace scope', async () => {
     const spy = vi.spyOn(aiImageDraftsService, 'getWorkspaceUsage').mockResolvedValue(MOCK_USAGE);
 
     render(
@@ -56,10 +51,7 @@ describe('AiImageUsagePanel (TASK-425.20)', () => {
       />,
     );
 
-    expect(await screen.findByTestId('ai-image-quota-warning')).toBeInTheDocument();
-    expect(screen.getByTestId('ai-usage-monthly-quota')).toHaveTextContent('85 / 100');
-    expect(screen.getByTestId('ai-usage-daily-quota')).toHaveTextContent('16 / 20');
-    expect(screen.getByTestId('ai-usage-estimated-cost')).toHaveTextContent('$1.45');
+    expect(await screen.findByTestId('ai-usage-estimated-cost')).toHaveTextContent('$1.45');
     expect(screen.getByTestId('ai-usage-by-series')).toHaveTextContent('Kỵ Sĩ Mưa');
     expect(screen.getByTestId('ai-usage-by-user')).toHaveTextContent('Họa sĩ A');
     expect(screen.getByTestId('ai-usage-by-tool')).toBeInTheDocument();
@@ -75,10 +67,24 @@ describe('AiImageUsagePanel (TASK-425.20)', () => {
 
     await waitFor(() =>
       expect(spy).toHaveBeenLastCalledWith('ws-1', {
-        from: '2026-12-01',
-        to: '2026-12-03',
+        from: new Date('2026-12-01T00:00:00').toISOString(),
+        // Gồm trọn ngày 3/12: gửi đầu ngày 4/12
+        to: new Date('2026-12-04T00:00:00').toISOString(),
       }),
     );
+  });
+
+  it('says the price is unknown instead of showing $0', async () => {
+    vi.spyOn(aiImageDraftsService, 'getSeriesUsage').mockResolvedValue({
+      ...MOCK_USAGE,
+      estimatedCostUsd: null,
+      byTool: [{ ...MOCK_USAGE.byTool[0], estimatedCostUsd: null }],
+    });
+
+    render(<AiImageUsagePanel scope='series' seriesId='ser-1' />);
+
+    expect(await screen.findByTestId('ai-usage-estimated-cost')).toHaveTextContent('Chưa có giá');
+    expect(screen.getByTestId('ai-usage-by-tool')).not.toHaveTextContent('USD');
   });
 
   it('hides cleanly when API returns 403 Forbidden (BR-07/BR-23)', async () => {

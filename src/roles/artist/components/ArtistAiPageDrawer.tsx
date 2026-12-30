@@ -31,7 +31,7 @@ import {
   type AiPageEstimateDto,
 } from '@/services/aiImageDrafts.service';
 import {
-  formatAiTokenCount,
+  formatApproxTokenCount,
   mapApiErrorToMessages,
   mapEstimateBlock,
   sortPageDraftsNewestFirst,
@@ -48,6 +48,8 @@ import {
 
 const DEFAULT_POLL_MS = 3000;
 const INSTRUCTION_MAX_LENGTH = 500;
+/** Studio còn ít hơn chừng này lượt vẽ thì cảnh báo sắp hết token. */
+const LOW_TOKEN_TURNS = 3;
 const DRAWER_LEVEL_CTAS = new Set<AiPageCtaKind>([
   'uploadManual',
   'drawManual',
@@ -895,6 +897,59 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
       ? t('aiPage.drawerTitle', { page: pageNumber })
       : t('aiPage.drawerTitleFallback');
 
+  const blockingReasons = mappedEstimateReasons.length > 0 && (
+    <section
+      aria-label={t('aiPage.blockedSummaryLabel')}
+      className='divide-y divide-studio-line-soft'
+      data-testid='ai-page-blocking-reasons'
+    >
+      <h3 className='pb-2 text-xs font-bold text-studio-ink'>{t('aiPage.blockedSummaryLabel')}</h3>
+      {mappedEstimateReasons.map((item, idx) =>
+        renderMappedMessage(item, `reason-${item.code}-${idx}`, `ai-page-reason-item-${idx}`),
+      )}
+    </section>
+  );
+
+  const turnTokens = (estimate?.estimatedTokens ?? 0) + (estimate?.selfCheckTokens ?? 0);
+  const remainingTokens = estimate?.remainingTokens;
+  const isLowOnTokens = remainingTokens != null && remainingTokens < turnTokens * LOW_TOKEN_TURNS;
+
+  const costSummary = estimate && (
+    <div
+      className='min-w-0 flex-1 basis-60 space-y-1 text-xs text-studio-ink-muted'
+      data-testid='ai-page-estimate-summary'
+    >
+      <p className='flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold text-studio-ink'>
+        {turnTokens > 0 && (
+          <span data-testid='ai-page-estimated-tokens'>
+            {t('aiPage.turnTokens', { count: formatApproxTokenCount(turnTokens, 'up', lang) })}
+          </span>
+        )}
+        <span data-testid='ai-page-tries-usage'>
+          {t(isPatchMode ? 'aiPage.patch.triesLeft' : 'aiPage.triesLeft', {
+            left: Math.max(0, estimate.triesLimit - estimate.triesUsed),
+            limit: estimate.triesLimit,
+          })}
+        </span>
+      </p>
+      {Boolean(estimate.selfCheckTokens) && (
+        <p data-testid='ai-page-selfcheck-cost'>
+          {t(estimate.mayAutoRedraw ? 'aiPage.selfCheckCostRedraw' : 'aiPage.selfCheckCost')}
+        </p>
+      )}
+      <p
+        className={isLowOnTokens ? 'font-semibold text-studio-warning' : undefined}
+        data-testid='ai-page-remaining-tokens'
+      >
+        {remainingTokens == null
+          ? t('aiPage.studioTokensUnlimited')
+          : t(isLowOnTokens ? 'aiPage.studioTokensLow' : 'aiPage.studioTokensLeft', {
+              count: formatApproxTokenCount(Math.max(0, remainingTokens), 'down', lang),
+            })}
+      </p>
+    </div>
+  );
+
   return (
     <Drawer
       isOpen={isOpen}
@@ -943,69 +998,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
 
         {!isLoading && estimate && (
           <>
-            <section
-              aria-label={stageLabel}
-              className='grid grid-cols-1 gap-2 border-b border-studio-line-soft pb-3 sm:grid-cols-3'
-              data-testid='ai-page-estimate-summary'
-            >
-              <div>
-                <p className='text-xs text-studio-ink-subtle'>{t('aiPage.estimatedTokensLabel')}</p>
-                <p
-                  className='mt-0.5 text-sm font-bold text-studio-ink'
-                  data-testid='ai-page-estimated-tokens'
-                >
-                  {t('aiPage.tokenAmount', {
-                    count: formatAiTokenCount(estimate.estimatedTokens, lang),
-                  })}
-                </p>
-              </div>
-              <div>
-                <p className='text-xs text-studio-ink-subtle'>{t('aiPage.remainingTokensLabel')}</p>
-                <p
-                  className='mt-0.5 text-sm font-bold text-studio-ink'
-                  data-testid='ai-page-remaining-tokens'
-                >
-                  {estimate.remainingTokens == null
-                    ? t('aiPage.unlimitedTokens')
-                    : t('aiPage.tokenAmount', {
-                        count: formatAiTokenCount(estimate.remainingTokens, lang),
-                      })}
-                </p>
-              </div>
-              <div>
-                <p className='text-xs text-studio-ink-subtle'>
-                  {isPatchMode ? t('aiPage.patch.triesLabel') : t('aiPage.triesLabel')}
-                </p>
-                <p
-                  className='mt-0.5 text-sm font-bold text-studio-ink'
-                  data-testid='ai-page-tries-usage'
-                >
-                  {t('aiPage.triesCount', {
-                    used: estimate.triesUsed,
-                    limit: estimate.triesLimit,
-                  })}
-                </p>
-              </div>
-            </section>
-
-            {mappedEstimateReasons.length > 0 && (
-              <section
-                aria-label={t('aiPage.blockedSummaryLabel')}
-                className='divide-y divide-studio-line-soft'
-                data-testid='ai-page-blocking-reasons'
-              >
-                <h3 className='pb-2 text-xs font-bold text-studio-ink'>
-                  {t('aiPage.blockedSummaryLabel')}
-                </h3>
-                {mappedEstimateReasons.map((item, idx) =>
-                  renderMappedMessage(
-                    item,
-                    `reason-${item.code}-${idx}`,
-                    `ai-page-reason-item-${idx}`,
-                  ),
-                )}
-              </section>
-            )}
+            {isPatchMode && blockingReasons}
 
             {isPatchMode ? (
               <ArtistAiPatchActionForm
@@ -1013,12 +1006,13 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
                 isSubmitting={isSubmitting}
                 isLoading={isLoading}
                 activePatchNotice={activePatchNotice}
+                costSummary={costSummary}
                 onSubmit={(e) => void handleGenerate(e)}
               />
             ) : (
               <form
                 onSubmit={(e) => void handleGenerate(e)}
-                className='space-y-3 border-y border-studio-line-soft py-3'
+                className='space-y-3 border-b border-studio-line-soft pb-4'
               >
                 <div className='space-y-1.5'>
                   <label
@@ -1057,6 +1051,8 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
                   </Alert>
                 )}
 
+                {blockingReasons}
+
                 {!estimate.canGenerate && (
                   <p
                     className={
@@ -1070,7 +1066,8 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
                   </p>
                 )}
 
-                <div className='flex items-center justify-end gap-2'>
+                <div className='flex flex-wrap items-end justify-between gap-3'>
+                  {costSummary}
                   <Button
                     type='submit'
                     size='md'
@@ -1084,7 +1081,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
                     }
                     leadingIcon={<Paintbrush className='size-4' aria-hidden='true' />}
                     data-testid='ai-page-generate-btn'
-                    className='rounded-none'
+                    className='ml-auto rounded-none'
                   >
                     {isSubmitting ? t('aiPage.generatingBtn') : t('aiPage.generateBtn')}
                   </Button>

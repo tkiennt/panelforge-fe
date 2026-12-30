@@ -152,7 +152,8 @@ export interface AiUsageReportItemDto {
   failedCount: number;
   blockedCount: number;
   totalTokens: number;
-  totalCostUsd: number;
+  /** null = chưa có lượt nào có giá. */
+  totalCostUsd: number | null;
   byFeature: AiUsageFeatureSummary[];
 }
 
