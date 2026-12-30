@@ -228,6 +228,17 @@ describe('authService', () => {
   it('logout nuốt lỗi mạng để không chặn việc đăng xuất phía FE', async () => {
     post.mockRejectedValue(new Error('Network Error'));
 
-    await expect(authService.logout()).resolves.toBeUndefined();
+    await expect(authService.logout()).resolves.toBe(false);
+  });
+
+  it('logout trả true khi máy chủ xác nhận hoặc phiên đã hết (401)', async () => {
+    post.mockResolvedValueOnce({ data: {} });
+    await expect(authService.logout()).resolves.toBe(true);
+
+    post.mockRejectedValueOnce({ response: { status: 401 } });
+    await expect(authService.logout()).resolves.toBe(true);
+
+    post.mockRejectedValueOnce({ response: { status: 500 } });
+    await expect(authService.logout()).resolves.toBe(false);
   });
 });

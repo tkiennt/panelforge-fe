@@ -234,14 +234,18 @@ export const authService = {
   },
 
   /** Đăng xuất: gọi POST /Auth/logout không body để BE thu hồi refresh token và xóa 2 cookie pf_access, pf_refresh */
-  logout: async () => {
+  /** Trả false khi máy chủ không xác nhận đăng xuất; phía web vẫn dọn phiên, người gọi báo cho người dùng. */
+  logout: async (): Promise<boolean> => {
     const disconnect = disconnectRealtimeHubs();
+    let ok = true;
     try {
       await axiosClient.post('/Auth/logout', {});
-    } catch {
-      // bỏ qua: lỗi mạng không chặn việc dọn dẹp phiên phía FE
+    } catch (error) {
+      // 401: phiên đã hết ở máy chủ, coi như đã đăng xuất
+      ok = (error as { response?: { status?: number } })?.response?.status === 401;
     }
     await disconnect;
+    return ok;
   },
 
   /** POST /Auth/2fa/recovery-codes { code }: tạo bộ mã khôi phục mới (mã cũ hết hiệu lực). code = mã 6 số hoặc một mã khôi phục. */

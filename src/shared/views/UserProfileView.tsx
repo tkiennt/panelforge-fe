@@ -542,9 +542,13 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
     );
   };
 
+  // Google lỗi không được giữ phiên PanelForge (TASK-98.11, N3): App.handleLogout luôn dọn phiên
   const handleLogout = async () => {
     try {
       await signOut(auth);
+    } catch (error) {
+      console.warn('Đăng xuất Google lỗi, vẫn kết thúc phiên PanelForge:', error);
+    } finally {
       for (const key of [
         'token',
         'user',
@@ -556,8 +560,6 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
         localStorage.removeItem(key);
       }
       onLogout();
-    } catch (error) {
-      console.error('Lỗi khi đăng xuất:', error);
     }
   };
 
