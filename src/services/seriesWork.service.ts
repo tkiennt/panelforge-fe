@@ -103,10 +103,14 @@ const fail = (error: unknown, key: string): never => {
 };
 
 export const seriesWorkService = {
-  async getAssignableMembers(seriesId: string, workType: WorkType): Promise<AssignableMemberDto[]> {
+  async getAssignableMembers(
+    seriesId: string,
+    workType: WorkType,
+    chapterId?: string,
+  ): Promise<AssignableMemberDto[]> {
     try {
       const res = await axiosClient.get(API_ENDPOINTS.SERIES_WORK.ASSIGNABLE_MEMBERS(seriesId), {
-        params: { workType },
+        params: chapterId ? { workType, chapterId } : { workType },
       });
       return res.data ?? [];
     } catch (error) {

@@ -55,8 +55,11 @@ describe('AttentionPanel', () => {
     renderPanel({ workspaceId: 'w1' });
 
     fireEvent.click(await screen.findByTestId('attention-unlock'));
+    const reasonInput = await screen.findByTestId('attention-unlock-reason');
+    fireEvent.change(reasonInput, { target: { value: 'Lan nghỉ ốm hôm nay' } });
+    fireEvent.click(screen.getByTestId('attention-unlock-confirm'));
     await waitFor(() => expect(attentionService.resolve).toHaveBeenCalledWith('i1', 'unlock'));
-    expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledWith('c1', 't1', expect.any(String));
+    expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledWith('c1', 't1', 'Lan nghỉ ốm hôm nay');
     expect(screen.queryByTestId('attention-row-cr1')).toBeNull();
   });
 
@@ -84,5 +87,24 @@ describe('AttentionPanel', () => {
     const { container } = renderPanel({});
     await waitFor(() => expect(attentionService.getMine).toHaveBeenCalled());
     expect(container.textContent).toBe('');
+  });
+
+  it('giới hạn số dòng mặc định và cho phép mở rộng xem tất cả', async () => {
+    const items = Array.from({ length: 7 }, (_, i) =>
+      row({ subjectId: `t${i + 1}`, title: `Tình huống ${i + 1}` }),
+    );
+    vi.mocked(attentionService.getForWorkspace).mockResolvedValue(items);
+    renderPanel({ workspaceId: 'w1' });
+
+    expect(await screen.findByText('Tình huống 1')).toBeTruthy();
+    expect(screen.queryByText('Tình huống 6')).toBeNull();
+
+    const toggle = screen.getByTestId('attention-toggle-all');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+
+    expect(screen.getByText('Tình huống 6')).toBeTruthy();
+    expect(screen.getByText('Tình huống 7')).toBeTruthy();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 });

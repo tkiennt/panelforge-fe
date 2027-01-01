@@ -2,7 +2,7 @@ import React, { useId, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserPlus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Button } from '@/shared/ui';
+import { Alert, Button } from '@/shared/ui';
 import { workStageLabel } from '@/shared/lib/workDisplay';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
@@ -40,7 +40,7 @@ export interface TaskAssignFormProps {
 }
 
 const inputClass =
-  'h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-sm text-studio-ink focus-visible:outline-2 focus-visible:outline-studio-accent';
+  'h-9 w-full rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 text-sm text-studio-ink focus-visible:outline-2 focus-visible:outline-studio-accent';
 
 /** Giao một hoặc nhiều ô của lưới công đoạn cho một người, gom theo công đoạn thành lô. */
 export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
@@ -76,7 +76,11 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
       .flatMap((stage) => workTypeOfRole(stage.allowedRole) ?? []);
     return types.length > 0 ? types : (['Script'] as WorkType[]);
   }, [grid.stages, stageIds]);
-  const { members, isSuccess: membersLoaded } = useAssignableMembers(seriesId, workTypes);
+  const {
+    members,
+    isSuccess: membersLoaded,
+    error: membersError,
+  } = useAssignableMembers(seriesId, workTypes, grid.chapterId);
   const refreshMembers = useRefreshAssignableMembers();
   const { data: progress } = useQuery({
     queryKey: ['series', seriesId, 'progress'],
@@ -113,7 +117,10 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
   const handoverIncomplete = isHandover && (!reason || (reason === 'Other' && !note.trim()));
 
   const nameOf = (userId: string) => {
-    return members.find((m) => m.userId === userId)?.displayName || userId;
+    return (
+      members.find((m) => m.userId === userId)?.displayName ||
+      t('production.gridTab.formerMember', 'Thành viên cũ')
+    );
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -219,7 +226,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
     <form
       className={
         chapterWork
-          ? 'flex min-w-0 flex-1 basis-3xs flex-wrap items-center gap-2.5 [&>*]:min-w-0 [&>*]:max-w-full [&_input]:rounded-none [&_select]:rounded-none [&_textarea]:rounded-none [&_button]:rounded-none'
+          ? 'flex min-w-0 flex-1 basis-3xs flex-wrap items-center gap-2.5 [&>*]:min-w-0 [&>*]:max-w-full'
           : inline
             ? 'flex flex-wrap items-end gap-3'
             : 'flex flex-col gap-3'
@@ -244,7 +251,13 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
         >
           {t('production.gridTab.assignToLabel')}
         </label>
-        {candidates.length === 0 && membersLoaded ? (
+        {membersError ? (
+          <Alert tone='danger'>
+            {membersError instanceof Error
+              ? membersError.message
+              : t('production.gridTab.assignFailedTitle')}
+          </Alert>
+        ) : candidates.length === 0 && membersLoaded ? (
           <p className='text-xs font-medium text-studio-danger'>
             {t('production.gridTab.noEligibleAssignee', { count: stageIds.length })}
           </p>

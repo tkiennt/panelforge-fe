@@ -126,8 +126,12 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
         pageId: isChapterReview ? undefined : (task.pageId ?? undefined),
       })
     : null;
-  const assignInPlace = !creator && !isEditor && Boolean(grid) && isAssignable(task);
-  const canAssign = !creator && !isEditor && !grid && task.status === 'Unassigned';
+  const canEditAssignment = !isEditor ? !creator : Boolean(task.isApprovalGate);
+  const assignInPlace = canEditAssignment && Boolean(grid) && isAssignable(task);
+  const canAssign =
+    canEditAssignment &&
+    !grid &&
+    (task.status === 'Unassigned' || (task.status === 'ReworkRequired' && !task.assigneeUserId));
   const deskUrl = creator ? ownDeskUrl(workspaceId, task, creator) : null;
   /** Vai sáng tác không có tab lưới: mở màn chương của vai đó (Artist/Writer/Letterer) thay vì lưới. */
   const creatorChapterUrl =

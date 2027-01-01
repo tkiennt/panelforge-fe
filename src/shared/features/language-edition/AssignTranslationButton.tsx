@@ -67,7 +67,11 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
   );
   const unopened = targets.filter((l) => !opened.has(l));
 
-  const { members: translators } = useAssignableMembers(open ? seriesId : '', TRANSLATION);
+  const { members: translators } = useAssignableMembers(
+    open ? seriesId : '',
+    TRANSLATION,
+    chapter.id,
+  );
   const letterers = toMemberOptions(translators);
 
   if (!canOpen || !editionsQuery.isSuccess || unopened.length === 0) return null;
@@ -127,7 +131,6 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
     <>
       <Button
         variant='secondary'
-        className='rounded-none max-sm:min-h-10'
         size='sm'
         onClick={start}
         data-testid='assign-translation-btn'
@@ -138,7 +141,6 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
 
       {open && (
         <Modal
-          className='rounded-none [&_button]:rounded-none [&_input]:rounded-none max-sm:[&_input:not([type=checkbox])]:min-h-10 max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-10'
           isOpen
           onClose={() => setOpen(false)}
           title={t('translationEdition.openManyTitle', { number: chapter.chapterNumber })}
@@ -162,8 +164,6 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
           }
         >
           <div className='space-y-3 text-xs text-studio-ink-muted'>
-            <p>{t('translationEdition.openHint')}</p>
-            <p>{t('translationEdition.openManyHint')}</p>
             <ul className='divide-y divide-studio-line-soft'>
               {targets.map((code) => {
                 const isOpened = opened.has(code);
@@ -203,7 +203,6 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
                             {t('translationEdition.assigneeLabel')}
                           </label>
                           <MemberSelect
-                            className='rounded-none max-sm:min-h-10'
                             id={`assign-translation-assignee-${code}`}
                             data-testid={`assign-translation-assignee-${code}`}
                             value={row.assigneeId}
@@ -226,7 +225,7 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
                             value={row.due}
                             min={localDate(new Date())}
                             onChange={(e) => updateRow(code, { due: e.target.value })}
-                            className='h-10 w-full rounded-none border border-studio-line-soft bg-studio-paper-pure px-2 text-sm'
+                            className='h-10 w-full rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 text-sm'
                           />
                         </div>
                       </div>

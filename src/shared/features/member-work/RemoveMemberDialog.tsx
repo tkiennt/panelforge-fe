@@ -60,6 +60,7 @@ const workTypesOf = (item: MemberWorkItemDto): WorkType[] => {
  */
 function useSeriesReceivers(items: MemberWorkItemDto[], excludeUserId: string) {
   const [lists, setLists] = useState<Record<string, AssignableMemberDto[]>>({});
+  const [loadError, setLoadError] = useState<string | null>(null);
   const pairsKey = [
     ...new Set(items.flatMap((i) => workTypesOf(i).map((w) => `${i.seriesId}|${w}`))),
   ]
@@ -68,6 +69,7 @@ function useSeriesReceivers(items: MemberWorkItemDto[], excludeUserId: string) {
   useEffect(() => {
     if (!pairsKey) return;
     let active = true;
+    setLoadError(null);
     Promise.all(
       pairsKey.split(',').map(async (pair) => {
         const [seriesId, workType] = pair.split('|');
@@ -80,15 +82,18 @@ function useSeriesReceivers(items: MemberWorkItemDto[], excludeUserId: string) {
       .then((pairs) => {
         if (active) setLists(Object.fromEntries(pairs));
       })
-      .catch(() => {
-        if (active) setLists({});
+      .catch((err: unknown) => {
+        if (active) {
+          setLists({});
+          setLoadError(err instanceof Error ? err.message : String(err));
+        }
       });
     return () => {
       active = false;
     };
   }, [pairsKey]);
 
-  return useCallback(
+  const receiversOf = useCallback(
     (item: MemberWorkItemDto): AssignableMemberDto[] => {
       const [first = [], ...rest] = workTypesOf(item).map(
         (w) => lists[`${item.seriesId}|${w}`] ?? [],
@@ -105,6 +110,7 @@ function useSeriesReceivers(items: MemberWorkItemDto[], excludeUserId: string) {
     },
     [lists, excludeUserId],
   );
+  return { receiversOf, receiversError: loadError };
 }
 
 const RemoveMemberDialog: React.FC<{
@@ -145,7 +151,7 @@ const RemoveMemberDialog: React.FC<{
     [work],
   );
   const allItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
-  const receiversOf = useSeriesReceivers(allItems, target.userId);
+  const { receiversOf, receiversError } = useSeriesReceivers(allItems, target.userId);
 
   const bulkOptions = useMemo(() => {
     const seen = new Map<string, MemberOption>();
@@ -249,6 +255,7 @@ const RemoveMemberDialog: React.FC<{
     >
       <div className='space-y-3'>
         {error && <Alert tone='danger'>{error}</Alert>}
+        {receiversError && <Alert tone='danger'>{receiversError}</Alert>}
         {loadError ? (
           <Alert tone='danger'>{loadError}</Alert>
         ) : !work ? (

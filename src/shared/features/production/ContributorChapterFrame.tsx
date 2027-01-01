@@ -176,17 +176,24 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
 
   const isWorkLoading = lotsQuery.isLoading || todosLoading;
   const chapterIdForAccess = selectedChapter?.id;
-  // Writer ghi kịch bản theo khe Writer của Series, không theo lô; chỉ Vẽ và Chữ suy ra "không có việc" từ lô.
+  // Writer ghi theo khe Script của Series; thành viên Studio vào xem nhưng không giữ Script thì vẫn chỉ xem (SWS-D16).
+  const writerNoSlot =
+    role === 'WRITER' &&
+    Boolean(seriesQuery.data) &&
+    seriesQuery.data?.currentUserRole !== 'PRODUCER' &&
+    !seriesQuery.data?.currentUserWorkTypes?.includes('Script');
   const { readOnly } = useWriteAccess({
+    scopeKey: chapterIdForAccess,
     noWork:
-      (role === 'ARTIST' || role === 'LETTERER') &&
-      Boolean(chapterIdForAccess) &&
-      !isWorkLoading &&
-      !todosError &&
-      !lotsQuery.isError &&
-      !todoCountsByChapter[chapterIdForAccess ?? ''] &&
-      !myLots.some((lot) => lot.chapterId === chapterIdForAccess) &&
-      !myEditions.some((ed) => ed.chapterId === chapterIdForAccess),
+      writerNoSlot ||
+      ((role === 'ARTIST' || role === 'LETTERER') &&
+        Boolean(chapterIdForAccess) &&
+        !isWorkLoading &&
+        !todosError &&
+        !lotsQuery.isError &&
+        !todoCountsByChapter[chapterIdForAccess ?? ''] &&
+        !myLots.some((lot) => lot.chapterId === chapterIdForAccess) &&
+        !myEditions.some((ed) => ed.chapterId === chapterIdForAccess)),
   });
 
   useEffect(() => {

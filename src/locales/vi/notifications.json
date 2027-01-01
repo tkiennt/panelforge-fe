@@ -40,7 +40,12 @@
     "BibleDesignAssigned": "Được giao vẽ thiết kế Bible",
     "CollaborationProposed": "Đề nghị hợp tác mới",
     "CollaborationDeclined": "Đề nghị hợp tác bị từ chối",
-    "CollaborationAccepted": "Studio đã chấp nhận đề nghị hợp tác"
+    "CollaborationAccepted": "Studio đã chấp nhận đề nghị hợp tác",
+    "MemberWorkUnassigned": "Việc chưa giao sau khi thành viên rời",
+    "ReviewLockReleased": "Thu hồi khoá duyệt",
+    "ReworkNeedsAssignee": "Ô cần sửa chưa có người nhận",
+    "ReviewQueueStale": "Chờ duyệt lâu",
+    "AttentionDigest": "Bản tin nhắc việc"
   },
   "bellAriaUnread": "Thông báo, {count} chưa đọc",
   "bellAria": "Thông báo",
@@ -123,7 +128,23 @@
     "nudge": "Nhắc",
     "open": "Mở",
     "resolve": "Đã xử lý",
+    "showAll": "Xem tất cả ({count})",
+    "showLess": "Thu gọn",
     "unlockReason": "Khoá duyệt giữ quá ngưỡng, Producer gỡ từ mục Cần xử lý",
+    "severity": {
+      "Critical": "Khẩn cấp",
+      "Warning": "Cảnh báo",
+      "Info": "Thông tin"
+    },
+    "unlockDialog": {
+      "title": "Thu hồi khoá duyệt?",
+      "desc": "Ô việc sẽ về lại hàng đợi duyệt.",
+      "reasonLabel": "Lý do",
+      "placeholder": "vd: Lan nghỉ ốm",
+      "tooShort": "Cần ít nhất 10 ký tự",
+      "keep": "Để nguyên",
+      "confirm": "Thu hồi khoá"
+    },
     "toast": {
       "unlock": "Đã gỡ khoá duyệt, ô về lại hàng đợi.",
       "nudge": "Đã nhắc người đang giữ việc.",

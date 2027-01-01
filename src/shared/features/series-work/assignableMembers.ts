@@ -9,9 +9,15 @@ import {
 } from '@/services/seriesWork.service';
 import type { MemberOption } from '@/shared/ui';
 
-export const assignableMembersQueryKey = (seriesId: string, workType?: WorkType) =>
+export const assignableMembersQueryKey = (
+  seriesId: string,
+  workType?: WorkType,
+  chapterId?: string,
+) =>
   workType
-    ? ['series', seriesId, 'assignable-members', workType]
+    ? chapterId
+      ? ['series', seriesId, 'assignable-members', workType, chapterId]
+      : ['series', seriesId, 'assignable-members', workType]
     : ['series', seriesId, 'assignable-members'];
 
 export const workSlotsQueryKey = (seriesId: string) => ['series', seriesId, 'work-slots'];
@@ -35,12 +41,16 @@ export const workTypeLabel = (workType: WorkType) =>
  * Người bị chặn ở bất kỳ loại nào vẫn có trong danh sách, kèm `isEligible=false` và lý do đầu tiên,
  * để ô chọn hiện mờ thay vì giấu. Danh sách và cờ chặn lấy từ BE (`assignable-members`), không tự suy.
  */
-export function useAssignableMembers(seriesId: string, workTypes: readonly WorkType[]) {
+export function useAssignableMembers(
+  seriesId: string,
+  workTypes: readonly WorkType[],
+  chapterId?: string,
+) {
   const types = useMemo(() => [...new Set(workTypes)].sort(), [workTypes]);
   const lists = useQueries({
     queries: types.map((workType) => ({
-      queryKey: assignableMembersQueryKey(seriesId, workType),
-      queryFn: () => seriesWorkService.getAssignableMembers(seriesId, workType),
+      queryKey: assignableMembersQueryKey(seriesId, workType, chapterId),
+      queryFn: () => seriesWorkService.getAssignableMembers(seriesId, workType, chapterId),
       enabled: Boolean(seriesId),
     })),
     combine: (results) => ({

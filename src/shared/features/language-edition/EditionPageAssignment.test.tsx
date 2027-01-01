@@ -93,7 +93,7 @@ describe('EditionPageAssignment', () => {
       ]);
       expect(options[2]).toHaveAttribute('aria-disabled', 'true');
     });
-    expect(seriesWorkService.getAssignableMembers).toHaveBeenCalledWith('s1', 'Translation');
+    expect(seriesWorkService.getAssignableMembers).toHaveBeenCalledWith('s1', 'Translation', undefined);
     await pickComboboxOption(input, 'Minh');
     fireEvent.click(screen.getByTestId('edition-page-assign-confirm'));
 

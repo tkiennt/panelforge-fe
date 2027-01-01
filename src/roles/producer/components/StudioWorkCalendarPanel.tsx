@@ -5,7 +5,7 @@ import { useTranslation } from '@/lib/i18n';
 import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { Button, ChoiceInput, Field, IconButton, Input, SelectMenu } from '@/shared/ui';
+import { Alert, Button, ChoiceInput, Field, IconButton, Input, SelectMenu, Spinner } from '@/shared/ui';
 import { useToast } from '@/shared/context/ToastContext';
 import {
   workspaceService,
@@ -59,7 +59,12 @@ export const StudioWorkCalendarPanel: React.FC<{ workspace: WorkspaceDto }> = ({
     ? TIME_ZONES
     : [schedule.timeZone, ...TIME_ZONES];
 
-  const { data: holidays = [], isLoading: holidaysLoading } = useQuery({
+  const {
+    data: holidays = [],
+    isLoading: holidaysLoading,
+    isError: holidaysError,
+    refetch: refetchHolidays,
+  } = useQuery({
     queryKey: holidaysKey,
     queryFn: () => workspaceService.getHolidays(workspaceId),
   });
@@ -197,7 +202,23 @@ export const StudioWorkCalendarPanel: React.FC<{ workspace: WorkspaceDto }> = ({
           </Button>
         </div>
 
-        {!holidaysLoading && holidays.length === 0 ? (
+        {holidaysLoading ? (
+          <div className='flex items-center gap-2 py-2 text-xs text-studio-ink-subtle'>
+            <Spinner size='sm' tone='muted' />
+            <span>{t('common.status.loading')}</span>
+          </div>
+        ) : holidaysError ? (
+          <Alert
+            tone='danger'
+            action={
+              <Button size='sm' variant='secondary' onClick={() => void refetchHolidays()}>
+                {t('common.actions.retry')}
+              </Button>
+            }
+          >
+            {t('producer.settings.loadError')}
+          </Alert>
+        ) : holidays.length === 0 ? (
           <p className='text-xs text-studio-ink-subtle py-2'>
             {t('producer.settings.calendar.empty')}
           </p>
@@ -214,6 +235,7 @@ export const StudioWorkCalendarPanel: React.FC<{ workspace: WorkspaceDto }> = ({
                 </span>
                 <IconButton
                   size='xs'
+                  className='max-sm:min-h-11 max-sm:min-w-11'
                   aria-label={t('producer.settings.calendar.deleteHoliday', {
                     date: holidayLabel(holiday.date),
                   })}
@@ -233,23 +255,32 @@ export const StudioWorkCalendarPanel: React.FC<{ workspace: WorkspaceDto }> = ({
             if (newDate) addMutation.mutate();
           }}
         >
-          <Input
-            type='date'
-            required
-            aria-label={t('producer.settings.calendar.holidayDate')}
-            data-testid='new-holiday-date'
-            value={newDate}
-            onChange={(e) => setNewDate(e.target.value)}
+          <Field
+            label={t('producer.settings.calendar.holidayDate')}
+            htmlFor='new-holiday-date'
             className='w-44'
-          />
-          <Input
-            aria-label={t('producer.settings.calendar.holidayName')}
-            placeholder={t('producer.settings.calendar.holidayName')}
-            maxLength={200}
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
+          >
+            <Input
+              id='new-holiday-date'
+              type='date'
+              required
+              data-testid='new-holiday-date'
+              value={newDate}
+              onChange={(e) => setNewDate(e.target.value)}
+            />
+          </Field>
+          <Field
+            label={t('producer.settings.calendar.holidayName')}
+            htmlFor='new-holiday-name'
             className='w-56'
-          />
+          >
+            <Input
+              id='new-holiday-name'
+              maxLength={200}
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+            />
+          </Field>
           <Button type='submit' size='sm' loading={addMutation.isPending} disabled={!newDate}>
             {t('producer.settings.calendar.addHoliday')}
           </Button>

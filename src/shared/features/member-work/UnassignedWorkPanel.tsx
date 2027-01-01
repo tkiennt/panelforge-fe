@@ -43,11 +43,11 @@ export const UnassignedWorkPanel: React.FC<{
       note={t('members.memberWork.panelNote')}
       icon={UserMinus}
       count={rows.length}
-      emphasis='attention'
+      emphasis='frame'
       data-testid='unassigned-work-panel'
     >
       <ul className='divide-y divide-studio-line-soft'>
-        {rows.map((row) => (
+        {rows.map((row, index) => (
           <li
             key={row.userId}
             className='flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0'
@@ -61,7 +61,7 @@ export const UnassignedWorkPanel: React.FC<{
               </div>
             </div>
             <Button
-              variant='primary'
+              variant={index === 0 ? 'primary' : 'secondary'}
               size='sm'
               onClick={() => onAssign({ userId: row.userId, name: row.fullName })}
               data-testid='unassigned-work-assign'

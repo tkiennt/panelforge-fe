@@ -40,7 +40,12 @@
     "BibleDesignAssigned": "Bible design assigned",
     "CollaborationProposed": "New collaboration proposal",
     "CollaborationDeclined": "Collaboration proposal declined",
-    "CollaborationAccepted": "Collaboration proposal accepted"
+    "CollaborationAccepted": "Collaboration proposal accepted",
+    "MemberWorkUnassigned": "Work left by former member",
+    "ReviewLockReleased": "Review lock released",
+    "ReworkNeedsAssignee": "Rework needs assignee",
+    "ReviewQueueStale": "Waiting for review",
+    "AttentionDigest": "Daily reminder digest"
   },
   "bellAriaUnread": "Notifications, {count} unread",
   "bellAria": "Notifications",
@@ -123,7 +128,23 @@
     "nudge": "Remind",
     "open": "Open",
     "resolve": "Mark handled",
+    "showAll": "View all ({count})",
+    "showLess": "Show less",
     "unlockReason": "Review lock held past the limit, released by the Producer from Needs attention",
+    "severity": {
+      "Critical": "Critical",
+      "Warning": "Warning",
+      "Info": "Info"
+    },
+    "unlockDialog": {
+      "title": "Release review lock?",
+      "desc": "The task returns to the review queue.",
+      "reasonLabel": "Reason",
+      "placeholder": "e.g. Lan is off sick",
+      "tooShort": "At least 10 characters",
+      "keep": "Keep",
+      "confirm": "Release lock"
+    },
     "toast": {
       "unlock": "Review lock released, the cell is back in the queue.",
       "nudge": "Reminder sent to the person holding it.",

@@ -56,7 +56,7 @@ export const AssignBar: React.FC<AssignBarProps> = ({
         <Pressable
           type='button'
           onClick={onClose}
-          className='focus-ring min-h-9 cursor-pointer text-control underline'
+          className='focus-ring min-h-11 cursor-pointer text-control underline'
         >
           {closeLabel}
         </Pressable>
@@ -86,7 +86,7 @@ export const AssignBar: React.FC<AssignBarProps> = ({
           type='button'
           onClick={onClose}
           aria-label={closeLabel}
-          className='inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-studio-ink-subtle hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-studio-accent'
+          className='inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-studio-ink-subtle hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-studio-accent'
         >
           <X className='size-4' aria-hidden='true' />
         </Pressable>

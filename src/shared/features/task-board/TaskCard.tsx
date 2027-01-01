@@ -165,7 +165,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       className={cn(
         contributor
           ? 'flex w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-none border border-studio-line bg-studio-paper-pure px-2.5 py-2 text-left transition-colors hover:border-studio-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-accent'
-          : 'flex w-full min-w-0 flex-col gap-1.5 rounded-lg border border-studio-line-card bg-studio-raised px-2 py-1.5 text-left shadow-xs transition-colors hover:border-studio-accent-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-accent',
+          : 'flex w-full min-w-0 flex-col gap-1.5 rounded-lg border border-studio-line-card bg-studio-raised px-2 py-1.5 text-left transition-colors hover:border-studio-accent-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-accent',
         onToggleSelect && 'pl-8',
         mine &&
           (contributor
@@ -174,7 +174,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         selected &&
           (contributor
             ? 'border-studio-ink bg-studio-hover'
-            : 'border-studio-accent-border bg-studio-accent-soft/60 shadow-md ring-1 ring-studio-accent'),
+            : 'border-studio-accent-border bg-studio-accent-soft/60 ring-1 ring-studio-accent'),
       )}
     >
       <span className='flex min-w-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5'>
@@ -346,7 +346,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           stage: task.stageName,
         })}
         data-testid={`task-card-select-${task.taskId}`}
-        className='absolute top-2.5 left-2.5 m-0 size-4 cursor-pointer accent-studio-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
+        className='absolute top-2.5 left-2.5 m-0 size-4 cursor-pointer accent-studio-accent-dark before:absolute before:-inset-3.5 before:content-[""] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent'
       />
     </div>
   );

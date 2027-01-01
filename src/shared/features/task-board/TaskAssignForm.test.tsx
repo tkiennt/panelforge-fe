@@ -164,7 +164,7 @@ describe('TaskAssignForm luật xung đột việc (plan 41)', () => {
     const select = await screen.findByTestId('task-assign-assignee');
     await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(3));
 
-    expect(seriesWorkService.getAssignableMembers).toHaveBeenCalledWith('s-1', 'Artwork');
+    expect(seriesWorkService.getAssignableMembers).toHaveBeenCalledWith('s-1', 'Artwork', grid.chapterId);
     const blocked = select.querySelector<HTMLOptionElement>('option[value="binh"]')!;
     expect(blocked.disabled).toBe(true);
     expect(blocked.textContent).toMatch(/duyệt|review/i);

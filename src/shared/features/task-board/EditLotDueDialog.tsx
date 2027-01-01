@@ -1,8 +1,10 @@
-import React, { useEffect, useId, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import React, { useEffect, useId, useMemo, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { assignmentService } from '@/services/assignment.service';
+import { workspaceService } from '@/services/workspace.service';
 import { useToast } from '@/shared/context/ToastContext';
 import {
   dueInputToIso,
@@ -16,6 +18,28 @@ import type { LotDueChangePreviewDto, StageTaskLotDto } from '@/types/pipeline';
 import { taskGridQueryKey } from './useChapterBoardTasks';
 
 export const PREVIEW_DEBOUNCE_MS = 250;
+
+function countWorkdaysDelta(
+  fromIso: string,
+  toIso: string,
+  skipWeekends: boolean,
+  holidayDates: ReadonlySet<string>,
+): number {
+  if (fromIso === toIso) return 0;
+  const forward = toIso > fromIso;
+  const start = new Date(`${forward ? fromIso : toIso}T00:00:00Z`);
+  const end = new Date(`${forward ? toIso : fromIso}T00:00:00Z`);
+  let count = 0;
+  for (let d = new Date(start); d < end; d.setUTCDate(d.getUTCDate() + 1)) {
+    const next = new Date(d);
+    next.setUTCDate(next.getUTCDate() + 1);
+    const day = next.getUTCDay();
+    const key = next.toISOString().slice(0, 10);
+    if ((skipWeekends && (day === 0 || day === 6)) || holidayDates.has(key)) continue;
+    count++;
+  }
+  return forward ? count : -count;
+}
 
 export interface EditLotDueDialogProps {
   isOpen: boolean;
@@ -36,9 +60,24 @@ export const EditLotDueDialog: React.FC<EditLotDueDialogProps> = ({
   onSaved,
 }) => {
   const { t, lang } = useTranslation('workspace');
+  const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const toast = useToast();
   const queryClient = useQueryClient();
   const formId = useId();
+
+  const { data: workspace } = useQuery({
+    queryKey: ['workspace', workspaceId],
+    queryFn: () => workspaceService.getWorkspaceById(workspaceId),
+    enabled: Boolean(isOpen && workspaceId),
+    staleTime: 60_000,
+  });
+  const { data: holidays = [] } = useQuery({
+    queryKey: ['workspace', workspaceId, 'holidays'],
+    queryFn: () => workspaceService.getHolidays(workspaceId),
+    enabled: Boolean(isOpen && workspaceId),
+    staleTime: 60_000,
+  });
+  const holidaySet = useMemo(() => new Set(holidays.map((h) => h.date)), [holidays]);
 
   const initialDate = lot.dueDate ? localDate(new Date(lot.dueDate)) : '';
   const [dueDate, setDueDate] = useState(initialDate);
@@ -90,17 +129,16 @@ export const EditLotDueDialog: React.FC<EditLotDueDialogProps> = ({
   }, [isOpen, dueDate, initialDate, chapterId, lot.id]);
 
   const deltaDays =
-    initialDate && dueDate
-      ? Math.round(
-          (Date.parse(`${dueDate}T00:00:00Z`) - Date.parse(`${initialDate}T00:00:00Z`)) /
-            86_400_000,
-        )
+    initialDate && dueDate && /^\d{4}-\d{2}-\d{2}$/.test(dueDate)
+      ? countWorkdaysDelta(initialDate, dueDate, workspace?.skipWeekends ?? true, holidaySet)
       : null;
 
   const shiftLabel =
     deltaDays !== null && deltaDays > 0
       ? t('taskBoard.lotDue.shiftDownstream', { count: deltaDays })
-      : t('taskBoard.lotDue.shiftDownstreamNoDelta');
+      : deltaDays !== null && deltaDays < 0
+        ? t('taskBoard.lotDue.shiftDownstreamEarlier', { count: Math.abs(deltaDays) })
+        : t('taskBoard.lotDue.shiftDownstreamNoDelta');
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();

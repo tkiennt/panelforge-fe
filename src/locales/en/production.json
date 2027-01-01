@@ -1593,6 +1593,7 @@
     "conflictTitle": "Data conflict",
     "conflictDesc": "Someone else just changed the task grid. Reloading…",
     "assignFailedTitle": "Assignment failed",
+    "formerMember": "Former member",
     "noChangeTitle": "Nothing to change",
     "noChangeDesc": "{name} already holds these tasks with this due date.",
     "reassignStartedTitle": "Reassign work in progress?",

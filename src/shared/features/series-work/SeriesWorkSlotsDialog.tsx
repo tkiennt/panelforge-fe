@@ -89,6 +89,7 @@ const SlotSection: React.FC<{
               </span>
               <IconButton
                 size='xs'
+                className='max-sm:min-h-11 max-sm:min-w-11'
                 icon={<X aria-hidden='true' />}
                 aria-label={t('production.seriesWork.remove', { name: h.displayName, work: label })}
                 disabled={busy}
