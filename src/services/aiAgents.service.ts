@@ -647,6 +647,9 @@ function toError(error: any, fallback: string): AiApiError {
   const code =
     data?.code || (status === 403 ? 'FORBIDDEN' : status === 409 ? 'CONFLICT' : undefined);
   // Lỗi kỹ thuật của provider/model không có ích cho người dùng; riêng lỗi rút gọn đã có hướng dẫn cụ thể.
+  if (code === 'AI_TIMEOUT') {
+    return new AiApiError(translate('errors.services.aiAgents.timeout'), code, status);
+  }
   if (code === 'AI_UNAVAILABLE' || code === 'AI_PROVIDERS_UNAVAILABLE') {
     return new AiApiError(translate('errors.services.aiAgents.busy'), code, status);
   }

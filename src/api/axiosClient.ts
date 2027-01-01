@@ -25,12 +25,25 @@ clearLegacyTokens();
  */
 export const REQUEST_TIMEOUT_MS = 40_000;
 export const AI_TIMEOUT_MS = 120_000;
-const AI_ROUTE = /\/(ai|copilot|translate|translations|consistency|suggestions)(\/|$)/i;
+/**
+ * Kiên chốt 2026-12-30: chỉ các route gọi model mới được chờ lâu, liệt kê từng route thay vì đoán theo từ khoá.
+ * Khớp danh sách miễn ở BE (`ApiErrorPipeline.LongActions`, controller AiAgents và AiImageDrafts).
+ */
+const AI_ROUTES = [
+  /\/ai\/(workflows\/run|thumbnail|copilot(\/[\w-]+)?|bible\/entries\/[^/]+\/stub-draft)$/,
+  /\/story\/chapters\/[^/]+\/summary\/draft$/,
+  /\/ai-image-drafts(\/(patch|preview|batch|[^/]+\/(regenerate|check-consistency)))?$/,
+  /\/pages\/[^/]+\/ai-review$/,
+  /\/editions\/[^/]+\/(auto-translate|pages\/[^/]+\/suggestions\/[^/]+(\/sfx)?)$/,
+  /\/(consistency-check|visual-consistency-check|split-artwork|visual-continuity|check-image-consistency)$/,
+  /(^|\/)translations\/translate$/,
+];
 
 /** Nhóm của request: chỉ đổi khi người gọi chưa tự đặt `timeout`. */
 export function timeoutFor(config: { data?: unknown; responseType?: string; url?: string }) {
   if (config.data instanceof FormData || config.responseType === 'blob') return 0;
-  if (AI_ROUTE.test(config.url ?? '')) return AI_TIMEOUT_MS;
+  const path = (config.url ?? '').split('?')[0];
+  if (AI_ROUTES.some((route) => route.test(path))) return AI_TIMEOUT_MS;
   return REQUEST_TIMEOUT_MS;
 }
 

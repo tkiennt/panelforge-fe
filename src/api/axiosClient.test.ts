@@ -245,6 +245,12 @@ describe('axiosClient', () => {
   it('TASK-98.10: mỗi nhóm request có mức chờ riêng', async () => {
     expect(timeoutFor({ url: '/chapters/1/script' })).toBe(REQUEST_TIMEOUT_MS);
     expect(timeoutFor({ url: '/series/1/ai/copilot' })).toBe(AI_TIMEOUT_MS);
+    expect(timeoutFor({ url: '/series/1/ai/copilot/next-line' })).toBe(AI_TIMEOUT_MS);
+    expect(timeoutFor({ url: '/chapters/1/editions/en/auto-translate?x=1' })).toBe(AI_TIMEOUT_MS);
+    // Trước đây khớp theo từ khoá nên các route thường này cũng được chờ 120 s.
+    expect(timeoutFor({ url: '/admin/ai-routes' })).toBe(REQUEST_TIMEOUT_MS);
+    expect(timeoutFor({ url: '/chapters/1/task-grid/ai-marks' })).toBe(REQUEST_TIMEOUT_MS);
+    expect(timeoutFor({ url: '/chapters/1/consistency-findings' })).toBe(REQUEST_TIMEOUT_MS);
     expect(timeoutFor({ url: '/assets', data: new FormData() })).toBe(0);
     expect(timeoutFor({ url: '/exports/1/download', responseType: 'blob' })).toBe(0);
 

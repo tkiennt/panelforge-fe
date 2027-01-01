@@ -198,6 +198,7 @@
     },
     "aiAgents": {
       "busy": "AI assistant is busy. Try again in a few minutes or continue manually.",
+      "timeout": "The AI took too long and was stopped. Your text is unchanged; press the AI button again to retry.",
       "invalidOutput": "AI couldn't generate a valid result. Try again.",
       "forbidden": "You don't have permission to do this. Ask your studio manager for access.",
       "runWorkflowFailed": "Failed to run AI workflow.",

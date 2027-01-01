@@ -86,6 +86,7 @@ describe('aiAgentsService', () => {
 
   it.each([
     ['AI_UNAVAILABLE', 503, 'Provider giới hạn tần suất/quota (HTTP 429).', 'Trợ lý AI đang bận'],
+    ['AI_TIMEOUT', 503, 'Provider không phản hồi trong 25 s.', 'bấm lại nút AI để thử lại'],
     [
       'AI_INVALID_OUTPUT',
       422,

@@ -324,6 +324,7 @@ function extractError(err: any, defaultMsg: string): string {
   if (code === 'AI_TOKENS_EXHAUSTED') return translate('errors.AI_TOKENS_EXHAUSTED');
   if (code === 'AI_DISABLED') return translate('production.lettererTranslate.aiDisabled');
   if (code === 'AI_NOT_CONFIGURED') return translate('production.lettererTranslate.aiNotReady');
+  if (code === 'AI_TIMEOUT') return translate('errors.services.aiAgents.timeout');
   if (code === 'AI_PROVIDERS_UNAVAILABLE' || code === 'AI_UNAVAILABLE')
     return translate('production.lettererTranslate.aiProvidersDown');
   const details = err.response?.data?.details;

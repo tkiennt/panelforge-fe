@@ -198,6 +198,7 @@
     },
     "aiAgents": {
       "busy": "Trợ lý AI đang bận hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút, bạn vẫn có thể làm thủ công.",
+      "timeout": "AI trả lời quá lâu nên đã dừng. Chữ đang có vẫn giữ nguyên; bấm lại nút AI để thử lại.",
       "invalidOutput": "AI chưa tạo được kết quả hợp lệ. Hãy thử lại.",
       "forbidden": "Bạn chưa có quyền làm việc này. Hỏi người quản lý studio để được cấp quyền.",
       "runWorkflowFailed": "Không thể chạy workflow AI.",
