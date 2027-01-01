@@ -103,7 +103,21 @@ describe('WriterSeriesSection', () => {
 
     expect(await screen.findByText('Chờ trả lời')).toBeTruthy();
     expect(screen.getAllByText('Bị từ chối')).toHaveLength(1);
-    expect(screen.getByTestId('writer-series-c').textContent).toBe('c3 chương');
+    const withdrawnRow = within(screen.getByTestId('writer-series-c'));
+    expect(withdrawnRow.queryByText(/Chờ trả lời|Bị từ chối|Đang hợp tác/)).toBeNull();
+    expect(withdrawnRow.getByTestId('writer-series-propose-c')).toBeTruthy();
+  });
+
+  it('mở hộp thoại đề nghị hợp tác ngay từ màn tổng quan và hiện tiêu đề Series hợp tác', async () => {
+    vi.mocked(seriesService.fetchSeriesList).mockResolvedValue([own('src', 'Naruto')]);
+    renderSection();
+
+    const studio = within(screen.getByTestId('writer-series-studio'));
+    expect(studio.getByRole('heading', { name: /Series hợp tác/ })).toBeTruthy();
+
+    const proposeBtn = await screen.findByTestId('writer-series-propose-src');
+    fireEvent.click(proposeBtn);
+    expect(await screen.findByTestId('propose-collaboration-dialog')).toBeTruthy();
   });
 
   it('chỉ hiện 4 series đầu, xem hết và tìm được series đang ẩn', () => {

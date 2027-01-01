@@ -1,12 +1,12 @@
 import React from 'react';
-import { Badge, type BadgeProps } from '@/shared/ui';
+import { WriterStatusText, type StatusToneKey } from '../WriterStatusText';
 import { useEraStatusLabel } from './eraStatus';
 
 type EraStatus = 'Draft' | 'ConceptSubmitted' | 'ReworkRequired' | 'CanonLocked';
 
-const statusTone: Record<EraStatus, BadgeProps['tone']> = {
+const statusTone: Record<EraStatus, StatusToneKey> = {
   Draft: 'warning',
-  ConceptSubmitted: 'info',
+  ConceptSubmitted: 'studioOwned',
   ReworkRequired: 'danger',
   CanonLocked: 'success',
 };
@@ -19,12 +19,10 @@ export const EraStatusBadge: React.FC<{ status: string; className?: string }> = 
 }) => {
   const statusLabel = useEraStatusLabel();
   return (
-    <Badge
-      size='sm'
+    <WriterStatusText
       tone={isEraStatus(status) ? statusTone[status] : 'neutral'}
+      label={statusLabel(status)}
       className={className}
-    >
-      {statusLabel(status)}
-    </Badge>
+    />
   );
 };

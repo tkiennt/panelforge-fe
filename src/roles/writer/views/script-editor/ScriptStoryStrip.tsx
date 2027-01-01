@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Lock, Pencil } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Alert, Badge, Button, Field, Modal, Textarea } from '@/shared/ui';
+import { Alert, Button, Field, Modal, Textarea } from '@/shared/ui';
+import { WriterStatusText } from '../../components/WriterStatusText';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 import {
@@ -215,16 +216,20 @@ export function ScriptStoryStrip({
             >
               <span className='text-studio-ink-subtle'>{t(`writer.scriptEditor.story.${g}`)}</span>
               {grouped.get(g)!.map(({ thread, kind }) => (
-                <Badge
+                <WriterStatusText
                   key={thread.id}
-                  tone={g === 'carried' ? 'neutral' : 'brand'}
-                  size='sm'
-                  radius='md'
+                  tone={g === 'carried' ? 'neutral' : 'coProduced'}
+                  showDot={g !== 'carried'}
                   title={kind ? t(`features.story.beat.${kind}`) : undefined}
-                >
-                  {kind && <span className='font-mono font-semibold'>{beatLetter[kind]}</span>}
-                  {thread.title}
-                </Badge>
+                  label={
+                    <span className='inline-flex items-center gap-1'>
+                      {kind && (
+                        <span className='font-mono font-semibold'>{beatLetter[kind]}</span>
+                      )}
+                      <span>{thread.title}</span>
+                    </span>
+                  }
+                />
               ))}
             </span>
           ))}
@@ -281,10 +286,17 @@ export function ScriptStoryStrip({
                 </Button>
               )}
               {canEditStoryMeta && isChapterLocked && (
-                <Badge tone='neutral' size='sm' data-testid='chapter-outline-locked-badge'>
-                  <Lock className='size-3' aria-hidden='true' />
-                  {t('writer.scriptEditor.story.lockedReadOnly')}
-                </Badge>
+                <WriterStatusText
+                  tone='neutral'
+                  showDot={false}
+                  data-testid='chapter-outline-locked-badge'
+                  label={
+                    <span className='inline-flex items-center gap-1'>
+                      <Lock className='size-3' aria-hidden='true' />
+                      {t('writer.scriptEditor.story.lockedReadOnly')}
+                    </span>
+                  }
+                />
               )}
             </div>
             <p

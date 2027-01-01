@@ -8,8 +8,9 @@ import {
   DEFAULT_TARGET_PAGE_COUNT,
   MAX_CHAPTER_PAGES,
 } from '@/shared/features/script-list/scriptListModel';
-import { Badge, Button, IconButton, LockedButton } from '@/shared/ui';
+import { Button, IconButton, LockedButton } from '@/shared/ui';
 import { ChapterStoryboardBoard } from '@/shared/features/story/ChapterStoryboardBoard';
+import { WriterStatusText } from '../../components/WriterStatusText';
 import { formatChapterOption } from '../../utils/chapterFormat';
 import { ScriptReportActions } from './ScriptReportActions';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
@@ -17,11 +18,11 @@ import type { ScriptComments } from './useScriptComments';
 import type { ScriptHeaderActions } from './useScriptHeader';
 import type { ScriptVersions } from './useScriptVersions';
 
-/** Chấm vuông trước trạng thái: cam là đang chờ, còn lại trung tính. */
+/** Chấm tròn 6px trước trạng thái theo chuẩn màu ngữ nghĩa. */
 const statusDot: Record<ScriptStatus, string> = {
   Draft: 'bg-studio-line-control',
-  InReview: 'bg-studio-accent',
-  Frozen: 'bg-studio-ink',
+  InReview: 'bg-studio-amber',
+  Frozen: 'bg-studio-mint',
 };
 
 interface ScriptEditorToolbarProps {
@@ -264,15 +265,18 @@ export function ScriptEditorToolbar({
           {isProducer && isScriptInReview && currentChapter.status !== 'InProduction' && (
             <>
               {openScriptComments.length > 0 && (
-                <Badge
+                <WriterStatusText
                   tone='warning'
                   data-testid='open-comments-warning'
-                  icon={<AlertTriangle aria-hidden='true' />}
-                >
-                  {tReview('scriptReview.lifecycle.openCommentsWarning', {
-                    count: openScriptComments.length,
-                  })}
-                </Badge>
+                  label={
+                    <span className='inline-flex items-center gap-1'>
+                      <AlertTriangle className='h-3.5 w-3.5' aria-hidden='true' />
+                      {tReview('scriptReview.lifecycle.openCommentsWarning', {
+                        count: openScriptComments.length,
+                      })}
+                    </span>
+                  }
+                />
               )}
               <Button
                 variant='primary'

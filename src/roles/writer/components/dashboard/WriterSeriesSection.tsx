@@ -14,26 +14,31 @@ import {
 import { MY_COLLABORATIONS_KEY } from '@/shared/features/series-collaboration/useMyCollaborations';
 import { useToast } from '@/shared/context/ToastContext';
 import { CreatePersonalSeriesModal } from '@/shared/views/studio-overview/CreatePersonalSeriesModal';
+import { ProposeCollaborationDialog } from '@/shared/features/series-collaboration/ProposeCollaborationDialog';
 import { Button, ButtonLink, SearchInput, Pressable } from '@/shared/ui';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
 import { buildOwnSeries, buildStudioSeries } from './writerSeries';
 
 const INITIAL_ROWS = 4;
 
-const STATUS_DOT: Record<SeriesCollaborationStatus, string> = {
-  Pending: 'bg-studio-accent',
-  Active: 'bg-studio-ink',
-  Declined: 'bg-studio-danger',
-  Withdrawn: 'bg-studio-line-strong',
+const STATUS_DOT: Record<SeriesCollaborationStatus, { dot: string; text: string }> = {
+  Pending: { dot: 'bg-studio-amber', text: 'text-studio-amber' },
+  Active: { dot: 'bg-studio-mint', text: 'text-studio-mint' },
+  Declined: { dot: 'bg-studio-danger', text: 'text-studio-danger' },
+  Withdrawn: { dot: 'bg-studio-line-control', text: 'text-studio-ink-muted' },
 };
+
+type OwnFilter = 'all' | 'drafting' | 'pending' | 'active';
 
 interface Row {
   id: string;
   title: string;
   href: string;
   meta: string;
-  status?: { dot: string; label: string; danger?: boolean };
+  filterKey?: Exclude<OwnFilter, 'all'>;
+  status?: { dot: string; text?: string; label: string; danger?: boolean };
   pair?: { href: string; label: string };
+  action?: { label: string; onClick: () => void; testId?: string };
 }
 
 const SeriesGroup: React.FC<{
@@ -44,8 +49,9 @@ const SeriesGroup: React.FC<{
   onRetry: () => void;
   empty: React.ReactNode;
   action?: React.ReactNode;
+  subHeader?: React.ReactNode;
   testId: string;
-}> = ({ title, rows, loading, error, onRetry, empty, action, testId }) => {
+}> = ({ title, rows, loading, error, onRetry, empty, action, subHeader, testId }) => {
   const { t } = useTranslation();
   const headingId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -60,23 +66,24 @@ const SeriesGroup: React.FC<{
     <section
       aria-labelledby={headingId}
       aria-busy={loading || undefined}
-      className='flex min-w-0 flex-col border border-studio-ink bg-studio-paper-pure'
+      className='flex min-w-0 flex-col rounded border border-studio-line bg-studio-canvas'
       data-testid={testId}
     >
-      <div className='flex min-h-13 items-center justify-between gap-2 border-b border-studio-line-soft px-5'>
+      <div className='flex min-h-13 items-center justify-between gap-2 border-b border-studio-line px-5'>
         <h2
           id={headingId}
           className='flex min-w-0 items-baseline gap-2.5 text-sm font-bold leading-snug text-studio-ink'
         >
           <span className='truncate'>{title}</span>
           {!loading && !error && (
-            <span className='shrink-0 text-control font-semibold tabular-nums text-studio-ink-muted'>
+            <span className='shrink-0 font-mono text-xs font-semibold tabular-nums text-studio-ink-subtle'>
               {rows.length}
             </span>
           )}
         </h2>
         {action && <div className='shrink-0'>{action}</div>}
       </div>
+      {subHeader}
       {rows.length > INITIAL_ROWS && (
         <SearchInput
           className='px-5 pt-3 [&_input]:rounded-none'
@@ -122,20 +129,19 @@ const SeriesGroup: React.FC<{
                   </Link>
                   <p className='mt-0.5 text-xs text-studio-ink-muted'>{row.meta}</p>
                 </div>
-                {(row.status || row.pair) && (
+                {(row.status || row.pair || row.action) && (
                   <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
                     {row.status && (
                       <span
                         className={cn(
-                          'inline-flex items-center gap-1.5 text-xs',
-                          row.status.danger
-                            ? 'font-semibold text-studio-danger'
-                            : 'text-studio-ink',
+                          'inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap',
+                          row.status.text ??
+                            (row.status.danger ? 'text-studio-danger' : 'text-studio-ink-muted'),
                         )}
                       >
                         <span
                           aria-hidden='true'
-                          className={cn('size-2 shrink-0', row.status.dot)}
+                          className={cn('h-1.5 w-1.5 shrink-0 rounded-full', row.status.dot)}
                         />
                         {row.status.label}
                       </span>
@@ -147,6 +153,17 @@ const SeriesGroup: React.FC<{
                       >
                         {row.pair.label}
                       </Link>
+                    )}
+                    {row.action && (
+                      <Button
+                        variant='secondary'
+                        size='sm'
+                        className='rounded-none'
+                        onClick={row.action.onClick}
+                        data-testid={row.action.testId}
+                      >
+                        {row.action.label}
+                      </Button>
                     )}
                   </div>
                 )}
@@ -193,6 +210,10 @@ export const WriterSeriesSection: React.FC<{
   const toast = useToast();
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
+  const [ownFilter, setOwnFilter] = useState<OwnFilter>('all');
+  const [proposingSeries, setProposingSeries] = useState<{ id: string; title: string } | null>(
+    null,
+  );
   const ownQuery = useQuery({
     queryKey: SERIES_QUERY_KEYS.all(personalWorkspaceId ?? ''),
     queryFn: () => seriesService.fetchSeriesList(personalWorkspaceId!),
@@ -206,28 +227,44 @@ export const WriterSeriesSection: React.FC<{
   const collaborations = collabQuery.data ?? [];
 
   const ownRows = buildOwnSeries(ownQuery.data ?? [], collaborations).map(
-    ({ series, collaboration: c }): Row => ({
-      id: series.id,
-      title: series.title,
-      href: buildSeriesEntryUrl(series.workspaceId, series.id),
-      meta: [t('workspace.personal.chapters', { count: series.chaptersCount ?? 0 }), c?.studioName]
-        .filter(Boolean)
-        .join(' · '),
-      status: c
-        ? {
-            dot: STATUS_DOT[c.status],
-            label: t(`workspace.collab.status.${c.status}`),
-            danger: c.status === 'Declined',
-          }
-        : undefined,
-      pair:
-        c?.status === 'Active' && c.studioSeriesId
+    ({ series, collaboration: c }): Row => {
+      const canProposeFromOverview =
+        (series.chaptersCount ?? 0) > 0 &&
+        (!c || (c.status !== 'Pending' && c.status !== 'Active'));
+      const filterKey: Exclude<OwnFilter, 'all'> =
+        c?.status === 'Active' ? 'active' : c?.status === 'Pending' ? 'pending' : 'drafting';
+      return {
+        id: series.id,
+        title: series.title,
+        href: buildSeriesEntryUrl(series.workspaceId, series.id),
+        filterKey,
+        meta: [t('workspace.personal.chapters', { count: series.chaptersCount ?? 0 }), c?.studioName]
+          .filter(Boolean)
+          .join(' · '),
+        status: c
           ? {
-              href: buildSeriesEntryUrl(c.studioWorkspaceId, c.studioSeriesId),
-              label: t('workspace.writerDashboard.openStudioCopy'),
+              dot: STATUS_DOT[c.status].dot,
+              text: STATUS_DOT[c.status].text,
+              label: t(`workspace.collab.status.${c.status}`),
+              danger: c.status === 'Declined',
             }
           : undefined,
-    }),
+        pair:
+          c?.status === 'Active' && c.studioSeriesId
+            ? {
+                href: buildSeriesEntryUrl(c.studioWorkspaceId, c.studioSeriesId),
+                label: t('workspace.writerDashboard.openStudioCopy'),
+              }
+            : undefined,
+        action: canProposeFromOverview
+          ? {
+              label: t('workspace.collab.propose.button'),
+              onClick: () => setProposingSeries({ id: series.id, title: series.title }),
+              testId: `writer-series-propose-${series.id}`,
+            }
+          : undefined,
+      };
+    },
   );
 
   const studioRows = buildStudioSeries(
@@ -242,7 +279,11 @@ export const WriterSeriesSection: React.FC<{
     // Chưa biết đề nghị hợp tác thì chưa kết luận được series do ai giao.
     // Series Studio giao là đa số trong mục này; chỉ đánh dấu series đi từ bản gốc của mình.
     status: origin
-      ? { dot: 'bg-studio-ink', label: t('workspace.writerDashboard.fromMine') }
+      ? {
+          dot: 'bg-studio-accent',
+          text: 'text-studio-accent-text',
+          label: t('workspace.writerDashboard.fromMine'),
+        }
       : undefined,
     pair:
       origin && personalWorkspaceId
@@ -252,6 +293,9 @@ export const WriterSeriesSection: React.FC<{
           }
         : undefined,
   }));
+
+  const filteredOwnRows =
+    ownFilter === 'all' ? ownRows : ownRows.filter((row) => row.filterKey === ownFilter);
 
   return (
     <div className='space-y-3' data-testid='writer-series'>
@@ -266,7 +310,7 @@ export const WriterSeriesSection: React.FC<{
         <SeriesGroup
           testId='writer-series-own'
           title={t('workspace.personal.seriesTitle')}
-          rows={ownRows}
+          rows={filteredOwnRows}
           loading={Boolean(personalWorkspaceId) && ownQuery.isLoading}
           error={
             ownQuery.isError && !ownQuery.data
@@ -274,6 +318,42 @@ export const WriterSeriesSection: React.FC<{
               : null
           }
           onRetry={() => void ownQuery.refetch()}
+          subHeader={
+            ownRows.length > 0 ? (
+              <div className='flex flex-wrap items-center justify-between gap-2 border-b border-studio-line px-5 text-xs'>
+                <div className='flex items-center gap-4 overflow-x-auto'>
+                  {(
+                    [
+                      ['all', 'workspace.writerDashboard.statusFilters.all'],
+                      ['drafting', 'workspace.writerDashboard.statusFilters.drafting'],
+                      ['pending', 'workspace.writerDashboard.statusFilters.pending'],
+                      ['active', 'workspace.writerDashboard.statusFilters.active'],
+                    ] as const
+                  ).map(([id, key]) => (
+                    <Pressable
+                      key={id}
+                      type='button'
+                      onClick={() => setOwnFilter(id)}
+                      className={cn(
+                        'shrink-0 border-b-2 py-2 font-medium whitespace-nowrap transition-colors',
+                        ownFilter === id
+                          ? 'border-studio-accent text-studio-ink'
+                          : 'border-transparent text-studio-ink-subtle hover:text-studio-ink',
+                      )}
+                    >
+                      {t(key)}
+                    </Pressable>
+                  ))}
+                </div>
+                <Link
+                  to='/collaborations'
+                  className='shrink-0 py-2 font-medium text-studio-accent-text hover:underline'
+                >
+                  {t('workspace.writerDashboard.statusFilters.openCollaborations')}
+                </Link>
+              </div>
+            ) : undefined
+          }
           empty={
             personalWorkspaceId
               ? t('workspace.personal.emptyDesc')
@@ -324,6 +404,15 @@ export const WriterSeriesSection: React.FC<{
             void queryClient.invalidateQueries({ queryKey: ['me', 'series'] });
             toast.success(t('workspace.personal.createSeries.created'), created.title);
           }}
+        />
+      )}
+      {proposingSeries && (
+        <ProposeCollaborationDialog
+          key={proposingSeries.id}
+          isOpen
+          onClose={() => setProposingSeries(null)}
+          seriesId={proposingSeries.id}
+          seriesTitle={proposingSeries.title}
         />
       )}
     </div>

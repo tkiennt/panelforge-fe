@@ -1,6 +1,7 @@
 import { AlertTriangle, RotateCcw, ShieldAlert } from 'lucide-react';
-import { Badge, Button, CountChip, Drawer } from '@/shared/ui';
+import { Button, CountChip, Drawer } from '@/shared/ui';
 import { SCRIPT_TOOL_TILE } from '../../components/script/scriptToolTone';
+import { WriterStatusText } from '../../components/WriterStatusText';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptConsistency } from './useScriptConsistency';
 
@@ -117,9 +118,10 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
                         : 'border-studio-line-soft border-l-stone-400'
                   }`}
                 >
-                  <Badge size='sm' tone={isBlocking ? 'danger' : isWarning ? 'warning' : 'neutral'}>
-                    {tReview(`scriptReview.severity.${severity}`, severity)}
-                  </Badge>
+                  <WriterStatusText
+                    tone={isBlocking ? 'danger' : isWarning ? 'warning' : 'neutral'}
+                    label={tReview(`scriptReview.severity.${severity}`, severity)}
+                  />
                   <p className='text-xs font-medium leading-relaxed text-studio-ink'>{f.message}</p>
                   {f.evidence && (
                     <p className='border-l-2 border-studio-line-soft pl-2 text-xs italic text-studio-ink-muted'>
@@ -171,11 +173,14 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
                     data-testid={`consistency-muted-item-${f.id}`}
                     className='rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2.5 space-y-1'
                   >
-                    <Badge tone='neutral' size='sm'>
-                      {statusStr === 'Stale'
-                        ? t('scriptStudio.consistency.staleLabel')
-                        : tReview(`scriptReview.findingStatus.${statusStr}`, statusStr)}
-                    </Badge>
+                    <WriterStatusText
+                      tone='neutral'
+                      label={
+                        statusStr === 'Stale'
+                          ? t('scriptStudio.consistency.staleLabel')
+                          : tReview(`scriptReview.findingStatus.${statusStr}`, statusStr)
+                      }
+                    />
                     <p className='text-xs text-studio-ink-muted'>{f.message}</p>
                     {f.evidence && (
                       <p className='border-l-2 border-studio-line pl-2 text-xs italic text-studio-ink-subtle'>

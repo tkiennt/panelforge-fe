@@ -333,6 +333,16 @@ const WriterDashboardView = lazy(() =>
     default: m.WriterDashboardView,
   })),
 );
+const WriterStudioView = lazy(() =>
+  import('@/roles/writer/views/WriterStudioView').then((m) => ({
+    default: m.WriterStudioView,
+  })),
+);
+const WriterCollaborationsView = lazy(() =>
+  import('@/roles/writer/views/WriterCollaborationsView').then((m) => ({
+    default: m.WriterCollaborationsView,
+  })),
+);
 /** Tài khoản chỉ làm Writer; `undefined` khi dữ liệu chưa đủ để kết luận. */
 const useOnlyWriter = (): boolean | undefined => {
   const workspaces = useAccountWorkspaces();
@@ -1054,6 +1064,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             {/* UIQ-11q: việc của tôi xuyên mọi Studio */}
             <Route path='my-work' element={<AccountMyWork />} />
             <Route path='writer' element={<WriterDashboardView />} />
+            <Route path='write' element={<WriterDashboardView />} />
+            <Route path='studio/:studioId' element={<WriterStudioView />} />
+            <Route path='collaborations' element={<WriterCollaborationsView />} />
 
             <Route element={<StudioAdminGate {...rp} />}>
               <Route path='workspaces/:workspaceId'>

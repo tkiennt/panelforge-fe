@@ -4,7 +4,13 @@
     "tabs": {
       "overview": "Tổng quan",
       "scriptPool": "Kho kịch bản",
-      "story": "Cốt truyện"
+      "story": "Cốt truyện",
+      "bible": "Series Bible"
+    },
+    "ownership": {
+      "personal": "Bản thảo cá nhân",
+      "coProduced": "Đồng sản xuất",
+      "studioOwned": "Studio sở hữu"
     },
     "scriptPoolEmpty": "Kho kịch bản sẽ liệt kê các kịch bản đã gửi duyệt và đã khoá của Series này.",
     "storyEmpty": "Cốt truyện sẽ hiện arc, tuyến truyện và bảng Liên kết của Series này.",
@@ -224,7 +230,8 @@
       "viewPlans": "Xem gói Mở Studio",
       "publishing": "Ấn bản & giá",
       "myOverview": "Tổng quan",
-      "story": "Cốt truyện"
+      "story": "Cốt truyện",
+      "collaborations": "Hợp tác & Lời mời"
     },
     "back": {
       "studioOverview": "Tổng quan studio",

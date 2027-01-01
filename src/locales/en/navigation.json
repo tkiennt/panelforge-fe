@@ -4,7 +4,13 @@
     "tabs": {
       "overview": "Overview",
       "scriptPool": "Script pool",
-      "story": "Story"
+      "story": "Story",
+      "bible": "Series Bible"
+    },
+    "ownership": {
+      "personal": "Personal draft",
+      "coProduced": "Co-produced",
+      "studioOwned": "Studio-owned"
     },
     "scriptPoolEmpty": "The script pool will list this series' submitted and locked scripts.",
     "storyEmpty": "Story will show this series' arcs, plot threads and the Links board.",
@@ -224,7 +230,8 @@
       "viewPlans": "View studio plans",
       "publishing": "Editions & pricing",
       "myOverview": "Overview",
-      "story": "Story"
+      "story": "Story",
+      "collaborations": "Collaborations & Invites"
     },
     "back": {
       "studioOverview": "Studio overview",
