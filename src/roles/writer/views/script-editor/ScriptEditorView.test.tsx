@@ -2001,12 +2001,39 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       expect(chapterService.saveScriptWorkingCopy).not.toHaveBeenCalled();
     });
 
+    // Plan 43 A7: 403 đổi bàn viết sang chỉ đọc, nên badge tự lưu ẩn đi và banner chỉ đọc thay chỗ.
+    it('AC #3: tự lưu lỗi 403 chuyển chỉ đọc, báo mất quyền và dừng tự lưu', async () => {
+      const onShowToast = vi.fn();
+      const err: any = new Error('Lỗi từ máy chủ');
+      err.status = 403;
+      err.code = 'FORBIDDEN';
+      vi.mocked(chapterService.saveScriptWorkingCopy).mockRejectedValue(err);
+
+      renderView({ onShowToast });
+      await screen.findByText(/Họ đang di chuyển/);
+
+      vi.useFakeTimers();
+      await addQuickTemplateFake('quick-template-sfx');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4100);
+      });
+
+      expect(chapterService.saveScriptWorkingCopy).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('read-only-banner')).toBeInTheDocument();
+      expect(screen.queryByTestId('script-autosave-status')).not.toBeInTheDocument();
+      expect(screen.getByText(/Họ đang di chuyển/)).toBeInTheDocument();
+      expect(onShowToast).toHaveBeenCalledWith(
+        'Chưa tự lưu được bản nháp',
+        'Tự lưu bị từ chối: bạn không còn quyền sửa kịch bản này. Đã dừng tự lưu. Lỗi từ máy chủ',
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(chapterService.saveScriptWorkingCopy).toHaveBeenCalledTimes(1);
+    });
+
     it.each([
-      [
-        403,
-        'FORBIDDEN',
-        'Tự lưu bị từ chối: bạn không còn quyền sửa kịch bản này. Đã dừng tự lưu.',
-      ],
       [400, 'VALIDATION', 'Chưa tự lưu được vì nội dung chưa hợp lệ. Sửa lại rồi lưu.'],
       [500, undefined, 'Chưa tự lưu được do lỗi máy chủ. Sẽ thử lại khi bạn sửa tiếp.'],
     ])(
@@ -2041,7 +2068,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         await act(async () => {
           await vi.advanceTimersByTimeAsync(4100);
         });
-        expect(chapterService.saveScriptWorkingCopy).toHaveBeenCalledTimes(status === 403 ? 1 : 2);
+        expect(chapterService.saveScriptWorkingCopy).toHaveBeenCalledTimes(2);
       },
     );
 
