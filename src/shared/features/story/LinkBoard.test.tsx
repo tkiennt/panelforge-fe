@@ -123,6 +123,27 @@ describe('Story link board', () => {
     expect(node(/^Chapter 1/)).toHaveFocus();
   });
 
+  it('filters visible links by threads or Series Bible and groups chapters under their arc', async () => {
+    const user = userEvent.setup();
+    show('WRITER');
+    await user.click(await screen.findByRole('tab', { name: 'Links' }));
+    await screen.findByRole('region', { name: 'Arcs and chapters' });
+
+    await user.click(node(/^Chapter 1/));
+    expect(screen.getByRole('link', { name: 'Open script' })).toBeVisible();
+
+    const threadsCol = screen.getByRole('region', { name: 'Plot threads' });
+    await user.click(within(threadsCol).getByRole('button', { name: /The locket/ }));
+    expect(screen.getAllByText('Bible entry Mira').length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: 'Threads only' }));
+    expect(screen.queryByText('Bible entry Mira')).toBeNull();
+    expect(screen.getAllByText('Setup, Hint in Chapter 1').length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: 'Series Bible only' }));
+    expect(screen.queryByText('Setup, Hint in Chapter 1')).toBeNull();
+  });
+
   it('hides the board from a publisher', async () => {
     show('PUBLISHER');
     expect(await screen.findByText('No arcs yet')).toBeVisible();

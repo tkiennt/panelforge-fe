@@ -237,7 +237,7 @@ describe('Story outline', () => {
     const user = userEvent.setup();
     show('WRITER');
     await user.click(await screen.findByRole('tab', { name: 'Timeline' }));
-    expect(screen.getByRole('heading', { name: 'Release order' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'In-story order' })).toBeVisible();
+    expect(screen.getByRole('columnheader', { name: 'Release order' })).toBeVisible();
+    expect(screen.getByRole('columnheader', { name: 'In-story order' })).toBeVisible();
   });
 });

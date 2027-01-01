@@ -109,8 +109,11 @@ function show(role: string) {
   );
 }
 const dialog = () => within(screen.getByRole('dialog'));
-const openThread = async () =>
-  userEvent.click(await screen.findByRole('button', { name: /The locket/ }));
+const threadsRegion = () => within(screen.getByRole('region', { name: 'Plot threads' }));
+const openThread = async () => {
+  const region = within(await screen.findByRole('region', { name: 'Plot threads' }));
+  return userEvent.click(region.getByRole('button', { name: /The locket/ }));
+};
 
 describe('Plot threads in the story outline', () => {
   beforeEach(() => {
@@ -120,6 +123,7 @@ describe('Plot threads in the story outline', () => {
 
   it('lists beats in reading order with retracted beats struck through, hiding writer-only status controls for an editor', async () => {
     show('EDITOR');
+    await screen.findByRole('region', { name: 'Plot threads' });
     await openThread();
     const drawer = dialog();
     const beats = drawer.getAllByRole('listitem').filter((li) => li.closest('ol'));
@@ -140,11 +144,12 @@ describe('Plot threads in the story outline', () => {
   it('flags a thread whose planned chapter is already locked and filters by status', async () => {
     const user = userEvent.setup();
     show('WRITER');
-    expect(await screen.findByRole('button', { name: /The locket/ })).toHaveTextContent(
+    await screen.findByRole('region', { name: 'Plot threads' });
+    expect(threadsRegion().getByRole('button', { name: /The locket/ })).toHaveTextContent(
       'Past planned chapter',
     );
     await user.click(screen.getByRole('tab', { name: 'Resolved (0)' }));
-    expect(screen.queryByRole('button', { name: /The locket/ })).toBeNull();
+    expect(threadsRegion().queryByRole('button', { name: /The locket/ })).toBeNull();
     expect(screen.getByText('No threads in this group')).toBeVisible();
   });
 
@@ -152,6 +157,7 @@ describe('Plot threads in the story outline', () => {
     const user = userEvent.setup();
     vi.mocked(storyService.addBeat).mockResolvedValue({ thread, warnings: [] });
     show('WRITER');
+    await screen.findByRole('region', { name: 'Plot threads' });
     await openThread();
     await user.click(dialog().getByRole('button', { name: 'Add payoff beat' }));
     await user.selectOptions(dialog().getByRole('combobox', { name: 'Chapter' }), 'c2');

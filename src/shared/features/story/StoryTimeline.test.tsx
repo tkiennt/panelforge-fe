@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '@/lib/i18n';
 import type { StoryArcDto, StoryChapterDto } from '@/services/story.service';
 import { StoryTimeline } from './StoryTimeline';
@@ -69,34 +70,24 @@ describe('StoryTimeline', () => {
     localStorage.setItem('panelforge_lang', 'vi');
   });
 
-  it('orders chapters by release and in-story order with unordered section and arc badges', () => {
+  it('shows unified comparison table with arc, time, order delta and diff filter', async () => {
+    const user = userEvent.setup();
     renderTimeline();
 
-    const releaseCard = screen.getByRole('region', { name: 'Thứ tự phát hành' });
-    const releaseItems = within(releaseCard).getAllByRole('listitem');
-    expect(releaseItems.map((item) => item.textContent)).toEqual([
-      expect.stringContaining('Chương 1'),
-      expect.stringContaining('Chương 2'),
-      expect.stringContaining('Chương 3'),
-    ]);
-    expect(within(releaseItems[0]).getByText('Khởi đầu')).toBeVisible();
-    expect(within(releaseItems[2]).queryByText('Khởi đầu')).toBeNull();
+    expect(screen.getByText('2/3 chương đã xếp')).toBeVisible();
+    const table = screen.getByRole('table');
+    expect(within(table).getByRole('columnheader', { name: 'Thứ tự phát hành' })).toBeVisible();
+    expect(within(table).getByRole('columnheader', { name: 'Thứ tự trong truyện' })).toBeVisible();
 
-    const inStoryCard = screen.getByRole('region', { name: 'Thứ tự trong truyện' });
-    const inStoryItems = within(inStoryCard).getAllByRole('listitem');
-    expect(inStoryItems.map((item) => item.textContent)).toEqual([
-      expect.stringContaining('Chương 2'),
-      expect.stringContaining('Chương 1'),
-      expect.stringContaining('Chương 3'),
-    ]);
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent('Chương 1');
+    expect(rows[0]).toHaveTextContent('Khởi đầu');
+    expect(rows[0]).toHaveTextContent('Mùa thu');
+    expect(rows[0]).toHaveTextContent('Lệch 1 bậc');
+    expect(rows[2]).toHaveTextContent('Chưa xếp');
 
-    const unorderedLabel = within(inStoryCard).getByText('Chưa xếp');
-    expect(unorderedLabel).toBeVisible();
-    expect(
-      inStoryItems[1].compareDocumentPosition(unorderedLabel) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      unorderedLabel.compareDocumentPosition(inStoryItems[2]) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    await user.click(screen.getByRole('checkbox'));
+    expect(within(table).getAllByRole('row').slice(1)).toHaveLength(2);
   });
 });

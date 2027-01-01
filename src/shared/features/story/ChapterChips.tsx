@@ -14,13 +14,19 @@ interface Props {
   onEdit: (edit: StoryEdit) => void;
 }
 
+const chapterDotStyle: Record<StoryChapterDto['scriptStatus'], string> = {
+  Draft: 'bg-studio-line-control',
+  InReview: 'bg-studio-amber',
+  Frozen: 'bg-studio-mint',
+};
+
 /** Chương của một arc, mỗi chương một thẻ nhỏ; bấm thẻ để xem tóm tắt, thời gian và gán arc. */
 export function ChapterChips({ chapters, ...actions }: Props) {
   const { t } = useTranslation();
   const [openId, setOpenId] = useState<string | null>(null);
   const open = chapters.find((chapter) => chapter.id === openId);
   if (!chapters.length)
-    return <p className='text-sm text-studio-ink-muted'>{t('features.story.noChapters')}</p>;
+    return <p className='text-sm text-studio-ink-subtle'>{t('features.story.noChapters')}</p>;
   return (
     <div className='space-y-2'>
       <ul className='flex flex-wrap gap-1.5'>
@@ -33,13 +39,20 @@ export function ChapterChips({ chapters, ...actions }: Props) {
                 title={chapter.title ?? undefined}
                 onClick={() => setOpenId(openId === chapter.id ? null : chapter.id)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-xs text-studio-ink hover:border-studio-line-control',
+                  'inline-flex items-center gap-1.5 rounded border px-2 py-1 font-mono text-xs text-studio-ink transition-colors hover:border-studio-line-strong',
                   openId === chapter.id
-                    ? 'border-studio-accent bg-studio-accent-soft'
-                    : 'border-studio-line bg-studio-zone',
+                    ? 'border-studio-accent bg-studio-zone'
+                    : 'border-studio-line bg-studio-canvas',
                 )}
               >
-                {frozen && <Snowflake className='size-3' aria-hidden='true' />}
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 shrink-0 rounded-full',
+                    chapterDotStyle[chapter.scriptStatus],
+                  )}
+                  aria-hidden='true'
+                />
+                {frozen && <Snowflake className='size-3 text-studio-mint' aria-hidden='true' />}
                 {t('features.story.chapter', { number: chapter.chapterNumber })}
                 {frozen && <span className='sr-only'>{t('common.status.scriptFrozen')}</span>}
               </Pressable>
@@ -48,7 +61,7 @@ export function ChapterChips({ chapters, ...actions }: Props) {
         })}
       </ul>
       {open && (
-        <div className='rounded-lg border border-studio-line bg-studio-hover px-3'>
+        <div className='rounded border border-studio-line bg-studio-zone px-3'>
           <ChapterRows chapters={[open]} {...actions} />
         </div>
       )}

@@ -1,15 +1,17 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { ChevronRight, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import {
   beatLetter,
   storyService,
   type BeatKind,
   type StoryLinkGraph,
 } from '@/services/story.service';
-import { Alert, Button, Card, CountChip, LinkConnectors, LinkNode, Pressable } from '@/shared/ui';
+import { Alert, Button, CountChip, LinkConnectors, LinkNode, Pressable, ButtonLink } from '@/shared/ui';
 
 const categoryKey: Record<string, string> = {
   Character: 'bible.categories.character',
@@ -114,9 +116,18 @@ function buildLinks(graph: StoryLinkGraph, t: T) {
   return links;
 }
 
-export function LinkBoard({ seriesId }: { seriesId: string }) {
+type LinkFilter = 'all' | 'threads' | 'bible';
+
+export function LinkBoard({
+  seriesId,
+  scriptUrl,
+}: {
+  seriesId: string;
+  scriptUrl?: (chapterId: string) => string;
+}) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null);
+  const [linkFilter, setLinkFilter] = useState<LinkFilter>('all');
   const boardRef = useRef<HTMLDivElement>(null);
   const graph = useQuery({
     queryKey: ['story-link-graph', seriesId],
@@ -127,18 +138,26 @@ export function LinkBoard({ seriesId }: { seriesId: string }) {
     () => (graph.data ? buildLinks(graph.data, t) : new Map<string, Link[]>()),
     [graph.data, t],
   );
-  const selectedLinks: Link[] = (selected && links.get(selected)) || [];
+  const allowLink = (from: string, to: string) => {
+    if (linkFilter === 'threads') return !from.startsWith('be:') && !to.startsWith('be:');
+    if (linkFilter === 'bible') return !from.startsWith('th:') && !to.startsWith('th:');
+    return true;
+  };
+  const selectedLinks: Link[] = useMemo(
+    () => (selected ? (links.get(selected) ?? []).filter((link) => allowLink(selected, link.id)) : []),
+    [selected, links, linkFilter],
+  );
   const edges = useMemo(
     () =>
       selected
-        ? (links.get(selected) ?? []).map((link: Link) => ({
+        ? selectedLinks.map((link: Link) => ({
             from: selected,
             to: link.id,
             label: link.label,
             dashed: link.dashed,
           }))
         : [],
-    [selected, links],
+    [selected, selectedLinks],
   );
   if (graph.isError)
     return (
@@ -154,8 +173,21 @@ export function LinkBoard({ seriesId }: { seriesId: string }) {
           t('features.story.links.loadFailed')}
       </Alert>
     );
-  if (!graph.data) return <Alert announce>{t('common.loading')}</Alert>;
+  if (!graph.data)
+    return (
+      <div role='status' aria-live='polite' className='space-y-3'>
+        <div className='h-6 w-72 animate-pulse rounded border border-studio-line bg-studio-canvas' />
+        <div className='h-64 animate-pulse rounded border border-studio-line bg-studio-canvas' />
+        <span className='sr-only'>{t('common.loading')}</span>
+      </div>
+    );
   const { arcs, chapters, threads, bibleEntries } = graph.data;
+  const sortedArcs = [...arcs].sort((a, b) => a.order - b.order);
+  const chapterById = new Map(chapters.map((c) => [c.id, c]));
+  const assignedChapterIds = new Set(sortedArcs.flatMap((a) => a.chapterIds));
+  const unassignedChapters = [...chapters]
+    .filter((c) => !assignedChapterIds.has(c.id))
+    .sort((a, b) => a.chapterNumber - b.chapterNumber);
   const related = new Set(selectedLinks.map((link) => link.id));
   const names = new Map<string, string>([
     ...arcs.map((a) => [`arc:${a.id}`, a.title] as const),
@@ -172,16 +204,16 @@ export function LinkBoard({ seriesId }: { seriesId: string }) {
           <li key={link.id + link.text}>
             <Pressable
               onClick={() => setSelected(link.id)}
-              className='flex w-full items-center justify-between gap-2 rounded-lg bg-studio-zone px-3 py-2 text-left text-sm text-studio-ink hover:bg-studio-hover'
+              className='flex w-full items-center justify-between gap-2 rounded border border-studio-line bg-studio-zone px-3 py-2 text-left text-xs text-studio-ink transition-colors hover:border-studio-line-strong'
             >
-              {link.text}
-              <ChevronRight className='size-4 shrink-0 text-studio-ink-muted' aria-hidden='true' />
+              <span>{link.text}</span>
+              <ChevronRight className='size-3.5 shrink-0 text-studio-ink-subtle' aria-hidden='true' />
             </Pressable>
           </li>
         ))}
       </ul>
     ) : (
-      <p className='text-sm text-studio-ink-muted'>{t('features.story.links.none')}</p>
+      <p className='text-xs text-studio-ink-subtle'>{t('features.story.links.none')}</p>
     );
   /** Mũi tên lên, xuống đi trong cột; trái, phải sang cột bên ở cùng hàng. */
   const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -214,113 +246,195 @@ export function LinkBoard({ seriesId }: { seriesId: string }) {
     </li>
   );
   const column = (title: string, children: ReactNode) => (
-    <section aria-label={title} className='min-w-0 space-y-2'>
-      <h3 className='text-xs font-semibold uppercase text-studio-ink-muted'>{title}</h3>
+    <section aria-label={title} className='min-w-0 space-y-3'>
+      <h3 className='text-xs font-semibold uppercase tracking-wider text-studio-ink-subtle'>{title}</h3>
       <ul className='space-y-2'>{children}</ul>
     </section>
   );
-  const meta = (text: string) => (
-    <span className='block text-xs text-studio-ink-muted'>{text}</span>
-  );
+  const meta = (text: string) => <span className='block text-xs text-studio-ink-subtle'>{text}</span>;
+  const selectedChapterId = selected?.startsWith('ch:') ? selected.slice(3) : null;
+
   return (
-    <div className='grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]'>
-      <Card padding='md' className='min-w-0 space-y-6'>
-        <div
-          ref={boardRef}
-          onKeyDown={moveFocus}
-          className='relative grid min-w-0 gap-6 md:grid-cols-3 md:gap-10 md:pl-5'
-        >
-          <LinkConnectors containerRef={boardRef} edges={edges} />
-          {column(t('features.story.links.arcsAndChapters'), [
-            ...[...arcs]
-              .sort((a, b) => a.order - b.order)
-              .map((arc) =>
+    <div className='space-y-4'>
+      <div className='flex flex-wrap items-center gap-5 border-b border-studio-line pb-2.5 text-xs'>
+        {(
+          [
+            ['all', 'features.story.links.filterAll'],
+            ['threads', 'features.story.links.filterThreads'],
+            ['bible', 'features.story.links.filterBible'],
+          ] as const
+        ).map(([id, key]) => (
+          <Pressable
+            key={id}
+            type='button'
+            onClick={() => setLinkFilter(id)}
+            className={cn(
+              'font-medium transition-colors',
+              linkFilter === id
+                ? 'text-studio-accent-text underline underline-offset-4'
+                : 'text-studio-ink-subtle hover:text-studio-ink',
+            )}
+          >
+            {t(key)}
+          </Pressable>
+        ))}
+      </div>
+
+      <div className='grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]'>
+        <div className='min-w-0 space-y-6 rounded border border-studio-line bg-studio-canvas p-4'>
+          <div
+            ref={boardRef}
+            onKeyDown={moveFocus}
+            className='relative grid min-w-0 gap-6 md:grid-cols-3 md:gap-10 md:pl-5'
+          >
+            <LinkConnectors containerRef={boardRef} edges={edges} />
+            <section
+              aria-label={t('features.story.links.arcsAndChapters')}
+              className='min-w-0 space-y-4'
+            >
+              <h3 className='text-xs font-semibold uppercase tracking-wider text-studio-ink-subtle'>
+                {t('features.story.links.arcsAndChapters')}
+              </h3>
+              <div className='space-y-4'>
+                {sortedArcs.map((arc) => {
+                  const arcChapters = arc.chapterIds
+                    .flatMap((id) => chapterById.get(id) ?? [])
+                    .sort((a, b) => a.chapterNumber - b.chapterNumber);
+                  return (
+                    <div key={arc.id} className='space-y-1.5'>
+                      <ul className='space-y-1.5'>
+                        {node(
+                          `arc:${arc.id}`,
+                          <>
+                            <strong className='block text-xs font-semibold text-studio-ink'>
+                              {arc.title}
+                            </strong>
+                            {meta(t('features.story.links.arc'))}
+                          </>,
+                        )}
+                        {arcChapters.map((chapter) =>
+                          node(
+                            `ch:${chapter.id}`,
+                            <span className='block text-xs'>
+                              <strong className='font-mono text-studio-ink-subtle mr-1.5'>
+                                {t('features.story.chapter', { number: chapter.chapterNumber })}
+                              </strong>
+                              {chapter.title && (
+                                <span className='font-medium text-studio-ink'>{chapter.title}</span>
+                              )}
+                            </span>,
+                          ),
+                        )}
+                      </ul>
+                    </div>
+                  );
+                })}
+                {unassignedChapters.length > 0 && (
+                  <div className='space-y-1.5 border-t border-studio-line pt-3'>
+                    <p className='text-xs font-medium text-studio-ink-subtle'>
+                      {t('features.story.unassigned')}
+                    </p>
+                    <ul className='space-y-1.5'>
+                      {unassignedChapters.map((chapter) =>
+                        node(
+                          `ch:${chapter.id}`,
+                          <span className='block text-xs'>
+                            <strong className='font-mono text-studio-ink-subtle mr-1.5'>
+                              {t('features.story.chapter', { number: chapter.chapterNumber })}
+                            </strong>
+                            {chapter.title && (
+                              <span className='font-medium text-studio-ink'>{chapter.title}</span>
+                            )}
+                          </span>,
+                        ),
+                      )}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </section>
+            {column(
+              t('features.story.links.threads'),
+              threads.map((thread) =>
                 node(
-                  `arc:${arc.id}`,
+                  `th:${thread.id}`,
                   <>
-                    <strong className='block'>{arc.title}</strong>
-                    {meta(t('features.story.links.arc'))}
-                  </>,
-                ),
-              ),
-            ...[...chapters]
-              .sort((a, b) => a.chapterNumber - b.chapterNumber)
-              .map((chapter) =>
-                node(
-                  `ch:${chapter.id}`,
-                  <>
-                    <strong className='block'>
-                      {t('features.story.chapter', { number: chapter.chapterNumber })}
+                    <strong className='block text-xs font-medium text-studio-ink'>
+                      {thread.title}
                     </strong>
-                    {chapter.title && meta(chapter.title)}
+                    {meta(
+                      `${t(`features.story.threadKind.${thread.kind}`)} · ${t(`features.story.threadStatus.${thread.status}`)}`,
+                    )}
+                    {thread.beats.length > 0 && (
+                      <span className='block font-mono text-xs text-studio-accent-text'>
+                        {[...new Set(thread.beats.map((beat) => beatLetter[beat.beatKind]))].join(
+                          ' · ',
+                        )}
+                      </span>
+                    )}
                   </>,
                 ),
               ),
-          ])}
-          {column(
-            t('features.story.links.threads'),
-            threads.map((thread) =>
-              node(
-                `th:${thread.id}`,
-                <>
-                  <strong className='block'>{thread.title}</strong>
-                  {meta(
-                    `${t(`features.story.threadKind.${thread.kind}`)} · ${t(`features.story.threadStatus.${thread.status}`)}`,
-                  )}
-                  {thread.beats.length > 0 && (
-                    <span className='block font-mono text-xs text-studio-accent-text'>
-                      {[...new Set(thread.beats.map((beat) => beatLetter[beat.beatKind]))].join(
-                        ' · ',
+            )}
+            {column(
+              t('features.story.links.entries'),
+              bibleEntries.map((entry) =>
+                node(
+                  `be:${entry.id}`,
+                  <>
+                    <span className='flex items-center justify-between gap-2'>
+                      <strong className='text-xs font-medium text-studio-ink'>{entry.name}</strong>
+                      {entry.canonStatus === 'CanonLocked' && (
+                        <Lock
+                          className='size-3.5 shrink-0 text-studio-mint'
+                          role='img'
+                          aria-label={t('production.scriptTab.canonReady')}
+                        />
                       )}
                     </span>
-                  )}
-                </>,
-              ),
-            ),
-          )}
-          {column(
-            t('features.story.links.entries'),
-            bibleEntries.map((entry) =>
-              node(
-                `be:${entry.id}`,
-                <>
-                  <span className='flex items-center justify-between gap-2'>
-                    <strong>{entry.name}</strong>
-                    {entry.canonStatus === 'CanonLocked' && (
-                      <Lock
-                        className='size-3.5 shrink-0 text-studio-success'
-                        role='img'
-                        aria-label={t('production.scriptTab.canonReady')}
-                      />
+                    {meta(
+                      categoryKey[entry.category] ? t(categoryKey[entry.category]) : entry.category,
                     )}
-                  </span>
-                  {meta(
-                    categoryKey[entry.category] ? t(categoryKey[entry.category]) : entry.category,
-                  )}
-                </>,
+                  </>,
+                ),
               ),
-            ),
+            )}
+          </div>
+          <div className='flex flex-wrap justify-between gap-2 border-t border-studio-line pt-3 text-xs text-studio-ink-subtle'>
+            <p>{t('features.story.links.keyboard')}</p>
+            <p>{t('features.story.links.lines')}</p>
+          </div>
+        </div>
+        <aside
+          className='min-w-0 space-y-3 rounded border border-studio-line bg-studio-canvas p-4 lg:sticky lg:top-3'
+          aria-live='polite'
+        >
+          {selected ? (
+            <>
+              <h3 className='font-serif text-base font-bold text-studio-ink'>
+                {names.get(selected)}
+              </h3>
+              {selectedChapterId && scriptUrl && (
+                <ButtonLink
+                  to={scriptUrl(selectedChapterId)}
+                  variant='primary'
+                  size='sm'
+                  className='w-full'
+                >
+                  {t('features.story.links.openScript')}
+                </ButtonLink>
+              )}
+              <p className='flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-studio-ink-subtle'>
+                {t('features.story.links.related')}
+                <CountChip>{selectedLinks.length}</CountChip>
+              </p>
+              {list(selectedLinks)}
+            </>
+          ) : (
+            <p className='text-xs text-studio-ink-subtle'>{t('features.story.links.pick')}</p>
           )}
-        </div>
-        <div className='flex flex-wrap justify-between gap-2 border-t border-studio-line pt-3 text-xs text-studio-ink-muted'>
-          <p>{t('features.story.links.keyboard')}</p>
-          <p>{t('features.story.links.lines')}</p>
-        </div>
-      </Card>
-      <Card padding='md' className='min-w-0 space-y-3 lg:sticky lg:top-3' aria-live='polite'>
-        {selected ? (
-          <>
-            <h3 className='text-base font-bold text-studio-ink'>{names.get(selected)}</h3>
-            <p className='flex items-center gap-2 text-xs font-semibold uppercase text-studio-ink-muted'>
-              {t('features.story.links.related')}
-              <CountChip>{selectedLinks.length}</CountChip>
-            </p>
-            {list(selectedLinks)}
-          </>
-        ) : (
-          <p className='text-sm text-studio-ink-muted'>{t('features.story.links.pick')}</p>
-        )}
-      </Card>
+        </aside>
+      </div>
     </div>
   );
 }
