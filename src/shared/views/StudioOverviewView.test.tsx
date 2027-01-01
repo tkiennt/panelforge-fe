@@ -523,6 +523,17 @@ describe('StudioOverviewView Library UX/UI', () => {
     });
   });
 
+  it('TASK-98.12 N10: series tải lỗi thì báo lỗi, không hiện như Studio trống', async () => {
+    vi.spyOn(seriesService, 'fetchSeriesList').mockRejectedValue(new Error('Network Error'));
+    renderWithRouter();
+
+    expect(
+      await screen.findByText(
+        'Chưa tải được thành viên hoặc series của Studio. Danh sách dưới đây có thể thiếu.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('does not call getWorkspaceUsage when current role in workspace is not Producer', async () => {
     const artistWorkspace = {
       ...mockWorkspace,

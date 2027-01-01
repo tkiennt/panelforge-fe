@@ -4696,6 +4696,18 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         localStorage.removeItem('user');
       }
     });
+
+    it('TASK-98.12 N7: lưới việc tải lỗi thì báo lỗi và Thử lại tải lại', async () => {
+      setupTwoPageDesk({ page1Artworks: [] });
+      const gridSpy = vi
+        .spyOn(assignmentService, 'getTaskGrid')
+        .mockRejectedValueOnce(new Error('Network Error'));
+      renderDesk();
+      const alert = await screen.findByTestId('artist-grid-load-error');
+      fireEvent.click(within(alert).getByRole('button'));
+      await waitFor(() => expect(screen.queryByTestId('artist-grid-load-error')).toBeNull());
+      expect(gridSpy.mock.calls.length).toBeGreaterThanOrEqual(2);
+    });
   });
 
   describe('TASK-456.22 — AI sửa panel này trên yêu cầu sửa', () => {

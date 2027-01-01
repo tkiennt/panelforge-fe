@@ -355,6 +355,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [selectedBatchTaskIds, setSelectedBatchTaskIds] = useState<string[]>([]);
   const [isWithdrawingStage, setIsWithdrawingStage] = useState<boolean>(false);
   const [gridTasks, setGridTasks] = useState<StageTaskDto[]>([]);
+  // Lưới việc tải lỗi khác "chưa được giao việc" (TASK-98.12, N7)
+  const [gridLoadFailed, setGridLoadFailed] = useState(false);
+  const [gridReloadKey, setGridReloadKey] = useState(0);
   const [gridLotDeadlines, setGridLotDeadlines] = useState<Record<string, string | null>>({});
   const [gridStages, setGridStages] = useState<
     Array<{ id: string; name: string; allowedRole?: string | null; isEnabled?: boolean }>
@@ -630,7 +633,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     (async () => {
       try {
         if (typeof assignmentService?.getTaskGrid === 'function') {
-          const grid = await assignmentService.getTaskGrid(currentChapterId).catch(() => null);
+          const grid = await assignmentService.getTaskGrid(currentChapterId).catch(() => undefined);
+          if (alive) setGridLoadFailed(grid === undefined);
+          if (grid === undefined) return;
           const fetchedGridTasks = (grid?.tasks ?? []).filter((t) => t.status !== 'Cancelled');
           if (alive) {
             setGridStages(grid?.stages ?? []);
@@ -675,7 +680,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     return () => {
       alive = false;
     };
-  }, [currentChapterId, assignmentIdFromUrl, stageIdFromUrl, artistStages, liveRevision]);
+  }, [
+    currentChapterId,
+    assignmentIdFromUrl,
+    stageIdFromUrl,
+    artistStages,
+    liveRevision,
+    gridReloadKey,
+  ]);
 
   const isFallbackStageId = (id?: string | null): boolean =>
     !id ||
@@ -3634,6 +3646,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       });
     } catch (cropErr) {
       console.warn('Lỗi tải ảnh phác thảo để cắt khung:', cropErr);
+      // Khung đã chia vẫn lưu, chỉ thiếu ảnh cắt: nói rõ thay vì im lặng (TASK-98.12, N7)
+      toast.error(t('artist.deskView.cropFailedTitle'), t('artist.deskView.cropFailedDesc'));
     }
     const oversizedPanels: number[] = [];
     detectedBoxes.forEach((p, idx) => {
@@ -4290,6 +4304,19 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             </Button>
           ) : null}
         </div>
+      )}
+      {gridLoadFailed && (
+        <Alert
+          tone='danger'
+          data-testid='artist-grid-load-error'
+          className='shrink-0 rounded-none border-x-0 border-t-0'
+          title={t('artist.deskView.gridLoadError')}
+          action={
+            <Button size='sm' variant='secondary' onClick={() => setGridReloadKey((k) => k + 1)}>
+              {t('common.retry')}
+            </Button>
+          }
+        />
       )}
       {activeReworkDisplay && !isReworkShownInColumn && (
         <Alert

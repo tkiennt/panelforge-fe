@@ -338,16 +338,20 @@ export const StudioOverviewView: React.FC = () => {
           const [memRes, seriesRes] = await Promise.all([
             cachedFetch(['workspace', cur.id, 'members'], () =>
               workspaceService.getMembers(cur.id),
-            ).catch(() => [] as WorkspaceMemberDto[]),
+            ).catch(() => undefined),
             cachedFetch(SERIES_QUERY_KEYS.all(cur.id), () =>
               seriesService.fetchSeriesList(cur.id),
-            ).catch(() => [] as SeriesDto[]),
+            ).catch(() => undefined),
             ...(knownProducer ? [fetchUsageAndStats(cur.id)] : []),
           ]);
+          // Thành viên hay series tải lỗi không được hiện như Studio trống (TASK-98.12, N10)
+          if (memRes === undefined || seriesRes === undefined) {
+            setLoadError(t('workspace.overviewView.partialLoadError'));
+          }
 
-          const memList = memRes;
+          const memList = memRes ?? ([] as WorkspaceMemberDto[]);
           setMembers(memList);
-          setSeriesList(seriesRes);
+          setSeriesList(seriesRes ?? ([] as SeriesDto[]));
 
           const resolvedWsRole =
             normalizeWorkspaceRole(cur.currentUserRole) ||
