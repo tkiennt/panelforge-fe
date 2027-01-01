@@ -153,15 +153,28 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
     expect(screen.queryByTestId('series-header-edit-basics')).not.toBeInTheDocument();
   });
 
-  it('COL-01: a personal series has no Assign work and no tabs; the sidebar holds its sections', async () => {
+  it('COL-01: a personal series renders the editorial header with personal tabs and edit basics', async () => {
     vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([
       { id: 'ws-1', kind: 'Personal' } as never,
     ]);
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 'ser-1',
+      title: 'Kiếm Sĩ Mưa',
+      canEditBasics: true,
+      genre: 'Shonen Manga',
+      chaptersCount: 3,
+    } as never);
     renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview');
 
-    await waitFor(() => expect(screen.queryByRole('tablist')).not.toBeInTheDocument());
+    expect(await screen.findByRole('heading', { level: 1, name: 'Kiếm Sĩ Mưa' })).toBeVisible();
+    expect(await screen.findByTestId('series-header-tab-bible')).toBeInTheDocument();
+    expect(screen.getByTestId('series-header')).toBeInTheDocument();
+    expect(screen.getByTestId('series-header-edit-basics')).toBeInTheDocument();
     expect(screen.queryByTestId('series-header-work-slots')).not.toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Kiếm Sĩ Mưa' })).toBeInTheDocument();
+    expect(screen.getByTestId('series-header-tab-overview')).toBeInTheDocument();
+    expect(screen.getByTestId('series-header-tab-story')).toBeInTheDocument();
+    expect(screen.queryByTestId('series-header-tab-script-pool')).not.toBeInTheDocument();
+    expect(screen.getByTestId('overview-body')).toBeInTheDocument();
   });
 
   it('COL-07: shows the origin author on a CoProduced series', async () => {
@@ -204,34 +217,5 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
       'title',
       'Xưởng Gió · Nguyên tác: Minh Anh · Hành động · Đọc phải sang trái · 12 chương',
     );
-  });
-
-  it('COL-19: a personal series header shows no reading direction', async () => {
-    vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([
-      { id: 'ws-1', kind: 'Personal' } as never,
-    ]);
-    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
-      id: 'ser-1',
-      title: 'Kiếm Sĩ Mưa',
-      readerLayout: 'Paged',
-      readingDirection: 'RightToLeft',
-      chaptersCount: 3,
-    } as never);
-    renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview');
-
-    expect(await screen.findByText('3 chương')).toBeInTheDocument();
-    expect(screen.queryByText(/Đọc phải sang trái/)).not.toBeInTheDocument();
-  });
-
-  it('keeps the Series eyebrow on a personal series header', async () => {
-    vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([
-      { id: 'ws-1', kind: 'Personal' } as never,
-    ]);
-    renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview');
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Kiếm Sĩ Mưa' })).toBeVisible();
-    expect(within(screen.getByTestId('series-header')).getByText('Series')).toBeInTheDocument();
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('series-header-work-slots')).not.toBeInTheDocument();
   });
 });

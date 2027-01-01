@@ -6,16 +6,17 @@ import {
   type SeriesCollaborationStatus,
 } from '@/services/seriesCollaboration.service';
 import { buildSeriesOverviewUrl } from '@/app/routePaths';
-import { Alert, Badge, Button, ButtonLink, Panel, type SurfaceTone } from '@/shared/ui';
+import { cn } from '@/lib/utils';
+import { Alert, Button, ButtonLink, Panel } from '@/shared/ui';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ProposeCollaborationDialog } from './ProposeCollaborationDialog';
 import { MY_COLLABORATIONS_KEY, useMyCollaborations } from './useMyCollaborations';
 
-const STATUS_TONE: Record<SeriesCollaborationStatus, SurfaceTone> = {
-  Pending: 'warning',
-  Active: 'success',
-  Declined: 'danger',
-  Withdrawn: 'neutral',
+const STATUS_STYLE: Record<SeriesCollaborationStatus, { text: string; dot: string }> = {
+  Pending: { text: 'text-studio-amber', dot: 'bg-studio-amber' },
+  Active: { text: 'text-studio-mint', dot: 'bg-studio-mint' },
+  Declined: { text: 'text-studio-danger', dot: 'bg-studio-danger' },
+  Withdrawn: { text: 'text-studio-ink-muted', dot: 'bg-studio-line-control' },
 };
 
 /** COL-05, COL-06: đề nghị hợp tác của một nguyên tác; đề nghị mới khi chưa có đề nghị chờ hay hợp tác. */
@@ -75,9 +76,18 @@ export const MyCollaborationsPanel: React.FC<{
                 {t('workspace.collab.mine.to', { studio: c.studioName })}
               </p>
               <div className='flex items-center gap-2'>
-                <Badge tone={STATUS_TONE[c.status]} size='sm'>
-                  {t(`workspace.collab.status.${c.status}`)}
-                </Badge>
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap',
+                    STATUS_STYLE[c.status].text,
+                  )}
+                >
+                  <span
+                    className={cn('h-1.5 w-1.5 shrink-0 rounded-full', STATUS_STYLE[c.status].dot)}
+                    aria-hidden='true'
+                  />
+                  <span>{t(`workspace.collab.status.${c.status}`)}</span>
+                </span>
                 {c.status === 'Pending' && (
                   <Button
                     variant='ghost'

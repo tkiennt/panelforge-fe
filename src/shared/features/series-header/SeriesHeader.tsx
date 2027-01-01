@@ -10,8 +10,8 @@ import {
   isVerticalScroll,
   toReadingDirection,
 } from '@/shared/features/chapter-reader/readingDirection';
-import { buildSeriesPath } from '@/app/routePaths';
-import { Badge, Button, PageHeader, Tabs } from '@/shared/ui';
+import { buildBibleUrl, buildSeriesPath } from '@/app/routePaths';
+import { Badge, Button, Pressable } from '@/shared/ui';
 import {
   SeriesWorkSlotsDialog,
   countSlotHolders,
@@ -29,10 +29,11 @@ const SCRIPT_POOL_ROLES = new Set(['PRODUCER', 'WRITER', 'EDITOR']);
 export const seriesHeaderTabs = (role: string): SeriesHeaderTab[] =>
   SCRIPT_POOL_ROLES.has(role) ? ['overview', 'script-pool', 'story'] : ['overview', 'story'];
 
-const TAB_LABEL_KEY: Record<SeriesHeaderTab, string> = {
+const TAB_LABEL_KEY: Record<SeriesHeaderTab | 'bible', string> = {
   overview: 'navigation.seriesHeader.tabs.overview',
   'script-pool': 'navigation.seriesHeader.tabs.scriptPool',
   story: 'navigation.seriesHeader.tabs.story',
+  bible: 'navigation.seriesHeader.tabs.bible',
 };
 
 /**
@@ -68,6 +69,9 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
       ? workspaces?.find((ws) => ws.id === workspaceId)?.name
       : undefined;
   const tabs = seriesHeaderTabs(role);
+  const displayTabs: (SeriesHeaderTab | 'bible')[] = isPersonal
+    ? ['overview', 'story', 'bible']
+    : tabs;
   const { data: pool } = useQuery({
     queryKey: ['script-pool', seriesId],
     queryFn: () => scriptPoolService.get(seriesId),
@@ -76,7 +80,11 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
   const poolCount = pool?.chapters.length ?? 0;
   // COL-16: Producer sửa ở Tổng quan studio; Writer có `canEditBasics` sửa tên, mô tả, bìa ở đây.
   const canEditBasics = Boolean(series?.canEditBasics) && role !== 'PRODUCER';
-  const activeTab = tabs.find((tab) => pathname === buildSeriesPath(workspaceId, seriesId, tab));
+  const getTabPath = (tab: SeriesHeaderTab | 'bible') =>
+    tab === 'bible'
+      ? buildBibleUrl(workspaceId, seriesId)
+      : buildSeriesPath(workspaceId, seriesId, tab);
+  const activeTab = displayTabs.find((tab) => pathname === getTabPath(tab));
 
   const setCrewOpen = (open: boolean) =>
     setSearch(
@@ -183,63 +191,92 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
     </>
   );
 
+  const ownershipStyle = isPersonal
+    ? {
+        label: t('navigation.seriesHeader.ownership.personal'),
+        text: 'text-studio-ink-subtle',
+        dot: 'bg-studio-line-control',
+      }
+    : series?.ownershipMode === 'CoProduced'
+      ? {
+          label: t('navigation.seriesHeader.ownership.coProduced'),
+          text: 'text-studio-accent-text',
+          dot: 'bg-studio-accent',
+        }
+      : {
+          label: t('navigation.seriesHeader.ownership.studioOwned'),
+          text: 'text-studio-ink-muted',
+          dot: 'bg-studio-ink-muted',
+        };
+
   return (
     <>
-      <div
-        className={cn('px-7 pt-5 max-md:px-4 max-md:pt-4', !isPersonal && 'lg:pt-3')}
-        data-testid='series-header'
-      >
-        {isPersonal ? (
-          <PageHeader
-            titleInTopbar
-            title={series?.title ?? ''}
-            eyebrow={t('navigation.seriesHeader.eyebrow')}
-            description={metaItems.length > 0 ? metaContent : undefined}
-            actions={<div className='flex flex-wrap items-center gap-2'>{actionButtons}</div>}
-          />
-        ) : (
-          /* Series riêng: Tổng quan, Cốt truyện, Bible đều nằm ở sidebar (spec V3 §13). */
-          <div className='relative lg:flex lg:items-center lg:gap-4 lg:border-b lg:border-studio-line-soft'>
-            <div className='flex flex-col gap-3 border-b border-head-line pb-4 pt-1 sm:flex-row sm:items-center sm:justify-between v3:border-studio-ink v3:sm:items-end lg:contents'>
-              <div className='min-w-0 lg:contents'>
-                <PageHeader
-                  titleInTopbar
-                  accentRule={false}
-                  title={series?.title ?? ''}
-                  className='border-b-0 p-0 lg:sr-only'
-                />
-                {metaItems.length > 0 && (
-                  <p
-                    title={metaText}
-                    className='mt-1 text-sm text-studio-ink-muted lg:order-2 lg:mt-0 lg:ml-auto lg:min-w-0 lg:truncate lg:text-xs'
-                  >
-                    {metaContent}
-                  </p>
-                )}
-              </div>
-              <div
+      <div className='px-7 pt-5 max-md:px-4 max-md:pt-4' data-testid='series-header'>
+        <div className='flex flex-col justify-between gap-4 border-b border-studio-line pb-5 md:flex-row md:items-end'>
+          <div className='min-w-0 flex-1'>
+            <div className='mb-1 flex flex-wrap items-center gap-2 text-xs'>
+              <span
                 className={cn(
-                  'flex shrink-0 flex-wrap items-center gap-2 lg:order-3 lg:flex-nowrap',
-                  metaItems.length === 0 && 'lg:ml-auto',
+                  'inline-flex items-center gap-1.5 font-medium whitespace-nowrap',
+                  ownershipStyle.text,
                 )}
               >
-                {actionButtons}
-              </div>
+                <span
+                  className={cn('h-1.5 w-1.5 shrink-0 rounded-full', ownershipStyle.dot)}
+                  aria-hidden='true'
+                />
+                {ownershipStyle.label}
+              </span>
+              {metaItems.length > 0 && (
+                <>
+                  <span className='text-studio-ink-faint' aria-hidden='true'>
+                    ·
+                  </span>
+                  <p title={metaText} className='min-w-0 text-xs text-studio-ink-subtle'>
+                    {metaContent}
+                  </p>
+                </>
+              )}
             </div>
-            <Tabs
-              className='mt-3 lg:order-1 lg:mt-0 lg:-mb-px lg:self-end lg:shrink-0 lg:border-b-0'
-              aria-label={t('navigation.seriesHeader.tabsLabel')}
-              value={activeTab ?? 'overview'}
-              onChange={(tab) => navigate(buildSeriesPath(workspaceId, seriesId, tab))}
-              items={tabs.map((tab) => ({
-                id: tab,
-                label: t(TAB_LABEL_KEY[tab]),
-                count: tab === 'script-pool' && poolCount > 0 ? poolCount : undefined,
-                testId: `series-header-tab-${tab}`,
-              }))}
-            />
+            <h1 className='font-serif text-2xl font-bold text-studio-ink'>{series?.title ?? ''}</h1>
+            {series?.synopsis && (
+              <p className='mt-1 max-w-2xl text-sm text-studio-ink-muted'>{series.synopsis}</p>
+            )}
           </div>
-        )}
+          {(canEditBasics || canAssignWork) && (
+            <div className='flex shrink-0 flex-wrap items-center gap-2'>{actionButtons}</div>
+          )}
+        </div>
+        <div
+          role='tablist'
+          aria-label={t('navigation.seriesHeader.tabsLabel')}
+          className='mt-1 flex items-center gap-7 overflow-x-auto border-b border-studio-line'
+        >
+          {displayTabs.map((tab) => {
+            const selected = (activeTab ?? 'overview') === tab;
+            return (
+              <Pressable
+                key={tab}
+                type='button'
+                role='tab'
+                aria-selected={selected}
+                data-testid={`series-header-tab-${tab}`}
+                onClick={() => navigate(getTabPath(tab))}
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1.5 border-b-2 py-3 text-sm font-medium whitespace-nowrap transition-colors',
+                  selected
+                    ? 'border-studio-accent text-studio-ink'
+                    : 'border-transparent text-studio-ink-subtle hover:text-studio-ink',
+                )}
+              >
+                <span>{t(TAB_LABEL_KEY[tab])}</span>
+                {tab === 'script-pool' && poolCount > 0 && (
+                  <span className='font-mono text-xs text-studio-ink-subtle'>{poolCount}</span>
+                )}
+              </Pressable>
+            );
+          })}
+        </div>
       </div>
       <Outlet />
       {series && editOpen && (

@@ -72,7 +72,7 @@ const SampleReaderDialog: React.FC<{
     >
       <div className='grid h-full min-h-0 grid-cols-[240px_minmax(0,1fr)] gap-6'>
         <nav
-          aria-label={t('workspace.collab.propose.samples')}
+          aria-label={t('workspace.collab.inbox.readSamples')}
           className='min-h-0 space-y-1 overflow-y-auto border-r border-studio-line p-1 pr-4'
         >
           {samples.map((s, i) => (
@@ -322,7 +322,6 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
                 t('workspace.collab.inbox.willCreate', { title: accepting.seriesTitle }),
                 t('workspace.collab.inbox.willImportChapters', {
                   count: accepting.importChapterCount ?? 0,
-                  samples: accepting.samples.length,
                 }),
                 t('workspace.collab.inbox.willImportBible', {
                   count: accepting.importBibleEntryCount ?? 0,

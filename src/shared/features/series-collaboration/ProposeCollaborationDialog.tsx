@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
-import { allChaptersQueryKey, fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import {
   CollaborationRequestError,
   seriesCollaborationService,
@@ -36,7 +34,6 @@ export const ProposeCollaborationDialog: React.FC<{
   const toast = useToast();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
-  const [sampleIds, setSampleIds] = useState<string[]>([]);
   const [message, setMessage] = useState('');
   const [terms, setTerms] = useState(false);
   const [studios, setStudios] = useState<StudioChoice[]>([]);
@@ -44,27 +41,15 @@ export const ProposeCollaborationDialog: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
-  const { data: chapters } = useQuery({
-    queryKey: allChaptersQueryKey(seriesId),
-    queryFn: () => fetchAllChapters(seriesId),
-    enabled: isOpen && Boolean(seriesId),
-  });
-  const chapterList = [...(chapters ?? [])].sort((a, b) => a.chapterNumber - b.chapterNumber);
-
   // Điều còn thiếu đầu tiên, theo thứ tự trên form.
   const missing =
     email.trim() === ''
       ? 'needEmail'
       : studios.length > 0 && !studioId
         ? 'needStudio'
-        : sampleIds.length === 0
-          ? 'needSample'
-          : !terms
-            ? 'needTerms'
-            : null;
-
-  const toggleSample = (id: string) =>
-    setSampleIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+        : !terms
+          ? 'needTerms'
+          : null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,7 +59,6 @@ export const ProposeCollaborationDialog: React.FC<{
     try {
       await seriesCollaborationService.propose(seriesId, {
         producerEmail: email.trim(),
-        sampleChapterIds: sampleIds,
         termsAccepted: terms,
         message: message.trim() || undefined,
         studioWorkspaceId: studioId || undefined,
@@ -159,42 +143,6 @@ export const ProposeCollaborationDialog: React.FC<{
             </Select>
           </Field>
         )}
-        <fieldset className='space-y-1.5'>
-          <legend className='text-xs font-semibold text-studio-ink'>
-            {t('workspace.collab.propose.samples')}
-          </legend>
-          {chapterList.length === 0 ? (
-            <p className='text-xs text-studio-ink-subtle'>
-              {t('workspace.collab.propose.noChapters')}
-            </p>
-          ) : (
-            <div className='divide-y divide-studio-line overflow-hidden rounded-xl border border-studio-line'>
-              {chapterList.map((ch) => {
-                const checked = sampleIds.includes(ch.id);
-                return (
-                  <label
-                    key={ch.id}
-                    className={cn(
-                      'flex cursor-pointer items-center gap-2.5 px-3 py-2.5 text-sm hover:bg-studio-hover',
-                      checked ? 'text-studio-ink' : 'text-studio-ink-muted',
-                    )}
-                  >
-                    <Input
-                      type='checkbox'
-                      className='size-4 min-h-0 w-4 shrink-0 p-0 accent-[var(--studio-action)]'
-                      checked={checked}
-                      onChange={() => toggleSample(ch.id)}
-                      data-testid={`propose-sample-${ch.chapterNumber}`}
-                    />
-                    {t('workspace.collab.chapterLabel', { n: ch.chapterNumber })}
-                    {ch.title ? ` · ${ch.title}` : ''}
-                  </label>
-                );
-              })}
-            </div>
-          )}
-          <p className='text-xs text-studio-ink-muted'>{t('workspace.collab.propose.desc')}</p>
-        </fieldset>
         <Field label={t('workspace.collab.propose.message')}>
           <Textarea
             rows={3}

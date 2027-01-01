@@ -36,7 +36,6 @@ export interface SeriesCollaborationDto {
 
 export interface ProposeCollaborationRequest {
   producerEmail: string;
-  sampleChapterIds: string[];
   termsAccepted: boolean;
   message?: string;
   studioWorkspaceId?: string;

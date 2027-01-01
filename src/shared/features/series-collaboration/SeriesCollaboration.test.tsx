@@ -5,7 +5,6 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { I18nProvider } from '@/lib/i18n';
-import { chapterService } from '@/services/chapter.service';
 import {
   CollaborationRequestError,
   seriesCollaborationService,
@@ -14,11 +13,6 @@ import {
 import { ProposeCollaborationDialog } from './ProposeCollaborationDialog';
 import { MyCollaborationsPanel } from './MyCollaborationsPanel';
 import { CollaborationInboxPanel } from './CollaborationInboxPanel';
-
-vi.mock('@/services/chapter.service', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/services/chapter.service')>();
-  return { ...actual, chapterService: { getChaptersBySeries: vi.fn() } };
-});
 
 vi.mock('@/services/seriesCollaboration.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/seriesCollaboration.service')>();
@@ -70,19 +64,12 @@ beforeEach(() => {
 });
 
 describe('ProposeCollaborationDialog (COL-05, COL-09)', () => {
-  beforeEach(() => {
-    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
-      items: [{ id: 'ch-1', chapterNumber: 1, title: 'Bến đò' }],
-    } as never);
-  });
-
   it('keeps Send disabled until the terms box is ticked, then sends termsAccepted', async () => {
     const user = userEvent.setup();
     vi.mocked(seriesCollaborationService.propose).mockResolvedValue(proposal);
     wrap(<ProposeCollaborationDialog isOpen onClose={vi.fn()} seriesId='src-1' />);
 
     await user.type(screen.getByTestId('propose-collaboration-email'), 'producer@panelforge.com');
-    await user.click(await screen.findByTestId('propose-sample-1'));
     const submit = () => screen.getByTestId('propose-collaboration-submit');
     expect(submit()).toBeDisabled();
     expect(submit()).toHaveAccessibleDescription('Tick xác nhận để gửi');
@@ -94,7 +81,6 @@ describe('ProposeCollaborationDialog (COL-05, COL-09)', () => {
     await waitFor(() =>
       expect(seriesCollaborationService.propose).toHaveBeenCalledWith('src-1', {
         producerEmail: 'producer@panelforge.com',
-        sampleChapterIds: ['ch-1'],
         termsAccepted: true,
         message: undefined,
         studioWorkspaceId: undefined,
@@ -113,7 +99,6 @@ describe('ProposeCollaborationDialog (COL-05, COL-09)', () => {
     wrap(<ProposeCollaborationDialog isOpen onClose={vi.fn()} seriesId='src-1' />);
 
     await user.type(screen.getByTestId('propose-collaboration-email'), 'p@x.com');
-    await user.click(await screen.findByTestId('propose-sample-1'));
     await user.click(screen.getByTestId('propose-collaboration-terms'));
     await user.click(screen.getByTestId('propose-collaboration-submit'));
 
@@ -147,7 +132,7 @@ describe('CollaborationInboxPanel (COL-05 Studio side)', () => {
     await user.click(await screen.findByTestId('collaboration-accept'));
     expect(seriesCollaborationService.accept).not.toHaveBeenCalled();
     const dialog = screen.getByTestId('collaboration-accept-dialog');
-    expect(dialog).toHaveTextContent('Nhập 7 chương có kịch bản, trong đó 1 chương mẫu');
+    expect(dialog).toHaveTextContent('Nhập 7 chương có kịch bản');
     expect(dialog).toHaveTextContent('3 mục Bible');
     const confirm = within(dialog).getByTestId('collaboration-accept-confirm');
     expect(confirm).toBeDisabled();

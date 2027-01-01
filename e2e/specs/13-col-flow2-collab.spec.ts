@@ -83,10 +83,9 @@ async function withRole<T>(browser: Browser, who: Role, fn: (p: Page) => Promise
     await ctx.close();
   }
 }
-async function propose(page: Page, sourceId: string, sampleIds: string[]) {
+async function propose(page: Page, sourceId: string) {
   const body = {
     producerEmail: 'producer@panelforge.com',
-    sampleChapterIds: sampleIds,
     termsAccepted: true,
   };
   let res = await call(page, 'post', `/series/${sourceId}/collaborations`, body);
@@ -155,11 +154,11 @@ test('0. A new Writer signs up, picks "Viết truyện ngay", creates the first 
       { kind: 'Action', text: `Cảnh mở đầu (${key}).` },
       { kind: 'Action', text: 'Một con đò cập bến.' },
     ]);
-    ids.collab[key] = await propose(page, ids.sources[key], [ch]);
+    ids.collab[key] = await propose(page, ids.sources[key]);
   }
 });
 
-test('1. Writer proposes the series to producer@panelforge.com (terms + 2 sample chapters)', async ({
+test('1. Writer proposes the series to producer@panelforge.com (terms, full series)', async ({
   page,
 }) => {
   await login(page, 'writer');
@@ -167,9 +166,7 @@ test('1. Writer proposes the series to producer@panelforge.com (terms + 2 sample
   await page.getByTestId('series-propose').click();
   const dialog = page.getByTestId('propose-collaboration-dialog');
   await dialog.getByTestId('propose-collaboration-email').fill('producer@panelforge.com');
-  await dialog.getByTestId('propose-sample-1').check();
-  await dialog.getByTestId('propose-sample-2').check();
-  await dialog.getByRole('textbox').last().fill('Mong Studio đọc thử hai chương đầu.');
+  await dialog.getByRole('textbox').last().fill('Mong Studio đọc thử toàn bộ kịch bản.');
   await expect(dialog.getByTestId('propose-collaboration-submit')).toBeDisabled(); // COL-09
   await dialog.getByTestId('propose-collaboration-terms').check();
   await shotN(page, '01-propose-form');
