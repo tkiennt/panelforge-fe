@@ -12,7 +12,7 @@ import {
   Pencil,
   Plus,
 } from 'lucide-react';
-import { buildScriptEditorUrl } from '@/app/routePaths';
+import { buildBibleUrl, buildScriptEditorUrl } from '@/app/routePaths';
 import { CreateChapterModal } from '@/shared/features/script-list/CreateChapterModal';
 import { useCreateChapterInArcs } from '@/shared/features/script-list/useCreateChapterInArcs';
 import { useTranslation } from '@/lib/i18n';
@@ -211,6 +211,7 @@ function Outline({
                 ? (id) => buildScriptEditorUrl(workspaceId, seriesId, { chapterId: id })
                 : undefined
             }
+            bibleUrl={(id) => buildBibleUrl(workspaceId, seriesId, { entityId: id })}
           />
         </div>
       </div>

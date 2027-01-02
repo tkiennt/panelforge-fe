@@ -91,7 +91,14 @@
       "plannedIn": "Trả dự kiến ở {chapter}",
       "plannedOf": "Chương trả dự kiến của tuyến {title}",
       "related": "Liên quan",
-      "pick": "Chọn một nút trên bảng để xem mọi mục nối với nó."
+      "pick": "Chọn một nút trên bảng để xem mọi mục nối với nó.",
+      "legend": "Màu của tuyến",
+      "beats": "Dấu mốc",
+      "threadsHere": "Tuyến đi qua",
+      "appearsInChapters": "Xuất hiện ở chương",
+      "chapters": "Chương",
+      "chapterRange": "Chương {from} đến {to}",
+      "openEntry": "Mở mục Bible"
     },
     "timeline": {
       "tab": "Dòng thời gian",

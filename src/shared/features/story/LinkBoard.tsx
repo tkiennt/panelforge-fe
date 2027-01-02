@@ -37,6 +37,12 @@ const threadHues = [
   { bar: 'border-l-studio-chart-12', dot: 'bg-studio-chart-12', stroke: 'stroke-studio-chart-12' },
 ] as const;
 
+const arcStatusKey: Record<string, string> = {
+  Planned: 'features.story.planned',
+  Active: 'common.status.active',
+  Closed: 'features.story.closed',
+};
+
 type T = ReturnType<typeof useTranslation>['t'];
 interface Link {
   id: string;
@@ -136,9 +142,11 @@ type LinkFilter = 'all' | 'threads' | 'bible';
 export function LinkBoard({
   seriesId,
   scriptUrl,
+  bibleUrl,
 }: {
   seriesId: string;
   scriptUrl?: (chapterId: string) => string;
+  bibleUrl?: (entryId: string) => string;
 }) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null);
@@ -251,6 +259,185 @@ export function LinkBoard({
   const entryGroups = new Map<string, typeof bibleEntries>();
   for (const entry of bibleEntries)
     entryGroups.set(entry.category, [...(entryGroups.get(entry.category) ?? []), entry]);
+  const chapterName = (id: string) => names.get(`ch:${id}`) ?? '';
+  const beatsIn = (th: (typeof threads)[number], chapterId: string) =>
+    th.beats
+      .filter((beat) => beat.chapterId === chapterId)
+      .map((beat) => t(`features.story.beat.${beat.beatKind}`))
+      .join(', ');
+  const group = (title: string, rows: ReactNode[]) => (
+    <section className='space-y-1.5'>
+      <h4 className='text-xs font-semibold text-studio-ink'>{title}</h4>
+      {rows.length ? (
+        <ul className='space-y-0.5'>{rows}</ul>
+      ) : (
+        <p className='text-xs text-studio-ink-subtle'>{t('features.story.links.none')}</p>
+      )}
+    </section>
+  );
+  const pickRow = (id: string, content: ReactNode, note?: string) => (
+    <li key={id}>
+      <Pressable
+        onClick={() => setSelected(id)}
+        className='flex w-full items-start gap-2 rounded px-1.5 py-1 text-left text-xs text-studio-ink hover:bg-studio-hover'
+      >
+        {content}
+        {note && <span className='ml-auto shrink-0 text-studio-ink-subtle'>{note}</span>}
+      </Pressable>
+    </li>
+  );
+  const threadRow = (id: string, note?: string) =>
+    pickRow(
+      `th:${id}`,
+      <>
+        <span
+          aria-hidden='true'
+          className={cn('mt-1 size-2.5 shrink-0 rounded-full', hueOf.get(id)?.dot)}
+        />
+        <span className='min-w-0 font-medium'>{names.get(`th:${id}`)}</span>
+      </>,
+      note,
+    );
+  const plainRow = (id: string, note?: string) =>
+    pickRow(id, <span className='min-w-0 font-medium'>{names.get(id)}</span>, note);
+  const chapterRow = (id: string, note?: string) => {
+    const title = chapterById.get(id)?.title;
+    return pickRow(
+      `ch:${id}`,
+      <span className='min-w-0'>
+        <span className='text-studio-ink-subtle'>{chapterName(id)}</span>
+        {title && <span className='ml-1.5 font-medium'>{title}</span>}
+      </span>,
+      note,
+    );
+  };
+  const byNumber = (ids: Iterable<string>) =>
+    [...new Set(ids)]
+      .filter((id) => chapterById.has(id))
+      .sort((a, b) => chapterById.get(a)!.chapterNumber - chapterById.get(b)!.chapterNumber);
+  const entryName = (e: (typeof bibleEntries)[number]) =>
+    categoryKey[e.category] ? t(categoryKey[e.category]) : e.category;
+  const subtitle = (id: string) => {
+    const key = id.slice(3);
+    if (id.startsWith('th:')) {
+      const th = threads.find((x) => x.id === key);
+      if (!th) return '';
+      return [
+        t(`features.story.threadKind.${th.kind}`),
+        t(`features.story.threadStatus.${th.status}`),
+        th.plannedPayoffChapter != null &&
+          t('features.story.threads.plannedPayoffAt', { number: th.plannedPayoffChapter }),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    }
+    if (id.startsWith('arc:')) {
+      const arc = arcs.find((x) => `arc:${x.id}` === id);
+      const ids = byNumber(arc?.chapterIds ?? []);
+      return [
+        arc && t(arcStatusKey[arc.status] ?? arc.status),
+        ids.length > 0 &&
+          t('features.story.links.chapterRange', {
+            from: chapterById.get(ids[0])!.chapterNumber,
+            to: chapterById.get(ids[ids.length - 1])!.chapterNumber,
+          }),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    }
+    if (id.startsWith('ch:')) {
+      const chapter = chapterById.get(key);
+      return chapter?.title ?? '';
+    }
+    const entry = bibleEntries.find((x) => x.id === key);
+    return entry ? entryName(entry) : '';
+  };
+  const details = (id: string) => {
+    const key = id.slice(3);
+    if (id.startsWith('th:')) {
+      const th = threads.find((x) => x.id === key);
+      if (!th) return null;
+      return (
+        <>
+          {group(
+            t('features.story.links.beats'),
+            byNumber(th.beats.map((beat) => beat.chapterId)).map((chapterId) =>
+              chapterRow(chapterId, beatsIn(th, chapterId)),
+            ),
+          )}
+          {group(
+            t('features.story.links.entries'),
+            th.bibleEntryIds.flatMap((entryId) =>
+              names.has(`be:${entryId}`) ? [plainRow(`be:${entryId}`)] : [],
+            ),
+          )}
+        </>
+      );
+    }
+    if (id.startsWith('ch:')) {
+      const chapter = chapterById.get(key);
+      return (
+        <>
+          {group(
+            t('features.story.links.arc'),
+            (chapter?.arcIds ?? []).flatMap((arcId) =>
+              names.has(`arc:${arcId}`) ? [plainRow(`arc:${arcId}`)] : [],
+            ),
+          )}
+          {group(
+            t('features.story.links.threadsHere'),
+            threads
+              .filter((th) => th.beats.some((beat) => beat.chapterId === key))
+              .map((th) => threadRow(th.id, beatsIn(th, key))),
+          )}
+          {group(
+            t('features.story.links.entries'),
+            bibleEntries
+              .filter((e) => e.chapterIds.includes(key))
+              .map((e) => plainRow(`be:${e.id}`, entryName(e))),
+          )}
+        </>
+      );
+    }
+    if (id.startsWith('be:')) {
+      const entry = bibleEntries.find((x) => x.id === key);
+      if (!entry) return null;
+      return (
+        <>
+          {entry.canonStatus === 'CanonLocked' && (
+            <p className='flex items-center gap-1.5 text-xs font-medium text-studio-mint'>
+              <Lock className='size-3.5' aria-hidden='true' />
+              {t('production.scriptTab.canonReady')}
+            </p>
+          )}
+          {group(
+            t('features.story.links.threads'),
+            threads.filter((th) => th.bibleEntryIds.includes(key)).map((th) => threadRow(th.id)),
+          )}
+          {group(
+            t('features.story.links.appearsInChapters'),
+            byNumber(entry.chapterIds).map((chapterId) => chapterRow(chapterId)),
+          )}
+        </>
+      );
+    }
+    const arc = arcs.find((x) => `arc:${x.id}` === id);
+    const arcChapterIds = new Set(arc?.chapterIds ?? []);
+    return (
+      <>
+        {group(
+          t('features.story.links.chapters'),
+          byNumber(arc?.chapterIds ?? []).map((chapterId) => chapterRow(chapterId)),
+        )}
+        {group(
+          t('features.story.links.threadsHere'),
+          threads
+            .filter((th) => th.beats.some((beat) => arcChapterIds.has(beat.chapterId)))
+            .map((th) => threadRow(th.id, t(`features.story.threadStatus.${th.status}`))),
+        )}
+      </>
+    );
+  };
   const list = (items: Link[]) =>
     items.length ? (
       <ul className='space-y-1.5'>
@@ -490,13 +677,15 @@ export function LinkBoard({
             <p>{t('features.story.links.lines')}</p>
           </div>
         </div>
-        <aside
-          className='min-w-0 space-y-3 rounded border border-studio-line bg-studio-canvas p-4 lg:sticky lg:top-3'
-          aria-live='polite'
-        >
+        <aside className='min-w-0 space-y-4 rounded border border-studio-line bg-studio-canvas p-4 lg:sticky lg:top-3'>
           {selected ? (
             <>
-              <h3 className='text-base font-bold text-studio-ink'>{names.get(selected)}</h3>
+              <div aria-live='polite' className='space-y-0.5'>
+                <h3 className='text-base font-bold text-studio-ink'>{names.get(selected)}</h3>
+                {subtitle(selected) && (
+                  <p className='text-xs text-studio-ink-subtle'>{subtitle(selected)}</p>
+                )}
+              </div>
               {selectedChapterId && scriptUrl && (
                 <ButtonLink
                   to={scriptUrl(selectedChapterId)}
@@ -507,6 +696,17 @@ export function LinkBoard({
                   {t('features.story.links.openScript')}
                 </ButtonLink>
               )}
+              {selected.startsWith('be:') && bibleUrl && (
+                <ButtonLink
+                  to={bibleUrl(selected.slice(3))}
+                  variant='primary'
+                  size='sm'
+                  className='w-full'
+                >
+                  {t('features.story.links.openEntry')}
+                </ButtonLink>
+              )}
+              {details(selected)}
               {/* Sơ đồ đã tô sáng các mục liên quan; danh sách chỉ còn cho trình đọc màn hình. */}
               <div className='sr-only'>
                 <p>{t('features.story.links.related')}</p>
@@ -514,7 +714,16 @@ export function LinkBoard({
               </div>
             </>
           ) : (
-            <p className='text-xs text-studio-ink-subtle'>{t('features.story.links.pick')}</p>
+            <>
+              <p className='text-xs text-studio-ink-subtle'>{t('features.story.links.pick')}</p>
+              {threads.length > 0 &&
+                group(
+                  t('features.story.links.legend'),
+                  threads.map((th) =>
+                    threadRow(th.id, t(`features.story.threadStatus.${th.status}`)),
+                  ),
+                )}
+            </>
           )}
         </aside>
       </div>

@@ -91,7 +91,14 @@
       "plannedIn": "Payoff planned in {chapter}",
       "plannedOf": "Planned payoff chapter of {title}",
       "related": "Related",
-      "pick": "Select a node on the board to list everything linked to it."
+      "pick": "Select a node on the board to list everything linked to it.",
+      "legend": "Thread colours",
+      "beats": "Beats",
+      "threadsHere": "Threads here",
+      "appearsInChapters": "Appears in",
+      "chapters": "Chapters",
+      "chapterRange": "Chapters {from} to {to}",
+      "openEntry": "Open Bible entry"
     },
     "timeline": {
       "tab": "Timeline",

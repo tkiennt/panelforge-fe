@@ -77,7 +77,14 @@ function show(role: string) {
     </QueryClientProvider>,
   );
 }
-const node = (name: RegExp) => screen.getByRole('button', { name });
+/** A node of the board itself, not a row of the side panel with the same name. */
+const node = (name: RegExp) => {
+  const found = screen
+    .getAllByRole('button', { name })
+    .filter((el) => el.hasAttribute('data-link-node'));
+  expect(found).toHaveLength(1);
+  return found[0];
+};
 
 describe('Story link board', () => {
   beforeEach(() => {
