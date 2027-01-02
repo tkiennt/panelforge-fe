@@ -699,10 +699,12 @@ export function LinkBoard({
                         `${t(`features.story.threadKind.${thread.kind}`)} · ${t(`features.story.threadStatus.${thread.status}`)}`,
                       )}
                       {thread.beats.length > 0 && (
-                        <span className='block font-mono text-xs text-studio-accent-text'>
-                          {[...new Set(thread.beats.map((beat) => beatLetter[beat.beatKind]))].join(
-                            ' · ',
-                          )}
+                        <span className='block text-xs text-studio-ink-muted'>
+                          {[
+                            ...new Set(
+                              thread.beats.map((beat) => t(`features.story.beat.${beat.beatKind}`)),
+                            ),
+                          ].join(' · ')}
                         </span>
                       )}
                     </>,
@@ -789,6 +791,7 @@ export function LinkBoard({
                 <Lock aria-hidden='true' className='size-3.5 text-studio-mint' />
                 {t('production.scriptTab.canonReady')}
               </li>
+              <li>{t('features.story.links.keyLetters')}</li>
             </ul>
             <p className='sr-only'>{t('features.story.links.keyboard')}</p>
           </div>
