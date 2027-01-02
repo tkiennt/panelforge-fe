@@ -12,7 +12,7 @@ import {
   Pencil,
   Plus,
 } from 'lucide-react';
-import { buildScriptEditorUrl } from '@/app/routePaths';
+import { buildBibleUrl, buildScriptEditorUrl } from '@/app/routePaths';
 import { CreateChapterModal } from '@/shared/features/script-list/CreateChapterModal';
 import { useCreateChapterInArcs } from '@/shared/features/script-list/useCreateChapterInArcs';
 import { useTranslation } from '@/lib/i18n';
@@ -23,7 +23,15 @@ import {
   type StoryArcDto,
   type StoryWarning,
 } from '@/services/story.service';
-import { Alert, Button, EmptyState, IconButton, LockedButton, SectionHeader, Pressable } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  EmptyState,
+  IconButton,
+  LockedButton,
+  SectionHeader,
+  Pressable,
+} from '@/shared/ui';
 import { ArcThreads } from './ArcThreads';
 import { ChapterChips } from './ChapterChips';
 import { DueThreadsDialog } from './DueThreadsDialog';
@@ -81,8 +89,7 @@ function Outline({
   const [arcFilter, setArcFilter] = useState<ArcFilter>('all');
   const [selectedArcId, setSelectedArcId] = useState<string | null>(null);
   const [collapsedArcs, setCollapsedArcs] = useState<Record<string, boolean>>({});
-  const toggleArc = (id: string) =>
-    setCollapsedArcs((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleArc = (id: string) => setCollapsedArcs((prev) => ({ ...prev, [id]: !prev[id] }));
   const createChapterInArcs = useCreateChapterInArcs();
   const upperRole = role?.toUpperCase();
   const writer = upperRole === 'WRITER';
@@ -180,7 +187,7 @@ function Outline({
                 className={cn(
                   'shrink-0 border-b-2 pb-2.5 text-xs font-medium whitespace-nowrap transition-colors',
                   active
-                    ? 'border-studio-ink text-studio-ink'
+                    ? 'border-studio-accent text-studio-accent-text'
                     : 'border-transparent text-studio-ink-subtle hover:text-studio-ink',
                 )}
               >
@@ -188,20 +195,6 @@ function Outline({
               </Pressable>
             );
           })}
-        </div>
-      )}
-      {view === 'outline' && writer && (
-        <div className='flex items-center gap-2 pb-2'>
-          <Button variant='primary' size='sm' onClick={() => open({ kind: 'create' })}>
-            + {t('features.story.create')}
-          </Button>
-          <Pressable
-            type='button'
-            onClick={() => openThread({ kind: 'threadCreate' })}
-            className='rounded border border-studio-line-control bg-studio-canvas px-2.5 py-1 text-xs font-medium text-studio-ink transition-colors hover:border-studio-line-strong'
-          >
-            + {t('features.story.threads.threadCreate')}
-          </Pressable>
         </div>
       )}
     </div>
@@ -218,6 +211,7 @@ function Outline({
                 ? (id) => buildScriptEditorUrl(workspaceId, seriesId, { chapterId: id })
                 : undefined
             }
+            bibleUrl={(id) => buildBibleUrl(workspaceId, seriesId, { entityId: id })}
           />
         </div>
       </div>
@@ -232,11 +226,7 @@ function Outline({
     );
   if (!outline.data)
     return (
-      <div
-        role='status'
-        aria-live='polite'
-        className='space-y-3 px-4 py-5 md:px-7'
-      >
+      <div role='status' aria-live='polite' className='space-y-3 px-4 py-5 md:px-7'>
         <div className='h-8 w-64 animate-pulse rounded-lg border border-studio-line bg-studio-canvas' />
         <div className='h-36 animate-pulse rounded-xl border border-studio-line bg-studio-canvas' />
         <span className='sr-only'>{t('common.loading')}</span>
@@ -291,7 +281,9 @@ function Outline({
             canEdit={canEdit}
             onEditTime={(chapter) => open({ kind: 'time', chapter })}
             scriptUrl={
-              writer ? (id) => buildScriptEditorUrl(workspaceId, seriesId, { chapterId: id }) : undefined
+              writer
+                ? (id) => buildScriptEditorUrl(workspaceId, seriesId, { chapterId: id })
+                : undefined
             }
           />
         </div>
@@ -376,7 +368,6 @@ function Outline({
   };
   const visibleArcs = arcs.filter(arcMatchesFilter);
   const selectedArc = selectedArcId ? arcs.find((arc) => arc.id === selectedArcId) : undefined;
-  const openThreadsCount = (threads.data ?? []).filter((th) => th.status === 'Open').length;
   const timelineDiffCount = chapters.filter(
     (ch, idx) => ch.inStoryOrder != null && ch.inStoryOrder !== idx + 1,
   ).length;
@@ -384,47 +375,6 @@ function Outline({
   return (
     <div className='min-w-0 space-y-4 px-4 py-5 text-studio-ink [overflow-wrap:anywhere] md:px-7'>
       {header}
-      <div className='flex flex-wrap items-center gap-y-2 border-y border-studio-line py-2.5 text-xs'>
-        <div className='pr-5'>
-          <span className='text-studio-ink-subtle'>{t('features.story.metrics.arcs')}: </span>
-          <span className='font-mono font-semibold text-studio-ink'>{arcs.length}</span>
-        </div>
-        <div className='border-l border-studio-line px-5'>
-          <span className='text-studio-ink-subtle'>{t('features.story.metrics.chapters')}: </span>
-          <span className='font-mono font-semibold text-studio-ink'>{chapters.length}</span>
-        </div>
-        {!publisher && (
-          <>
-            <div className='border-l border-studio-line px-5'>
-              <span className='text-studio-ink-subtle'>{t('features.story.metrics.openThreads')}: </span>
-              <span className='font-mono font-semibold text-studio-accent-text'>{openThreadsCount}</span>
-            </div>
-            <div className='border-l border-studio-line pl-5'>
-              {timelineDiffCount > 0 ? (
-                <Pressable
-                  type='button'
-                  onClick={() => setView('timeline')}
-                  className='hover:underline'
-                >
-                  <span className='text-studio-ink-subtle'>
-                    {t('features.story.metrics.timelineDiff')}:{' '}
-                  </span>
-                  <span className='font-mono font-semibold text-studio-amber'>
-                    {timelineDiffCount}
-                  </span>
-                </Pressable>
-              ) : (
-                <>
-                  <span className='text-studio-ink-subtle'>
-                    {t('features.story.metrics.timelineDiff')}:{' '}
-                  </span>
-                  <span className='font-mono font-semibold text-studio-ink-subtle'>0</span>
-                </>
-              )}
-            </div>
-          </>
-        )}
-      </div>
       {!openedThread && warningList}
       {!edit && !threadEdit && !due && !openedThread && problem}
       {arcs.length > 0 && (
@@ -461,7 +411,15 @@ function Outline({
               </Pressable>
             )}
           </div>
-          <div className='font-mono text-studio-ink-subtle'>{t('features.story.filters.beatLegend')}</div>
+          {timelineDiffCount > 0 && (
+            <Pressable
+              type='button'
+              onClick={() => setView('timeline')}
+              className='font-medium text-studio-warning hover:underline'
+            >
+              {t('features.story.metrics.timelineDiff')}: {timelineDiffCount}
+            </Pressable>
+          )}
         </div>
       )}
       <fieldset
@@ -526,7 +484,7 @@ function Outline({
                               <ChevronDown className='h-4 w-4' aria-hidden='true' />
                             )}
                           </Pressable>
-                          <span className='font-mono text-xs font-medium text-studio-ink-subtle'>
+                          <span className='text-xs font-medium tabular-nums text-studio-ink-subtle'>
                             #{String(index + 1).padStart(2, '0')}
                           </span>
                           <h4 className='font-serif text-base font-bold text-studio-ink'>
@@ -549,11 +507,13 @@ function Outline({
                           </span>
                         </div>
                         {arc.goal && (
-                          <p className='whitespace-pre-line text-xs text-studio-ink-muted'>{arc.goal}</p>
+                          <p className='whitespace-pre-line text-xs text-studio-ink-muted'>
+                            {arc.goal}
+                          </p>
                         )}
                       </div>
                       <div
-                        className='flex shrink-0 items-start gap-1'
+                        className='flex min-w-0 flex-wrap items-start gap-1'
                         onClick={(e) => e.stopPropagation()}
                       >
                         <IconButton

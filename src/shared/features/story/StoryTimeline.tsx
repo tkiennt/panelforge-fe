@@ -11,12 +11,12 @@ const scriptStatusStyle: Record<
   { key: string; text: string; dot: string }
 > = {
   Draft: {
-    key: 'common.status.scriptDraft',
+    key: 'common.status.draft',
     text: 'text-studio-ink-subtle',
     dot: 'bg-studio-line-control',
   },
   InReview: {
-    key: 'common.status.scriptInReview',
+    key: 'common.status.underReview',
     text: 'text-studio-amber',
     dot: 'bg-studio-amber',
   },
@@ -62,7 +62,7 @@ export function StoryTimeline({
         <div className='space-y-0.5'>
           <p className='text-xs text-studio-ink-muted'>{t('features.story.timeline.subtitle')}</p>
           {chapters.length > 0 && (
-            <p className='font-mono text-xs text-studio-ink-subtle'>
+            <p className='text-xs text-studio-ink-subtle'>
               {t('features.story.timeline.summary', {
                 placed: placedCount,
                 total: chapters.length,
@@ -111,12 +111,12 @@ export function StoryTimeline({
                     key={chapter.id}
                     className={isDiff ? 'bg-studio-zone' : 'hover:bg-studio-hover/60'}
                   >
-                    <td className='px-4 py-3 font-mono text-xs text-studio-ink-muted'>
+                    <td className='px-4 py-3 text-xs tabular-nums text-studio-ink-muted'>
                       #{releaseOrder}
                     </td>
                     <td className='px-4 py-3'>
                       <div className='flex flex-wrap items-center gap-2'>
-                        <span className='font-mono text-xs text-studio-ink-subtle'>
+                        <span className='text-xs text-studio-ink-subtle'>
                           {t('features.story.chapter', { number: chapter.chapterNumber })}
                         </span>
                         <span
@@ -149,7 +149,7 @@ export function StoryTimeline({
                     <td className='px-4 py-3 text-xs text-studio-ink-muted'>
                       {chapter.storyTimeLabel || '—'}
                     </td>
-                    <td className='px-4 py-3 font-mono text-xs text-studio-ink'>
+                    <td className='px-4 py-3 text-xs tabular-nums text-studio-ink'>
                       {chapter.inStoryOrder != null ? (
                         `#${chapter.inStoryOrder}`
                       ) : (
@@ -159,9 +159,14 @@ export function StoryTimeline({
                       )}
                     </td>
                     <td className='px-4 py-3 text-xs'>
-                      {isDiff ? (
+                      {diff !== null && diff !== 0 ? (
                         <span className='font-medium text-studio-amber'>
-                          {t('features.story.timeline.diffSteps', { count: diff })}
+                          {t(
+                            diff < 0
+                              ? 'features.story.timeline.flashback'
+                              : 'features.story.timeline.ahead',
+                            { count: Math.abs(diff) },
+                          )}
                         </span>
                       ) : chapter.inStoryOrder != null ? (
                         <span className='text-studio-ink-subtle'>{t('features.story.timeline.linear')}</span>

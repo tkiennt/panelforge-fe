@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, History, Network, Play, Sparkles, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  History,
+  MoreHorizontal,
+  Network,
+  Play,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buildBibleUrl } from '@/app/routePaths';
 import type { ScriptStatus } from '@/services/chapter.service';
@@ -8,11 +16,11 @@ import {
   DEFAULT_TARGET_PAGE_COUNT,
   MAX_CHAPTER_PAGES,
 } from '@/shared/features/script-list/scriptListModel';
-import { Button, IconButton, LockedButton } from '@/shared/ui';
+import { Button, LockedButton, Menu, type MenuEntry } from '@/shared/ui';
 import { ChapterStoryboardBoard } from '@/shared/features/story/ChapterStoryboardBoard';
 import { WriterStatusText } from '../../components/WriterStatusText';
 import { formatChapterOption } from '../../utils/chapterFormat';
-import { ScriptReportActions } from './ScriptReportActions';
+import { useScriptReportActions } from './ScriptReportActions';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptComments } from './useScriptComments';
 import type { ScriptHeaderActions } from './useScriptHeader';
@@ -104,6 +112,44 @@ export function ScriptEditorToolbar({
     .join(' · ');
   const differsFromPushed = pushedNumber != null && (hasUnpushedChanges || hasFlowDirty);
   const blockerCount = isStartBlocked ? (chapterCast?.gate?.blockers?.length ?? 0) : 0;
+  const report = useScriptReportActions({
+    chapterNumber: currentChapter.chapterNumber,
+    title,
+    getBody: () => versions.editorGetPayloadRef.current?.() ?? null,
+    onGoToPage,
+  });
+
+  const moreItems: MenuEntry[] = [
+    ...(pageCount !== null ? report.items : []),
+    ...(seriesId
+      ? [
+          {
+            id: 'storyboard',
+            icon: <Network aria-hidden='true' />,
+            label: (
+              <span data-testid='open-chapter-storyboard-btn'>{tf('story.storyboard.open')}</span>
+            ),
+            onSelect: () => setStoryboardOpen(true),
+          },
+        ]
+      : []),
+    ...(canDeleteChapter
+      ? [
+          ...(pageCount !== null || seriesId ? [{ id: 'sep-danger', separator: true as const }] : []),
+          {
+            id: 'delete-chapter',
+            icon: <Trash2 aria-hidden='true' />,
+            danger: true,
+            label: (
+              <span data-testid='delete-current-chapter-btn'>
+                {t('scriptStudio.deleteChapter')}
+              </span>
+            ),
+            onSelect: () => setChapterToDelete(currentChapter),
+          },
+        ]
+      : []),
+  ];
 
   return (
     <div className='z-30 flex w-full min-w-0 shrink-0 select-none flex-wrap items-center gap-x-4 gap-y-2 border-b border-studio-line-soft bg-studio-raised px-6 py-2.5'>
@@ -121,7 +167,7 @@ export function ScriptEditorToolbar({
             data-testid={`script-mode-${mode}`}
             aria-pressed={panels.isOn === (mode === 'panels')}
             onClick={() => panels.switchTo(mode)}
-            className='focus-ring min-h-9 cursor-pointer whitespace-nowrap px-4 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover aria-pressed:bg-studio-ink aria-pressed:text-studio-paper-pure'
+            className='focus-ring min-h-9 cursor-pointer whitespace-nowrap px-4 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover aria-pressed:bg-studio-accent-soft aria-pressed:text-studio-accent-text'
           >
             {t(mode === 'text' ? 'writer.panelMode.modeText' : 'writer.panelMode.modePanels')}
           </button>
@@ -184,45 +230,6 @@ export function ScriptEditorToolbar({
           </p>
         )}
         <div className='flex flex-wrap items-center justify-end gap-2'>
-          {canDeleteChapter && (
-            <IconButton
-              variant='ghost'
-              data-testid='delete-current-chapter-btn'
-              className='text-studio-danger hover:bg-studio-danger-soft'
-              icon={<Trash2 aria-hidden='true' />}
-              aria-label={t('scriptStudio.deleteChapter')}
-              title={t('scriptStudio.deleteChapter')}
-              onClick={() => setChapterToDelete(currentChapter)}
-            />
-          )}
-          {pageCount !== null && (
-            <ScriptReportActions
-              chapterNumber={currentChapter.chapterNumber}
-              title={title}
-              getBody={() => versions.editorGetPayloadRef.current?.() ?? null}
-              onGoToPage={onGoToPage}
-            />
-          )}
-          {seriesId && (
-            <>
-              <IconButton
-                variant='secondary'
-                data-testid='open-chapter-storyboard-btn'
-                icon={<Network aria-hidden='true' />}
-                aria-label={tf('story.storyboard.open')}
-                title={tf('story.storyboard.open')}
-                onClick={() => setStoryboardOpen(true)}
-              />
-              {storyboardOpen && (
-                <ChapterStoryboardBoard
-                  seriesId={seriesId}
-                  chapterId={currentChapter.id}
-                  isOpen
-                  onClose={() => setStoryboardOpen(false)}
-                />
-              )}
-            </>
-          )}
           {isReviewRole && (
             <Button
               variant='ai'
@@ -241,6 +248,31 @@ export function ScriptEditorToolbar({
           >
             {t('scriptStudio.versions.title')}
           </Button>
+          {moreItems.length > 0 && (
+            <Menu
+              placement='bottom-end'
+              aria-label={t('scriptStudio.toolbar.more')}
+              trigger={(props) => (
+                <Button
+                  {...props}
+                  data-testid='script-toolbar-more-btn'
+                  leadingIcon={<MoreHorizontal aria-hidden='true' />}
+                >
+                  {t('scriptStudio.toolbar.more')}
+                </Button>
+              )}
+              items={moreItems}
+            />
+          )}
+          {pageCount !== null && report.modal}
+          {seriesId && storyboardOpen && (
+            <ChapterStoryboardBoard
+              seriesId={seriesId}
+              chapterId={currentChapter.id}
+              isOpen
+              onClose={() => setStoryboardOpen(false)}
+            />
+          )}
           {actions.withdraw && (
             <Button
               data-testid='script-withdraw-btn'

@@ -11,7 +11,7 @@ export type ButtonDensity = 'default' | 'comfortable';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--studio-action)] text-[color:var(--studio-accent-ink)] shadow-soft-sm hover:bg-[var(--studio-action-hover)] active:scale-[0.98] focus-visible:outline-studio-focus-ring',
+    'bg-[var(--studio-action)] text-[color:var(--studio-accent-ink)] shadow-soft-sm hover:bg-[var(--studio-action-hover)] active:scale-[0.98] focus-visible:outline-studio-focus-ring disabled:bg-studio-line disabled:text-studio-ink-muted disabled:opacity-100 disabled:shadow-none',
   secondary:
     'border border-studio-line-control bg-studio-paper-pure text-studio-ink shadow-soft-sm hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
   ai: 'bg-studio-ai text-studio-paper-pure shadow-soft-sm hover:opacity-90 focus-visible:outline-studio-ai',

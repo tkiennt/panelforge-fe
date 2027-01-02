@@ -16,7 +16,7 @@ vi.mock('@/services/scriptPool.service', () => ({
   scriptPoolService: { get: vi.fn(), setReminderDays: vi.fn() },
 }));
 vi.mock('@/services/chapter.service', () => ({
-  chapterService: { recallScript: vi.fn() },
+  chapterService: { recallScript: vi.fn(), getChaptersBySeries: vi.fn() },
 }));
 vi.mock('@/shared/modals/StartProductionModal', () => ({
   StartProductionModal: ({
@@ -69,7 +69,10 @@ const pool: ScriptPoolDto = {
       failedChecks: [{ code: 'SCRIPT_HASH_SYNCED', reason: 'vi only' }],
     }),
   ],
-  outsidePool: [{ chapterId: 'c8', chapterNumber: 8, title: 'Later', scriptStatus: 'Draft' }],
+  outsidePool: [
+    { chapterId: 'c8', chapterNumber: 8, title: 'Later', scriptStatus: 'Draft' },
+    { chapterId: 'c2', chapterNumber: 2, title: 'Earlier', scriptStatus: 'Frozen' },
+  ],
 };
 
 function show(role: string, data: ScriptPoolDto = pool, roles?: string[]) {
@@ -116,7 +119,7 @@ describe('Script pool', () => {
     const waiting = within(await tier('WaitingBible'));
     expect(waiting.queryByRole('button', { name: 'Start production' })).not.toBeInTheDocument();
     expect(waiting.getByText('Waiting for Editor to lock Canon')).toBeInTheDocument();
-    expect(screen.queryByText(/Scripts outside the pool/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('script-pool-outside')).not.toBeInTheDocument();
 
     await user.click(within(ready).getByRole('button', { name: 'Start production' }));
     expect(screen.getByTestId('gate1-modal')).toHaveTextContent('c5:v1');
@@ -154,6 +157,10 @@ describe('Script pool', () => {
   it('gives a writer script links, withdraw and the outside-pool block', async () => {
     const user = userEvent.setup();
     vi.mocked(chapterService.recallScript).mockResolvedValue({} as never);
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue([
+      { id: 'c8', status: 'PreProduction' },
+      { id: 'c2', status: 'InProduction' },
+    ] as never);
     show('WRITER');
     const ready = await tier('Ready');
     expect(within(ready).getByRole('link', { name: 'Write script' })).toHaveAttribute(
@@ -161,7 +168,14 @@ describe('Script pool', () => {
       '/workspaces/w/series/s/script/editor?chapterId=c5',
     );
     expect(screen.queryByRole('button', { name: 'Start production' })).not.toBeInTheDocument();
-    expect(screen.getByTestId('script-pool-outside')).toHaveTextContent('Chapter 8');
+    const others = screen.getByTestId('script-pool-outside');
+    await waitFor(() =>
+      expect(within(others).getByTestId('script-pool-row-c2')).toHaveTextContent('In production'),
+    );
+    expect(within(others).getByTestId('script-pool-row-c8')).toHaveTextContent('Chapter 8');
+    expect(within(others).getByTestId('script-pool-row-c8')).not.toHaveTextContent(
+      'In production',
+    );
     await user.click(within(ready).getByRole('button', { name: 'Withdraw to draft' }));
     let dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent(/Move Chapter \d+(\.\d)? back to draft\?/);

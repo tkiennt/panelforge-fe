@@ -8,6 +8,8 @@ export interface LinkEdge {
   label?: string;
   /** Nét đứt: liên kết dự kiến, chưa có thật. */
   dashed?: boolean;
+  /** Stroke colour class of the line, e.g. the colour of a story thread. Default: accent. */
+  strokeClass?: string;
 }
 
 export interface LinkNodeProps extends Omit<
@@ -74,6 +76,7 @@ interface Path {
   y: number;
   label?: string;
   dashed?: boolean;
+  strokeClass?: string;
 }
 
 /**
@@ -101,7 +104,7 @@ export function LinkConnectors({
       );
       const rect = (id: string) => nodes.get(id)?.getBoundingClientRect();
       setPaths(
-        edges.flatMap(({ from, to, label, dashed }) => {
+        edges.flatMap(({ from, to, label, dashed, strokeClass }) => {
           const a = rect(from);
           const b = rect(to);
           if (!a || !b) return [];
@@ -122,7 +125,7 @@ export function LinkConnectors({
             x = left - 16;
             d = `M${left},${ay} C${x},${ay} ${x},${by} ${left},${by}`;
           }
-          return [{ key: `${from}|${to}`, d, x, y: (ay + by) / 2, label, dashed }];
+          return [{ key: `${from}|${to}`, d, x, y: (ay + by) / 2, label, dashed, strokeClass }];
         }),
       );
     };
@@ -144,7 +147,7 @@ export function LinkConnectors({
           fill='none'
           strokeWidth={1.5}
           strokeDasharray={path.dashed ? '4 3' : undefined}
-          className='stroke-studio-accent'
+          className={path.strokeClass ?? 'stroke-studio-accent'}
         />
       ))}
       {/* After every line, so no line crosses a label. */}
@@ -158,7 +161,7 @@ export function LinkConnectors({
                 width={path.label.length * 8 + 12}
                 height={20}
                 rx={10}
-                className='fill-studio-paper-pure stroke-studio-accent'
+                className={cn('fill-studio-paper-pure', path.strokeClass ?? 'stroke-studio-accent')}
               />
               <text
                 x={path.x}

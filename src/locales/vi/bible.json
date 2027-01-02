@@ -71,7 +71,7 @@
   "drawer": {
     "title": "Tham Chiếu Series Bible",
     "panelReference": "Tham chiếu cho Khung #{number}",
-    "noPanelSelection": "Chưa chọn khung tranh",
+    "noPanelSelection": "Chưa chọn khung",
     "selectToView": "Chọn một khung để xem tài liệu nhân vật và bối cảnh xuất hiện trong khung đó.",
     "copyPrompt": "Sao chép prompt",
     "promptCopied": "Đã sao chép prompt tham chiếu."
@@ -881,7 +881,7 @@
     "setDefaultStageSuccessDesc": "{name}: thời kỳ Mặc định là {era}. Chương chưa chốt và chưa có chương trước sẽ dùng thời kỳ này.",
     "setDefaultStageError": "Không đổi được thời kỳ Mặc định",
     "waiting": {
-      "message": "{count} mục chưa khoá Canon ({names}) đang cần cho chương {chapters}. Cần khoá trước khi bắt đầu sản xuất.",
+      "message": "{count} mục chưa khoá Canon. Cần khoá trước khi sản xuất.",
       "show": "Xem các mục này"
     },
     "card": {

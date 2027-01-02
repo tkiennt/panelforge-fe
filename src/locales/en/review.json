@@ -486,7 +486,7 @@
         "description": "Compare the script with artwork and follow feedback without entering the review workflow.",
         "title": "Ch.{number}: {title}",
         "back": "Back to script editor",
-        "readOnlyNotice": "View only. The Editor approves pages and requests changes."
+        "readOnlyNotice": "View only."
       },
       "editor": {
         "eyebrow": "Editor desk",

@@ -51,7 +51,7 @@ export function ScriptOutlineColumn({
     <nav
       aria-label={t('scriptStudio.pageJump.title')}
       data-testid='script-outline'
-      className='flex w-68 max-md:hidden shrink-0 flex-col border-r border-studio-line-soft bg-studio-raised'
+      className='flex w-68 max-xl:hidden shrink-0 flex-col border-r border-studio-line-soft bg-studio-raised'
     >
       <div className='mb-2 flex min-h-11 items-center justify-between gap-2 border-b border-studio-line-soft pl-5 pr-3'>
         <h2 className='text-sm font-bold text-studio-ink'>{t('scriptStudio.pageJump.title')}</h2>

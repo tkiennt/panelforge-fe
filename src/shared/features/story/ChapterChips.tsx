@@ -39,7 +39,7 @@ export function ChapterChips({ chapters, ...actions }: Props) {
                 title={chapter.title ?? undefined}
                 onClick={() => setOpenId(openId === chapter.id ? null : chapter.id)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded border px-2 py-1 font-mono text-xs text-studio-ink transition-colors hover:border-studio-line-strong',
+                  'inline-flex items-center gap-1.5 rounded border px-2 py-1 text-xs text-studio-ink transition-colors hover:border-studio-line-strong',
                   openId === chapter.id
                     ? 'border-studio-accent bg-studio-zone'
                     : 'border-studio-line bg-studio-canvas',

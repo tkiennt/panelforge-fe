@@ -198,15 +198,15 @@ aside.pf-sidebar[data-panel='true'] .pf-sb-item:focus-visible {
 }
 aside.pf-sidebar[data-panel='true'] .pf-sb-item[aria-current='page'],
 aside.pf-sidebar[data-panel='true'] .pf-sb-item[aria-current='page']:hover {
-  background-color: var(--sb-text);
-  color: var(--sb-bg);
+  background-color: var(--studio-action);
+  color: var(--studio-accent-ink);
   border-color: transparent;
   box-shadow: none;
   font-weight: 700;
 }
 aside.pf-sidebar[data-panel='true'] .pf-sb-item[aria-current='page'] .pf-sb-icon,
 aside.pf-sidebar[data-panel='true'] .pf-sb-item[aria-current='page'] .pf-sb-muted {
-  color: var(--sb-bg);
+  color: var(--studio-accent-ink);
 }
 aside.pf-sidebar[data-panel='true'] [data-testid='sidebar-item-color-square'] {
   border-radius: 0;

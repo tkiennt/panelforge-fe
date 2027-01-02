@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { ChevronRight, FileText, Lock } from 'lucide-react';
+import { FileText, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { formatDate } from '@/lib/format';
 import { buildChapterProductionUrl, buildScriptEditorUrl } from '@/app/routePaths';
-import { chapterService } from '@/services/chapter.service';
+import { chapterService, type ChapterStatus } from '@/services/chapter.service';
+import { allChaptersQueryKey, fetchAllChapters } from '@/shared/lib/fetchAllChapters';
 import {
   scriptPoolService,
   type ScriptPoolChapterDto,
@@ -19,8 +20,6 @@ import {
   Badge,
   Button,
   ButtonLink,
-  Card,
-  CountChip,
   DataTable,
   DataTableGroupRow,
   ConfirmDialog,
@@ -40,10 +39,13 @@ const tiers: { tier: ScriptPoolTier; label: string; tone: 'success' | 'warning' 
   { tier: 'NeedsWriter', label: 'features.scriptPool.tier.NeedsWriter', tone: 'danger' },
 ];
 
-const scriptLabels = {
-  Draft: 'common.status.draft',
-  InReview: 'common.status.underReview',
-  Frozen: 'common.status.scriptFrozen',
+// Chương chưa vào sản xuất không gắn nhãn.
+const chapterStateLabels: Partial<
+  Record<ChapterStatus, { label: string; tone: 'info' | 'success' }>
+> = {
+  InProduction: { label: 'common.status.inProduction', tone: 'info' },
+  ChapterApproved: { label: 'common.status.completed', tone: 'success' },
+  HandedOffAndPublished: { label: 'common.status.completed', tone: 'success' },
 };
 
 export default function ScriptPoolView({
@@ -88,6 +90,14 @@ function Pool({
     queryFn: () => scriptPoolService.get(seriesId),
     enabled: Boolean(seriesId),
   });
+  // SWS-D6: người kiêm Kịch bản và Duyệt thấy cả nút viết lẫn nút góp ý.
+  const canWrite = role === 'WRITER' || roles.includes('WRITER');
+  // MK-1: dùng chung cache danh sách chương của AppShell để biết chương nào đang sản xuất.
+  const allChapters = useQuery({
+    queryKey: allChaptersQueryKey(seriesId),
+    queryFn: () => fetchAllChapters(seriesId),
+    enabled: Boolean(seriesId) && canWrite,
+  });
   const recall = useMutation({
     mutationFn: (chapterId: string) => chapterService.recallScript(chapterId),
     retry: false,
@@ -118,8 +128,11 @@ function Pool({
       </div>
     );
   const data = pool.data;
-  // SWS-D6: người kiêm Kịch bản và Duyệt thấy cả nút viết lẫn nút góp ý.
-  const canWrite = role === 'WRITER' || roles.includes('WRITER');
+  const statusById = new Map((allChapters.data ?? []).map((c) => [c.id, c.status]));
+  const others = canWrite
+    ? (data.outsidePool ?? []).map((row) => ({ ...row, status: statusById.get(row.chapterId) }))
+    : [];
+  const total = data.chapters.length + others.length;
   const actions: RowActions = {
     role,
     canWrite,
@@ -139,11 +152,11 @@ function Pool({
         emphasis='frame'
         flush
         title={t('features.scriptPool.listTitle')}
-        count={data.chapters.length || undefined}
+        count={total || undefined}
         headerClassName='flex-wrap'
         actions={<Reminder seriesId={seriesId} data={data} editable={role === 'PRODUCER'} />}
       >
-        {!data.chapters.length ? (
+        {!total ? (
           <EmptyState
             className='py-16'
             icon={<FileText />}
@@ -179,12 +192,24 @@ function Pool({
                 </tbody>
               );
             })}
+            {others.length > 0 && (
+              <tbody
+                className='border-t border-studio-line-soft first-of-type:border-t-0'
+                data-testid='script-pool-outside'
+              >
+                {others.map((row) => (
+                  <OtherRow
+                    key={row.chapterId}
+                    row={row}
+                    workspaceId={workspaceId}
+                    seriesId={seriesId}
+                  />
+                ))}
+              </tbody>
+            )}
           </DataTable>
         )}
       </Panel>
-      {canWrite && data.outsidePool && (
-        <OutsidePool workspaceId={workspaceId} seriesId={seriesId} rows={data.outsidePool} />
-      )}
       {/* RDS-V42: dòng chương rời kho ngay khi rút, nên hỏi trước; ConfirmDialog focus đầu vào "Giữ lại". */}
       <ConfirmDialog
         isOpen={recalling !== null}
@@ -427,54 +452,46 @@ function PoolRow({
   );
 }
 
-function OutsidePool({
+function OtherRow({
+  row,
   workspaceId,
   seriesId,
-  rows,
 }: {
+  row: NonNullable<ScriptPoolDto['outsidePool']>[number] & { status?: ChapterStatus };
   workspaceId: string;
   seriesId: string;
-  rows: NonNullable<ScriptPoolDto['outsidePool']>;
 }) {
   const { t } = useTranslation();
+  const state = row.status ? chapterStateLabels[row.status] : undefined;
   return (
-    <Card className='overflow-hidden p-0'>
-      <details className='group' data-testid='script-pool-outside'>
-        <summary className='focus-ring flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden'>
-          <ChevronRight
-            className='size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none'
-            aria-hidden='true'
-          />
-          {t('features.scriptPool.outside')}
-          <CountChip>{rows.length}</CountChip>
-        </summary>
-        {rows.length ? (
-          <ul className='divide-y divide-studio-line border-t border-studio-line'>
-            {rows.map((row) => (
-              <li key={row.chapterId} className='flex flex-wrap items-center gap-2 px-4 py-3'>
-                <strong className='text-sm'>
-                  {t('features.scriptPool.chapter', { number: row.chapterNumber })}
-                </strong>
-                {row.title && <span className='text-sm'>{row.title}</span>}
-                <Badge size='sm'>{t(scriptLabels[row.scriptStatus])}</Badge>
-                <ButtonLink
-                  size='sm'
-                  className='ml-auto'
-                  to={buildScriptEditorUrl(workspaceId, seriesId, { chapterId: row.chapterId })}
-                >
-                  {t(
-                    row.scriptStatus === 'Frozen'
-                      ? 'common.actions.openScript'
-                      : 'common.actions.writeScript',
-                  )}
-                </ButtonLink>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className='p-4 text-sm text-studio-ink-subtle'>{t('features.scriptPool.tierEmpty')}</p>
-        )}
-      </details>
-    </Card>
+    <tr data-testid={`script-pool-row-${row.chapterId}`} className='[&>td]:!align-middle'>
+      <td colSpan={4}>
+        <div className='flex flex-wrap items-center gap-2'>
+          <span className='font-semibold'>
+            {t('features.scriptPool.chapter', { number: row.chapterNumber })}
+            {row.title && <span className='font-medium'> · {row.title}</span>}
+          </span>
+          {state && (
+            <Badge size='sm' tone={state.tone}>
+              {t(state.label)}
+            </Badge>
+          )}
+        </div>
+      </td>
+      <td>
+        <div className='flex justify-end'>
+          <ButtonLink
+            size='sm'
+            to={buildScriptEditorUrl(workspaceId, seriesId, { chapterId: row.chapterId })}
+          >
+            {t(
+              row.scriptStatus === 'Frozen'
+                ? 'common.actions.openScript'
+                : 'common.actions.writeScript',
+            )}
+          </ButtonLink>
+        </div>
+      </td>
+    </tr>
   );
 }

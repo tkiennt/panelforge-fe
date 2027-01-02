@@ -399,13 +399,13 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               <span
                 className={
                   artistDesk
-                    ? 'hidden lg:inline whitespace-nowrap text-xs ' +
+                    ? 'ml-2 hidden border-l border-studio-line pl-3 lg:inline whitespace-nowrap text-xs ' +
                       (headerConfig.isChapterMetaOverdue
                         ? 'text-studio-danger'
                         : 'text-studio-ink-muted')
                     : headerConfig.isChapterMetaOverdue
-                      ? 'text-xs font-semibold text-studio-danger'
-                      : 'text-xs text-studio-ink-muted'
+                      ? 'ml-2 border-l border-studio-line pl-3 text-xs font-semibold text-studio-danger'
+                      : 'ml-2 border-l border-studio-line pl-3 text-xs text-studio-ink-muted'
                 }
                 data-testid='focus-chapter-meta'
                 data-overdue={headerConfig.isChapterMetaOverdue ? 'true' : undefined}

@@ -554,8 +554,8 @@
       "pageCountTitle": "Số trang đã viết so với số trang mục tiêu của chương.",
       "pageLimitTitle": "Đã đủ 100 trang",
       "pageLimitReached": "Chương tối đa 100 trang. Gộp hoặc xoá trang trước khi thêm trang mới.",
-      "page": "TRANG {n} - KHUNG TRANH: {k}",
-      "panel": "Khung tranh {n}",
+      "page": "TRANG {n} - KHUNG: {k}",
+      "panel": "Khung {n}",
       "caption": "DẪN TRUYỆN:",
       "sfx": "SFX:",
       "accept": "(Enter)",
@@ -572,7 +572,6 @@
         "caption": "Dẫn truyện",
         "sfx": "SFX"
       },
-      "keyboardHint": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..7: đổi loại dòng · Ctrl+S: lưu",
       "reloadLatest": "Tải bản mới nhất",
       "saveTooltip": "Lưu kịch bản (Ctrl+S)",
       "saving": "Đang lưu…",
@@ -741,7 +740,8 @@
       "addPage": "Thêm trang"
     },
     "toolbar": {
-      "draftDiffers": "Bản nháp khác v{number}"
+      "draftDiffers": "Bản nháp khác v{number}",
+      "more": "Thêm"
     },
     "find": {
       "title": "Tìm và lọc",
@@ -1063,7 +1063,6 @@
     "followingPanel": "Khung đang theo dõi",
     "followingPanelSelect": "Chọn khung để theo dõi",
     "noPanelSelectedDefault": "Mặc định theo chương",
-    "noPanelSublabel": "Áp dụng cho cả chương",
     "saveDrawerBtn": "Lưu",
     "unsavedDrawerChanges": "Có thay đổi chưa lưu",
     "syncedDrawerChanges": "Đã lưu"

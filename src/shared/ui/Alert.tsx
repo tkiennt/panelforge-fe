@@ -51,7 +51,9 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       style={{ '--c': config[tone].color, ...style } as React.CSSProperties}
       className={cn(
         'flex w-full gap-2.5 border text-studio-ink',
-        'border-[color-mix(in_srgb,var(--c)_25%,transparent)] bg-[color-mix(in_srgb,var(--c)_6%,var(--studio-paper-pure))]',
+        tone === 'warning'
+          ? 'border-studio-warning-line bg-studio-amber-soft'
+          : 'border-[color-mix(in_srgb,var(--c)_25%,transparent)] bg-[color-mix(in_srgb,var(--c)_6%,var(--studio-paper-pure))]',
         strip ? 'items-center px-4 py-1.5 text-sm' : 'items-start px-3 py-2.5',
         className,
       )}

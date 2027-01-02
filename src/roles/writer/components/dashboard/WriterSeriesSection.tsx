@@ -85,15 +85,17 @@ const SeriesGroup: React.FC<{
       </div>
       {subHeader}
       {rows.length > INITIAL_ROWS && (
-        <SearchInput
-          className='px-5 pt-3 [&_input]:rounded-none'
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onClear={() => setSearch('')}
-          clearLabel={t('workspace.writerDashboard.clearSearch')}
-          placeholder={t('workspace.writerDashboard.search')}
-          aria-label={t('workspace.writerDashboard.searchIn', { group: title })}
-        />
+        <div className='px-5 pt-3'>
+          <SearchInput
+            className='[&_input]:rounded-none'
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onClear={() => setSearch('')}
+            clearLabel={t('workspace.writerDashboard.clearSearch')}
+            placeholder={t('workspace.writerDashboard.search')}
+            aria-label={t('workspace.writerDashboard.searchIn', { group: title })}
+          />
+        </div>
       )}
       {loading ? (
         <p role='status' className='px-5 py-4 text-sm text-studio-ink-muted'>
@@ -238,7 +240,10 @@ export const WriterSeriesSection: React.FC<{
         title: series.title,
         href: buildSeriesEntryUrl(series.workspaceId, series.id),
         filterKey,
-        meta: [t('workspace.personal.chapters', { count: series.chaptersCount ?? 0 }), c?.studioName]
+        meta: [
+          t('workspace.personal.chapters', { count: series.chaptersCount ?? 0 }),
+          c?.studioName,
+        ]
           .filter(Boolean)
           .join(' · '),
         status: c

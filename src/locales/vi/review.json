@@ -486,7 +486,7 @@
         "description": "Đối chiếu kịch bản với bản vẽ và theo dõi phản hồi, không can thiệp quy trình duyệt.",
         "title": "Ch.{number}: {title}",
         "back": "Về trình soạn",
-        "readOnlyNotice": "Bạn chỉ xem được. Editor duyệt trang và yêu cầu sửa."
+        "readOnlyNotice": "Bạn chỉ xem được."
       },
       "editor": {
         "eyebrow": "Bàn Editor",
@@ -514,17 +514,17 @@
     "reworkCount": "Yêu cầu vẽ lại ({count})",
     "approvePage": "Duyệt đạt trang này",
     "scriptRefTitle": "Kịch bản đối chiếu",
-    "scriptRefSubtitle": "Đồng bộ trực tiếp theo khung tranh đang soi",
+    "scriptRefSubtitle": "Đồng bộ trực tiếp theo khung đang soi",
     "statusApproved": "Khung #{number} · Đạt",
     "feedbackTitle": "Nhận xét & Góp ý",
     "selectedPanelBadge": "Đang chọn: Khung #{number}",
     "artistLabel": "Artist: {name}",
-    "panelCommentPlaceholder": "Nhập nhận xét chi tiết cho khung tranh này…",
+    "panelCommentPlaceholder": "Nhập nhận xét chi tiết cho khung này…",
     "btnComment": "Bình luận",
     "btnRequestRework": "Yêu cầu vẽ lại",
     "threadsTitle": "Trao đổi ({count})",
     "waitingArtist": "Chờ Artist sửa lại",
-    "shortcutsHint": "Phím tắt: 1 2 3 chuyển khung tranh",
+    "shortcutsHint": "Phím tắt: 1 2 3 chuyển khung",
     "loadErrorTitle": "Không tải được chương",
     "loadErrorDesc": "Máy chủ chưa trả nội dung chương. Kiểm tra kết nối rồi bấm Thử lại.",
     "reworkRequestedTitle": "Đã yêu cầu vẽ lại",
@@ -551,7 +551,7 @@
     "statusNeedsReworkFlag": "Cần sửa",
     "itemCount": "{count} mục",
     "defaultArtistName": "Artist",
-    "noPanelFeedback": "Chưa có góp ý nào cho khung tranh này.",
+    "noPanelFeedback": "Chưa có góp ý nào cho khung này.",
     "defaultEditorName": "Editor",
     "statusCompleted": "Đã hoàn tất"
   },

@@ -299,7 +299,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                 data-testid={`glossary-filter-${key}`}
                 className={`rounded-none px-2 py-1 text-xs font-medium cursor-pointer transition-colors ${
                   active
-                    ? 'bg-studio-ink font-semibold text-studio-paper-pure'
+                    ? 'bg-studio-accent-soft font-semibold text-studio-accent-text'
                     : 'text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >

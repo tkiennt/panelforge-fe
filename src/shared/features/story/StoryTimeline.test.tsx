@@ -79,12 +79,15 @@ describe('StoryTimeline', () => {
     expect(within(table).getByRole('columnheader', { name: 'Thứ tự phát hành' })).toBeVisible();
     expect(within(table).getByRole('columnheader', { name: 'Thứ tự trong truyện' })).toBeVisible();
 
+    expect(within(table).getByRole('columnheader', { name: 'Thứ tự kể' })).toBeVisible();
+
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent('Chương 1');
     expect(rows[0]).toHaveTextContent('Khởi đầu');
     expect(rows[0]).toHaveTextContent('Mùa thu');
-    expect(rows[0]).toHaveTextContent('Lệch 1 bậc');
+    expect(rows[0]).toHaveTextContent('Kể trước 1 chương');
+    expect(rows[1]).toHaveTextContent('Hồi tưởng, lùi 1 chương');
     expect(rows[2]).toHaveTextContent('Chưa xếp');
 
     await user.click(screen.getByRole('checkbox'));

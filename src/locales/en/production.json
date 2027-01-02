@@ -572,7 +572,6 @@
         "caption": "Caption",
         "sfx": "SFX"
       },
-      "keyboardHint": "Enter: next line · Tab: character / ( ) · Ctrl+1..7: change line type · Ctrl+S: save",
       "reloadLatest": "Load latest version",
       "saveTooltip": "Save script (Ctrl+S)",
       "saving": "Saving…",
@@ -741,7 +740,8 @@
       "addPage": "Add page"
     },
     "toolbar": {
-      "draftDiffers": "Draft differs from v{number}"
+      "draftDiffers": "Draft differs from v{number}",
+      "more": "More"
     },
     "find": {
       "title": "Find and filter",
@@ -1063,7 +1063,6 @@
     "followingPanel": "Current panel",
     "followingPanelSelect": "Choose a panel to follow",
     "noPanelSelectedDefault": "Chapter default",
-    "noPanelSublabel": "Applies to the whole chapter",
     "saveDrawerBtn": "Save",
     "unsavedDrawerChanges": "Unsaved changes",
     "syncedDrawerChanges": "Saved"

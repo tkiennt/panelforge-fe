@@ -238,7 +238,7 @@ export function ThreadList({
                   {thread.plannedPayoffChapter !== null && (
                     <span
                       className={cn(
-                        'block font-mono text-xs',
+                        'block text-xs',
                         overdue ? 'font-medium text-studio-danger' : 'text-studio-ink-subtle',
                       )}
                     >
