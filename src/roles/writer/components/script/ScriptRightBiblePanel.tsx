@@ -222,7 +222,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
             onClick={() => setSubTab('chapter')}
             className={`min-h-8 cursor-pointer whitespace-nowrap text-xs transition-colors ${
               subTab === 'chapter'
-                ? 'font-bold text-studio-ink underline decoration-2 underline-offset-8'
+                ? 'font-bold text-studio-accent-text underline decoration-2 underline-offset-8'
                 : 'font-medium text-studio-ink-muted hover:text-studio-ink'
             }`}
           >
@@ -235,7 +235,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
             onClick={() => setSubTab('all')}
             className={`min-h-8 cursor-pointer whitespace-nowrap text-xs transition-colors ${
               subTab === 'all'
-                ? 'font-bold text-studio-ink underline decoration-2 underline-offset-8'
+                ? 'font-bold text-studio-accent-text underline decoration-2 underline-offset-8'
                 : 'font-medium text-studio-ink-muted hover:text-studio-ink'
             }`}
           >
@@ -295,7 +295,6 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                       {
                         value: '',
                         label: t('production.cast.noPanelSelectedDefault', 'Mặc định theo chương'),
-                        sublabel: t('production.cast.noPanelSublabel', 'Không chọn Panel riêng'),
                       },
                       ...panelTargets.map((target) => ({
                         value: target.key,

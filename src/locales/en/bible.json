@@ -881,7 +881,7 @@
     "setDefaultStageSuccessDesc": "{name}: the default era is now {era}. Unlocked chapters with no earlier chapter use this era.",
     "setDefaultStageError": "Could not change the default era",
     "waiting": {
-      "message": "{count} entries not locked as Canon ({names}) are needed for chapter {chapters}. Lock them before production starts.",
+      "message": "{count} entries need a Canon lock before production.",
       "show": "Show these entries"
     },
     "card": {

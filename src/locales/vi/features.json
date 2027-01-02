@@ -102,7 +102,7 @@
       "editTime": "Sửa thời gian",
       "openScript": "Mở kịch bản",
       "noTitle": "Chưa đặt tiêu đề",
-      "subtitle": "Đối chiếu Thứ tự phát hành và Thứ tự diễn biến trong truyện để phát hiện chương hồi tưởng / ngoại truyện.",
+      "subtitle": "So thứ tự phát hành với thứ tự diễn biến để thấy chương hồi tưởng, ngoại truyện.",
       "onlyDiff": "Chỉ hiện chương lệch thứ tự (Hồi tưởng / Ngoại truyện)",
       "colRelease": "Thứ tự phát hành",
       "colChapter": "Chương",

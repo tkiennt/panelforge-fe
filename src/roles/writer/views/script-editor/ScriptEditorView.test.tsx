@@ -1837,7 +1837,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       const select = (await screen.findByTestId('line-narration-mode-select')) as HTMLSelectElement;
       await waitFor(() => expect(select).not.toBeDisabled());
       expect(select.value).toBe('Present');
-      expect(select.innerHTML).toContain('Hồi tưởng (Flashback');
+      expect(select.innerHTML).toContain('Hồi tưởng');
 
       fireEvent.change(select, { target: { value: 'Flashback' } });
       await waitFor(() => expect(select.value).toBe('Flashback'));

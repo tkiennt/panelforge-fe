@@ -187,7 +187,7 @@ function Outline({
                 className={cn(
                   'shrink-0 border-b-2 pb-2.5 text-xs font-medium whitespace-nowrap transition-colors',
                   active
-                    ? 'border-studio-ink text-studio-ink'
+                    ? 'border-studio-accent text-studio-accent-text'
                     : 'border-transparent text-studio-ink-subtle hover:text-studio-ink',
                 )}
               >
@@ -195,20 +195,6 @@ function Outline({
               </Pressable>
             );
           })}
-        </div>
-      )}
-      {view === 'outline' && writer && (
-        <div className='flex items-center gap-2 pb-2'>
-          <Button variant='primary' size='sm' onClick={() => open({ kind: 'create' })}>
-            + {t('features.story.create')}
-          </Button>
-          <Pressable
-            type='button'
-            onClick={() => openThread({ kind: 'threadCreate' })}
-            className='rounded border border-studio-line-control bg-studio-canvas px-2.5 py-1 text-xs font-medium text-studio-ink transition-colors hover:border-studio-line-strong'
-          >
-            + {t('features.story.threads.threadCreate')}
-          </Pressable>
         </div>
       )}
     </div>
@@ -381,7 +367,6 @@ function Outline({
   };
   const visibleArcs = arcs.filter(arcMatchesFilter);
   const selectedArc = selectedArcId ? arcs.find((arc) => arc.id === selectedArcId) : undefined;
-  const openThreadsCount = (threads.data ?? []).filter((th) => th.status === 'Open').length;
   const timelineDiffCount = chapters.filter(
     (ch, idx) => ch.inStoryOrder != null && ch.inStoryOrder !== idx + 1,
   ).length;
@@ -389,51 +374,6 @@ function Outline({
   return (
     <div className='min-w-0 space-y-4 px-4 py-5 text-studio-ink [overflow-wrap:anywhere] md:px-7'>
       {header}
-      <div className='flex flex-wrap items-center gap-y-2 border-y border-studio-line py-2.5 text-xs'>
-        <div className='pr-5'>
-          <span className='text-studio-ink-subtle'>{t('features.story.metrics.arcs')}: </span>
-          <span className='font-mono font-semibold text-studio-ink'>{arcs.length}</span>
-        </div>
-        <div className='border-l border-studio-line px-5'>
-          <span className='text-studio-ink-subtle'>{t('features.story.metrics.chapters')}: </span>
-          <span className='font-mono font-semibold text-studio-ink'>{chapters.length}</span>
-        </div>
-        {!publisher && (
-          <>
-            <div className='border-l border-studio-line px-5'>
-              <span className='text-studio-ink-subtle'>
-                {t('features.story.metrics.openThreads')}:{' '}
-              </span>
-              <span className='font-mono font-semibold text-studio-accent-text'>
-                {openThreadsCount}
-              </span>
-            </div>
-            <div className='border-l border-studio-line pl-5'>
-              {timelineDiffCount > 0 ? (
-                <Pressable
-                  type='button'
-                  onClick={() => setView('timeline')}
-                  className='hover:underline'
-                >
-                  <span className='text-studio-ink-subtle'>
-                    {t('features.story.metrics.timelineDiff')}:{' '}
-                  </span>
-                  <span className='font-mono font-semibold text-studio-amber'>
-                    {timelineDiffCount}
-                  </span>
-                </Pressable>
-              ) : (
-                <>
-                  <span className='text-studio-ink-subtle'>
-                    {t('features.story.metrics.timelineDiff')}:{' '}
-                  </span>
-                  <span className='font-mono font-semibold text-studio-ink-subtle'>0</span>
-                </>
-              )}
-            </div>
-          </>
-        )}
-      </div>
       {!openedThread && warningList}
       {!edit && !threadEdit && !due && !openedThread && problem}
       {arcs.length > 0 && (
@@ -470,9 +410,15 @@ function Outline({
               </Pressable>
             )}
           </div>
-          <div className='font-mono text-studio-ink-subtle'>
-            {t('features.story.filters.beatLegend')}
-          </div>
+          {timelineDiffCount > 0 && (
+            <Pressable
+              type='button'
+              onClick={() => setView('timeline')}
+              className='font-medium text-studio-warning hover:underline'
+            >
+              {t('features.story.metrics.timelineDiff')}: {timelineDiffCount}
+            </Pressable>
+          )}
         </div>
       )}
       <fieldset
@@ -537,7 +483,7 @@ function Outline({
                               <ChevronDown className='h-4 w-4' aria-hidden='true' />
                             )}
                           </Pressable>
-                          <span className='font-mono text-xs font-medium text-studio-ink-subtle'>
+                          <span className='text-xs font-medium tabular-nums text-studio-ink-subtle'>
                             #{String(index + 1).padStart(2, '0')}
                           </span>
                           <h4 className='font-serif text-base font-bold text-studio-ink'>

@@ -121,7 +121,7 @@ export function ScriptEditorToolbar({
             data-testid={`script-mode-${mode}`}
             aria-pressed={panels.isOn === (mode === 'panels')}
             onClick={() => panels.switchTo(mode)}
-            className='focus-ring min-h-9 cursor-pointer whitespace-nowrap px-4 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover aria-pressed:bg-studio-ink aria-pressed:text-studio-paper-pure'
+            className='focus-ring min-h-9 cursor-pointer whitespace-nowrap px-4 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover aria-pressed:bg-studio-accent-soft aria-pressed:text-studio-accent-text'
           >
             {t(mode === 'text' ? 'writer.panelMode.modeText' : 'writer.panelMode.modePanels')}
           </button>

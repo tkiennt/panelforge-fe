@@ -1267,23 +1267,13 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
           data-testid='paper-editor-sheet'
           className='gn-sheet paper-editor-sheet w-full max-w-3xl shrink-0 bg-studio-paper-pure border border-studio-line-soft px-6 sm:px-14 py-12 sm:py-16 my-2 sm:my-4 v3:my-0 transition-all duration-150 min-h-[960px] v3:min-h-[70vh] v3:max-w-[700px] v3:rounded-none v3:border-studio-line-soft v3:px-8 v3:py-8 cursor-text'
         >
-          {(manuscriptTitle || !isReadOnly) && (
+          {manuscriptTitle && (
             <div className='border-b border-studio-line-soft/80 pb-3 mb-6 select-none w-full space-y-1.5'>
               <div className='flex flex-wrap items-center justify-between gap-2 font-sans'>
                 <div className='flex flex-wrap items-center gap-2 min-w-0 text-xs text-studio-ink-muted'>
-                  {manuscriptTitle && (
-                    <span className='font-semibold text-studio-ink'>{manuscriptTitle}</span>
-                  )}
+                  <span className='font-semibold text-studio-ink'>{manuscriptTitle}</span>
                 </div>
               </div>
-              {!isReadOnly && (
-                <p className='font-sans text-xs text-studio-ink-subtle'>
-                  {t(
-                    'scriptStudio.gn.keyboardHint',
-                    'Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..8: đổi loại dòng · Ctrl+S: lưu',
-                  )}
-                </p>
-              )}
             </div>
           )}
           {diffPreview}

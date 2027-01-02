@@ -69,7 +69,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
           aria-hidden='true'
           data-testid='segtabs-thumb'
           // The thumb mounts at its first position, so only later moves animate.
-          className='absolute top-[3px] bottom-[3px] left-0 rounded-[7px] bg-studio-paper-pure ring-1 ring-inset ring-studio-ink-subtle v3:rounded-full v3:ring-0 panel:inset-y-0 panel:rounded-none panel:bg-studio-ink motion-safe:transition-[translate,width] motion-safe:duration-200 motion-safe:ease-(--studio-ease-standard)'
+          className='absolute top-[3px] bottom-[3px] left-0 rounded-[7px] bg-studio-paper-pure ring-1 ring-inset ring-studio-ink-subtle v3:rounded-full v3:ring-0 panel:inset-y-0 panel:rounded-none panel:bg-studio-accent-soft motion-safe:transition-[translate,width] motion-safe:duration-200 motion-safe:ease-(--studio-ease-standard)'
           style={{ translate: `${thumb.x}px 0`, width: thumb.width }}
         />
       )}
@@ -102,9 +102,9 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
                     'rounded-[7px] v3:rounded-full panel:rounded-none',
                     selected
                       ? cn(
-                          'text-studio-ink font-semibold v3:text-studio-accent-text panel:text-studio-paper-pure',
+                          'text-studio-ink font-semibold v3:text-studio-accent-text',
                           !(showThumb && thumb) &&
-                            'bg-studio-paper-pure ring-1 ring-inset ring-studio-ink-subtle v3:ring-0 panel:bg-studio-ink',
+                            'bg-studio-paper-pure ring-1 ring-inset ring-studio-ink-subtle v3:ring-0 panel:bg-studio-accent-soft',
                         )
                       : 'text-studio-ink-muted hover:text-studio-ink font-medium',
                   ),
