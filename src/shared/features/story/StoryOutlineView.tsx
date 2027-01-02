@@ -23,7 +23,15 @@ import {
   type StoryArcDto,
   type StoryWarning,
 } from '@/services/story.service';
-import { Alert, Button, EmptyState, IconButton, LockedButton, SectionHeader, Pressable } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  EmptyState,
+  IconButton,
+  LockedButton,
+  SectionHeader,
+  Pressable,
+} from '@/shared/ui';
 import { ArcThreads } from './ArcThreads';
 import { ChapterChips } from './ChapterChips';
 import { DueThreadsDialog } from './DueThreadsDialog';
@@ -81,8 +89,7 @@ function Outline({
   const [arcFilter, setArcFilter] = useState<ArcFilter>('all');
   const [selectedArcId, setSelectedArcId] = useState<string | null>(null);
   const [collapsedArcs, setCollapsedArcs] = useState<Record<string, boolean>>({});
-  const toggleArc = (id: string) =>
-    setCollapsedArcs((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleArc = (id: string) => setCollapsedArcs((prev) => ({ ...prev, [id]: !prev[id] }));
   const createChapterInArcs = useCreateChapterInArcs();
   const upperRole = role?.toUpperCase();
   const writer = upperRole === 'WRITER';
@@ -232,11 +239,7 @@ function Outline({
     );
   if (!outline.data)
     return (
-      <div
-        role='status'
-        aria-live='polite'
-        className='space-y-3 px-4 py-5 md:px-7'
-      >
+      <div role='status' aria-live='polite' className='space-y-3 px-4 py-5 md:px-7'>
         <div className='h-8 w-64 animate-pulse rounded-lg border border-studio-line bg-studio-canvas' />
         <div className='h-36 animate-pulse rounded-xl border border-studio-line bg-studio-canvas' />
         <span className='sr-only'>{t('common.loading')}</span>
@@ -291,7 +294,9 @@ function Outline({
             canEdit={canEdit}
             onEditTime={(chapter) => open({ kind: 'time', chapter })}
             scriptUrl={
-              writer ? (id) => buildScriptEditorUrl(workspaceId, seriesId, { chapterId: id }) : undefined
+              writer
+                ? (id) => buildScriptEditorUrl(workspaceId, seriesId, { chapterId: id })
+                : undefined
             }
           />
         </div>
@@ -396,8 +401,12 @@ function Outline({
         {!publisher && (
           <>
             <div className='border-l border-studio-line px-5'>
-              <span className='text-studio-ink-subtle'>{t('features.story.metrics.openThreads')}: </span>
-              <span className='font-mono font-semibold text-studio-accent-text'>{openThreadsCount}</span>
+              <span className='text-studio-ink-subtle'>
+                {t('features.story.metrics.openThreads')}:{' '}
+              </span>
+              <span className='font-mono font-semibold text-studio-accent-text'>
+                {openThreadsCount}
+              </span>
             </div>
             <div className='border-l border-studio-line pl-5'>
               {timelineDiffCount > 0 ? (
@@ -461,7 +470,9 @@ function Outline({
               </Pressable>
             )}
           </div>
-          <div className='font-mono text-studio-ink-subtle'>{t('features.story.filters.beatLegend')}</div>
+          <div className='font-mono text-studio-ink-subtle'>
+            {t('features.story.filters.beatLegend')}
+          </div>
         </div>
       )}
       <fieldset
@@ -549,11 +560,13 @@ function Outline({
                           </span>
                         </div>
                         {arc.goal && (
-                          <p className='whitespace-pre-line text-xs text-studio-ink-muted'>{arc.goal}</p>
+                          <p className='whitespace-pre-line text-xs text-studio-ink-muted'>
+                            {arc.goal}
+                          </p>
                         )}
                       </div>
                       <div
-                        className='flex shrink-0 items-start gap-1'
+                        className='flex min-w-0 flex-wrap items-start gap-1'
                         onClick={(e) => e.stopPropagation()}
                       >
                         <IconButton

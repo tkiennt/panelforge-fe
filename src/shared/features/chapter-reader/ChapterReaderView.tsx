@@ -471,9 +471,9 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
       {!loading && pages.length > 0 && currentPage && (
         <div className='p-4 sm:p-6 max-w-[1720px] mx-auto w-full space-y-3' id='view-reader'>
           {/* 3-Column Reader Canvas Layout */}
-          <div className='flex max-md:flex-col md:h-[calc(100dvh-10rem)] md:min-h-[560px] overflow-x-auto overflow-y-hidden border border-studio-ink bg-studio-paper-pure'>
+          <div className='flex max-xl:flex-col xl:h-[calc(100dvh-10rem)] xl:min-h-[560px] overflow-x-auto overflow-y-hidden border border-studio-ink bg-studio-paper-pure'>
             {/* Column 1: Left (w-80): Kịch bản đối chiếu */}
-            <div className='w-full shrink-0 bg-studio-paper-pure max-md:max-h-72 max-md:border-b md:w-80 md:border-r border-studio-line-soft flex flex-col justify-between overflow-y-auto'>
+            <div className='w-full shrink-0 bg-studio-paper-pure max-xl:max-h-72 max-xl:border-b xl:w-80 xl:border-r border-studio-line-soft flex flex-col justify-between overflow-y-auto'>
               <div>
                 <div className='sticky top-0 z-10 flex min-h-12 items-center border-b border-studio-line-soft bg-studio-paper-pure px-5'>
                   <h2 className='text-sm font-bold text-studio-ink'>
@@ -566,7 +566,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
             {/* Column 2: Continuous reader on the PanelForge paper surface */}
             <div
               ref={readerScrollRef}
-              className='min-w-0 overflow-y-auto max-md:h-[70dvh] md:flex-1 md:overscroll-contain scroll-smooth bg-studio-canvas px-4 py-6 sm:px-6 [scrollbar-gutter:stable]'
+              className='min-w-0 overflow-y-auto max-xl:h-[70dvh] xl:flex-1 xl:overscroll-contain scroll-smooth bg-studio-canvas px-4 py-6 sm:px-6 [scrollbar-gutter:stable]'
               data-testid='chapter-reader-scroll'
             >
               <div className='mx-auto max-w-[760px] space-y-8'>
@@ -637,7 +637,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
             </div>
 
             {/* Column 3: Right (w-80): Nhận xét & Góp ý */}
-            <div className='w-full shrink-0 bg-studio-paper-pure max-md:border-t md:w-80 md:border-l border-studio-line-soft flex flex-col justify-between overflow-y-auto'>
+            <div className='w-full shrink-0 bg-studio-paper-pure max-xl:border-t xl:w-80 xl:border-l border-studio-line-soft flex flex-col justify-between overflow-y-auto'>
               <div>
                 <div className='sticky top-0 z-10 flex min-h-12 items-center gap-2 border-b border-studio-line-soft bg-studio-paper-pure px-5'>
                   <h2 className='text-sm font-bold text-studio-ink'>
