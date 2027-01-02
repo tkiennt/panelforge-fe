@@ -2268,6 +2268,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     useChapter(emptyChapter);
     renderView({ workspaceRole: 'WRITER', currentUserId: 'u-1' });
+    await userEvent.click(await screen.findByTestId('script-toolbar-more-btn'));
     expect(await screen.findByTestId('delete-current-chapter-btn')).toBeInTheDocument();
     cleanup();
 
@@ -2275,6 +2276,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     renderView({ workspaceRole: 'WRITER', currentUserId: 'u-1' });
     await screen.findByTestId('open-script-history-btn');
     await waitFor(() => expect(scriptLineService.getChapterScriptLines).toHaveBeenCalledTimes(2));
+    await userEvent.click(await screen.findByTestId('script-toolbar-more-btn'));
     expect(screen.queryByTestId('delete-current-chapter-btn')).not.toBeInTheDocument();
     cleanup();
 
@@ -2282,6 +2284,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     vi.mocked(scriptLineService.getChapterScriptLines).mockResolvedValue(mockScriptLines);
     renderView({ workspaceRole: 'WRITER', currentUserId: 'u-1' });
     await screen.findByText(/Họ đang di chuyển/);
+    await userEvent.click(await screen.findByTestId('script-toolbar-more-btn'));
     expect(screen.queryByTestId('delete-current-chapter-btn')).not.toBeInTheDocument();
   }, 20000);
   it('Q21-V3: submit dialog lists undefined draft entries; "Quần chúng" removes one, submit stays enabled', async () => {

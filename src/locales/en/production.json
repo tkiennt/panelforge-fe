@@ -740,7 +740,8 @@
       "addPage": "Add page"
     },
     "toolbar": {
-      "draftDiffers": "Draft differs from v{number}"
+      "draftDiffers": "Draft differs from v{number}",
+      "more": "More"
     },
     "find": {
       "title": "Find and filter",

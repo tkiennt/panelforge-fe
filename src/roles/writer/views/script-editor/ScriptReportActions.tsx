@@ -3,7 +3,7 @@ import { AlertTriangle, ChartColumn, Download } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { ChapterScriptBody } from '@/services/chapter.service';
 import { downloadBlob } from '@/services/admin.service';
-import { Badge, DataTable, IconButton, Menu, Modal, Pressable } from '@/shared/ui';
+import { Badge, DataTable, type MenuEntry, Modal, Pressable } from '@/shared/ui';
 import { printScript, scriptToCsv, scriptToText } from '../../components/script/flow/scriptExport';
 import {
   MAX_PANELS_PER_PAGE,
@@ -22,7 +22,10 @@ interface Props {
 const num = 'text-right tabular-nums';
 
 /** SCR-32, SCR-33: thống kê và xuất kịch bản, làm hoàn toàn ở trình duyệt. */
-export function ScriptReportActions({ chapterNumber, title, getBody, onGoToPage }: Props) {
+export function useScriptReportActions({ chapterNumber, title, getBody, onGoToPage }: Props): {
+  items: MenuEntry[];
+  modal: React.ReactNode;
+} {
   const { t } = useTranslation('production');
   const [stats, setStats] = useState<ScriptStats | null>(null);
 
@@ -61,121 +64,116 @@ export function ScriptReportActions({ chapterNumber, title, getBody, onGoToPage 
     </thead>
   );
 
-  return (
-    <>
-      <IconButton
-        variant='secondary'
-        data-testid='open-script-stats-btn'
-        icon={<ChartColumn aria-hidden='true' />}
-        aria-label={t('scriptStudio.stats.title')}
-        title={t('scriptStudio.stats.title')}
-        onClick={() => {
-          const body = getBody();
-          if (body) setStats(readScriptStats(body));
-        }}
-      />
-      <Menu
-        placement='bottom-end'
-        aria-label={t('scriptStudio.export.title')}
-        trigger={(props) => (
-          <IconButton
-            {...props}
-            variant='secondary'
-            data-testid='export-script-btn'
-            icon={<Download aria-hidden='true' />}
-            aria-label={t('scriptStudio.export.title')}
-            title={t('scriptStudio.export.title')}
-          />
+  const items: MenuEntry[] = [
+    {
+      id: 'script-stats',
+      icon: <ChartColumn aria-hidden='true' />,
+      label: <span data-testid='open-script-stats-btn'>{t('scriptStudio.stats.title')}</span>,
+      onSelect: () => {
+        const body = getBody();
+        if (body) setStats(readScriptStats(body));
+      },
+    },
+    { id: 'sep-export', separator: true },
+    {
+      id: 'export-print',
+      icon: <Download aria-hidden='true' />,
+      label: t('scriptStudio.export.print'),
+      onSelect: () => exportAs('print'),
+    },
+    {
+      id: 'export-txt',
+      icon: <Download aria-hidden='true' />,
+      label: t('scriptStudio.export.txt'),
+      onSelect: () => exportAs('txt'),
+    },
+    {
+      id: 'export-csv',
+      icon: <Download aria-hidden='true' />,
+      label: t('scriptStudio.export.csv'),
+      onSelect: () => exportAs('csv'),
+    },
+  ];
+
+  const modal = stats ? (
+    <Modal
+      isOpen
+      size='lg'
+      title={t('scriptStudio.stats.title')}
+      closeLabel={t('scriptStudio.stats.close')}
+      onClose={() => setStats(null)}
+      data-testid='script-stats'
+    >
+      <div className='space-y-6 text-sm text-studio-ink'>
+        <p>
+          {t('scriptStudio.stats.lines', {
+            dialogue: stats.lines.dialogue,
+            thought: stats.lines.thought,
+            narration: stats.lines.narration,
+            sfx: stats.lines.sfx,
+          })}
+        </p>
+        {stats.speakers.length > 0 && (
+          <section>
+            {heading('speakers')}
+            <DataTable>
+              {head('speaker', 'lines', 'words')}
+              <tbody>
+                {stats.speakers.map((row) => (
+                  <tr key={row.name}>
+                    <td>{row.name}</td>
+                    <td className={num}>{row.lines}</td>
+                    <td className={num}>{row.words}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+          </section>
         )}
-        items={[
-          {
-            id: 'print',
-            label: t('scriptStudio.export.print'),
-            onSelect: () => exportAs('print'),
-          },
-          { id: 'txt', label: t('scriptStudio.export.txt'), onSelect: () => exportAs('txt') },
-          { id: 'csv', label: t('scriptStudio.export.csv'), onSelect: () => exportAs('csv') },
-        ]}
-      />
-      {stats && (
-        <Modal
-          isOpen
-          size='lg'
-          title={t('scriptStudio.stats.title')}
-          closeLabel={t('scriptStudio.stats.close')}
-          onClose={() => setStats(null)}
-          data-testid='script-stats'
-        >
-          <div className='space-y-6 text-sm text-studio-ink'>
-            <p>
-              {t('scriptStudio.stats.lines', {
-                dialogue: stats.lines.dialogue,
-                thought: stats.lines.thought,
-                narration: stats.lines.narration,
-                sfx: stats.lines.sfx,
-              })}
-            </p>
-            {stats.speakers.length > 0 && (
-              <section>
-                {heading('speakers')}
-                <DataTable>
-                  {head('speaker', 'lines', 'words')}
-                  <tbody>
-                    {stats.speakers.map((row) => (
-                      <tr key={row.name}>
-                        <td>{row.name}</td>
-                        <td className={num}>{row.lines}</td>
-                        <td className={num}>{row.words}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </DataTable>
-              </section>
-            )}
-            <section>
-              {heading('pages')}
-              <DataTable>
-                {head('page', 'panels', 'words')}
-                <tbody>
-                  {stats.pages.map((page) => (
-                    <tr key={page.number}>
-                      <td>
-                        <Pressable
-                          className='font-medium text-studio-accent-text hover:underline'
-                          onClick={() => {
-                            setStats(null);
-                            onGoToPage(page.number);
-                          }}
-                        >
-                          {t('scriptStudio.pageJump.page', { number: page.number })}
-                        </Pressable>
-                        {page.speakers.length > 0 && (
-                          <span className='ml-2 text-xs text-studio-ink-subtle'>
-                            {page.speakers.join(', ')}
-                          </span>
-                        )}
-                      </td>
-                      <td className={num}>
-                        {page.panels > MAX_PANELS_PER_PAGE && (
-                          <Badge
-                            tone='warning'
-                            className='mr-2'
-                            icon={<AlertTriangle aria-hidden='true' />}
-                          >
-                            {t('scriptStudio.stats.tooManyPanels', { max: MAX_PANELS_PER_PAGE })}
-                          </Badge>
-                        )}
-                        {page.panels}
-                      </td>
-                      <td className={num}>{page.words}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
-            </section>
-          </div>
-        </Modal>
-      )}
-    </>
-  );
+        <section>
+          {heading('pages')}
+          <DataTable>
+            {head('page', 'panels', 'words')}
+            <tbody>
+              {stats.pages.map((page) => (
+                <tr key={page.number}>
+                  <td>
+                    <Pressable
+                      className='font-medium text-studio-accent-text hover:underline'
+                      onClick={() => {
+                        setStats(null);
+                        onGoToPage(page.number);
+                      }}
+                    >
+                      {t('scriptStudio.pageJump.page', { number: page.number })}
+                    </Pressable>
+                    {page.speakers.length > 0 && (
+                      <span className='ml-2 text-xs text-studio-ink-subtle'>
+                        {page.speakers.join(', ')}
+                      </span>
+                    )}
+                  </td>
+                  <td className={num}>
+                    {page.panels > MAX_PANELS_PER_PAGE && (
+                      <Badge
+                        tone='warning'
+                        className='mr-2'
+                        icon={<AlertTriangle aria-hidden='true' />}
+                      >
+                        {t('scriptStudio.stats.tooManyPanels', { max: MAX_PANELS_PER_PAGE })}
+                      </Badge>
+                    )}
+                    {page.panels}
+                  </td>
+                  <td className={num}>{page.words}</td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        </section>
+      </div>
+    </Modal>
+  ) : null;
+
+  return { items, modal };
 }

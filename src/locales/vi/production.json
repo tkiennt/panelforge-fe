@@ -740,7 +740,8 @@
       "addPage": "Thêm trang"
     },
     "toolbar": {
-      "draftDiffers": "Bản nháp khác v{number}"
+      "draftDiffers": "Bản nháp khác v{number}",
+      "more": "Thêm"
     },
     "find": {
       "title": "Tìm và lọc",
