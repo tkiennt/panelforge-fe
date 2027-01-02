@@ -126,7 +126,9 @@ export const isNavRole = (role: string): role is NavRole =>
   ).includes(role);
 
 const alertCount = (count?: number): SidebarNavItem['badge'] =>
-  count && count > 0 ? { type: 'count', count, color: 'bg-studio-danger text-studio-paper-pure' } : undefined;
+  count && count > 0
+    ? { type: 'count', count, color: 'bg-studio-danger text-studio-paper-pure' }
+    : undefined;
 
 const neutralCount = (count: number | undefined, active: boolean): SidebarNavItem['badge'] =>
   count && count > 0
@@ -360,12 +362,7 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
   // Writer (spec V3 §13): Series → Soạn kịch bản. Chương mở từ Tổng quan series, nên mọi màn khác
   // của series (kho, cốt truyện, trình soạn, sản xuất, góp ý) đều sáng mục này.
   if (role === 'WRITER' || input.personal) {
-    // Series riêng không có dải tab nên Cốt truyện là một mục của sidebar.
-    const resourcePaths = [
-      series('bible'),
-      series('read'),
-      ...(input.personal ? [series('story')] : []),
-    ];
+    const resourcePaths = [series('bible'), series('read')];
     return [
       {
         section: t('navigation.nav.groups.seriesResources'),
@@ -378,17 +375,6 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             isActive: !resourcePaths.some((path) => pathname.startsWith(path)),
             badge: input.personal ? undefined : alertCount(counts.myWork),
           },
-          ...(input.personal
-            ? [
-                {
-                  id: 'story' as const,
-                  icon: Route,
-                  label: t('navigation.nav.items.story'),
-                  href: series('story'),
-                  isActive: pathname.startsWith(series('story')),
-                },
-              ]
-            : []),
           {
             id: 'bible',
             icon: BookMarked,

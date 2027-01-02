@@ -377,6 +377,8 @@ const StudioReviewerGate: React.FC<{ children: React.ReactNode; denied: React.Re
   );
   return <>{reviewsHere ? children : denied}</>;
 };
+/** `/write` là tên cũ của `/writer`; giữ để link đã gửi không gãy. */
+const ToWriter: React.FC = () => <Navigate to={`/writer${useLocation().search}`} replace />;
 /** `/my-work` xuyên studio. Người chỉ làm Writer có dashboard riêng nên link cũ chuyển sang đó. */
 const AccountMyWork: React.FC = () => {
   const { search } = useLocation();
@@ -1064,7 +1066,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             {/* UIQ-11q: việc của tôi xuyên mọi Studio */}
             <Route path='my-work' element={<AccountMyWork />} />
             <Route path='writer' element={<WriterDashboardView />} />
-            <Route path='write' element={<WriterDashboardView />} />
+            <Route path='write' element={<ToWriter />} />
             <Route path='studio/:studioId' element={<WriterStudioView />} />
             <Route path='collaborations' element={<WriterCollaborationsView />} />
 

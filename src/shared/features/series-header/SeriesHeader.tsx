@@ -10,7 +10,7 @@ import {
   isVerticalScroll,
   toReadingDirection,
 } from '@/shared/features/chapter-reader/readingDirection';
-import { buildBibleUrl, buildSeriesPath } from '@/app/routePaths';
+import { buildSeriesPath } from '@/app/routePaths';
 import { Badge, Button, Pressable } from '@/shared/ui';
 import {
   SeriesWorkSlotsDialog,
@@ -29,11 +29,10 @@ const SCRIPT_POOL_ROLES = new Set(['PRODUCER', 'WRITER', 'EDITOR']);
 export const seriesHeaderTabs = (role: string): SeriesHeaderTab[] =>
   SCRIPT_POOL_ROLES.has(role) ? ['overview', 'script-pool', 'story'] : ['overview', 'story'];
 
-const TAB_LABEL_KEY: Record<SeriesHeaderTab | 'bible', string> = {
+const TAB_LABEL_KEY: Record<SeriesHeaderTab, string> = {
   overview: 'navigation.seriesHeader.tabs.overview',
   'script-pool': 'navigation.seriesHeader.tabs.scriptPool',
   story: 'navigation.seriesHeader.tabs.story',
-  bible: 'navigation.seriesHeader.tabs.bible',
 };
 
 /**
@@ -69,9 +68,8 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
       ? workspaces?.find((ws) => ws.id === workspaceId)?.name
       : undefined;
   const tabs = seriesHeaderTabs(role);
-  const displayTabs: (SeriesHeaderTab | 'bible')[] = isPersonal
-    ? ['overview', 'story', 'bible']
-    : tabs;
+  // Bible nằm ở sidebar; Series riêng chỉ bỏ Kho kịch bản vì không có duyệt.
+  const displayTabs = isPersonal ? tabs.filter((tab) => tab !== 'script-pool') : tabs;
   const { data: pool } = useQuery({
     queryKey: ['script-pool', seriesId],
     queryFn: () => scriptPoolService.get(seriesId),
@@ -80,10 +78,7 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
   const poolCount = pool?.chapters.length ?? 0;
   // COL-16: Producer sửa ở Tổng quan studio; Writer có `canEditBasics` sửa tên, mô tả, bìa ở đây.
   const canEditBasics = Boolean(series?.canEditBasics) && role !== 'PRODUCER';
-  const getTabPath = (tab: SeriesHeaderTab | 'bible') =>
-    tab === 'bible'
-      ? buildBibleUrl(workspaceId, seriesId)
-      : buildSeriesPath(workspaceId, seriesId, tab);
+  const getTabPath = (tab: SeriesHeaderTab) => buildSeriesPath(workspaceId, seriesId, tab);
   const activeTab = displayTabs.find((tab) => pathname === getTabPath(tab));
 
   const setCrewOpen = (open: boolean) =>

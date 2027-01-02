@@ -153,7 +153,7 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
     expect(screen.queryByTestId('series-header-edit-basics')).not.toBeInTheDocument();
   });
 
-  it('COL-01: a personal series renders the editorial header with personal tabs and edit basics', async () => {
+  it('COL-01: a personal series renders the editorial header without the pool tab and edit basics', async () => {
     vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([
       { id: 'ws-1', kind: 'Personal' } as never,
     ]);
@@ -167,7 +167,8 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
     renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Kiếm Sĩ Mưa' })).toBeVisible();
-    expect(await screen.findByTestId('series-header-tab-bible')).toBeInTheDocument();
+    expect(await screen.findByTestId('series-header-tab-story')).toBeInTheDocument();
+    expect(screen.queryByTestId('series-header-tab-bible')).not.toBeInTheDocument();
     expect(screen.getByTestId('series-header')).toBeInTheDocument();
     expect(screen.getByTestId('series-header-edit-basics')).toBeInTheDocument();
     expect(screen.queryByTestId('series-header-work-slots')).not.toBeInTheDocument();
