@@ -107,7 +107,7 @@
       "keyRelated": "Linked to the selection",
       "keyLine": "Solid line: an existing link",
       "keyDashed": "Dashed line: planned payoff chapter",
-      "keyLetters": "Letters on lines: S setup, H hint, E escalate, P payoff"
+      "keyLetters": "Letters on lines: S setup, H hint, E escalate, P payoff, R red herring"
     },
     "timeline": {
       "tab": "Timeline",

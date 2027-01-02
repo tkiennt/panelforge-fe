@@ -107,7 +107,7 @@
       "keyRelated": "Mục nối với mục đang chọn",
       "keyLine": "Nét liền: liên kết có thật",
       "keyDashed": "Nét đứt: chương trả tuyến dự kiến",
-      "keyLetters": "Chữ trên nét: S gieo, H gợi, E leo thang, P trả"
+      "keyLetters": "Chữ trên nét: S thiết lập, H gợi ý, E leo thang, P trả tuyến, R đánh lạc hướng"
     },
     "timeline": {
       "tab": "Dòng thời gian",
