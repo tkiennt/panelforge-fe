@@ -11,7 +11,7 @@ import {
   type BeatKind,
   type StoryLinkGraph,
 } from '@/services/story.service';
-import { Alert, Button, CountChip, LinkConnectors, LinkNode, Pressable, ButtonLink } from '@/shared/ui';
+import { Alert, Button, LinkConnectors, LinkNode, Pressable, ButtonLink } from '@/shared/ui';
 
 const categoryKey: Record<string, string> = {
   Character: 'bible.categories.character',
@@ -21,6 +21,21 @@ const categoryKey: Record<string, string> = {
   StyleRule: 'bible.categories.style',
   PlotFact: 'bible.categories.lore',
 };
+
+// Mỗi tuyến một màu cố định để đọc được tuyến nào đi qua chương, nhân vật nào. Cam (chart-1) để dành cho nút đang chọn.
+const threadHues = [
+  { bar: 'border-l-studio-chart-2', dot: 'bg-studio-chart-2', stroke: 'stroke-studio-chart-2' },
+  { bar: 'border-l-studio-chart-3', dot: 'bg-studio-chart-3', stroke: 'stroke-studio-chart-3' },
+  { bar: 'border-l-studio-chart-4', dot: 'bg-studio-chart-4', stroke: 'stroke-studio-chart-4' },
+  { bar: 'border-l-studio-chart-6', dot: 'bg-studio-chart-6', stroke: 'stroke-studio-chart-6' },
+  { bar: 'border-l-studio-chart-7', dot: 'bg-studio-chart-7', stroke: 'stroke-studio-chart-7' },
+  { bar: 'border-l-studio-chart-5', dot: 'bg-studio-chart-5', stroke: 'stroke-studio-chart-5' },
+  { bar: 'border-l-studio-chart-8', dot: 'bg-studio-chart-8', stroke: 'stroke-studio-chart-8' },
+  { bar: 'border-l-studio-chart-9', dot: 'bg-studio-chart-9', stroke: 'stroke-studio-chart-9' },
+  { bar: 'border-l-studio-chart-11', dot: 'bg-studio-chart-11', stroke: 'stroke-studio-chart-11' },
+  { bar: 'border-l-studio-chart-10', dot: 'bg-studio-chart-10', stroke: 'stroke-studio-chart-10' },
+  { bar: 'border-l-studio-chart-12', dot: 'bg-studio-chart-12', stroke: 'stroke-studio-chart-12' },
+] as const;
 
 type T = ReturnType<typeof useTranslation>['t'];
 interface Link {
@@ -144,20 +159,35 @@ export function LinkBoard({
     return true;
   };
   const selectedLinks: Link[] = useMemo(
-    () => (selected ? (links.get(selected) ?? []).filter((link) => allowLink(selected, link.id)) : []),
+    () =>
+      selected ? (links.get(selected) ?? []).filter((link) => allowLink(selected, link.id)) : [],
     [selected, links, linkFilter],
+  );
+  const threadStroke = useMemo(
+    () =>
+      new Map(
+        (graph.data?.threads ?? []).map((th, i) => [
+          th.id,
+          threadHues[i % threadHues.length].stroke,
+        ]),
+      ),
+    [graph.data],
   );
   const edges = useMemo(
     () =>
       selected
-        ? selectedLinks.map((link: Link) => ({
-            from: selected,
-            to: link.id,
-            label: link.label,
-            dashed: link.dashed,
-          }))
+        ? selectedLinks.map((link: Link) => {
+            const thread = [selected, link.id].find((id) => id.startsWith('th:'));
+            return {
+              from: selected,
+              to: link.id,
+              label: link.label,
+              dashed: link.dashed,
+              strokeClass: thread ? threadStroke.get(thread.slice(3)) : undefined,
+            };
+          })
         : [],
-    [selected, selectedLinks],
+    [selected, selectedLinks, threadStroke],
   );
   if (graph.isError)
     return (
@@ -197,6 +227,30 @@ export function LinkBoard({
     ...threads.map((th) => [`th:${th.id}`, th.title] as const),
     ...bibleEntries.map((e) => [`be:${e.id}`, e.name] as const),
   ]);
+  const hueOf = new Map(threads.map((th, i) => [th.id, threadHues[i % threadHues.length]]));
+  const threadsOfChapter = new Map<string, string[]>();
+  const threadsOfEntry = new Map<string, string[]>();
+  for (const th of threads) {
+    for (const id of new Set(th.beats.map((beat) => beat.chapterId)))
+      threadsOfChapter.set(id, [...(threadsOfChapter.get(id) ?? []), th.id]);
+    for (const id of th.bibleEntryIds)
+      threadsOfEntry.set(id, [...(threadsOfEntry.get(id) ?? []), th.id]);
+  }
+  const threadDots = (ids: string[] | undefined) =>
+    ids?.length ? (
+      <span aria-hidden='true' className='flex shrink-0 flex-wrap items-center gap-1'>
+        {ids.map((id) => (
+          <span
+            key={id}
+            title={names.get(`th:${id}`)}
+            className={cn('size-2.5 rounded-full', hueOf.get(id)?.dot)}
+          />
+        ))}
+      </span>
+    ) : null;
+  const entryGroups = new Map<string, typeof bibleEntries>();
+  for (const entry of bibleEntries)
+    entryGroups.set(entry.category, [...(entryGroups.get(entry.category) ?? []), entry]);
   const list = (items: Link[]) =>
     items.length ? (
       <ul className='space-y-1.5'>
@@ -207,7 +261,10 @@ export function LinkBoard({
               className='flex w-full items-center justify-between gap-2 rounded border border-studio-line bg-studio-zone px-3 py-2 text-left text-xs text-studio-ink transition-colors hover:border-studio-line-strong'
             >
               <span>{link.text}</span>
-              <ChevronRight className='size-3.5 shrink-0 text-studio-ink-subtle' aria-hidden='true' />
+              <ChevronRight
+                className='size-3.5 shrink-0 text-studio-ink-subtle'
+                aria-hidden='true'
+              />
             </Pressable>
           </li>
         ))}
@@ -232,7 +289,7 @@ export function LinkBoard({
     event.preventDefault();
     nodes[Math.max(0, Math.min(nodes.length - 1, row + step[1]))].focus();
   };
-  const node = (id: string, content: ReactNode) => (
+  const node = (id: string, content: ReactNode, className?: string) => (
     <li key={id}>
       <LinkNode
         nodeId={id}
@@ -240,6 +297,7 @@ export function LinkBoard({
         related={related.has(id)}
         dimmed={Boolean(selected) && selected !== id && !related.has(id)}
         onSelect={(next) => setSelected(next === selected ? null : next)}
+        className={className}
       >
         {content}
       </LinkNode>
@@ -247,11 +305,13 @@ export function LinkBoard({
   );
   const column = (title: string, children: ReactNode) => (
     <section aria-label={title} className='min-w-0 space-y-3'>
-      <h3 className='text-xs font-semibold uppercase tracking-wider text-studio-ink-subtle'>{title}</h3>
+      <h3 className='text-sm font-semibold text-studio-ink'>{title}</h3>
       <ul className='space-y-2'>{children}</ul>
     </section>
   );
-  const meta = (text: string) => <span className='block text-xs text-studio-ink-subtle'>{text}</span>;
+  const meta = (text: string) => (
+    <span className='block text-xs text-studio-ink-subtle'>{text}</span>
+  );
   const selectedChapterId = selected?.startsWith('ch:') ? selected.slice(3) : null;
 
   return (
@@ -292,36 +352,46 @@ export function LinkBoard({
               aria-label={t('features.story.links.arcsAndChapters')}
               className='min-w-0 space-y-4'
             >
-              <h3 className='text-xs font-semibold uppercase tracking-wider text-studio-ink-subtle'>
+              <h3 className='text-sm font-semibold text-studio-ink'>
                 {t('features.story.links.arcsAndChapters')}
               </h3>
-              <div className='space-y-4'>
+              <div className='space-y-5'>
                 {sortedArcs.map((arc) => {
                   const arcChapters = arc.chapterIds
                     .flatMap((id) => chapterById.get(id) ?? [])
                     .sort((a, b) => a.chapterNumber - b.chapterNumber);
                   return (
-                    <div key={arc.id} className='space-y-1.5'>
-                      <ul className='space-y-1.5'>
+                    <div
+                      key={arc.id}
+                      className='space-y-1.5 border-t border-studio-line pt-4 first:border-t-0 first:pt-0'
+                    >
+                      <ul>
                         {node(
                           `arc:${arc.id}`,
                           <>
-                            <strong className='block text-xs font-semibold text-studio-ink'>
+                            <strong className='block text-sm font-bold text-studio-ink'>
                               {arc.title}
                             </strong>
                             {meta(t('features.story.links.arc'))}
                           </>,
                         )}
+                      </ul>
+                      <ul className='ml-3 space-y-1.5 border-l-2 border-studio-line pl-3'>
                         {arcChapters.map((chapter) =>
                           node(
                             `ch:${chapter.id}`,
-                            <span className='block text-xs'>
-                              <strong className='font-mono text-studio-ink-subtle mr-1.5'>
-                                {t('features.story.chapter', { number: chapter.chapterNumber })}
-                              </strong>
-                              {chapter.title && (
-                                <span className='font-medium text-studio-ink'>{chapter.title}</span>
-                              )}
+                            <span className='flex items-center justify-between gap-2 text-xs'>
+                              <span>
+                                <strong className='mr-1.5 font-medium text-studio-ink-subtle'>
+                                  {t('features.story.chapter', { number: chapter.chapterNumber })}
+                                </strong>
+                                {chapter.title && (
+                                  <span className='font-medium text-studio-ink'>
+                                    {chapter.title}
+                                  </span>
+                                )}
+                              </span>
+                              {threadDots(threadsOfChapter.get(chapter.id))}
                             </span>,
                           ),
                         )}
@@ -330,7 +400,7 @@ export function LinkBoard({
                   );
                 })}
                 {unassignedChapters.length > 0 && (
-                  <div className='space-y-1.5 border-t border-studio-line pt-3'>
+                  <div className='space-y-1.5 border-t border-studio-line pt-4'>
                     <p className='text-xs font-medium text-studio-ink-subtle'>
                       {t('features.story.unassigned')}
                     </p>
@@ -338,13 +408,16 @@ export function LinkBoard({
                       {unassignedChapters.map((chapter) =>
                         node(
                           `ch:${chapter.id}`,
-                          <span className='block text-xs'>
-                            <strong className='font-mono text-studio-ink-subtle mr-1.5'>
-                              {t('features.story.chapter', { number: chapter.chapterNumber })}
-                            </strong>
-                            {chapter.title && (
-                              <span className='font-medium text-studio-ink'>{chapter.title}</span>
-                            )}
+                          <span className='flex items-center justify-between gap-2 text-xs'>
+                            <span>
+                              <strong className='mr-1.5 font-medium text-studio-ink-subtle'>
+                                {t('features.story.chapter', { number: chapter.chapterNumber })}
+                              </strong>
+                              {chapter.title && (
+                                <span className='font-medium text-studio-ink'>{chapter.title}</span>
+                              )}
+                            </span>
+                            {threadDots(threadsOfChapter.get(chapter.id))}
                           </span>,
                         ),
                       )}
@@ -373,32 +446,44 @@ export function LinkBoard({
                       </span>
                     )}
                   </>,
+                  cn('border-l-4', hueOf.get(thread.id)?.bar),
                 ),
               ),
             )}
-            {column(
-              t('features.story.links.entries'),
-              bibleEntries.map((entry) =>
-                node(
-                  `be:${entry.id}`,
-                  <>
-                    <span className='flex items-center justify-between gap-2'>
-                      <strong className='text-xs font-medium text-studio-ink'>{entry.name}</strong>
-                      {entry.canonStatus === 'CanonLocked' && (
-                        <Lock
-                          className='size-3.5 shrink-0 text-studio-mint'
-                          role='img'
-                          aria-label={t('production.scriptTab.canonReady')}
-                        />
-                      )}
-                    </span>
-                    {meta(
-                      categoryKey[entry.category] ? t(categoryKey[entry.category]) : entry.category,
+            <section aria-label={t('features.story.links.entries')} className='min-w-0 space-y-3'>
+              <h3 className='text-sm font-semibold text-studio-ink'>
+                {t('features.story.links.entries')}
+              </h3>
+              {[...entryGroups].map(([category, entries]) => (
+                <div key={category} className='space-y-2'>
+                  <p className='text-xs font-medium text-studio-ink-subtle'>
+                    {categoryKey[category] ? t(categoryKey[category]) : category}
+                  </p>
+                  <ul className='space-y-2'>
+                    {entries.map((entry) =>
+                      node(
+                        `be:${entry.id}`,
+                        <span className='flex items-center justify-between gap-2'>
+                          <strong className='text-xs font-medium text-studio-ink'>
+                            {entry.name}
+                          </strong>
+                          <span className='flex items-center gap-1.5'>
+                            {threadDots(threadsOfEntry.get(entry.id))}
+                            {entry.canonStatus === 'CanonLocked' && (
+                              <Lock
+                                className='size-3.5 shrink-0 text-studio-mint'
+                                role='img'
+                                aria-label={t('production.scriptTab.canonReady')}
+                              />
+                            )}
+                          </span>
+                        </span>,
+                      ),
                     )}
-                  </>,
-                ),
-              ),
-            )}
+                  </ul>
+                </div>
+              ))}
+            </section>
           </div>
           <div className='flex flex-wrap justify-between gap-2 border-t border-studio-line pt-3 text-xs text-studio-ink-subtle'>
             <p>{t('features.story.links.keyboard')}</p>
@@ -411,9 +496,7 @@ export function LinkBoard({
         >
           {selected ? (
             <>
-              <h3 className='font-serif text-base font-bold text-studio-ink'>
-                {names.get(selected)}
-              </h3>
+              <h3 className='text-base font-bold text-studio-ink'>{names.get(selected)}</h3>
               {selectedChapterId && scriptUrl && (
                 <ButtonLink
                   to={scriptUrl(selectedChapterId)}
@@ -424,11 +507,11 @@ export function LinkBoard({
                   {t('features.story.links.openScript')}
                 </ButtonLink>
               )}
-              <p className='flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-studio-ink-subtle'>
-                {t('features.story.links.related')}
-                <CountChip>{selectedLinks.length}</CountChip>
-              </p>
-              {list(selectedLinks)}
+              {/* Sơ đồ đã tô sáng các mục liên quan; danh sách chỉ còn cho trình đọc màn hình. */}
+              <div className='sr-only'>
+                <p>{t('features.story.links.related')}</p>
+                {list(selectedLinks)}
+              </div>
             </>
           ) : (
             <p className='text-xs text-studio-ink-subtle'>{t('features.story.links.pick')}</p>
