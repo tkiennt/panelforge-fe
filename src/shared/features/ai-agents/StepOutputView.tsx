@@ -54,7 +54,7 @@ const ScriptView: React.FC<Props> = ({ step, allSteps, nameById }) => {
               key={l.lineId}
               className={`rounded-lg border p-2 text-xs ${
                 changed
-                  ? 'border-[#F59E0B] bg-[#FFFBEB]'
+                  ? 'border-studio-warning-line bg-studio-warning-soft'
                   : 'border-studio-line-soft bg-studio-paper-pure'
               }`}
             >
@@ -64,7 +64,7 @@ const ScriptView: React.FC<Props> = ({ step, allSteps, nameById }) => {
                 </span>
                 <div className='min-w-0 flex-1'>
                   {l.speakerId && (
-                    <span className='mr-1 rounded bg-[#F5F3FF] px-1.5 py-0.5 text-xs font-bold text-[#6D28D9]'>
+                    <span className='mr-1 rounded bg-studio-ai-soft px-1.5 py-0.5 text-xs font-bold text-studio-ai'>
                       {nameById[l.speakerId] ?? t('aiAgents.stepOutput.characterFallback')}
                     </span>
                   )}
@@ -73,8 +73,8 @@ const ScriptView: React.FC<Props> = ({ step, allSteps, nameById }) => {
                     <div className='mt-0.5 italic text-studio-ink-muted'>({l.stageDirection})</div>
                   )}
                   {changed && (
-                    <div className='mt-1 rounded bg-white/70 p-1 text-xs text-[#92400E]'>
-                      <span className='mr-1 rounded bg-[#F59E0B] px-1 text-xs font-bold text-white'>
+                    <div className='mt-1 rounded bg-studio-paper-pure/70 p-1 text-xs text-[#92400E]'>
+                      <span className='mr-1 rounded bg-studio-warning px-1 text-xs font-bold text-studio-paper-pure'>
                         {t('aiAgents.stepOutput.editedBadge')}
                       </span>
                       <span className='line-through opacity-70'>
@@ -148,7 +148,7 @@ const ContinuityView: React.FC<Props> = ({ step, nameById, lines }) => {
           {f.evidence.map((e) => (
             <div
               key={e.bibleRevisionId}
-              className='mt-1 flex gap-1.5 rounded border border-[#DDD6FE] bg-[#F5F3FF] p-1.5 text-[#4C1D95]'
+              className='mt-1 flex gap-1.5 rounded border border-[#DDD6FE] bg-studio-ai-soft p-1.5 text-[#4C1D95]'
             >
               <Quote size={12} className='mt-0.5 shrink-0' />
               <div>
@@ -203,7 +203,7 @@ const SupervisorView: React.FC<Props> = ({ step }) => {
             key={a}
             className={`rounded border px-1.5 py-0.5 text-xs font-semibold ${
               a === d.action
-                ? 'border-[#171717] bg-[#171717] text-white'
+                ? 'border-[#171717] bg-[#171717] text-studio-paper-pure'
                 : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted'
             }`}
           >

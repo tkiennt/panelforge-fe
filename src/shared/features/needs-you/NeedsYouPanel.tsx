@@ -127,7 +127,7 @@ const compactActionClass = (severity: NeedsYouSeverity) =>
   cn(
     'focus-ring shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
     severity === 'bad'
-      ? 'border-transparent bg-[var(--studio-accent)] text-white hover:opacity-90'
+      ? 'border-transparent bg-studio-accent text-studio-paper-pure hover:opacity-90'
       : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover',
   );
 
@@ -231,7 +231,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
           // The card the pointer or keyboard is on lights its action orange, so the colour follows
           // attention instead of being pinned to one position.
           emphasis &&
-            'group-hover:border-transparent group-hover:bg-studio-accent-hover group-hover:text-white group-hover:hover:bg-studio-accent-dark group-focus-within:border-transparent group-focus-within:bg-studio-accent-hover group-focus-within:text-white',
+            'group-hover:border-transparent group-hover:bg-studio-accent-hover group-hover:text-studio-paper-pure group-hover:hover:bg-studio-accent-dark group-focus-within:border-transparent group-focus-within:bg-studio-accent-hover group-focus-within:text-studio-paper-pure',
         )}
       >
         {item.actionLabel}

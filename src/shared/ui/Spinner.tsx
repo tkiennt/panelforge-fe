@@ -16,7 +16,7 @@ const sizeClasses: Record<SpinnerSize, string> = {
 const toneClasses: Record<SpinnerTone, string> = {
   current: 'text-current',
   brand: 'text-studio-accent',
-  ai: 'text-violet-600 dark:text-violet-400',
+  ai: 'text-studio-ai',
   muted: 'text-studio-ink-subtle',
 };
 

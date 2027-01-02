@@ -178,9 +178,9 @@ export function collectLines(
 export const formatMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`);
 
 export const SEVERITY_STYLE: Record<string, string> = {
-  Blocking: 'bg-red-50 text-red-700 border-red-300',
-  Warning: 'bg-amber-50 text-amber-700 border-amber-300',
-  Info: 'bg-sky-50 text-sky-700 border-sky-300',
+  Blocking: 'bg-studio-danger-soft text-studio-danger border-studio-danger/30',
+  Warning: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
+  Info: 'bg-studio-info-soft text-studio-info border-studio-info-line',
 };
 
 export interface DiffSegment {

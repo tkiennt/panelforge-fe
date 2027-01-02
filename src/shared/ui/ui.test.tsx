@@ -403,14 +403,14 @@ describe('Surface primitives', () => {
         <CardBody>AI Body</CardBody>
       </Card>,
     );
-    expect(card).toHaveClass('border-t-violet-500');
+    expect(card).toHaveClass('border-t-studio-ai');
 
     rerender(
       <Card data-testid='card' featured tone='warning'>
         <CardBody>Warning Body</CardBody>
       </Card>,
     );
-    expect(card).toHaveClass('border-t-amber-500');
+    expect(card).toHaveClass('border-t-studio-warning');
   });
 
   it('renders CardHeader with tone inheritance and tone-specific icon tile', () => {
@@ -429,8 +429,8 @@ describe('Surface primitives', () => {
     expect(cardHeader).toHaveClass('border-studio-line');
     expect(cardHeader.className).not.toMatch(/\bbg-/);
     const iconTile = screen.getByTestId('icon').parentElement;
-    expect(iconTile).toHaveClass('bg-emerald-100');
-    expect(iconTile).toHaveClass('text-emerald-700');
+    expect(iconTile).toHaveClass('bg-studio-mint-soft');
+    expect(iconTile).toHaveClass('text-studio-success');
 
     // Tone only recolours the icon tile
     rerender(
@@ -442,8 +442,8 @@ describe('Surface primitives', () => {
         />
       </Card>,
     );
-    expect(screen.getByTestId('icon').parentElement).toHaveClass('bg-violet-100');
-    expect(screen.getByTestId('icon').parentElement).toHaveClass('text-violet-700');
+    expect(screen.getByTestId('icon').parentElement).toHaveClass('bg-studio-ai-soft');
+    expect(screen.getByTestId('icon').parentElement).toHaveClass('text-studio-ai');
   });
 });
 
@@ -469,8 +469,8 @@ describe('UIQ-10 shared primitives', () => {
         <StatusBadge kind='assignment' status='Approved' data-testid='approved-status' />
       </>,
     );
-    expect(screen.getByText('AI')).toHaveClass('bg-violet-50');
-    expect(screen.getByTestId('approved-status')).toHaveClass('bg-emerald-50');
+    expect(screen.getByText('AI')).toHaveClass('bg-studio-ai-soft');
+    expect(screen.getByTestId('approved-status')).toHaveClass('bg-studio-mint-soft');
   });
 
   it('keeps soft md badge by default and supports solid, small and dot options', () => {
@@ -480,19 +480,19 @@ describe('UIQ-10 shared primitives', () => {
         <Badge tone='danger' appearance='solid' size='sm' dot data-testid='solid'>
           Lỗi
         </Badge>
-        <Badge tone='info' dot='bg-pink-500' data-testid='custom-dot'>
+        <Badge tone='info' dot='bg-studio-danger' data-testid='custom-dot'>
           Custom
         </Badge>
       </>,
     );
     const def = screen.getByTestId('default');
-    expect(def).toHaveClass('bg-stone-100', 'px-2.5');
+    expect(def).toHaveClass('bg-studio-hover', 'px-2.5');
     expect(def.querySelector('[aria-hidden="true"]')).toBeNull();
     const solid = screen.getByTestId('solid');
-    expect(solid).toHaveClass('bg-rose-600', 'text-white', 'px-2');
+    expect(solid).toHaveClass('bg-studio-danger', 'text-studio-paper-pure', 'px-2');
     expect(solid.querySelector('[aria-hidden="true"]')).toHaveClass('bg-current');
     expect(screen.getByTestId('custom-dot').querySelector('[aria-hidden="true"]')).toHaveClass(
-      'bg-pink-500',
+      'bg-studio-danger',
     );
   });
 
@@ -685,8 +685,8 @@ describe('UIQ-10 shared primitives', () => {
           <Input aria-label='Dark input' />
         </>,
       );
-      expect(screen.getByText('Soft')).toHaveClass('dark:bg-orange-950/40', 'dark:text-orange-300');
-      expect(screen.getByText('Solid')).toHaveClass('dark:bg-orange-500', 'dark:text-stone-950');
+      expect(screen.getByText('Soft')).toHaveClass('bg-studio-accent-soft', 'text-studio-accent-text');
+      expect(screen.getByText('Solid')).toHaveClass('bg-studio-accent-text', 'text-studio-paper-pure');
       expect(screen.getByTestId('dark-card')).toHaveClass('text-studio-ink');
       expect(screen.getByRole('button', { name: 'Secondary' })).toHaveClass(
         'bg-studio-paper-pure',
@@ -751,7 +751,7 @@ describe('UIQ-10 shared primitives', () => {
     expect(screen.getByRole('link', { name: 'Write' })).toHaveAttribute('href', '/write');
     expect(screen.getByRole('link', { name: 'Write' })).toHaveAttribute('data-variant', 'primary');
     expect(screen.getByRole('link', { name: 'View' })).toHaveAttribute('data-variant', 'ghost');
-    expect(screen.getByText('Tới lượt bạn')).toHaveClass('bg-orange-700', 'text-white');
+    expect(screen.getByText('Tới lượt bạn')).toHaveClass('bg-studio-accent-text', 'text-studio-paper-pure');
     expect(screen.getByText('Chờ duyệt')).toBeInTheDocument();
   });
 });

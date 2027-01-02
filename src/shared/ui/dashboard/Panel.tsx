@@ -113,14 +113,14 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
                       ? 'text-sm font-semibold text-studio-ink-muted'
                       : attention
                         ? 'text-lg font-bold text-studio-accent-text'
-                        : 'text-lg font-bold text-studio-ink dark:text-stone-50',
+                        : 'text-lg font-bold text-studio-ink',
                 )}
               >
                 {Icon &&
                   !frame &&
                   (quiet ? (
                     <Icon
-                      className='size-4 shrink-0 text-studio-ink-subtle dark:text-stone-400'
+                      className='size-4 shrink-0 text-studio-ink-subtle'
                       aria-hidden='true'
                     />
                   ) : (
@@ -154,7 +154,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
               </CountChip>
             )}
             {note && (
-              <span className='text-xs font-normal text-studio-ink-subtle dark:text-stone-400 truncate'>
+              <span className='text-xs font-normal text-studio-ink-subtle truncate'>
                 {note}
               </span>
             )}
@@ -164,11 +164,11 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
       )}
       {headline != null && (
         <div className={cn('mb-3', flush && 'pt-3')} data-testid='panel-headline'>
-          <div className='text-3xl font-bold leading-tight tabular-nums tracking-tight text-studio-ink dark:text-stone-50'>
+          <div className='text-3xl font-bold leading-tight tabular-nums tracking-tight text-studio-ink'>
             {headline}
           </div>
           {headlineNote && (
-            <div className='mt-0.5 text-xs tabular-nums text-studio-ink-subtle dark:text-stone-400'>
+            <div className='mt-0.5 text-xs tabular-nums text-studio-ink-subtle'>
               {headlineNote}
             </div>
           )}

@@ -53,7 +53,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
             onClick={() => onChange(item.id)}
             onKeyDown={handleKeyDown(index)}
             className={cn(
-              'relative inline-flex min-h-10 shrink-0 items-center gap-2 px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-orange-600 focus-visible:outline-offset-[-2px] after:absolute after:inset-x-2 after:bottom-0 after:border-b-2 after:border-transparent v3:min-h-11 v3:px-1 v3:text-sm v3:after:inset-x-0 panel:cursor-pointer panel:focus-visible:outline-studio-focus-ring',
+              'relative inline-flex min-h-10 shrink-0 items-center gap-2 px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-[-2px] after:absolute after:inset-x-2 after:bottom-0 after:border-b-2 after:border-transparent v3:min-h-11 v3:px-1 v3:text-sm v3:after:inset-x-0 panel:cursor-pointer panel:focus-visible:outline-studio-focus-ring',
               selected
                 ? 'text-studio-ink after:border-accent v3:text-studio-accent-text panel:text-studio-ink panel:after:border-studio-ink'
                 : 'text-studio-ink-muted hover:text-studio-ink',

@@ -152,7 +152,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         description: t('common.modals.commandPalette.nav.myWorkDesc'),
         icon: Layers,
         viewKey: 'my-work',
-        color: 'text-[#8B5CF6]',
+        color: 'text-studio-ai',
       },
       {
         id: 'script',
@@ -160,7 +160,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         description: t('common.modals.commandPalette.nav.scriptDesc'),
         icon: FileText,
         viewKey: 'script',
-        color: 'text-[#10B981]',
+        color: 'text-studio-success',
       },
       {
         id: 'artist',
@@ -184,7 +184,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         description: t('common.modals.commandPalette.nav.bibleDesc'),
         icon: BookOpen,
         viewKey: 'bible',
-        color: 'text-[#F59E0B]',
+        color: 'text-studio-warning',
       },
       {
         id: 'publishing',
@@ -192,7 +192,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         description: t('common.modals.commandPalette.nav.publishingDesc'),
         icon: UploadCloud,
         viewKey: 'publishing',
-        color: 'text-[#14B8A6]',
+        color: 'text-studio-published',
       },
       {
         id: 'notifications',
@@ -296,7 +296,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             value={query}
             autoFocus
             onChange={(e) => setQuery(e.target.value)}
-            className='w-full text-sm text-studio-ink placeholder-[#78716C] bg-transparent focus:outline-none font-sans'
+            className='w-full text-sm text-studio-ink placeholder-studio-ink-subtle bg-transparent focus:outline-none font-sans'
           />
           {query && (
             <button
@@ -307,7 +307,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               <X className='w-4 h-4' />
             </button>
           )}
-          <span className='text-xs font-mono text-studio-ink-subtle bg-[#EFECE6] px-1.5 py-0.5 rounded border border-studio-line shrink-0'>
+          <span className='text-xs font-mono text-studio-ink-subtle bg-studio-hover px-1.5 py-0.5 rounded border border-studio-line shrink-0'>
             ESC
           </span>
         </div>
@@ -424,7 +424,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                     className='w-full text-left px-2.5 py-2 rounded-lg hover:bg-studio-paper flex items-center justify-between text-studio-ink transition-colors cursor-pointer'
                   >
                     <div className='flex items-center gap-2 truncate'>
-                      <span className='px-1.5 py-0.5 bg-[#EAE5DC] rounded text-xs font-mono font-bold text-[#1C1917]'>
+                      <span className='px-1.5 py-0.5 bg-studio-track rounded text-xs font-mono font-bold text-studio-ink'>
                         {card.pageNumber}
                       </span>
                       <span className='truncate text-xs font-medium text-studio-ink'>
@@ -458,13 +458,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                     className='w-full text-left px-2.5 py-2 rounded-lg hover:bg-studio-paper flex items-center justify-between text-studio-ink transition-colors cursor-pointer'
                   >
                     <div className='flex items-center gap-2 truncate'>
-                      <span className='w-2 h-2 rounded-full bg-[#10B981] shrink-0' />
+                      <span className='w-2 h-2 rounded-full bg-studio-success shrink-0' />
                       <span className='font-semibold text-xs text-studio-ink'>{ent.name}</span>
                       <span className='text-studio-ink-subtle text-xs truncate'>
                         ({ent.subtitle})
                       </span>
                     </div>
-                    <span className='text-xs font-mono text-[#8B5CF6] shrink-0 ml-2'>
+                    <span className='text-xs font-mono text-studio-ai shrink-0 ml-2'>
                       LoRA {ent.loraWeight}
                     </span>
                   </button>

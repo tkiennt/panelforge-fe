@@ -431,7 +431,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
             <button
               type='button'
               onClick={handleRemoveRef}
-              className='ml-1 rounded border border-studio-danger/20 bg-stone-800 px-1.5 py-0.5 text-xs text-rose-300 transition-colors hover:bg-rose-900/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-danger/40'
+              className='ml-1 rounded border border-studio-danger/20 bg-studio-ink px-1.5 py-0.5 text-xs text-studio-danger transition-colors hover:bg-studio-danger/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-danger/40'
             >
               {t('production.cast.removeRef', 'Gỡ')}
             </button>

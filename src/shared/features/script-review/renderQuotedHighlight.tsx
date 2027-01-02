@@ -19,7 +19,7 @@ export function renderQuotedHighlight(
   return (
     <>
       {before}
-      <mark className='select-text rounded-xs bg-[var(--studio-status-warning-soft)] px-0.5 text-studio-ink'>
+      <mark className='select-text rounded-xs bg-studio-warning-soft px-0.5 text-studio-ink'>
         {match}
       </mark>
       {after}

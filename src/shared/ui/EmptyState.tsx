@@ -54,7 +54,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
       {!illustration && icon && (
         <div
           className={cn(
-            'grid place-items-center rounded-xl bg-studio-accent-soft text-orange-700',
+            'grid place-items-center rounded-xl bg-studio-accent-soft text-studio-accent-text',
             size === 'sm' ? 'mb-2 size-8 [&_svg]:size-4' : 'mb-4 size-11 [&_svg]:size-5',
           )}
         >

@@ -498,7 +498,7 @@ function Outline({
                     className={cn(
                       'cursor-pointer space-y-3 border-l-2 p-5 transition-colors',
                       isSelected
-                        ? 'border-l-orange-700 bg-studio-zone'
+                        ? 'border-l-studio-accent bg-studio-zone'
                         : 'border-l-transparent hover:bg-studio-hover/60',
                     )}
                   >

@@ -91,7 +91,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
         onClick={() => onReviewPage(page.id)}
         title={t('readerView.readingModeOpenReview')}
         data-testid={`reading-page-${page.pageNumber}`}
-        className='pf-paper-light block w-full max-w-3xl mx-auto bg-studio-paper-pure shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-orange-500'
+        className='pf-paper-light block w-full max-w-3xl mx-auto bg-studio-paper-pure shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-studio-accent'
       >
         {src === undefined ? (
           <div className='flex aspect-[2/3] items-center justify-center text-studio-ink-faint'>
@@ -121,13 +121,13 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
   return (
     <div
       ref={dialogRef}
-      className='fixed inset-x-0 inset-y-0 z-50 flex flex-col bg-stone-950/95'
+      className='fixed inset-x-0 inset-y-0 z-50 flex flex-col bg-black/95'
       role='dialog'
       aria-modal='true'
       aria-label={t('readerView.readingModeTitle')}
       data-testid='chapter-reading-mode'
     >
-      <div className='flex items-center justify-between gap-3 px-4 py-2 text-stone-100'>
+      <div className='flex items-center justify-between gap-3 px-4 py-2 text-studio-paper-pure'>
         <span className='text-xs font-semibold'>
           {t('readerView.readingModeTitle')}
           {!vertical && current
@@ -137,7 +137,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
         <button
           type='button'
           onClick={onClose}
-          className='inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold hover:bg-white/10 cursor-pointer'
+          className='inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold hover:bg-studio-paper-pure/10 cursor-pointer'
         >
           <X className='h-4 w-4' aria-hidden='true' />
           {t('readerView.readingModeClose')}
@@ -158,7 +158,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
               leftStep === 1 ? t('readerView.readingModeNext') : t('readerView.readingModePrev')
             }
             data-testid='reading-left'
-            className='rounded-full p-2 text-stone-100 hover:bg-white/10 disabled:opacity-30 cursor-pointer'
+            className='rounded-full p-2 text-studio-paper-pure hover:bg-studio-paper-pure/10 disabled:opacity-30 cursor-pointer'
           >
             <ChevronLeft className='h-6 w-6' aria-hidden='true' />
           </button>
@@ -173,7 +173,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
               leftStep === 1 ? t('readerView.readingModePrev') : t('readerView.readingModeNext')
             }
             data-testid='reading-right'
-            className='rounded-full p-2 text-stone-100 hover:bg-white/10 disabled:opacity-30 cursor-pointer'
+            className='rounded-full p-2 text-studio-paper-pure hover:bg-studio-paper-pure/10 disabled:opacity-30 cursor-pointer'
           >
             <ChevronRight className='h-6 w-6' aria-hidden='true' />
           </button>

@@ -30,9 +30,9 @@ export interface ChapterSwitcherProps<T extends SwitcherChapter> {
 const SEARCH_MIN = 8;
 
 const TONE_TILE: Record<Tone, string> = {
-  mine: 'bg-orange-600 text-white',
-  active: 'bg-blue-600 text-white',
-  published: 'bg-emerald-600 text-white',
+  mine: 'bg-studio-accent text-studio-paper-pure',
+  active: 'bg-studio-info text-studio-paper-pure',
+  published: 'bg-studio-success text-studio-paper-pure',
 };
 
 const stepClass =
@@ -224,7 +224,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                 autoComplete='off'
                 spellCheck={false}
                 data-testid='chapter-switcher-search'
-                className='h-11 w-full rounded-none border-0 border-b border-studio-line bg-studio-paper-pure px-3.5 text-sm text-studio-ink placeholder:text-studio-ink-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--studio-focus-ring)]'
+                className='h-11 w-full rounded-none border-0 border-b border-studio-line bg-studio-paper-pure px-3.5 text-sm text-studio-ink placeholder:text-studio-ink-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-studio-focus-ring'
               />
               {flatMatches.length === 0 ? (
                 <p className='px-3.5 py-3.5 text-sm text-studio-ink-muted'>
@@ -253,7 +253,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
                             if (!selected) onSelect(c);
                           }}
                           className={cn(
-                            'flex w-full cursor-pointer items-center gap-3 border-b border-studio-line-soft px-3.5 py-2.5 text-left text-sm text-studio-ink transition-colors last:border-b-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--studio-focus-ring)]',
+                            'flex w-full cursor-pointer items-center gap-3 border-b border-studio-line-soft px-3.5 py-2.5 text-left text-sm text-studio-ink transition-colors last:border-b-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-studio-focus-ring',
                             selected ? 'bg-studio-hover font-semibold' : 'hover:bg-studio-hover',
                           )}
                         >

@@ -292,9 +292,9 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
                   const tone = plain
                     ? 'border-l-transparent'
                     : l.kind === 'add'
-                      ? 'border-l-emerald-500 bg-studio-mint-soft'
+                      ? 'border-l-studio-success bg-studio-mint-soft'
                       : l.kind === 'del'
-                        ? 'border-l-studio-danger bg-studio-danger-soft text-studio-ink-subtle line-through decoration-rose-300'
+                        ? 'border-l-studio-danger bg-studio-danger-soft text-studio-ink-subtle line-through decoration-studio-danger'
                         : 'border-l-transparent';
                   return (
                     <li

@@ -126,7 +126,7 @@ export const isNavRole = (role: string): role is NavRole =>
   ).includes(role);
 
 const alertCount = (count?: number): SidebarNavItem['badge'] =>
-  count && count > 0 ? { type: 'count', count, color: 'bg-rose-600 text-white' } : undefined;
+  count && count > 0 ? { type: 'count', count, color: 'bg-studio-danger text-studio-paper-pure' } : undefined;
 
 const neutralCount = (count: number | undefined, active: boolean): SidebarNavItem['badge'] =>
   count && count > 0
@@ -135,7 +135,7 @@ const neutralCount = (count: number | undefined, active: boolean): SidebarNavIte
         count,
         className: active
           ? 'bg-[var(--studio-accent,#f97316)] text-studio-accent-ink'
-          : 'bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-300',
+          : 'bg-studio-hover text-studio-ink-muted',
       }
     : undefined;
 

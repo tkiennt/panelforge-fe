@@ -24,7 +24,7 @@ export const SpeakerAvatar: React.FC<{
   return (
     <span
       aria-hidden='true'
-      className='rounded-full text-white font-bold flex items-center justify-center shrink-0'
+      className='rounded-full text-studio-paper-pure font-bold flex items-center justify-center shrink-0'
       style={{
         width: size,
         height: size,

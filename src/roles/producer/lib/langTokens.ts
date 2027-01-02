@@ -11,7 +11,7 @@ export const LANGUAGE_TOKENS: Record<string, LanguageToken> = {
   vi: {
     code: 'vi',
     label: 'Tiếng Việt',
-    bgClass: 'bg-orange-600',
+    bgClass: 'bg-studio-accent',
     get hex() {
       return getThemeColor('chartLanguageVietnamese');
     },
@@ -19,19 +19,19 @@ export const LANGUAGE_TOKENS: Record<string, LanguageToken> = {
   en: {
     code: 'en',
     label: 'English',
-    bgClass: 'bg-blue-600',
+    bgClass: 'bg-studio-info',
     hex: '#2563EB',
   },
   ja: {
     code: 'ja',
     label: '日本語',
-    bgClass: 'bg-red-600',
+    bgClass: 'bg-studio-danger',
     hex: '#DC2626',
   },
   ko: {
     code: 'ko',
     label: '한국어',
-    bgClass: 'bg-violet-600',
+    bgClass: 'bg-studio-ai',
     hex: '#7C3AED',
   },
 };
@@ -41,7 +41,7 @@ export function getLanguageToken(code: string): LanguageToken {
     LANGUAGE_TOKENS[code] || {
       code,
       label: code.toUpperCase(),
-      bgClass: 'bg-stone-500',
+      bgClass: 'bg-studio-ink-faint',
       hex: '#78716C',
     }
   );

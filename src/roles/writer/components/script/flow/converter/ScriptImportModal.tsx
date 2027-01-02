@@ -372,7 +372,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               size='sm'
               onClick={() => applySample(SAMPLE_ENGLISH_SCRIPT)}
               title={t('scriptImport.englishSampleTitle')}
-              leadingIcon={<FileText className='text-violet-600' aria-hidden='true' />}
+              leadingIcon={<FileText className='text-studio-ai' aria-hidden='true' />}
             >
               {t('scriptImport.englishSample')}
             </Button>

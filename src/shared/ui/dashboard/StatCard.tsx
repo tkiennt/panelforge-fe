@@ -9,10 +9,10 @@ const STAT_TONES = {
     icon: 'bg-studio-accent-soft text-studio-accent-text',
   },
   warning: {
-    icon: 'bg-amber-50 text-amber-700',
+    icon: 'bg-studio-warning-soft text-studio-warning',
   },
   danger: {
-    icon: 'bg-red-50 text-red-700',
+    icon: 'bg-studio-danger-soft text-studio-danger',
   },
 } as const;
 

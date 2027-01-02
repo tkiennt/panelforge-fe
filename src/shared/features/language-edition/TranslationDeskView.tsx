@@ -940,7 +940,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                               </div>
 
                               <div className='space-y-1 pl-0.5'>
-                                <p className='text-[13px] text-studio-ink-muted whitespace-pre-wrap leading-relaxed'>
+                                <p className='text-sm text-studio-ink-muted whitespace-pre-wrap leading-relaxed'>
                                   {el.sourceText ?? t('translationEdition.desk.newBalloon')}
                                 </p>
                                 {el.isSourceChanged && (
@@ -968,7 +968,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                                   />
                                 ) : (
                                   <p
-                                    className={`text-[14px] font-semibold whitespace-pre-wrap leading-relaxed ${
+                                    className={`text-sm font-semibold whitespace-pre-wrap leading-relaxed ${
                                       isSfx ? 'text-studio-accent-text' : 'text-studio-ink'
                                     }`}
                                   >

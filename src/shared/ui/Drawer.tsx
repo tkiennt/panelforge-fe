@@ -91,7 +91,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
         }}
         tabIndex={-1}
         className={cn(
-          'flex h-full w-full flex-col border-studio-ink bg-[var(--studio-surface-3)] text-[var(--studio-ink)]',
+          'flex h-full w-full flex-col border-studio-ink bg-[var(--studio-surface-3)] text-studio-ink',
           placement === 'left' ? 'border-r-2' : 'border-l-2',
           placement === 'left'
             ? 'motion-safe:animate-[shared-drawer-left-in_var(--studio-motion-overlay)_var(--studio-ease-standard)]'
@@ -108,7 +108,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
               type='button'
               aria-label={closeLabel}
               onClick={close}
-              className='grid size-9 place-items-center rounded-[var(--studio-radius-sm)] text-[var(--studio-ink-muted)] hover:bg-[var(--studio-surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]'
+              className='grid size-9 place-items-center rounded-[var(--studio-radius-sm)] text-studio-ink-muted hover:bg-[var(--studio-surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-focus-ring'
             >
               <X className='size-4' aria-hidden='true' />
             </button>
@@ -116,7 +116,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
         </header>
         <div className='min-h-0 flex-1 overflow-y-auto'>{children}</div>
         {footer && (
-          <footer className='border-t border-[var(--studio-line)] p-4 v3:bg-studio-paper-warm v3:px-6'>
+          <footer className='border-t border-studio-line p-4 v3:bg-studio-paper-warm v3:px-6'>
             {footer}
           </footer>
         )}

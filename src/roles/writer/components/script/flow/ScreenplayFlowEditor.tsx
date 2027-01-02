@@ -1372,7 +1372,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
           <div className='px-4 py-3 border-b border-studio-line-soft/80 flex items-center justify-between'>
             <div className='flex items-center gap-2'>
               {hasRealAi ? (
-                <span className='grid size-8 place-items-center bg-violet-600 text-white'>
+                <span className='grid size-8 place-items-center bg-studio-ai text-studio-paper-pure'>
                   <Sparkles className='size-4' aria-hidden='true' />
                 </span>
               ) : (
@@ -1459,7 +1459,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                     onRewriteLineId(effectiveRewriteLineId);
                   }}
                   disabled={rewritingLineId === effectiveRewriteLineId}
-                  className='flex w-full items-center justify-between border border-violet-200 bg-violet-50/80 p-2.5 text-left text-xs font-semibold text-violet-800 transition-colors hover:bg-violet-100 disabled:opacity-60'
+                  className='flex w-full items-center justify-between border border-studio-ai-line bg-studio-ai-soft/80 p-2.5 text-left text-xs font-semibold text-studio-ai transition-colors hover:bg-studio-ai-soft disabled:opacity-60'
                 >
                   <span className='flex items-center gap-2'>
                     {rewritingLineId === effectiveRewriteLineId ? (
@@ -1476,7 +1476,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
 
             {onRunNextLine && (
               <div className='space-y-1.5 pt-2 border-t border-studio-line-soft/70'>
-                <div className='text-xs font-semibold text-violet-700 px-0.5 flex items-center gap-1'>
+                <div className='text-xs font-semibold text-studio-ai px-0.5 flex items-center gap-1'>
                   <Sparkles className='w-3 h-3' />
                   <span>
                     {t('collaboration.writerStudio.aiNextLineSection', 'Gợi ý dòng tiếp theo (AI)')}
@@ -1487,7 +1487,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                   [
                     {
                       kind: 'Dialogue' as NextLineKind,
-                      icon: <MessageSquare className='w-3.5 h-3.5 text-violet-600' />,
+                      icon: <MessageSquare className='w-3.5 h-3.5 text-studio-ai' />,
                       label: t('collaboration.writerStudio.aiNextDialogue', 'Thoại tiếp theo'),
                       desc: t(
                         'collaboration.writerStudio.aiNextDialogueDesc',
@@ -1496,7 +1496,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                     },
                     {
                       kind: 'Sfx' as NextLineKind,
-                      icon: <Zap className='w-3.5 h-3.5 text-violet-600' />,
+                      icon: <Zap className='w-3.5 h-3.5 text-studio-ai' />,
                       label: t('collaboration.writerStudio.aiNextSfx', 'SFX tiếp theo'),
                       desc: t(
                         'collaboration.writerStudio.aiNextSfxDesc',
@@ -1505,7 +1505,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                     },
                     {
                       kind: 'Action' as NextLineKind,
-                      icon: <Clapperboard className='w-3.5 h-3.5 text-violet-600' />,
+                      icon: <Clapperboard className='w-3.5 h-3.5 text-studio-ai' />,
                       label: t('collaboration.writerStudio.aiNextAction', 'Lời dẫn tiếp theo'),
                       desc: t(
                         'collaboration.writerStudio.aiNextActionDesc',
@@ -1528,14 +1528,14 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                           afterLineId: targetAfterLineId,
                         });
                       }}
-                      className='w-full text-left p-2.5 border border-studio-line-soft/80 bg-studio-paper-pure hover:border-violet-500 hover:bg-violet-50/40 disabled:opacity-60 cursor-pointer transition-colors group'
+                      className='w-full text-left p-2.5 border border-studio-line-soft/80 bg-studio-paper-pure hover:border-studio-ai hover:bg-studio-ai-soft/40 disabled:opacity-60 cursor-pointer transition-colors group'
                     >
                       <div className='flex items-center justify-between mb-0.5'>
-                        <span className='font-semibold text-studio-ink group-hover:text-violet-700 flex items-center gap-1.5'>
+                        <span className='font-semibold text-studio-ink group-hover:text-studio-ai flex items-center gap-1.5'>
                           {busy ? <Spinner tone='ai' /> : item.icon}
                           {item.label}
                         </span>
-                        <ArrowRight className='w-3.5 h-3.5 text-studio-ink-faint group-hover:text-violet-600' />
+                        <ArrowRight className='w-3.5 h-3.5 text-studio-ink-faint group-hover:text-studio-ai' />
                       </div>
                       <p className='text-xs text-studio-ink-subtle line-clamp-1'>{item.desc}</p>
                     </button>
@@ -1554,7 +1554,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                       setShowAiPopover(false);
                       onOpenAiDraft();
                     }}
-                    className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-studio-ink-muted hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
+                    className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-studio-ink-muted hover:bg-studio-ai-soft hover:text-studio-ai transition-colors cursor-pointer'
                   >
                     {t('collaboration.writerStudio.aiDraftBtn')}
                   </button>
@@ -1567,7 +1567,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                       setShowAiPopover(false);
                       onOpenAiStoryboard();
                     }}
-                    className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-studio-ink-muted hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
+                    className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-studio-ink-muted hover:bg-studio-ai-soft hover:text-studio-ai transition-colors cursor-pointer'
                   >
                     {t('collaboration.writerStudio.aiStoryboardBtn')}
                   </button>

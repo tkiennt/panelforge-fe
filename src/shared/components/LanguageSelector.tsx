@@ -90,8 +90,8 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                   )}
                   className={`inline-flex items-center justify-center px-1 py-0.2 rounded-full text-xs font-bold leading-none ${
                     isActive
-                      ? 'bg-studio-warning text-stone-950'
-                      : 'bg-amber-200 text-studio-warning'
+                      ? 'bg-studio-warning text-studio-ink'
+                      : 'bg-studio-warning-soft text-studio-warning'
                   }`}
                 >
                   {count}

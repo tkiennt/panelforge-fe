@@ -358,7 +358,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
   const selectedPreset =
     choice?.type === 'preset' ? presets.find((p) => p.id === choice.id) : undefined;
   const ring =
-    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]';
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent-border';
 
   // Xem trước theo đúng tỷ lệ hiển thị
   const preview =
@@ -377,7 +377,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
       fitMode === 'contain' ? (
         <div
           ref={previewBoxRef}
-          className='relative w-full h-full overflow-hidden flex items-center justify-center bg-stone-900'
+          className='relative w-full h-full overflow-hidden flex items-center justify-center bg-studio-ink'
         >
           {/* Nền mờ ambient */}
           <img
@@ -386,7 +386,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
             aria-hidden='true'
             className='absolute inset-0 w-full h-full object-cover blur-md scale-125 opacity-35 pointer-events-none'
           />
-          <div className='absolute inset-0 bg-stone-900/25 pointer-events-none' />
+          <div className='absolute inset-0 bg-studio-ink/25 pointer-events-none' />
           {/* Tranh chính sắc nét, nguyên vẹn 100% không bị cắt */}
           <img
             src={filePreview}
@@ -399,7 +399,7 @@ export const SeriesImagePickerDialog: React.FC<Props> = ({
           ref={previewBoxRef}
           onMouseDown={handleMouseDown}
           onTouchStart={handleTouchStart}
-          className='relative w-full h-full overflow-hidden flex items-center justify-center bg-stone-900 cursor-grab active:cursor-grabbing select-none'
+          className='relative w-full h-full overflow-hidden flex items-center justify-center bg-studio-ink cursor-grab active:cursor-grabbing select-none'
           title={t('seriesIdentity.dragToMoveTitle')}
         >
           <img

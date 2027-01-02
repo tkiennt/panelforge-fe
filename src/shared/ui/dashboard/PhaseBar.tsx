@@ -40,7 +40,7 @@ export const PhaseBar = forwardRef<HTMLDivElement, PhaseBarProps>(function Phase
   return (
     <div ref={ref} className={cn('w-full', className)} {...props}>
       <div
-        className='flex h-2 w-full overflow-hidden rounded-full bg-studio-hover panel:h-1.5 panel:rounded-none dark:bg-stone-800'
+        className='flex h-2 w-full overflow-hidden rounded-full bg-studio-hover panel:h-1.5 panel:rounded-none'
         role='progressbar'
         aria-label={values.map((_, i) => describe(i)).join(' · ')}
       >
@@ -58,7 +58,7 @@ export const PhaseBar = forwardRef<HTMLDivElement, PhaseBarProps>(function Phase
       </div>
 
       {showLabels && (
-        <div className='flex items-center justify-between mt-1 text-xs text-studio-ink-subtle dark:text-stone-400 max-md:hidden'>
+        <div className='flex items-center justify-between mt-1 text-xs text-studio-ink-subtle max-md:hidden'>
           {PHASE_KEYS.map((key, i) => (
             <span key={key}>{describe(i)}</span>
           ))}

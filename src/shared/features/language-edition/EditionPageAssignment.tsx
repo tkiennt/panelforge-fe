@@ -311,7 +311,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
           />
           <Button
             size='sm'
-            variant='secondary'
+            variant='primary'
             disabled={!assigneeId || assign.isPending}
             loading={assign.isPending}
             onClick={() => assign.mutate(assigneeId)}

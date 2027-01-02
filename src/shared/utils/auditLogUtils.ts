@@ -146,31 +146,31 @@ export const getAuditStatusBadgeClass = (action?: string | null): string => {
   const upper = action.trim().toUpperCase();
 
   if (upper === 'LOGIN') {
-    return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+    return 'bg-studio-mint-soft text-studio-success border border-studio-success/30';
   }
   if (upper === 'LOGOUT') {
     return 'bg-studio-hover text-studio-ink-muted border border-studio-line-soft';
   }
   if (upper === 'SESSIONS_REVOKED' || upper === 'REVOKE_SESSION' || upper.includes('REVOKE')) {
-    return 'bg-rose-50 text-rose-700 border border-rose-200';
+    return 'bg-studio-danger-soft text-studio-danger border border-studio-danger/30';
   }
   if (upper.includes('REFRESHTOKEN')) {
     return 'bg-studio-hover text-studio-ink-muted border border-studio-line-soft';
   }
   if (upper.includes('CREATE') || upper.includes('ADD')) {
-    return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+    return 'bg-studio-mint-soft text-studio-success border border-studio-success/30';
   }
   if (upper.includes('DELETE') || upper.includes('REJECT') || upper.includes('REMOVE')) {
-    return 'bg-rose-50 text-rose-700 border border-rose-200';
+    return 'bg-studio-danger-soft text-studio-danger border border-studio-danger/30';
   }
   if (upper.includes('APPROVE') || upper.includes('RESOLVE')) {
-    return 'bg-teal-50 text-teal-700 border border-teal-200';
+    return 'bg-studio-published-soft text-studio-published border border-studio-published-line';
   }
   if (upper.includes('PUBLISH') || upper.includes('EXPORT')) {
-    return 'bg-purple-50 text-purple-700 border border-purple-200';
+    return 'bg-studio-ai-soft text-studio-ai border border-studio-ai-line';
   }
   if (upper.includes('SUBMIT')) {
-    return 'bg-amber-50 text-amber-700 border border-amber-200';
+    return 'bg-studio-warning-soft text-studio-warning border border-studio-warning-line';
   }
 
   return 'bg-studio-hover text-studio-ink-muted border border-studio-line-soft';

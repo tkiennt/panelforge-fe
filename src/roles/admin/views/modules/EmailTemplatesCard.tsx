@@ -317,7 +317,7 @@ export const EmailTemplatesCard: React.FC<{
                 >
                   {t('admin.emailSettings.templates.sendTest')}
                 </Button>
-                <Button type='submit' variant='secondary' loading={save.isPending}>
+                <Button type='submit' variant='primary' loading={save.isPending}>
                   {t('admin.emailSettings.templates.save')}
                 </Button>
               </div>

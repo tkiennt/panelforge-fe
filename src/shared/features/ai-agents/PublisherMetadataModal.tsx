@@ -102,7 +102,7 @@ export const PublisherMetadataModal: React.FC<PublisherMetadataModalProps> = ({
           data-testid='publisher-metadata-run'
           disabled={running || deciding || !!suggestion}
           onClick={() => void run()}
-          className='inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50'
+          className='inline-flex items-center gap-1.5 rounded-full bg-studio-ai px-3.5 py-1.5 text-xs font-semibold text-studio-paper-pure hover:bg-studio-ai disabled:opacity-50'
         >
           {running ? (
             <Spinner size='sm' tone='current' />

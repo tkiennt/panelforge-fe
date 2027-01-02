@@ -37,7 +37,7 @@ const SETUP_FORM_ID = 'pf-2fa-setup-form';
 const STATUS_FORM_ID = 'pf-2fa-status-form';
 
 const otpInputClass =
-  'w-full rounded-xl border border-studio-line-strong bg-studio-surface-2 py-3 text-center font-mono font-bold tracking-[0.5em] text-studio-ink outline-none placeholder:text-studio-ink-faint focus:border-studio-accent focus:ring-2 focus:ring-studio-accent-soft aria-[invalid=true]:border-[var(--studio-status-danger)] aria-[invalid=true]:ring-[var(--studio-status-danger-soft)]';
+  'w-full rounded-xl border border-studio-line-strong bg-studio-surface-2 py-3 text-center font-mono font-bold tracking-[0.5em] text-studio-ink outline-none placeholder:text-studio-ink-faint focus:border-studio-accent focus:ring-2 focus:ring-studio-accent-soft aria-[invalid=true]:border-studio-danger aria-[invalid=true]:ring-studio-danger-soft';
 
 const StepBadge: React.FC<{ n: number }> = ({ n }) => (
   <span
@@ -443,15 +443,15 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
             </Alert>
           )}
 
-          <dl className='divide-y divide-[var(--studio-line-soft)] rounded-xl border border-studio-line bg-studio-surface-1 px-4 text-xs'>
+          <dl className='divide-y divide-studio-line-soft rounded-xl border border-studio-line bg-studio-surface-1 px-4 text-xs'>
             <div className='flex items-center justify-between gap-3 py-2.5'>
               <dt className='font-medium text-studio-ink'>
                 {t('profile.twoFactorModal.securityStatusLabel')}
               </dt>
-              <dd className='inline-flex items-center gap-1.5 font-semibold text-[var(--studio-status-success)]'>
+              <dd className='inline-flex items-center gap-1.5 font-semibold text-studio-success'>
                 <span
                   aria-hidden='true'
-                  className='size-2 rounded-full bg-[var(--studio-status-success)]'
+                  className='size-2 rounded-full bg-studio-success'
                 />
                 {t('profile.twoFactorModal.securityStatusActive')}
               </dd>
@@ -464,7 +464,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
                 <dd
                   className={
                     codesLeft <= 2
-                      ? 'font-semibold text-[var(--studio-status-warning)]'
+                      ? 'font-semibold text-studio-warning'
                       : 'text-studio-ink-muted'
                   }
                   data-testid='recovery-codes-left'
@@ -493,7 +493,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
             <div className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-studio-line px-4 py-3'>
               <p className='flex items-center gap-2 text-xs text-studio-ink-muted'>
                 <LifeBuoy
-                  className='size-4 shrink-0 text-[var(--studio-status-warning)]'
+                  className='size-4 shrink-0 text-studio-warning'
                   aria-hidden='true'
                 />
                 {codesLeft !== undefined && codesLeft <= 2
@@ -519,14 +519,14 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
               onSubmit={handleStatusSubmit}
               className={`space-y-3 rounded-xl border p-4 ${
                 statusForm === 'disable'
-                  ? 'border-[var(--studio-status-danger-line)] bg-[var(--studio-status-danger-soft)]'
-                  : 'border-[var(--studio-status-warning-line)] bg-[var(--studio-status-warning-soft)]'
+                  ? 'border-studio-danger/30 bg-studio-danger-soft'
+                  : 'border-studio-warning-line bg-studio-warning-soft'
               }`}
             >
               <h3
                 className={`flex items-center gap-1.5 text-sm font-bold ${
                   statusForm === 'disable'
-                    ? 'text-[var(--studio-status-danger)]'
+                    ? 'text-studio-danger'
                     : 'text-studio-ink'
                 }`}
               >
@@ -534,7 +534,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
                   <ShieldOff className='size-4' aria-hidden='true' />
                 ) : (
                   <LifeBuoy
-                    className='size-4 text-[var(--studio-status-warning)]'
+                    className='size-4 text-studio-warning'
                     aria-hidden='true'
                   />
                 )}
@@ -624,7 +624,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
               {t('profile.twoFactorModal.step1Title')}
             </h3>
             <div className='flex flex-col items-center gap-5 rounded-xl border border-studio-line bg-studio-surface-1 p-4 sm:flex-row sm:items-start'>
-              <div className='shrink-0 rounded-xl border border-studio-line bg-white p-3'>
+              <div className='shrink-0 rounded-xl border border-studio-line bg-studio-paper-pure p-3'>
                 {qrUri ? (
                   <QRCodeSVG
                     value={qrUri}
@@ -668,11 +668,11 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
                       onClick={() => void handleCopyKey()}
                       aria-label={t('profile.twoFactorModal.copyKeyTitle')}
                       title={t('profile.twoFactorModal.copyKeyTitle')}
-                      className='grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-studio-line bg-studio-surface-2 text-studio-ink-muted transition-colors hover:bg-studio-surface-0 hover:text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]'
+                      className='grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-studio-line bg-studio-surface-2 text-studio-ink-muted transition-colors hover:bg-studio-surface-0 hover:text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-focus-ring'
                     >
                       {copied ? (
                         <Check
-                          className='size-4 text-[var(--studio-status-success)]'
+                          className='size-4 text-studio-success'
                           aria-hidden='true'
                         />
                       ) : (
@@ -732,7 +732,7 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
       {step === 'success' && (
         <div className='space-y-4'>
           <div className='flex items-start gap-3 text-left'>
-            <div className='grid size-11 shrink-0 place-items-center rounded-xl border border-[var(--studio-status-success-line)] bg-[var(--studio-status-success-soft)] text-[var(--studio-status-success)]'>
+            <div className='grid size-11 shrink-0 place-items-center rounded-xl border border-[var(--studio-status-success-line)] bg-[var(--studio-status-success-soft)] text-studio-success'>
               <ShieldCheck className='size-6' aria-hidden='true' />
             </div>
             <div>

@@ -142,7 +142,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
             }`}
             title={t('navigation.header.goToSeries', 'Chuyển đến Series Workspace')}
           >
-            <BookOpen className='w-4 h-4 text-orange-600 shrink-0' />
+            <BookOpen className='w-4 h-4 text-studio-accent-text shrink-0' />
             <span className='truncate'>{activeSeries?.title || 'Active Series'}</span>
           </button>
           {isProduction ? (
@@ -158,10 +158,10 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
               </button>
               <BreadcrumbSeparator />
               <div
-                className='pf-crumb-current flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0'
+                className='pf-crumb-current flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-studio-accent-text truncate bg-studio-accent-soft rounded border border-studio-accent-border/80 shrink-0'
                 data-testid='header-chapter-breadcrumb'
               >
-                <FileText className='w-3.5 h-3.5 text-orange-600' />
+                <FileText className='w-3.5 h-3.5 text-studio-accent-text' />
                 <span className='truncate'>
                   {chapterDisplay ? `${chapterDisplay} · ${tabLabel}` : tabLabel}
                 </span>
@@ -178,11 +178,11 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
             <>
               <BreadcrumbSeparator />
               <div
-                className='pf-crumb-current flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0'
+                className='pf-crumb-current flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-studio-accent-text truncate bg-studio-accent-soft rounded border border-studio-accent-border/80 shrink-0'
                 data-testid='header-chapter-breadcrumb'
                 title={`${t('navigation.header.currentChapter', 'Chương đang mở')}: ${t('pipeline.productionBoard.chapterLabel', { number: chapterNumberLabel })}`}
               >
-                <FileText className='w-3.5 h-3.5 text-orange-600' />
+                <FileText className='w-3.5 h-3.5 text-studio-accent-text' />
                 <span className='truncate'>
                   {t('pipeline.productionBoard.chapterLabel', { number: chapterNumberLabel })}
                 </span>

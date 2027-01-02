@@ -398,7 +398,7 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
             <div className='shrink-0 text-right'>
               <p
                 className={`font-mono text-sm font-semibold tabular-nums ${
-                  tx.amountVnd >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                  tx.amountVnd >= 0 ? 'text-studio-success' : 'text-studio-danger'
                 }`}
               >
                 {tx.amountVnd >= 0 ? '+' : ''}

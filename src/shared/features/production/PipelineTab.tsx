@@ -21,7 +21,7 @@ const cellBase =
   'rounded-[10px] p-2.5 border transition-colors select-none flex flex-col justify-between gap-1.5';
 const cellFlex = 'flex-1 min-w-0 max-xl:min-w-[140px]';
 const cellAccent =
-  'border-[var(--studio-accent)] ring-1 ring-[var(--studio-accent)] bg-studio-accent-soft/20';
+  'border-studio-accent ring-1 ring-studio-accent bg-studio-accent-soft/20';
 const cellIdle = 'border-studio-line-soft bg-studio-paper-pure';
 const countChip = 'px-1.5 py-0.5 rounded text-xs font-medium border';
 

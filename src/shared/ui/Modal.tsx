@@ -142,7 +142,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
       }
       className={cn(
         'pf-modal-dialog fixed inset-0 m-auto flex flex-col p-0',
-        'rounded-none border-2 border-studio-ink bg-[var(--studio-surface-3)] text-[var(--studio-ink)]',
+        'rounded-none border-2 border-studio-ink bg-[var(--studio-surface-3)] text-studio-ink',
         'max-h-[calc(100dvh-32px)] w-full overflow-hidden',
         'backdrop:bg-[var(--studio-scrim)]',
         'backdrop:overscroll-contain overscroll-contain',
@@ -159,7 +159,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
           {headerActions}
         </div>
         {description && (
-          <p id={descriptionId} className='mt-1 text-sm text-[var(--studio-ink-muted)]'>
+          <p id={descriptionId} className='mt-1 text-sm text-studio-ink-muted'>
             {description}
           </p>
         )}
@@ -168,7 +168,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
             type='button'
             aria-label={closeLabel}
             onClick={onClose}
-            className='absolute right-4 top-4 grid size-9 place-items-center rounded-[var(--studio-radius-sm)] text-[var(--studio-ink-muted)] hover:bg-[var(--studio-surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]'
+            className='absolute right-4 top-4 grid size-9 place-items-center rounded-[var(--studio-radius-sm)] text-studio-ink-muted hover:bg-[var(--studio-surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-focus-ring'
           >
             <X className='size-4' aria-hidden='true' />
           </button>
@@ -179,7 +179,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
         <footer
           className={cn(
             'flex justify-end gap-2 px-6 py-4 v3:bg-studio-paper-warm',
-            hasBody && 'border-t border-[var(--studio-line)]',
+            hasBody && 'border-t border-studio-line',
           )}
         >
           {footer}

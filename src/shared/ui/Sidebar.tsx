@@ -43,7 +43,7 @@ export const SidebarSection = forwardRef<HTMLDivElement, SidebarSectionProps>(
         {label && (
           <div
             className={cn(
-              'px-2 py-1 text-xs font-bold uppercase tracking-wider text-stone-400 flex items-center justify-between',
+              'px-2 py-1 text-xs font-bold uppercase tracking-wider text-studio-ink-faint flex items-center justify-between',
               collapsed && 'sr-only',
             )}
           >
@@ -109,11 +109,11 @@ export const SidebarItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, Sid
             normalizedHref !== '/' &&
             normalizedPath.includes(normalizedHref))));
     const classes = cn(
-      'pf-sb-item group relative flex items-center border border-transparent text-xs transition-colors cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500',
+      'pf-sb-item group relative flex items-center border border-transparent text-xs transition-colors cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-accent',
       collapsed ? 'size-10 justify-center mx-auto' : 'gap-2.5 px-3 py-2 min-h-9',
       active
-        ? 'bg-orange-50 text-orange-600 font-semibold border-orange-200/60 shadow-2xs'
-        : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900 font-medium',
+        ? 'bg-studio-accent-soft text-studio-accent-text font-semibold border-studio-accent-border/60 shadow-2xs'
+        : 'text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink font-medium',
       disabled && 'cursor-not-allowed opacity-50',
       className,
     );
@@ -139,7 +139,7 @@ export const SidebarItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, Sid
           <Icon
             className={cn(
               'pf-sb-icon size-4 shrink-0 transition-colors',
-              active ? 'text-orange-600' : 'text-stone-500 group-hover:text-stone-800',
+              active ? 'text-studio-accent-text' : 'text-studio-ink-subtle group-hover:text-studio-ink',
             )}
             aria-hidden='true'
           />
@@ -149,7 +149,7 @@ export const SidebarItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, Sid
         </span>
         {showChevron && !collapsed && (
           <span
-            className='pf-sb-muted text-stone-400 font-sans text-xs shrink-0 select-none'
+            className='pf-sb-muted text-studio-ink-faint font-sans text-xs shrink-0 select-none'
             aria-hidden='true'
             data-testid='sidebar-item-chevron'
           >
@@ -167,7 +167,7 @@ export const SidebarItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, Sid
         {collapsed && (
           <span
             role='tooltip'
-            className='pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md bg-stone-900 px-2.5 py-1 text-xs text-white shadow-md group-hover:block group-focus-visible:block'
+            className='pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md bg-studio-ink px-2.5 py-1 text-xs text-studio-paper-pure shadow-md group-hover:block group-focus-visible:block'
           >
             {label}
           </span>

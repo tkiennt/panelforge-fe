@@ -124,7 +124,7 @@ export const WorkspaceCoverPickerDialog: React.FC<WorkspaceCoverPickerDialogProp
       return (
         <div className='relative w-full h-full'>
           <StudioCoverFallback name={workspace.name} tone={tone} id={workspace.id} />
-          <div className='absolute inset-0 bg-[#1C1917]/20 flex items-center justify-center'>
+          <div className='absolute inset-0 bg-studio-ink/20 flex items-center justify-center'>
             <span className='px-3 py-1 rounded-full text-xs font-semibold bg-studio-paper-card text-studio-ink shadow-sm'>
               {t('workspace.shelf.willUseDefault')}
             </span>
@@ -257,7 +257,7 @@ export const WorkspaceCoverPickerDialog: React.FC<WorkspaceCoverPickerDialogProp
                 setChoice({ type: 'remove' });
               }}
               disabled={saving || choice?.type === 'remove'}
-              className='ws-focus inline-flex items-center gap-1.5 text-xs font-semibold text-[#B45309] hover:text-[#9A3412] hover:underline disabled:opacity-40 disabled:no-underline'
+              className='ws-focus inline-flex items-center gap-1.5 text-xs font-semibold text-studio-warning hover:text-[#9A3412] hover:underline disabled:opacity-40 disabled:no-underline'
             >
               <RotateCcw className='w-3.5 h-3.5' aria-hidden='true' />
               <span>{t('workspace.shelf.removeCover')}</span>

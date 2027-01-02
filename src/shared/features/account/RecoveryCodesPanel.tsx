@@ -45,12 +45,12 @@ export const RecoveryCodesPanel: React.FC<RecoveryCodesPanelProps> = ({
   return (
     <section
       aria-labelledby='pf-2fa-recovery-title'
-      className='space-y-3 rounded-xl border border-[var(--studio-status-warning-line)] bg-[var(--studio-status-warning-soft)] p-4 text-left'
+      className='space-y-3 rounded-xl border border-studio-warning-line bg-studio-warning-soft p-4 text-left'
       data-testid='recovery-codes-panel'
     >
       <div className='flex items-start gap-2'>
         <LifeBuoy
-          className='mt-0.5 size-4 shrink-0 text-[var(--studio-status-warning)]'
+          className='mt-0.5 size-4 shrink-0 text-studio-warning'
           aria-hidden='true'
         />
         <div>
@@ -93,7 +93,7 @@ export const RecoveryCodesPanel: React.FC<RecoveryCodesPanelProps> = ({
           type='checkbox'
           checked={acknowledged}
           onChange={(e) => onAcknowledgedChange(e.target.checked)}
-          className='mt-0.5 size-4 rounded border-studio-line-strong text-studio-accent-dark focus:ring-[var(--studio-focus-ring)]'
+          className='mt-0.5 size-4 rounded border-studio-line-strong text-studio-accent-dark focus:ring-studio-focus-ring'
         />
         {t('profile.twoFactorModal.recoverySavedAck')}
       </label>

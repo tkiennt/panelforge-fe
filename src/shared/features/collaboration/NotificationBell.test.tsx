@@ -711,52 +711,52 @@ describe('getNotificationBadge', () => {
   it('trả về Clock với tông cam cho thông báo Chờ duyệt', () => {
     const badge = getNotificationBadge('AssignmentSubmitted');
     expect(badge.bg).toBe('bg-studio-accent-soft');
-    expect(badge.text).toBe('text-orange-600');
-    expect(badge.border).toBe('border-orange-200');
+    expect(badge.text).toBe('text-studio-accent-text');
+    expect(badge.border).toBe('border-studio-accent-border');
     expect(badge.containerClass).toContain(
-      'bg-studio-accent-soft text-orange-600 border-orange-200',
+      'bg-studio-accent-soft text-studio-accent-text border-studio-accent-border',
     );
 
     const publication = getNotificationBadge('ChapterReadyForPublication');
     expect(publication.containerClass).toContain(
-      'bg-studio-accent-soft text-orange-600 border-orange-200',
+      'bg-studio-accent-soft text-studio-accent-text border-studio-accent-border',
     );
   });
 
   it('trả về FileEdit với tông xanh dương cho thông báo Đã sửa xong', () => {
     const badge = getNotificationBadge('ChangeRequestResolved');
-    expect(badge.bg).toBe('bg-blue-50');
-    expect(badge.text).toBe('text-blue-600');
-    expect(badge.border).toBe('border-blue-200');
-    expect(badge.containerClass).toContain('bg-blue-50 text-blue-600 border-blue-200');
+    expect(badge.bg).toBe('bg-studio-info-soft');
+    expect(badge.text).toBe('text-studio-info');
+    expect(badge.border).toBe('border-studio-info-line');
+    expect(badge.containerClass).toContain('bg-studio-info-soft text-studio-info border-studio-info-line');
   });
 
   it('trả về CheckCircle2 với tông xanh lá cho Đã duyệt và Chương đã xuất bản', () => {
     const approved = getNotificationBadge('AssignmentApproved');
     const published = getNotificationBadge('ChapterPublished');
-    expect(approved.bg).toBe('bg-emerald-50');
-    expect(approved.text).toBe('text-emerald-600');
-    expect(published.containerClass).toContain('bg-emerald-50 text-emerald-600 border-emerald-200');
+    expect(approved.bg).toBe('bg-studio-mint-soft');
+    expect(approved.text).toBe('text-studio-success');
+    expect(published.containerClass).toContain('bg-studio-mint-soft text-studio-success border-studio-success/30');
   });
 
   it('trả về AlertCircle với tông đỏ cho thông báo từ chối / trả về / quá hạn', () => {
     const rejected = getNotificationBadge('AssignmentChangesRequested');
     const overdue = getNotificationBadge('AssignmentOverdue');
     const reopened = getNotificationBadge('ChangeRequestReopened');
-    expect(rejected.containerClass).toContain('bg-rose-50 text-rose-600 border-rose-200');
-    expect(overdue.containerClass).toContain('bg-rose-50 text-rose-600 border-rose-200');
-    expect(reopened.containerClass).toContain('bg-rose-50 text-rose-600 border-rose-200');
+    expect(rejected.containerClass).toContain('bg-studio-danger-soft text-studio-danger border-studio-danger/30');
+    expect(overdue.containerClass).toContain('bg-studio-danger-soft text-studio-danger border-studio-danger/30');
+    expect(reopened.containerClass).toContain('bg-studio-danger-soft text-studio-danger border-studio-danger/30');
   });
 
   it('trả về Clock với tông vàng hổ phách cho thông báo sắp đến hạn', () => {
     const dueSoon = getNotificationBadge('AssignmentDueSoon');
-    expect(dueSoon.containerClass).toContain('bg-amber-50 text-amber-600 border-amber-200');
+    expect(dueSoon.containerClass).toContain('bg-studio-warning-soft text-studio-warning border-studio-warning-line');
   });
 
   it('trả về Bell với tông indigo / stone cho việc mới và thông báo mặc định', () => {
     const assigned = getNotificationBadge('AssignmentAssigned');
     const fallback = getNotificationBadge('UnknownType');
-    expect(assigned.containerClass).toContain('bg-indigo-50 text-indigo-600 border-indigo-200');
+    expect(assigned.containerClass).toContain('bg-studio-info-soft text-studio-info border-studio-info-line');
     expect(fallback.containerClass).toContain(
       'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
     );
@@ -764,7 +764,7 @@ describe('getNotificationBadge', () => {
 
   it('trả về tông cảnh báo nhất quán cho BibleChangeAffectsChapters (TASK-417)', () => {
     const badge = getNotificationBadge('BibleChangeAffectsChapters');
-    expect(badge.containerClass).toContain('bg-amber-50 text-amber-700 border-amber-200');
+    expect(badge.containerClass).toContain('bg-studio-warning-soft text-studio-warning border-studio-warning-line');
   });
 });
 

@@ -121,7 +121,7 @@ export const SeriesShelf: React.FC<{
           <div
             key={s.id}
             title={s.title}
-            className='relative h-full aspect-[2/3] rounded-sm overflow-hidden border border-black/10 shadow-sm bg-studio-track'
+            className='relative h-full aspect-[2/3] rounded-sm overflow-hidden border border-studio-ink/10 shadow-sm bg-studio-track'
           >
             <AuthenticatedImage
               src={s.coverUrl}
@@ -140,12 +140,12 @@ export const SeriesShelf: React.FC<{
           <div
             key={s.id}
             title={s.title}
-            className={`relative ${SPINE_HEIGHTS[i % SPINE_HEIGHTS.length]} w-12 rounded-[3px] overflow-hidden border border-black/15 shadow-sm`}
+            className={`relative ${SPINE_HEIGHTS[i % SPINE_HEIGHTS.length]} w-12 rounded-[3px] overflow-hidden border border-studio-ink/15 shadow-sm`}
             style={{ backgroundColor: tone, filter: i % 2 ? 'brightness(0.88)' : undefined }}
           >
-            <span className='absolute inset-x-0 top-2 h-1 bg-white/35' aria-hidden='true' />
-            <span className='absolute inset-x-0 bottom-2 h-1 bg-white/35' aria-hidden='true' />
-            <span className='absolute inset-0 flex items-start justify-center py-5 font-serif text-sm font-bold text-white [writing-mode:vertical-rl] overflow-hidden whitespace-nowrap text-ellipsis'>
+            <span className='absolute inset-x-0 top-2 h-1 bg-studio-paper-pure/35' aria-hidden='true' />
+            <span className='absolute inset-x-0 bottom-2 h-1 bg-studio-paper-pure/35' aria-hidden='true' />
+            <span className='absolute inset-0 flex items-start justify-center py-5 font-serif text-sm font-bold text-studio-paper-pure [writing-mode:vertical-rl] overflow-hidden whitespace-nowrap text-ellipsis'>
               {s.title}
             </span>
           </div>

@@ -535,7 +535,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const studioArt = (ws: WorkspaceDto, size: 'tile' | 'hero' = 'tile') => {
     const toneArt = (
       <div
-        className={`grid h-full w-full place-items-center text-sm font-bold text-white ${getAvatarColor(ws.id)}`}
+        className={`grid h-full w-full place-items-center text-sm font-bold text-studio-paper-pure ${getAvatarColor(ws.id)}`}
         aria-hidden='true'
       >
         {extractInitials(ws.name)}
@@ -908,7 +908,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               <div className='rounded-xl border-2 border-dashed border-studio-line-control bg-studio-raised p-10 flex flex-col sm:flex-row items-center gap-8 text-center sm:text-left'>
                 <BlankPageSketch />
                 <div className='flex-1'>
-                  <h1 className='text-2xl font-serif font-bold text-studio-ink mb-2 tracking-tight'>
+                  <h1 className='text-xl font-bold text-studio-ink mb-2'>
                     {t('workspace.emptyTitle')}
                   </h1>
                   <p className='text-sm text-studio-ink-muted leading-relaxed max-w-prose'>

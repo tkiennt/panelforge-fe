@@ -25,7 +25,7 @@ export const CheckRow: React.FC<CheckRowProps> = ({
       <div className='flex items-center gap-2 flex-wrap'>
         <StatusText
           tone={passed ? 'done' : mandatory ? 'todo' : 'waiting'}
-          className='text-[13px] font-bold text-studio-ink'
+          className='text-sm font-bold text-studio-ink'
         >
           {title}
         </StatusText>

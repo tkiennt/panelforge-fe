@@ -256,7 +256,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
           <button
             type='button'
             onClick={onClose}
-            className='px-4 py-1.5 bg-studio-paper-card hover:bg-[#EFECE6] border border-studio-line text-studio-ink-muted text-xs font-semibold rounded-lg transition-colors cursor-pointer'
+            className='px-4 py-1.5 bg-studio-paper-card hover:bg-studio-hover border border-studio-line text-studio-ink-muted text-xs font-semibold rounded-lg transition-colors cursor-pointer'
           >
             {t('common.actions.close')}
           </button>
@@ -274,7 +274,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
                 placeholder={t('common.modals.auditLog.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className='w-full pl-8 pr-3 py-1.5 bg-studio-paper-card border border-studio-line rounded-lg text-xs text-studio-ink placeholder-[#78716C] focus:outline-none focus:border-studio-accent-dark'
+                className='w-full pl-8 pr-3 py-1.5 bg-studio-paper-card border border-studio-line rounded-lg text-xs text-studio-ink placeholder-studio-ink-subtle focus:outline-none focus:border-studio-accent-dark'
               />
             </div>
 
@@ -326,12 +326,12 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
 
         {/* Content list */}
         <div className='p-4 overflow-y-auto space-y-3 custom-scrollbar text-xs flex-1'>
-          <div className='p-3 bg-[#ECFDF5] border border-[#10B981]/30 rounded-xl text-[#059669] flex items-center justify-between text-xs'>
+          <div className='p-3 bg-studio-mint-soft border border-studio-success/30 rounded-xl text-studio-success flex items-center justify-between text-xs'>
             <span className='flex items-center gap-2 font-semibold'>
               <CheckCircle className='w-4 h-4' />
               {t('common.modals.auditLog.integrityBanner')}
             </span>
-            <span className='text-xs bg-studio-paper-pure px-2 py-0.5 rounded border border-[#10B981]/40 font-semibold'>
+            <span className='text-xs bg-studio-paper-pure px-2 py-0.5 rounded border border-studio-success/40 font-semibold'>
               {t('common.modals.auditLog.verifiedBadge')}
             </span>
           </div>
@@ -354,7 +354,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
               </span>
             </div>
           ) : (
-            <div className='divide-y divide-[#E7E2D9] border border-studio-line rounded-xl overflow-hidden bg-studio-paper-card'>
+            <div className='divide-y divide-studio-line-soft border border-studio-line rounded-xl overflow-hidden bg-studio-paper-card'>
               {filteredLogs.map((log) => (
                 <div
                   key={log.id}
@@ -384,13 +384,13 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
                   <div className='flex items-center justify-between pt-1 text-xs font-mono'>
                     {log.hash ? (
                       <span
-                        className='text-[#78716C] bg-[#F1EEE8] px-2 py-0.5 rounded border border-studio-line'
+                        className='text-studio-ink-subtle bg-studio-hover px-2 py-0.5 rounded border border-studio-line'
                         title={log.hash}
                       >
                         {t('common.modals.auditLog.hashLabel', { hash: log.hash.slice(0, 8) })}
                       </span>
                     ) : (
-                      <span className='text-[#059669] text-xs font-medium'>
+                      <span className='text-studio-success text-xs font-medium'>
                         {t('common.modals.auditLog.integrityVerified')}
                       </span>
                     )}

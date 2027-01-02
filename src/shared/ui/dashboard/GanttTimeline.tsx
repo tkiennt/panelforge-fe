@@ -107,7 +107,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             })}
 
             <div className='absolute top-5 z-20 -translate-x-1/2' style={{ left: `${todayPct}%` }}>
-              <span className='inline-block whitespace-nowrap rounded-none bg-studio-paper-pure px-1 text-xs font-bold text-[var(--studio-accent)]'>
+              <span className='inline-block whitespace-nowrap rounded-none bg-studio-paper-pure px-1 text-xs font-bold text-studio-accent'>
                 {t('producer.schedule.today', 'Hôm nay')}
               </span>
             </div>
@@ -238,7 +238,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                           className='focus-ring flex min-h-10 cursor-pointer items-center gap-1.5 truncate rounded-none px-1 py-1.5 text-left'
                           title={chapterTitleText}
                         >
-                          <span className='truncate text-xs font-semibold text-studio-ink transition-colors group-hover:text-[var(--studio-accent)]'>
+                          <span className='truncate text-xs font-semibold text-studio-ink transition-colors group-hover:text-studio-accent'>
                             {chapterTitleText}
                           </span>
 
@@ -274,7 +274,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                           })}
 
                           <div
-                            className='pointer-events-none absolute bottom-0 top-0 z-10 w-[2px] bg-[var(--studio-accent)]'
+                            className='pointer-events-none absolute bottom-0 top-0 z-10 w-[2px] bg-studio-accent'
                             style={{ left: `${todayPct}%` }}
                           />
 
@@ -351,7 +351,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             </span>
           )}
           <span className='inline-flex items-center gap-1.5'>
-            <span className='h-[2px] w-3 bg-[var(--studio-accent)]' />
+            <span className='h-[2px] w-3 bg-studio-accent' />
             <span>
               {t('producer.schedule.todayLegend', 'Hôm nay')} {formatDayLabel(windowInfo.today)}
             </span>

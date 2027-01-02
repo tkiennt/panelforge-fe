@@ -11,12 +11,12 @@ export type ButtonDensity = 'default' | 'comfortable';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--studio-action)] text-[color:var(--studio-accent-ink)] shadow-soft-sm hover:bg-[var(--studio-action-hover)] active:scale-[0.98] focus-visible:outline-[var(--studio-focus-ring)]',
+    'bg-[var(--studio-action)] text-[color:var(--studio-accent-ink)] shadow-soft-sm hover:bg-[var(--studio-action-hover)] active:scale-[0.98] focus-visible:outline-studio-focus-ring',
   secondary:
     'border border-studio-line-control bg-studio-paper-pure text-studio-ink shadow-soft-sm hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
-  ai: 'bg-violet-600 text-white shadow-soft-sm hover:bg-violet-700 focus-visible:outline-violet-600',
+  ai: 'bg-studio-ai text-studio-paper-pure shadow-soft-sm hover:opacity-90 focus-visible:outline-studio-ai',
   success:
-    'bg-emerald-700 text-white shadow-soft-sm hover:bg-emerald-800 focus-visible:outline-emerald-700',
+    'bg-studio-success text-studio-paper-pure shadow-soft-sm hover:opacity-90 focus-visible:outline-studio-success',
   warning:
     'border border-studio-warning-line bg-studio-warning-soft text-studio-warning hover:opacity-90 focus-visible:outline-studio-warning',
   danger:

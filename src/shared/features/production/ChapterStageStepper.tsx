@@ -323,7 +323,7 @@ export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
           className={cn(
             'min-w-[5.5rem] flex-1 shrink-0 rounded-lg border px-2 py-1.5',
             step.state === 'current' && 'border-studio-accent-text bg-studio-accent-soft/70',
-            step.state === 'parallel' && 'border-blue-400 bg-studio-paper-pure',
+            step.state === 'parallel' && 'border-studio-info bg-studio-paper-pure',
             step.state === 'done' && 'border-studio-line-soft/80 bg-studio-paper-pure',
             step.state === 'todo' && 'border-studio-line-soft/80 bg-studio-hover',
           )}
@@ -332,7 +332,7 @@ export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
             {step.state === 'done' ? (
               <span
                 className={cn(
-                  'mt-px grid size-4 shrink-0 place-items-center rounded-full text-white',
+                  'mt-px grid size-4 shrink-0 place-items-center rounded-full text-studio-paper-pure',
                   toneTokens.ok.dot,
                 )}
               >

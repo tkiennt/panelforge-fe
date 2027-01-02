@@ -2505,7 +2505,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           )}
                           <button
                             type='button'
-                            className='max-sm:min-h-10 max-sm:min-w-10 focus-ring group relative flex h-[clamp(18rem,58dvh,44rem)] w-full cursor-pointer items-center justify-center overflow-hidden bg-studio-hover p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]'
+                            className='max-sm:min-h-10 max-sm:min-w-10 focus-ring group relative flex h-[clamp(18rem,58dvh,44rem)] w-full cursor-pointer items-center justify-center overflow-hidden bg-studio-hover p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-focus-ring'
                             data-testid='artwork-preview'
                             onClick={() =>
                               onZoomImage({

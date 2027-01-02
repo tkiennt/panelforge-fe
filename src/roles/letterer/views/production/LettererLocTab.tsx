@@ -285,7 +285,7 @@ const EditionRow: React.FC<EditionRowProps> = ({
                     {canSubmit && (
                       <Button
                         size='sm'
-                        variant='secondary'
+                        variant='primary'
                         disabled={Boolean(block) || busyPageId !== null}
                         title={block ?? undefined}
                         loading={busyPageId === p.pageId}

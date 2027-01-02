@@ -187,7 +187,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                 data-testid={item.testId}
                 className={cn(
                   cellClass,
-                  'cursor-pointer transition-colors hover:bg-studio-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]',
+                  'cursor-pointer transition-colors hover:bg-studio-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-studio-focus-ring',
                 )}
               >
                 {body}
@@ -203,7 +203,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
               data-testid={item.testId}
               className={cn(
                 cellClass,
-                'cursor-pointer transition-colors hover:bg-studio-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]',
+                'cursor-pointer transition-colors hover:bg-studio-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-studio-focus-ring',
                 isSelected && 'border-l-2 border-studio-accent-dark bg-studio-accent-soft',
               )}
             >

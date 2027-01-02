@@ -343,7 +343,7 @@ export function StoryActivity({
                         <Button
                           type='submit'
                           size='sm'
-                          variant='secondary'
+                          variant='primary'
                           disabled={busy || !replyValue.trim() || replyValue.length > 2000}
                         >
                           {t(prefix + 'replySubmit')}
@@ -384,7 +384,7 @@ export function StoryActivity({
                     onChange={(e) => setCommentBody(e.target.value)}
                   />
                 </Field>
-                <Button
+                <Button variant='primary'
                   type='submit'
                   size='sm'
                   disabled={busy || !commentBody.trim() || commentBody.length > 2000}

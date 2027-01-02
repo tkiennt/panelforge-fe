@@ -126,7 +126,7 @@ export function ScriptContextPanel({
                   <span
                     className={
                       th.plannedPayoffChapter <= chapterNumber
-                        ? 'text-xs text-amber-800'
+                        ? 'text-xs text-studio-warning'
                         : 'text-xs text-studio-ink-subtle'
                     }
                   >

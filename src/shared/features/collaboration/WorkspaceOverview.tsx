@@ -15,7 +15,7 @@ import type { BibleDesignQueueItemDto, BibleReviewStatus } from '@/services/bibl
 
 const metricIconTone: Record<SurfaceTone, string> = {
   brand: 'bg-accent-soft text-accent-dark',
-  ai: 'bg-violet-100 text-violet-700',
+  ai: 'bg-studio-ai-soft text-studio-ai',
   success: 'bg-studio-mint-soft text-studio-success',
   warning: 'bg-studio-warning-soft text-studio-warning',
   danger: 'bg-studio-danger-soft text-studio-danger',
@@ -25,7 +25,7 @@ const metricIconTone: Record<SurfaceTone, string> = {
 
 const metricAlertBar: Record<SurfaceTone, string> = {
   brand: 'before:bg-accent',
-  ai: 'before:bg-violet-500',
+  ai: 'before:bg-studio-ai',
   success: 'before:bg-studio-success',
   warning: 'before:bg-studio-warning',
   danger: 'before:bg-studio-danger',

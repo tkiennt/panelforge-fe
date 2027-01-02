@@ -369,7 +369,7 @@ function FactDialog({
             </Field>
             {writer && (
               <div className='flex flex-wrap gap-2'>
-                <Button type='submit'>{t('common.actions.save')}</Button>
+                <Button variant='primary' type='submit'>{t('common.actions.save')}</Button>
                 {fact && (
                   <>
                     <Button

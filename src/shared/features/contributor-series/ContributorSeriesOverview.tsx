@@ -157,7 +157,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
   const createChapterButton = canCreateChapter && chaptersQuery.isSuccess && (
     <Button
       size='sm'
-      variant='secondary'
+      variant='primary'
       leadingIcon={<Plus aria-hidden='true' />}
       onClick={() => setCreatingChapter(true)}
       data-testid='create-chapter-btn'

@@ -248,7 +248,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
                     <div className='flex items-center gap-2.5 min-w-0'>
                       {/* Ảnh bìa studio; chưa có/ảnh lỗi thì ô screentone cùng tông với màn chọn studio */}
                       <div
-                        className={`size-10 shrink-0 overflow-hidden rounded-lg ring-1 ring-inset ring-black/10 ${
+                        className={`size-10 shrink-0 overflow-hidden rounded-lg ring-1 ring-inset ring-studio-ink/10 ${
                           isActive ? 'ring-2 ring-studio-accent' : ''
                         }`}
                       >

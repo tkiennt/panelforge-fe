@@ -99,7 +99,7 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
                   y2={y}
                   stroke='currentColor'
                   strokeDasharray='3 3'
-                  className='text-stone-200/80 dark:text-stone-700/60'
+                  className='text-studio-paper-pure/80'
                   strokeWidth='1'
                 />
               );
@@ -112,7 +112,7 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
             x2={width - paddingRight}
             y2={baseY}
             stroke='currentColor'
-            className='text-stone-200 dark:text-stone-700'
+            className='text-studio-paper-pure'
             strokeWidth='1'
           />
 
@@ -174,7 +174,7 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
                     y={Math.max(14, currentY - 5)}
                     textAnchor='middle'
                     className={cn(
-                      'text-xs font-semibold fill-stone-900 dark:fill-stone-100 transition-opacity',
+                      'text-xs font-semibold fill-studio-ink transition-opacity',
                       hoverIndex === index ? 'opacity-100' : 'opacity-80',
                     )}
                   >
@@ -187,7 +187,7 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
                   x={centerX}
                   y={baseY + 16}
                   textAnchor='middle'
-                  className='text-xs fill-stone-500 dark:fill-stone-400'
+                  className='text-xs fill-studio-ink-subtle'
                 >
                   {item.label}
                 </text>

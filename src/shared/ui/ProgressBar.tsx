@@ -2,13 +2,13 @@ import React, { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 import type { SurfaceTone } from './Surface';
 const fillClasses: Record<SurfaceTone, string> = {
-  brand: 'bg-orange-600',
-  ai: 'bg-violet-600',
-  success: 'bg-emerald-600',
-  warning: 'bg-amber-500',
-  danger: 'bg-rose-600',
-  info: 'bg-blue-600',
-  neutral: 'bg-stone-500',
+  brand: 'bg-studio-accent',
+  ai: 'bg-studio-ai',
+  success: 'bg-studio-success',
+  warning: 'bg-studio-warning',
+  danger: 'bg-studio-danger',
+  info: 'bg-studio-info',
+  neutral: 'bg-studio-ink-faint',
 };
 export interface ProgressBarProps extends React.HTMLAttributes<HTMLDivElement> {
   value: number;

@@ -42,7 +42,7 @@ export const ProductionStageStepper: React.FC<ProductionStageStepperProps> = ({
             key={index}
             className={`p-2.5 sm:p-3 flex items-center gap-2.5 transition-colors ${
               isCurrent
-                ? 'bg-studio-accent-soft/80 border-y sm:border border-[var(--studio-accent)] text-[var(--studio-accent)]'
+                ? 'bg-studio-accent-soft/80 border-y sm:border border-studio-accent text-studio-accent'
                 : isPassed
                   ? 'text-studio-success'
                   : 'text-studio-ink-subtle'
@@ -51,7 +51,7 @@ export const ProductionStageStepper: React.FC<ProductionStageStepperProps> = ({
             <span
               className={`size-5.5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                 isCurrent
-                  ? 'bg-[var(--studio-accent)] text-studio-accent-ink'
+                  ? 'bg-studio-accent text-studio-accent-ink'
                   : isPassed
                     ? 'bg-studio-mint-soft text-studio-success'
                     : 'bg-studio-hover text-studio-ink-subtle'

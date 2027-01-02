@@ -14,16 +14,16 @@ export function extractInitials(name: string): string {
 }
 
 const AVATAR_PALETTE = [
-  'bg-orange-700',
-  'bg-sky-700',
-  'bg-emerald-700',
-  'bg-violet-600',
-  'bg-pink-600',
-  'bg-cyan-700',
-  'bg-amber-700',
-  'bg-indigo-600',
-  'bg-rose-600',
-  'bg-stone-600',
+  'bg-studio-chart-1',
+  'bg-studio-chart-2',
+  'bg-studio-chart-3',
+  'bg-studio-chart-4',
+  'bg-studio-chart-10',
+  'bg-studio-chart-8',
+  'bg-studio-chart-11',
+  'bg-studio-chart-5',
+  'bg-studio-chart-9',
+  'bg-studio-chart-6',
 ];
 
 export function getAvatarColor(key: string | number): string {
@@ -55,7 +55,7 @@ export const AvatarInitials = forwardRef<HTMLSpanElement, AvatarInitialsProps>(
         title={name}
         aria-label={name}
         className={cn(
-          'inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold text-white select-none',
+          'inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold text-studio-paper-pure select-none',
           !src && bgClass,
           className,
         )}

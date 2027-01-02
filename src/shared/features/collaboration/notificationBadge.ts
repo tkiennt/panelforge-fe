@@ -68,19 +68,19 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
       return {
         icon: Clock,
         bg: 'bg-studio-accent-soft',
-        text: 'text-orange-600',
-        border: 'border-orange-200',
-        containerClass: 'bg-studio-accent-soft text-orange-600 border-orange-200',
+        text: 'text-studio-accent-text',
+        border: 'border-studio-accent-border',
+        containerClass: 'bg-studio-accent-soft text-studio-accent-text border-studio-accent-border',
       };
 
     // 2. "ÄÃ£ sá»­a xong" (Resolved / Revised): DÃ¹ng icon cÃ´ng cá»¥ chá»‰nh sá»­a (FileEdit) tÃ´ng mÃ u xanh dÆ°Æ¡ng (blue)
     case 'ChangeRequestResolved':
       return {
         icon: FileEdit,
-        bg: 'bg-blue-50',
-        text: 'text-blue-600',
-        border: 'border-blue-200',
-        containerClass: 'bg-blue-50 text-blue-600 border-blue-200',
+        bg: 'bg-studio-info-soft',
+        text: 'text-studio-info',
+        border: 'border-studio-info-line',
+        containerClass: 'bg-studio-info-soft text-studio-info border-studio-info-line',
       };
 
     // 3. "ChÆ°Æ¡ng Ä‘Ã£ xuáº¥t báº£n" / "ÄÃ£ duyá»‡t" (Published / Approved): Giá»¯ icon checkmark (CheckCircle2) vá»›i ná»n viá»n xanh lÃ¡ (emerald/green)
@@ -93,10 +93,10 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'BibleCanonLocked':
       return {
         icon: CheckCircle2,
-        bg: 'bg-emerald-50',
-        text: 'text-emerald-600',
-        border: 'border-emerald-200',
-        containerClass: 'bg-emerald-50 text-emerald-600 border-emerald-200',
+        bg: 'bg-studio-mint-soft',
+        text: 'text-studio-success',
+        border: 'border-studio-success/30',
+        containerClass: 'bg-studio-mint-soft text-studio-success border-studio-success/30',
       };
 
     // 4. CÃ¡c thÃ´ng bÃ¡o lá»—i / tá»« chá»‘i / cáº£nh bÃ¡o quÃ¡ háº¡n: DÃ¹ng icon cáº£nh bÃ¡o (AlertCircle / XCircle) tÃ´ng Ä‘á»/há»“ng
@@ -111,30 +111,30 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'CollaborationDeclined':
       return {
         icon: AlertCircle,
-        bg: 'bg-rose-50',
-        text: 'text-rose-600',
-        border: 'border-rose-200',
-        containerClass: 'bg-rose-50 text-rose-600 border-rose-200',
+        bg: 'bg-studio-danger-soft',
+        text: 'text-studio-danger',
+        border: 'border-studio-danger/30',
+        containerClass: 'bg-studio-danger-soft text-studio-danger border-studio-danger/30',
       };
 
     case 'ReworkLoopWarning':
     case 'ChangeRequestObjected':
       return {
         icon: AlertCircle,
-        bg: 'bg-amber-50',
-        text: 'text-amber-600',
-        border: 'border-amber-200',
-        containerClass: 'bg-amber-50 text-amber-600 border-amber-200',
+        bg: 'bg-studio-warning-soft',
+        text: 'text-studio-warning',
+        border: 'border-studio-warning-line',
+        containerClass: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
       };
 
     case 'BibleChangeAffectsChapters':
     case 'AiImageQuotaWarning':
       return {
         icon: AlertTriangle,
-        bg: 'bg-amber-50',
-        text: 'text-amber-700',
-        border: 'border-amber-200',
-        containerClass: 'bg-amber-50 text-amber-700 border-amber-200',
+        bg: 'bg-studio-warning-soft',
+        text: 'text-studio-warning',
+        border: 'border-studio-warning-line',
+        containerClass: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
       };
 
     // Sáº¯p Ä‘áº¿n háº¡n: TÃ´ng vÃ ng há»• phÃ¡ch (amber)
@@ -148,10 +148,10 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'AiRunWaitingForHuman':
       return {
         icon: Clock,
-        bg: 'bg-amber-50',
-        text: 'text-amber-600',
-        border: 'border-amber-200',
-        containerClass: 'bg-amber-50 text-amber-600 border-amber-200',
+        bg: 'bg-studio-warning-soft',
+        text: 'text-studio-warning',
+        border: 'border-studio-warning-line',
+        containerClass: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
       };
 
     // 5. ThÃ´ng bÃ¡o há»‡ thá»‘ng / tin nháº¯n / viá»‡c má»›i
@@ -159,10 +159,10 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'BibleDesignAssigned':
       return {
         icon: Bell,
-        bg: 'bg-indigo-50',
-        text: 'text-indigo-600',
-        border: 'border-indigo-200',
-        containerClass: 'bg-indigo-50 text-indigo-600 border-indigo-200',
+        bg: 'bg-studio-info-soft',
+        text: 'text-studio-info',
+        border: 'border-studio-info-line',
+        containerClass: 'bg-studio-info-soft text-studio-info border-studio-info-line',
       };
 
     // GÃ³p Ã½ (ká»‹ch báº£n, trang, concept) vÃ  tráº£ lá»i: dÃ¹ng icon tin nháº¯n tÃ´ng xanh da trá»i
@@ -173,10 +173,10 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'AssignmentUpdated':
       return {
         icon: MessageSquare,
-        bg: 'bg-sky-50',
-        text: 'text-sky-600',
-        border: 'border-sky-200',
-        containerClass: 'bg-sky-50 text-sky-600 border-sky-200',
+        bg: 'bg-studio-info-soft',
+        text: 'text-studio-info',
+        border: 'border-studio-info-line',
+        containerClass: 'bg-studio-info-soft text-studio-info border-studio-info-line',
       };
 
     case 'AssignmentUnassigned':

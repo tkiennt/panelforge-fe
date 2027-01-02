@@ -154,7 +154,7 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
               </div>
               <div className='min-w-0'>
                 <div className='flex items-center gap-1.5'>
-                  <span className='px-2 py-0.5 rounded bg-[#0c0a09] text-white font-mono text-xs font-bold'>
+                  <span className='px-2 py-0.5 rounded bg-studio-ink text-studio-paper-pure font-mono text-xs font-bold'>
                     BIBLE REFERENCE
                   </span>
                   <span className='text-xs text-studio-ink-subtle font-mono'>
@@ -234,7 +234,7 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
                       }}
                       className={`px-2.5 py-1 rounded-lg font-mono text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-[#0c0a09] text-white shadow-xs ring-2 ring-studio-accent/30'
+                          ? 'bg-studio-ink text-studio-paper-pure shadow-xs ring-2 ring-studio-accent/30'
                           : 'bg-studio-hover text-studio-ink-muted hover:bg-[#F0ECE1] border border-studio-line-soft'
                       }`}
                       data-testid={`select-panel-${p.id}`}
@@ -319,7 +319,7 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
                     data-testid={`bible-reference-card-${entry.id}`}
                   >
                     {/* Visual Reference Image */}
-                    <div className='relative w-full h-52 bg-stone-950 overflow-hidden flex items-center justify-center border-b border-studio-line-soft'>
+                    <div className='relative w-full h-52 bg-studio-ink overflow-hidden flex items-center justify-center border-b border-studio-line-soft'>
                       {entry.referenceImageUrl ? (
                         <button
                           type='button'
@@ -343,7 +343,7 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
                           </div>
                         </button>
                       ) : (
-                        <div className='w-full h-full flex flex-col items-center justify-center bg-stone-950 text-stone-400 p-4 text-center'>
+                        <div className='w-full h-full flex flex-col items-center justify-center bg-studio-ink text-studio-ink-faint p-4 text-center'>
                           <BookOpen className='w-8 h-8 mb-1.5 opacity-40' />
                           <span className='text-xs font-mono uppercase tracking-wider text-studio-ink-subtle'>
                             {t('bibleDrawer.noReferenceImage')}

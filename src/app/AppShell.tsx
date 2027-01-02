@@ -788,7 +788,7 @@ export function AppShell({
     }
     if (badge.type === 'dot') {
       return (
-        <span className={`w-1.5 h-1.5 rounded-full ${badge.color || 'bg-orange-600'} shrink-0`} />
+        <span className={`w-1.5 h-1.5 rounded-full ${badge.color || 'bg-studio-accent'} shrink-0`} />
       );
     }
     if (badge.type === 'text') {
@@ -1179,7 +1179,7 @@ export function AppShell({
                             }`}
                             title={t('navigation.header.goToSeries', 'Chuyển đến Series Workspace')}
                           >
-                            <BookOpen className='w-4 h-4 text-orange-600 shrink-0' />
+                            <BookOpen className='w-4 h-4 text-studio-accent-text shrink-0' />
                             <span className='truncate'>
                               {activeSeries?.title || 'Active Series'}
                             </span>
@@ -1189,11 +1189,11 @@ export function AppShell({
                           <>
                             <BreadcrumbSeparator />
                             <div
-                              className='pf-crumb-current flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0 cursor-pointer'
+                              className='pf-crumb-current flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-studio-accent-text truncate bg-studio-accent-soft rounded border border-studio-accent-border/80 shrink-0 cursor-pointer'
                               data-testid='header-chapter-breadcrumb'
                               title={`${t('navigation.header.currentChapter', 'Chương đang mở')}: ${t('pipeline.productionBoard.chapterLabel', { number: chapterNumberLabel })}`}
                             >
-                              <FileText className='w-3.5 h-3.5 text-orange-600' />
+                              <FileText className='w-3.5 h-3.5 text-studio-accent-text' />
                               <span className='truncate'>
                                 {t('pipeline.productionBoard.chapterLabel', {
                                   number: chapterNumberLabel,
@@ -1235,7 +1235,7 @@ export function AppShell({
               aria-label={t('workspace.reader.layout.navCatalog')}
               className='hidden min-h-9 items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink transition-colors focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 lg:inline-flex'
             >
-              <BookOpen className='w-4 h-4 shrink-0 text-orange-600' aria-hidden='true' />
+              <BookOpen className='w-4 h-4 shrink-0 text-studio-accent-text' aria-hidden='true' />
               <span className='max-sm:sr-only'>{t('workspace.reader.layout.navCatalog')}</span>
             </Link>
 
@@ -1360,7 +1360,7 @@ export function AppShell({
                       }}
                       className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-studio-accent-soft px-3 py-2 rounded-lg transition-colors cursor-pointer'
                     >
-                      <Shield className='w-3.5 h-3.5 text-orange-600' />
+                      <Shield className='w-3.5 h-3.5 text-studio-accent-text' />
                       <span>{t('navigation.menu.twoFactor')}</span>
                     </button>
 
@@ -1374,7 +1374,7 @@ export function AppShell({
                         }}
                         className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-studio-accent-soft px-3 py-2 rounded-lg transition-colors cursor-pointer'
                       >
-                        <LayoutDashboard className='w-3.5 h-3.5 text-orange-600' />
+                        <LayoutDashboard className='w-3.5 h-3.5 text-studio-accent-text' />
                         <span>{t('navigation.menu.systemDashboard')}</span>
                       </button>
                     ) : isDirectory ? null : (
@@ -1388,7 +1388,7 @@ export function AppShell({
                         }}
                         className='w-full text-left flex items-center gap-2 text-xs text-studio-ink-muted hover:text-studio-ink hover:bg-studio-accent-soft px-3 py-2 rounded-lg transition-colors cursor-pointer'
                       >
-                        <Briefcase className='w-3.5 h-3.5 text-orange-600' />
+                        <Briefcase className='w-3.5 h-3.5 text-studio-accent-text' />
                         <span>{t('navigation.menu.switchWorkspace')}</span>
                       </button>
                     )}
@@ -1402,9 +1402,9 @@ export function AppShell({
                         setUserMenuOpen(false);
                         onLogout?.();
                       }}
-                      className='w-full text-left flex items-center gap-2 text-xs text-red-600 hover:bg-red-50 px-3 py-2 rounded-lg transition-colors cursor-pointer'
+                      className='w-full text-left flex items-center gap-2 text-xs text-studio-danger hover:bg-studio-danger-soft px-3 py-2 rounded-lg transition-colors cursor-pointer'
                     >
-                      <LogOut className='w-3.5 h-3.5 text-red-500' />
+                      <LogOut className='w-3.5 h-3.5 text-studio-danger' />
                       <span>{t('navigation.menu.logout')}</span>
                     </button>
                   </div>

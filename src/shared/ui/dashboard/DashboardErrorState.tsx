@@ -144,7 +144,7 @@ export const DashboardErrorState: React.FC<DashboardErrorStateProps> = ({
         <div className='mt-1.5'>
           <button
             type='button'
-            className='-ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-xs font-medium text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink focus-visible:outline-2 focus-visible:outline-[var(--studio-focus-ring)] [&_svg]:size-3.5'
+            className='-ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-xs font-medium text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink focus-visible:outline-2 focus-visible:outline-studio-focus-ring [&_svg]:size-3.5'
             aria-expanded={showDetails}
             aria-controls={detailsId}
             onClick={() => setShowDetails((v) => !v)}

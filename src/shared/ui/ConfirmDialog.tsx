@@ -64,7 +64,7 @@ export function ConfirmDialog({
         variant === 'danger' ? (
           <span className='inline-flex items-center gap-2'>
             <AlertTriangle
-              className='size-5 shrink-0 text-[var(--studio-status-danger)]'
+              className='size-5 shrink-0 text-studio-danger'
               aria-hidden='true'
             />
             <span>{title}</span>
@@ -115,7 +115,7 @@ export function ConfirmDialog({
       {requiresText && confirmationText && (
         <div className='space-y-3'>
           <code
-            className='block select-none break-all rounded-none border border-studio-line-soft bg-studio-paper px-3 py-2 font-mono text-[13px] font-bold text-studio-ink-muted'
+            className='block select-none break-all rounded-none border border-studio-line-soft bg-studio-paper px-3 py-2 font-mono text-sm font-bold text-studio-ink-muted'
             data-testid='target-name-preview'
           >
             {confirmationText}

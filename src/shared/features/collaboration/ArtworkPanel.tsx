@@ -190,7 +190,7 @@ const ArtworkPreviewCard: React.FC<ArtworkPreviewCardProps> = ({
         </div>
       </div>
 
-      <div className='relative w-full flex items-center justify-center min-h-[160px] max-h-[480px] rounded-lg bg-stone-950/5 p-2 overflow-hidden'>
+      <div className='relative w-full flex items-center justify-center min-h-[160px] max-h-[480px] rounded-lg bg-studio-ink/5 p-2 overflow-hidden'>
         {imageStatus === 'loading' && (
           <div className='flex flex-col items-center justify-center gap-2 py-8 text-studio-ink-subtle text-xs'>
             <Spinner size='md' tone='brand' />
@@ -330,7 +330,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
     >
       {/* Top Header Toolbar */}
       <div
-        className='shrink-0 bg-stone-900/95 text-white px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3 border-b border-stone-800 z-30'
+        className='shrink-0 bg-black/95 text-white px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3 border-b border-studio-ink z-30'
         onClick={(e) => e.stopPropagation()}
       >
         <div className='flex items-center gap-2 min-w-0'>
@@ -339,12 +339,12 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
           </span>
           <div className='min-w-0 flex items-center gap-2'>
             <span
-              className='font-semibold text-xs sm:text-sm text-stone-100 truncate'
+              className='font-semibold text-xs sm:text-sm text-studio-paper-pure truncate'
               title={zoomed.friendlyTitle}
             >
               {zoomed.friendlyTitle}
             </span>
-            <span className='text-xs text-stone-400 hidden sm:inline-block px-1.5 py-0.5 rounded bg-stone-800 border border-stone-700 truncate'>
+            <span className='text-xs text-studio-ink-faint hidden sm:inline-block px-1.5 py-0.5 rounded bg-studio-ink border border-studio-ink truncate'>
               {zoomed.contextTitle}
             </span>
           </div>
@@ -352,13 +352,13 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
 
         {/* Zoom Controls & Close Button */}
         <div className='flex items-center gap-1.5 shrink-0'>
-          <div className='flex items-center bg-stone-800 rounded-lg p-0.5 border border-stone-700 text-xs'>
+          <div className='flex items-center bg-studio-ink rounded-lg p-0.5 border border-studio-ink text-xs'>
             <button
               type='button'
               title={t('artworkPanel.zoomOutTooltip')}
               onClick={handleZoomOut}
               disabled={scale <= 0.25}
-              className='p-1.5 rounded-md hover:bg-stone-700 disabled:opacity-40 cursor-pointer transition-colors'
+              className='p-1.5 rounded-md hover:bg-studio-ink disabled:opacity-40 cursor-pointer transition-colors'
             >
               <ZoomOut className='w-3.5 h-3.5' />
             </button>
@@ -370,7 +370,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
               title={t('artworkPanel.zoomInTooltip')}
               onClick={handleZoomIn}
               disabled={scale >= 4}
-              className='p-1.5 rounded-md hover:bg-stone-700 disabled:opacity-40 cursor-pointer transition-colors'
+              className='p-1.5 rounded-md hover:bg-studio-ink disabled:opacity-40 cursor-pointer transition-colors'
             >
               <ZoomIn className='w-3.5 h-3.5' />
             </button>
@@ -383,7 +383,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             className={`px-2 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors hidden sm:flex items-center gap-1 ${
               zoomMode === 'fit'
                 ? 'bg-studio-accent text-studio-accent-ink'
-                : 'bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700'
+                : 'bg-studio-ink hover:bg-studio-ink text-studio-paper-pure border border-studio-ink'
             }`}
           >
             <RotateCcw className='w-3 h-3' />
@@ -397,7 +397,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             className={`px-2 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors hidden sm:inline-block ${
               zoomMode === 'custom' && scale === 1
                 ? 'bg-studio-accent text-studio-accent-ink'
-                : 'bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700'
+                : 'bg-studio-ink hover:bg-studio-ink text-studio-paper-pure border border-studio-ink'
             }`}
           >
             100%
@@ -407,7 +407,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             type='button'
             aria-label={t('artworkPanel.close')}
             onClick={onClose}
-            className='p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-white cursor-pointer ml-1 transition-colors border border-stone-700'
+            className='p-1.5 rounded-lg bg-studio-ink hover:bg-studio-ink text-studio-paper-pure cursor-pointer ml-1 transition-colors border border-studio-ink'
           >
             <X className='w-4 h-4' />
           </button>
@@ -742,7 +742,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
     if (isLatestInScope) {
       badges.push({
         label: t('artworkPanel.badgeLatest'),
-        cls: 'bg-violet-100 text-violet-900 border-violet-300 font-bold',
+        cls: 'bg-studio-ai-soft text-studio-ai border-studio-ai-line font-bold',
       });
     }
     if (submissions && submissions.length > 0) {
@@ -776,12 +776,12 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
     if (art.sourceAiImageDraftId) {
       badges.push({
         label: t('artworkPanel.badgeAiDraft'),
-        cls: 'bg-violet-50 text-violet-800 border-violet-200 font-semibold',
+        cls: 'bg-studio-ai-soft text-studio-ai border-studio-ai-line font-semibold',
       });
     } else if (art.sourceAiSuggestionId) {
       badges.push({
         label: t('artworkPanel.badgeAiThumbnail'),
-        cls: 'bg-violet-50 text-violet-800 border-violet-200 font-semibold',
+        cls: 'bg-studio-ai-soft text-studio-ai border-studio-ai-line font-semibold',
       });
     } else if (isAiDownloadBasedArtwork(art)) {
       const refs = formatAiDownloadRefs(art.aiDownloadDraftIds);

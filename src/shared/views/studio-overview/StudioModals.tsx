@@ -184,7 +184,7 @@ export const EditMemberAccessModal: React.FC<EditMemberAccessModalProps> = ({
             onClick={onSave}
             disabled={saving}
             data-testid='edit-member-role-save'
-            className='focus-ring min-h-9 rounded-lg bg-studio-action px-4 text-sm font-semibold text-white shadow-xs hover:bg-studio-action-hover disabled:opacity-50 cursor-pointer'
+            className='focus-ring min-h-9 rounded-lg bg-studio-action px-4 text-sm font-semibold text-studio-paper-pure shadow-xs hover:bg-studio-action-hover disabled:opacity-50 cursor-pointer'
           >
             {saving ? t('members.crewTab.editAccess.saving') : t('members.crewTab.editAccess.save')}
           </button>

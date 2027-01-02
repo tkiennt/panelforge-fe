@@ -48,8 +48,8 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
 ) {
   const toneClass = subLineTone
     ? toneTokens[subLineTone]?.text
-    : 'text-studio-ink-subtle dark:text-stone-400';
-  const barToneClass = bar?.tone ? toneTokens[bar.tone]?.dot : 'bg-emerald-500 dark:bg-emerald-400';
+    : 'text-studio-ink-subtle';
+  const barToneClass = bar?.tone ? toneTokens[bar.tone]?.dot : 'bg-studio-success';
 
   let barWidth = 0;
   if (bar) {
@@ -77,7 +77,7 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
       className={cn(
         'min-w-0 border-l border-studio-line py-1 pl-4 transition-colors',
         isClickable &&
-          'cursor-pointer hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-[var(--studio-focus-ring)]',
+          'cursor-pointer hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-studio-focus-ring',
         className,
       )}
       aria-busy={loading || undefined}
@@ -85,7 +85,7 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
     >
       <div
         className={cn(
-          'text-xs font-medium text-studio-ink-subtle dark:text-stone-400 mb-1.5',
+          'text-xs font-medium text-studio-ink-subtle mb-1.5',
           wrapText ? 'break-words' : 'truncate',
         )}
       >
@@ -101,11 +101,11 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
         <>
           <div className='flex items-center justify-between gap-3 min-w-0'>
             <div className='flex items-baseline gap-1.5 min-w-0'>
-              <span className='text-[26px] font-bold tracking-[-0.02em] text-studio-ink dark:text-stone-100 leading-none'>
+              <span className='text-2xl font-bold tracking-[-0.02em] text-studio-ink leading-none'>
                 {isOdometerValue(value) ? <Odometer value={value} /> : value}
               </span>
               {subValue && (
-                <span className='text-sm text-studio-ink-subtle dark:text-stone-400 font-normal truncate'>
+                <span className='text-sm text-studio-ink-subtle font-normal truncate'>
                   {subValue}
                 </span>
               )}
@@ -123,7 +123,7 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
 
           {bar && (
             <div
-              className='mt-2.5 h-2 w-full rounded-full bg-studio-hover dark:bg-stone-800 overflow-hidden'
+              className='mt-2.5 h-2 w-full rounded-full bg-studio-hover overflow-hidden'
               role='progressbar'
               aria-valuenow={bar.value}
               aria-valuemin={0}

@@ -235,7 +235,7 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
       case 'ai':
         return toneTokens.ai.dot;
       case 'loc':
-        return langTokens.en?.colorClass || 'bg-pink-500';
+        return langTokens.en?.colorClass || 'bg-studio-danger';
       default:
         return toneTokens.muted.dot;
     }
@@ -335,14 +335,14 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
                   <span className={cn('w-2 h-2 rounded-full mt-1.5 block shrink-0', dotClass)} />
                   <div className='min-w-0 space-y-0.5'>
                     <div className='flex items-center justify-between gap-2'>
-                      <span className='text-[13px] font-bold text-studio-ink'>{ev.act}</span>
+                      <span className='text-sm font-bold text-studio-ink'>{ev.act}</span>
                       <span className='text-xs text-studio-ink-subtle font-mono shrink-0'>
                         {formatDateTime(ev.timestamp)}
                       </span>
                     </div>
 
                     {ev.what && (
-                      <div className='text-[13px] text-studio-ink-muted leading-relaxed'>
+                      <div className='text-sm text-studio-ink-muted leading-relaxed'>
                         {ev.what}
                       </div>
                     )}

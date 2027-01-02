@@ -39,7 +39,7 @@ export const ReviewHandoffModal: React.FC<ReviewHandoffModalProps> = ({ token, o
       data-testid='review-handoff-modal'
     >
       <div onClick={(e) => e.stopPropagation()}>
-        <div className='mx-auto w-fit rounded-xl border border-studio-line-soft bg-white p-3'>
+        <div className='mx-auto w-fit rounded-xl border border-studio-line-soft bg-studio-paper-pure p-3'>
           <QRCodeSVG value={inviteUrl} size={200} level='M' data-testid='review-handoff-qr' />
         </div>
 
@@ -57,7 +57,7 @@ export const ReviewHandoffModal: React.FC<ReviewHandoffModalProps> = ({ token, o
             data-testid='copy-review-token-btn'
             leadingIcon={
               copied === 'token' ? (
-                <Check className='h-3.5 w-3.5 text-emerald-600' />
+                <Check className='h-3.5 w-3.5 text-studio-success' />
               ) : (
                 <Copy className='h-3.5 w-3.5' />
               )

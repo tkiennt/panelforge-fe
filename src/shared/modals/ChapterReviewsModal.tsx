@@ -92,7 +92,7 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
         return {
           label: t('common.modals.chapterReviews.actions.publisherPublishedLabel'),
           color: 'text-studio-info bg-studio-info/10 border-studio-info/30',
-          dotBg: 'bg-indigo-500',
+          dotBg: 'bg-studio-info',
           icon: <Send className='w-4 h-4 text-studio-info' />,
           desc: t('common.modals.chapterReviews.actions.publisherPublishedDesc'),
         };
@@ -100,7 +100,7 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
         return {
           label: action,
           color: 'text-studio-ink bg-studio-hover border-studio-line-soft',
-          dotBg: 'bg-stone-500',
+          dotBg: 'bg-studio-ink-faint',
           icon: <Clock className='w-4 h-4 text-studio-ink-muted' />,
           desc: t('common.modals.chapterReviews.actions.defaultDesc'),
         };
@@ -166,7 +166,7 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
                 <div key={rev.id} className='relative group'>
                   {/* Bullet marker */}
                   <div
-                    className={`absolute -left-[27px] top-1.5 w-3 h-3 rounded-full border-2 border-white shadow-xs ${config.dotBg}`}
+                    className={`absolute -left-[27px] top-1.5 w-3 h-3 rounded-full border-2 border-studio-paper-pure shadow-xs ${config.dotBg}`}
                   />
 
                   <div className='bg-studio-hover border border-studio-line-soft rounded-xl p-3.5 space-y-2 group-hover:border-studio-line-control transition-colors'>

@@ -15,7 +15,7 @@ export const SeriesAvatarFallback: React.FC<{ title: string; className?: string 
       aria-hidden='true'
     >
       {/* Manga Book Spine Binding effect on the left edge */}
-      <div className='absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-orange-400/25 via-orange-300/10 to-transparent border-r border-studio-accent-border/30 pointer-events-none' />
+      <div className='absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-studio-accent/25 via-studio-accent/10 to-transparent border-r border-studio-accent-border/30 pointer-events-none' />
 
       {/* Manga Halftone Screentone Texture (Chấm trame manga tinh tế) */}
       <div
@@ -120,12 +120,12 @@ export const SeriesBannerFallback: React.FC = () => {
 
       {/* Tombo / Manuscript Registration Crop Marks (Thước cữ bản thảo manga ở các góc) */}
       <div className='absolute top-3.5 left-3.5 w-6 h-6 pointer-events-none opacity-30'>
-        <div className='absolute top-0 left-0 w-3.5 h-[1.5px] bg-[#78716C]' />
-        <div className='absolute top-0 left-0 w-[1.5px] h-3.5 bg-[#78716C]' />
+        <div className='absolute top-0 left-0 w-3.5 h-[1.5px] bg-studio-ink-faint' />
+        <div className='absolute top-0 left-0 w-[1.5px] h-3.5 bg-studio-ink-faint' />
       </div>
       <div className='absolute bottom-3.5 left-3.5 w-6 h-6 pointer-events-none opacity-30'>
-        <div className='absolute bottom-0 left-0 w-3.5 h-[1.5px] bg-[#78716C]' />
-        <div className='absolute bottom-0 left-0 w-[1.5px] h-3.5 bg-[#78716C]' />
+        <div className='absolute bottom-0 left-0 w-3.5 h-[1.5px] bg-studio-ink-faint' />
+        <div className='absolute bottom-0 left-0 w-[1.5px] h-3.5 bg-studio-ink-faint' />
       </div>
     </div>
   );

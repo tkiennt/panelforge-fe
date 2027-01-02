@@ -69,14 +69,14 @@ export const TableStateRow: React.FC<TableStateRowProps> = ({
         <Icon
           className={cn(
             'w-6 h-6 mx-auto mb-2',
-            kind === 'error' ? 'text-red-600' : 'text-studio-ink-subtle',
+            kind === 'error' ? 'text-studio-danger' : 'text-studio-ink-subtle',
           )}
           aria-hidden
         />
         <div
           className={cn(
             'text-sm font-semibold',
-            kind === 'error' ? 'text-red-700' : 'text-studio-ink-muted',
+            kind === 'error' ? 'text-studio-danger' : 'text-studio-ink-muted',
           )}
         >
           {message}

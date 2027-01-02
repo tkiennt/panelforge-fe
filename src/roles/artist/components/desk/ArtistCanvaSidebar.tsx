@@ -849,7 +849,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
                 <div className='flex items-start justify-between gap-2'>
                   <div className='min-w-0'>
-                    <h2 className='text-[14px] font-semibold text-studio-ink leading-tight'>
+                    <h2 className='text-sm font-semibold text-studio-ink leading-tight'>
                       {t('canvaSidebar.templatesTitle')}
                     </h2>
                     <p className='text-xs text-studio-ink-subtle mt-0.5'>

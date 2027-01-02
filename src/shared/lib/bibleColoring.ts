@@ -49,21 +49,21 @@ export const BIBLE_STATUS_STYLES: Record<
   approved_artwork: {
     status: 'approved_artwork',
     textColor: '#15803d', // Green-700
-    bg: 'bg-emerald-50',
-    text: 'text-emerald-800',
-    border: 'border-emerald-300',
-    badge: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-    dot: 'bg-emerald-500',
+    bg: 'bg-studio-mint-soft',
+    text: 'text-studio-success',
+    border: 'border-studio-success/30',
+    badge: 'bg-studio-mint-soft text-studio-success border-studio-success/30',
+    dot: 'bg-studio-success',
     label: 'Đã chốt artwork',
   },
   defined_no_artwork: {
     status: 'defined_no_artwork',
     textColor: '#b45309', // Amber-700
-    bg: 'bg-amber-50',
-    text: 'text-amber-800',
-    border: 'border-amber-300',
-    badge: 'bg-amber-100 text-amber-800 border-amber-300',
-    dot: 'bg-amber-500',
+    bg: 'bg-studio-warning-soft',
+    text: 'text-studio-warning',
+    border: 'border-studio-warning-line',
+    badge: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
+    dot: 'bg-studio-warning',
     label: 'Có định nghĩa, chưa có artwork',
   },
   undefined_no_artwork: {
@@ -72,10 +72,10 @@ export const BIBLE_STATUS_STYLES: Record<
       return getThemeColor('decorativeAccentDeep');
     },
     bg: 'bg-studio-accent-soft',
-    text: 'text-orange-800',
+    text: 'text-studio-accent-text',
     border: 'border-studio-accent-border',
-    badge: 'bg-orange-100 text-orange-800 border-studio-accent-border',
-    dot: 'bg-orange-500',
+    badge: 'bg-studio-accent-soft text-studio-accent-text border-studio-accent-border',
+    dot: 'bg-studio-accent',
     label: 'Chưa định nghĩa, chưa có artwork',
   },
   crowd: {
@@ -85,7 +85,7 @@ export const BIBLE_STATUS_STYLES: Record<
     text: 'text-studio-ink-muted',
     border: 'border-studio-line-soft',
     badge: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
-    dot: 'bg-stone-400',
+    dot: 'bg-studio-line-strong',
     label: 'Quần chúng',
   },
 };

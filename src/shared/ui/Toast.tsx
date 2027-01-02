@@ -60,7 +60,7 @@ export function Toast({ toast, closeLabel, onClose }: ToastProps) {
 
   return (
     <div
-      className='pointer-events-auto flex items-start gap-3 border-2 border-studio-ink bg-[var(--studio-surface-3)] p-3 text-[var(--studio-ink)]'
+      className='pointer-events-auto flex items-start gap-3 border-2 border-studio-ink bg-[var(--studio-surface-3)] p-3 text-studio-ink'
       data-tone={toast.tone}
       role={toast.tone === 'danger' ? 'alert' : 'status'}
       aria-atomic='true'
@@ -85,14 +85,14 @@ export function Toast({ toast, closeLabel, onClose }: ToastProps) {
           {toast.title}
         </b>
         {toast.description && (
-          <small className='line-clamp-3 whitespace-pre-line break-words text-xs leading-relaxed text-[var(--studio-ink-muted)]'>
+          <small className='line-clamp-3 whitespace-pre-line break-words text-xs leading-relaxed text-studio-ink-muted'>
             {toast.description}
           </small>
         )}
         {toast.action && (
           <button
             type='button'
-            className='mt-1 self-start text-xs font-semibold text-[var(--studio-accent-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]'
+            className='mt-1 self-start text-xs font-semibold text-studio-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-focus-ring'
             onClick={toast.action.onClick}
           >
             {toast.action.label}
@@ -101,7 +101,7 @@ export function Toast({ toast, closeLabel, onClose }: ToastProps) {
       </div>
       <button
         type='button'
-        className='grid size-7 shrink-0 place-items-center rounded-[var(--studio-radius-sm)] text-[var(--studio-ink-subtle)] hover:bg-[var(--studio-surface-2)] hover:text-[var(--studio-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]'
+        className='grid size-7 shrink-0 place-items-center rounded-[var(--studio-radius-sm)] text-studio-ink-subtle hover:bg-[var(--studio-surface-2)] hover:text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-focus-ring'
         aria-label={closeLabel}
         onClick={() => onClose(toast.id)}
       >

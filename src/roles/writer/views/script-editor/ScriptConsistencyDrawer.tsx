@@ -38,10 +38,10 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
           <span
             className={`${SCRIPT_TOOL_TILE} ${
               blockingFindingsCount > 0
-                ? 'bg-rose-600'
+                ? 'bg-studio-danger'
                 : openConsistencyFindings.length > 0
-                  ? 'bg-amber-700'
-                  : 'bg-stone-600'
+                  ? 'bg-studio-warning'
+                  : 'bg-studio-ink-faint'
             }`}
           >
             <ShieldAlert aria-hidden='true' />
@@ -115,7 +115,7 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
                       ? 'border-studio-danger/30 border-l-studio-danger'
                       : isWarning
                         ? 'border-studio-warning-line border-l-studio-warning'
-                        : 'border-studio-line-soft border-l-stone-400'
+                        : 'border-studio-line-soft border-l-studio-line-strong'
                   }`}
                 >
                   <WriterStatusText

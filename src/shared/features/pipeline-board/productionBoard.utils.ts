@@ -790,7 +790,7 @@ const actionBase =
 /** Nút điều hướng tới Bàn làm việc dùng nền cam + chữ than (đạt AA); "Xem chi tiết" là nút phụ. */
 export const actionButtonClass = (action: PrimaryAction): string =>
   action.kind === 'details'
-    ? ` border border-landing-border bg-white text-landing-ink hover:bg-landing-paper`
+    ? ` border border-landing-border bg-studio-paper-pure text-landing-ink hover:bg-landing-paper`
     : ` bg-landing-orange text-landing-ink hover:bg-landing-orange-hover`;
 
 // ── Đọc tham số URL (lọc nhanh / cách xem / nhóm); giá trị lạ quay về mặc định ──

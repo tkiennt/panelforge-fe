@@ -184,7 +184,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
                             <span
                               key={s.key}
                               className={cn(
-                                'grid min-w-[1.25rem] place-items-center text-xs font-bold text-white tabular-nums',
+                                'grid min-w-[1.25rem] place-items-center text-xs font-bold text-studio-paper-pure tabular-nums',
                                 s.token.dot,
                               )}
                               style={{ flexGrow: m[s.key] }}

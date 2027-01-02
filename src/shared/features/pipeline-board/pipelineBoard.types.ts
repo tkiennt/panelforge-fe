@@ -75,7 +75,7 @@ export const BOARD_COLUMNS: BoardColumnDefinition[] = [
     },
     badgeClass: 'bg-studio-hover text-studio-ink-muted border-studio-line',
     headerBgClass: 'bg-studio-paper-warm/80',
-    accentBorderClass: 'border-t-zinc-400',
+    accentBorderClass: 'border-t-studio-line-strong',
   },
   {
     status: 'InProgress',
@@ -85,9 +85,9 @@ export const BOARD_COLUMNS: BoardColumnDefinition[] = [
     get description() {
       return translate('pipeline.boardColumns.InProgress.description');
     },
-    badgeClass: 'bg-amber-100 text-amber-800 border-amber-300',
-    headerBgClass: 'bg-amber-50/50',
-    accentBorderClass: 'border-t-amber-500',
+    badgeClass: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
+    headerBgClass: 'bg-studio-warning-soft/50',
+    accentBorderClass: 'border-t-studio-warning',
   },
   {
     status: 'Submitted',
@@ -97,9 +97,9 @@ export const BOARD_COLUMNS: BoardColumnDefinition[] = [
     get description() {
       return translate('pipeline.boardColumns.Submitted.description');
     },
-    badgeClass: 'bg-blue-100 text-blue-800 border-blue-300',
-    headerBgClass: 'bg-blue-50/50',
-    accentBorderClass: 'border-t-blue-500',
+    badgeClass: 'bg-studio-info-soft text-studio-info border-studio-info-line',
+    headerBgClass: 'bg-studio-info-soft/50',
+    accentBorderClass: 'border-t-studio-info',
   },
   {
     status: 'UnderReview',
@@ -109,9 +109,9 @@ export const BOARD_COLUMNS: BoardColumnDefinition[] = [
     get description() {
       return translate('pipeline.boardColumns.UnderReview.description');
     },
-    badgeClass: 'bg-purple-100 text-purple-800 border-purple-300',
-    headerBgClass: 'bg-purple-50/50',
-    accentBorderClass: 'border-t-purple-500',
+    badgeClass: 'bg-studio-ai-soft text-studio-ai border-studio-ai-line',
+    headerBgClass: 'bg-studio-ai-soft/50',
+    accentBorderClass: 'border-t-studio-ai',
   },
   {
     status: 'ReworkRequired',
@@ -121,9 +121,9 @@ export const BOARD_COLUMNS: BoardColumnDefinition[] = [
     get description() {
       return translate('pipeline.boardColumns.ReworkRequired.description');
     },
-    badgeClass: 'bg-rose-100 text-rose-800 border-rose-300',
-    headerBgClass: 'bg-rose-50/50',
-    accentBorderClass: 'border-t-rose-500',
+    badgeClass: 'bg-studio-danger-soft text-studio-danger border-studio-danger/30',
+    headerBgClass: 'bg-studio-danger-soft/50',
+    accentBorderClass: 'border-t-studio-danger',
   },
   {
     status: 'Approved',
@@ -133,9 +133,9 @@ export const BOARD_COLUMNS: BoardColumnDefinition[] = [
     get description() {
       return translate('pipeline.boardColumns.Approved.description');
     },
-    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-    headerBgClass: 'bg-emerald-50/50',
-    accentBorderClass: 'border-t-emerald-500',
+    badgeClass: 'bg-studio-mint-soft text-studio-success border-studio-success/30',
+    headerBgClass: 'bg-studio-mint-soft/50',
+    accentBorderClass: 'border-t-studio-success',
   },
   {
     status: 'Blocked',
@@ -147,6 +147,6 @@ export const BOARD_COLUMNS: BoardColumnDefinition[] = [
     },
     badgeClass: 'bg-studio-track text-studio-ink border-studio-line',
     headerBgClass: 'bg-studio-hover/70',
-    accentBorderClass: 'border-t-stone-600',
+    accentBorderClass: 'border-t-studio-line-strong',
   },
 ];

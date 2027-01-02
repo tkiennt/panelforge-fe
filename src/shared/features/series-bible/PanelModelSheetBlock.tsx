@@ -158,7 +158,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
     <div data-testid='panel-model-sheet-block' className={`space-y-2.5 font-sans ${className}`}>
       <div className='flex items-center justify-between gap-2'>
         <div className='flex items-center gap-1.5 text-studio-ink-muted'>
-          <div className='w-5 h-5 rounded-md bg-violet-100 flex items-center justify-center text-violet-700 shrink-0'>
+          <div className='w-5 h-5 rounded-md bg-studio-ai-soft flex items-center justify-center text-studio-ai shrink-0'>
             <Sparkles className='w-3.5 h-3.5' />
           </div>
           <span className='text-xs font-bold uppercase tracking-wider text-studio-ink-muted'>
@@ -250,7 +250,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
                   {isPanelSpecificStage && (
                     <span
                       data-testid='model-sheet-panel-stage-chip'
-                      className='inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium border bg-violet-50 text-violet-700 border-violet-200/80'
+                      className='inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium border bg-studio-ai-soft text-studio-ai border-studio-ai-line/80'
                     >
                       {t('bible.panelModelSheet.panelStageChip', 'Theo Panel')}
                     </span>

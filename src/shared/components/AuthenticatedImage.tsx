@@ -155,11 +155,11 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
     if (src && errorText) {
       return (
         <div
-          className={`flex flex-col items-center justify-center gap-2 bg-stone-800 p-3 text-center text-stone-200 ${className}`}
+          className={`flex flex-col items-center justify-center gap-2 bg-studio-ink p-3 text-center text-studio-paper-pure ${className}`}
           data-testid='authenticated-image-error'
           role='alert'
         >
-          <ImageOff className='size-6 text-stone-400' aria-hidden='true' />
+          <ImageOff className='size-6 text-studio-ink-faint' aria-hidden='true' />
           <span className='text-sm font-semibold'>{errorText}</span>
           {retryLabel && (
             <button
@@ -171,7 +171,7 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
                 setHasError(false);
                 setAttempt((n) => n + 1);
               }}
-              className='inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-stone-900 hover:bg-orange-50'
+              className='inline-flex items-center gap-1.5 rounded-full bg-studio-paper-pure px-3 py-1 text-xs font-bold text-studio-ink hover:bg-studio-accent-soft'
               data-testid='authenticated-image-retry'
             >
               <RotateCw className='size-3.5' aria-hidden='true' />
@@ -183,7 +183,7 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
     }
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-stone-800 text-stone-500 ${className}`}
+        className={`flex flex-col items-center justify-center bg-studio-ink text-studio-ink-subtle ${className}`}
         data-testid='authenticated-image-fallback'
         title={alt}
       >
@@ -196,7 +196,7 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
     return (
       <div
         ref={placeholderRef}
-        className={`flex items-center justify-center bg-stone-900 text-stone-400 ${className}`}
+        className={`flex items-center justify-center bg-studio-ink text-studio-ink-faint ${className}`}
         data-testid='authenticated-image-loading'
       >
         {showLoader ? <Spinner tone='brand' /> : null}

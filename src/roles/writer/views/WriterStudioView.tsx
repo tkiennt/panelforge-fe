@@ -95,7 +95,7 @@ export const WriterStudioView: React.FC = () => {
             <span>{t('workspace.writerStudio.backToWrite')}</span>
           </Link>
           <div className='flex flex-wrap items-center gap-3'>
-            <h1 className='font-serif text-2xl font-bold text-studio-ink'>{studio.name}</h1>
+            <h1 className='text-xl font-bold text-studio-ink'>{studio.name}</h1>
             <span className='font-mono text-xs text-studio-ink-subtle'>/studio/{studio.id}</span>
           </div>
           <p className='mt-1 text-xs text-studio-ink-muted'>

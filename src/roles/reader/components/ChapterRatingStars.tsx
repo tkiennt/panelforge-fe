@@ -78,10 +78,10 @@ export const ChapterRatingStars: React.FC<Props> = ({
             onBlur={() => setHover(0)}
             aria-pressed={mine === n}
             aria-label={t('workspace.reader.readerPage.rateStar', { stars: n })}
-            className='p-2.5 text-(--chapter-muted) transition-colors hover:text-amber-500 focus-visible:outline-2 focus-visible:outline-(--chapter-accent) disabled:opacity-60'
+            className='p-2.5 text-(--chapter-muted) transition-colors hover:text-studio-warning focus-visible:outline-2 focus-visible:outline-(--chapter-accent) disabled:opacity-60'
           >
             <Star
-              className={`w-6 h-6 ${n <= shown ? 'fill-amber-400 text-amber-500' : ''}`}
+              className={`w-6 h-6 ${n <= shown ? 'fill-studio-warning text-studio-warning' : ''}`}
               aria-hidden='true'
             />
           </button>
@@ -89,7 +89,7 @@ export const ChapterRatingStars: React.FC<Props> = ({
       </div>
       <p className='mt-1 text-sm text-(--chapter-muted)' aria-live='polite'>
         {status ? (
-          <span className={status.tone === 'ok' ? 'text-emerald-700' : 'text-rose-600'}>
+          <span className={status.tone === 'ok' ? 'text-studio-success' : 'text-studio-danger'}>
             {status.text}
           </span>
         ) : !isSignedIn ? (

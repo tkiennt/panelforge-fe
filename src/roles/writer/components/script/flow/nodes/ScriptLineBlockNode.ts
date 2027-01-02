@@ -83,7 +83,7 @@ export const BibleRefMark = Mark.create({
       'span',
       mergeAttributes({ 'data-bible-ref': '' }, HTMLAttributes, {
         class:
-          'gn-bible-ref underline decoration-orange-500 decoration-2 font-medium bg-orange-100/60 text-stone-900 rounded-xs px-0.5 cursor-pointer hover:bg-orange-200/80 transition-colors',
+          'gn-bible-ref underline decoration-studio-accent-text decoration-2 font-medium bg-studio-accent-soft/60 text-studio-ink rounded-xs px-0.5 cursor-pointer hover:bg-studio-accent-soft/80 transition-colors',
       }),
       0,
     ];

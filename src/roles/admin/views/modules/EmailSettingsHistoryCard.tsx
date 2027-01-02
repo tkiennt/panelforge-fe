@@ -86,7 +86,7 @@ export const EmailSettingsHistoryCard: React.FC<{
                   </Button>
                   <Button
                     size='sm'
-                    variant='secondary'
+                    variant='primary'
                     loading={restore.isPending}
                     onClick={() => restore.mutate(v)}
                   >

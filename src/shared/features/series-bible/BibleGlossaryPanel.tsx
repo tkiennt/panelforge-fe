@@ -410,7 +410,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                     />
                     <Button
                       size='sm'
-                      variant='secondary'
+                      variant='primary'
                       disabled={isBusy || !isDirty}
                       data-testid={`glossary-save-${row.entryId}`}
                       aria-label={t('bible.glossary.saveAria', { name: row.entryName })}

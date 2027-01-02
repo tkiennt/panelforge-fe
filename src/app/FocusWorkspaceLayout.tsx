@@ -1147,7 +1147,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
           {isAuthoringDeskRoute && !/\/artist\/desk\/?$/.test(location.pathname) && (
             <p
               data-testid='focus-desk-narrow-notice'
-              className='md:hidden shrink-0 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-studio-warning'
+              className='md:hidden shrink-0 border-b border-studio-warning-line bg-studio-warning-soft px-3 py-1.5 text-xs text-studio-warning'
             >
               {t('navigation.focus.narrowScreenNotice')}
             </p>

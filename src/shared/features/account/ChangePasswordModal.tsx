@@ -180,7 +180,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder='••••••••'
-                className='w-full border border-studio-line rounded-lg px-3.5 py-2 text-sm focus:border-studio-accent focus:ring-1 focus:ring-[var(--studio-focus-ring)] outline-none transition-all'
+                className='w-full border border-studio-line rounded-lg px-3.5 py-2 text-sm focus:border-studio-accent focus:ring-1 focus:ring-studio-focus-ring outline-none transition-all'
                 required
                 disabled={isLoading}
               />
@@ -201,7 +201,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder='••••••••'
-                className='w-full border border-studio-line rounded-lg px-3.5 py-2 text-sm focus:border-studio-accent focus:ring-1 focus:ring-[var(--studio-focus-ring)] outline-none transition-all'
+                className='w-full border border-studio-line rounded-lg px-3.5 py-2 text-sm focus:border-studio-accent focus:ring-1 focus:ring-studio-focus-ring outline-none transition-all'
                 required
                 disabled={isLoading}
               />
@@ -224,7 +224,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder='••••••••'
-                className='w-full border border-studio-line rounded-lg px-3.5 py-2 text-sm focus:border-studio-accent focus:ring-1 focus:ring-[var(--studio-focus-ring)] outline-none transition-all'
+                className='w-full border border-studio-line rounded-lg px-3.5 py-2 text-sm focus:border-studio-accent focus:ring-1 focus:ring-studio-focus-ring outline-none transition-all'
                 required
                 disabled={isLoading}
               />
@@ -263,8 +263,8 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
               </div>
 
               {otpSentMessage && (
-                <div className='p-2 bg-[var(--studio-status-warning-soft)] border border-[var(--studio-status-warning-line)] text-studio-ink rounded-lg text-xs flex items-center gap-1.5'>
-                  <CheckCircle2 className='w-3.5 h-3.5 text-[var(--studio-status-warning)] shrink-0' />
+                <div className='p-2 bg-studio-warning-soft border border-studio-warning-line text-studio-ink rounded-lg text-xs flex items-center gap-1.5'>
+                  <CheckCircle2 className='w-3.5 h-3.5 text-studio-warning shrink-0' />
                   <span>{otpSentMessage}</span>
                 </div>
               )}
@@ -285,8 +285,8 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             {/* SECTION: 2FA STEP-UP SECTION */}
             {is2FA && (
               <div className='space-y-3 pt-1'>
-                <div className='p-3 bg-[var(--studio-status-danger-soft)] border border-[var(--studio-status-danger-line)] text-[var(--studio-status-danger)] rounded-xl flex items-start gap-2.5 text-xs leading-relaxed'>
-                  <ShieldAlert className='w-4 h-4 text-[var(--studio-status-danger)] shrink-0 mt-0.5' />
+                <div className='p-3 bg-studio-danger-soft border border-studio-danger/30 text-studio-danger rounded-xl flex items-start gap-2.5 text-xs leading-relaxed'>
+                  <ShieldAlert className='w-4 h-4 text-studio-danger shrink-0 mt-0.5' />
                   <span>{t('profile.changePasswordModal.twoFactorNotice')}</span>
                 </div>
 
@@ -305,7 +305,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                     placeholder='000000'
-                    className='w-full text-center tracking-[0.4em] text-lg font-mono font-bold py-2.5 bg-studio-surface-2 border border-studio-accent-border focus:border-studio-accent focus:ring-1 focus:ring-[var(--studio-focus-ring)] rounded-lg outline-none transition-all text-studio-ink'
+                    className='w-full text-center tracking-[0.4em] text-lg font-mono font-bold py-2.5 bg-studio-surface-2 border border-studio-accent-border focus:border-studio-accent focus:ring-1 focus:ring-studio-focus-ring rounded-lg outline-none transition-all text-studio-ink'
                     required
                     disabled={isLoading}
                   />

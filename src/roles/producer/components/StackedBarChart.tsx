@@ -55,7 +55,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
 
               {/* Stacked bar */}
               <div
-                className='w-full transition-[height] duration-500 ease-[var(--studio-ease-standard)] motion-reduce:transition-none max-w-[44px] flex flex-col-reverse rounded-xs overflow-hidden bg-studio-hover dark:bg-stone-800'
+                className='w-full transition-[height] duration-500 ease-[var(--studio-ease-standard)] motion-reduce:transition-none max-w-[44px] flex flex-col-reverse rounded-xs overflow-hidden bg-studio-hover'
                 style={{ height: `${Math.max(colHeightPct, 4)}%` }}
               >
                 {seriesList.map((series) => {

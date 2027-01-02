@@ -99,7 +99,7 @@ export const StudioInvitationList: React.FC<StudioInvitationListProps> = ({
               className='flex flex-col rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure shadow-xs'
             >
               <div className='flex items-start gap-3 p-4'>
-                <span className='grid size-11 shrink-0 place-items-center rounded-xl bg-stone-900 font-serif text-sm font-bold text-white'>
+                <span className='grid size-11 shrink-0 place-items-center rounded-xl bg-studio-ink font-serif text-sm font-bold text-studio-paper-pure'>
                   {initials(inv.workspaceName) || <Building2 className='w-4 h-4' />}
                 </span>
                 <div className='min-w-0 flex-1'>
@@ -216,7 +216,7 @@ export const StudioInvitationList: React.FC<StudioInvitationListProps> = ({
                   {DUTY_KEYS.map((key) => (
                     <li key={key} className='flex gap-2'>
                       <Check
-                        className='mt-0.5 w-4 h-4 shrink-0 text-emerald-600'
+                        className='mt-0.5 w-4 h-4 shrink-0 text-studio-success'
                         aria-hidden='true'
                       />
                       <span>{t(`workspace.reader.studioRoles.${detailRole}.${key}`)}</span>

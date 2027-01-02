@@ -11,7 +11,7 @@ export const AppDownloadStrip: React.FC = () => {
       className='flex flex-col gap-4 rounded-2xl border border-studio-line-soft/80 bg-studio-paper-pure p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between'
     >
       <div className='flex min-w-0 items-start gap-3'>
-        <span className='grid size-10 shrink-0 place-items-center rounded-xl bg-studio-accent-soft text-orange-600'>
+        <span className='grid size-10 shrink-0 place-items-center rounded-xl bg-studio-accent-soft text-studio-accent-text'>
           <Smartphone className='w-5 h-5' aria-hidden='true' />
         </span>
         <div className='min-w-0'>

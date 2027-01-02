@@ -247,7 +247,7 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
             className={cn(
               'border-l-2 pl-2 text-xs italic text-studio-ink-muted',
               actionable
-                ? 'border-[var(--studio-status-warning-line)]'
+                ? 'border-studio-warning-line'
                 : 'border-studio-line-control',
               !fullQuote && 'line-clamp-2',
             )}

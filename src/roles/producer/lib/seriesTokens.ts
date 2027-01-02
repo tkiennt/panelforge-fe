@@ -9,59 +9,59 @@ export interface SeriesColorToken {
 
 export const SERIES_COLOR_TOKENS: readonly SeriesColorToken[] = [
   {
-    bgClass: 'bg-orange-500',
-    textClass: 'text-orange-500',
-    fillClass: 'fill-orange-500',
+    bgClass: 'bg-studio-chart-1',
+    textClass: 'text-studio-chart-1',
+    fillClass: 'fill-studio-chart-1',
     get hex() {
       return getThemeColor('chartAccent');
     },
   },
   {
-    bgClass: 'bg-blue-500',
-    textClass: 'text-blue-500',
-    fillClass: 'fill-blue-500',
+    bgClass: 'bg-studio-chart-2',
+    textClass: 'text-studio-chart-2',
+    fillClass: 'fill-studio-chart-2',
     hex: '#3B82F6',
   },
   {
-    bgClass: 'bg-emerald-500',
-    textClass: 'text-emerald-500',
-    fillClass: 'fill-emerald-500',
+    bgClass: 'bg-studio-chart-3',
+    textClass: 'text-studio-chart-3',
+    fillClass: 'fill-studio-chart-3',
     get hex() {
       return getThemeColor('chartResource');
     },
   },
   {
-    bgClass: 'bg-violet-500',
-    textClass: 'text-violet-500',
-    fillClass: 'fill-violet-500',
+    bgClass: 'bg-studio-chart-4',
+    textClass: 'text-studio-chart-4',
+    fillClass: 'fill-studio-chart-4',
     get hex() {
       return getThemeColor('chartViolet');
     },
   },
   {
-    bgClass: 'bg-rose-500',
-    textClass: 'text-rose-500',
-    fillClass: 'fill-rose-500',
+    bgClass: 'bg-studio-chart-6',
+    textClass: 'text-studio-chart-6',
+    fillClass: 'fill-studio-chart-6',
     hex: '#F43F5E',
   },
   {
-    bgClass: 'bg-amber-500',
-    textClass: 'text-amber-500',
-    fillClass: 'fill-amber-500',
+    bgClass: 'bg-studio-chart-5',
+    textClass: 'text-studio-chart-5',
+    fillClass: 'fill-studio-chart-5',
     get hex() {
       return getThemeColor('chartAmber');
     },
   },
   {
-    bgClass: 'bg-teal-500',
-    textClass: 'text-teal-500',
-    fillClass: 'fill-teal-500',
+    bgClass: 'bg-studio-chart-7',
+    textClass: 'text-studio-chart-7',
+    fillClass: 'fill-studio-chart-7',
     hex: '#14B8A6',
   },
   {
-    bgClass: 'bg-pink-500',
-    textClass: 'text-pink-500',
-    fillClass: 'fill-pink-500',
+    bgClass: 'bg-studio-chart-8',
+    textClass: 'text-studio-chart-8',
+    fillClass: 'fill-studio-chart-8',
     hex: '#EC4899',
   },
 ] as const;

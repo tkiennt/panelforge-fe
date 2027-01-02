@@ -43,8 +43,8 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className='flex-1 min-h-[50vh] flex items-center justify-center p-6'>
-          <div className='max-w-md w-full bg-studio-paper-pure border border-red-200 rounded-2xl p-6 shadow-lg text-center space-y-4'>
-            <div className='w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto'>
+          <div className='max-w-md w-full bg-studio-paper-pure border border-studio-danger/30 rounded-2xl p-6 shadow-lg text-center space-y-4'>
+            <div className='w-12 h-12 rounded-full bg-studio-danger-soft text-studio-danger flex items-center justify-center mx-auto'>
               <AlertTriangle className='w-6 h-6' />
             </div>
             <div>
@@ -68,7 +68,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <button
               type='button'
               onClick={this.handleReset}
-              className='inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer'
+              className='inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-studio-accent hover:bg-studio-accent text-studio-paper-pure text-xs font-semibold shadow-xs transition-colors cursor-pointer'
             >
               <RefreshCw className='w-3.5 h-3.5' />
               <span>

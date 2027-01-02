@@ -143,7 +143,7 @@ export const WriterCollaborationsView: React.FC = () => {
     <div className='mx-auto max-w-4xl px-6 py-8'>
       <div className='flex flex-col justify-between gap-4 border-b border-studio-line pb-6 sm:flex-row sm:items-end'>
         <div>
-          <h1 className='font-serif text-2xl font-bold text-studio-ink'>
+          <h1 className='text-xl font-bold text-studio-ink'>
             {t('workspace.writerCollaborations.title')}
           </h1>
           <p className='mt-1 text-sm text-studio-ink-muted'>

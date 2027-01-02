@@ -10,21 +10,21 @@ const CardContext = React.createContext<{ tone: SurfaceTone }>({ tone: 'brand' }
 
 const featuredBorderClasses: Record<SurfaceTone, string> = {
   brand: 'border-t-[3px] border-t-accent',
-  ai: 'border-t-[3px] border-t-violet-500',
-  success: 'border-t-[3px] border-t-emerald-500',
-  warning: 'border-t-[3px] border-t-amber-500',
-  danger: 'border-t-[3px] border-t-rose-500',
-  info: 'border-t-[3px] border-t-blue-500',
-  neutral: 'border-t-[3px] border-t-stone-400',
+  ai: 'border-t-[3px] border-t-studio-ai',
+  success: 'border-t-[3px] border-t-studio-success',
+  warning: 'border-t-[3px] border-t-studio-warning',
+  danger: 'border-t-[3px] border-t-studio-danger',
+  info: 'border-t-[3px] border-t-studio-info',
+  neutral: 'border-t-[3px] border-t-studio-line-strong',
 };
 
 export const toneTileClasses: Record<SurfaceTone, string> = {
   brand: 'bg-accent-soft text-accent-dark',
-  ai: 'bg-violet-100 text-violet-700',
-  success: 'bg-emerald-100 text-emerald-700',
-  warning: 'bg-amber-100 text-amber-700',
-  danger: 'bg-rose-100 text-rose-700',
-  info: 'bg-blue-100 text-blue-700',
+  ai: 'bg-studio-ai-soft text-studio-ai',
+  success: 'bg-studio-mint-soft text-studio-success',
+  warning: 'bg-studio-warning-soft text-studio-warning',
+  danger: 'bg-studio-danger-soft text-studio-danger',
+  info: 'bg-studio-info-soft text-studio-info',
   neutral: 'bg-studio-hover text-studio-ink-muted',
 };
 

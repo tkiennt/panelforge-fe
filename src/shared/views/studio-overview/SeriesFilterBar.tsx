@@ -205,7 +205,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
       className={`${sticky ? 'sticky top-0 z-20 -mx-1 border-b border-studio-line-soft/70 bg-studio-canvas px-1 pt-2 pb-2.5' : ''} space-y-3 font-sans`}
       id='series-filters-wrapper'
     >
-      <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-studio-line-soft/80 dark:border-stone-800'>
+      <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-studio-line-soft/80'>
         {onStatusFilterChange && compactStatus ? (
           <select
             className='so-select'

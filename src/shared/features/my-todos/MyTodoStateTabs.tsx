@@ -31,7 +31,7 @@ export const MyTodoStateTabs: React.FC<{
           onClick={() => onChange(active ? null : state)}
           data-testid={`my-todo-state-${state ?? 'all'}`}
           className={cn(
-            '-mb-px inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-0.5 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]',
+            '-mb-px inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-0.5 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-studio-focus-ring',
             active
               ? 'border-studio-ink font-bold text-studio-ink'
               : 'border-transparent font-medium text-studio-ink-muted hover:text-studio-ink',
@@ -60,7 +60,7 @@ export const MyTodoStateTabs: React.FC<{
         onClick={() => onChange(active ? null : state)}
         data-testid={`my-todo-state-${state ?? 'all'}`}
         className={cn(
-          '-mb-px inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 border-b-[3px] px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]',
+          '-mb-px inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 border-b-[3px] px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-studio-focus-ring',
           active
             ? 'border-[var(--studio-action)] font-bold text-studio-accent-text'
             : 'border-transparent font-medium text-studio-ink hover:border-studio-line-strong',

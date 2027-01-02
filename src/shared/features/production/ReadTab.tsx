@@ -967,7 +967,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                       </Button>
                       <Button
                         size='sm'
-                        variant='secondary'
+                        variant='primary'
                         data-testid='read-pin-send'
                         disabled={!pinDraft.message.trim() || addPinMutation.isPending}
                         onClick={() => addPinMutation.mutate(pinDraft)}
@@ -1360,7 +1360,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                         )}
 
                         <Button
-                          variant='secondary'
+                          variant='primary'
                           className='w-full'
                           disabled={!currentDraft.trim() || addCommentMutation.isPending}
                           onClick={handleSendNote}

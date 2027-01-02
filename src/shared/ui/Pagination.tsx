@@ -37,7 +37,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   return (
     <div
       className={cn(
-        'flex items-center gap-3 border-t border-stone-200/80 px-5 py-3 text-sm text-stone-500',
+        'flex items-center gap-3 border-t border-studio-line-soft/80 px-5 py-3 text-sm text-studio-ink-subtle',
         showCount ? 'flex-col sm:flex-row sm:justify-between' : 'justify-end',
         className,
       )}
@@ -45,9 +45,9 @@ export const Pagination: React.FC<PaginationProps> = ({
       {showCount && (
         <div>
           {t('common.pagination.showing')}{' '}
-          <span className='font-semibold tabular-nums text-stone-800'>{number.format(shown)}</span>{' '}
+          <span className='font-semibold tabular-nums text-studio-ink'>{number.format(shown)}</span>{' '}
           /{' '}
-          <span className='font-semibold tabular-nums text-stone-800'>{number.format(total)}</span>
+          <span className='font-semibold tabular-nums text-studio-ink'>{number.format(total)}</span>
           {unit && ` ${unit}`}
         </div>
       )}
@@ -60,7 +60,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           onClick={() => onPageChange(page - 1)}
           icon={<ChevronLeft />}
         />
-        <span className='px-1 font-medium tabular-nums text-stone-800'>
+        <span className='px-1 font-medium tabular-nums text-studio-ink'>
           {compact
             ? `${page} / ${pages}`
             : t('common.pagination.pageOf', { page, totalPages: pages })}

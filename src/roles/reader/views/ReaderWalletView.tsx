@@ -342,7 +342,7 @@ export const ReaderWalletView: React.FC = () => {
               className={cn(
                 'inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs',
                 copied === label
-                  ? 'text-emerald-700'
+                  ? 'text-studio-success'
                   : 'text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink',
               )}
               aria-label={t('workspace.reader.wallet.copy', { label })}
@@ -492,7 +492,7 @@ export const ReaderWalletView: React.FC = () => {
                   <span
                     id='wallet-amount-hint'
                     className={`block text-sm tabular-nums ${
-                      amount !== '' && !amountValid ? 'text-rose-700' : 'text-studio-ink-subtle'
+                      amount !== '' && !amountValid ? 'text-studio-danger' : 'text-studio-ink-subtle'
                     }`}
                     data-testid='wallet-amount-hint'
                   >
@@ -529,8 +529,8 @@ export const ReaderWalletView: React.FC = () => {
                 className='flex flex-col items-center gap-3 py-10 text-center'
                 data-testid='wallet-topup-success'
               >
-                <CheckCircle2 className='size-16 text-emerald-600' aria-hidden='true' />
-                <p className='text-2xl font-bold text-emerald-800'>
+                <CheckCircle2 className='size-16 text-studio-success' aria-hidden='true' />
+                <p className='text-2xl font-bold text-studio-success'>
                   {t('workspace.reader.wallet.orderApprovedTitle')}
                 </p>
                 <p className='text-base font-semibold text-studio-ink'>
@@ -588,7 +588,7 @@ export const ReaderWalletView: React.FC = () => {
                 </dl>
                 {orderState === 'pending' ? (
                   <>
-                    <p className='flex items-center gap-2 text-xs text-amber-800'>
+                    <p className='flex items-center gap-2 text-xs text-studio-warning'>
                       <Spinner />
                       {t('workspace.reader.wallet.orderPending')}
                     </p>
@@ -685,7 +685,7 @@ export const ReaderWalletView: React.FC = () => {
                                     className={cn(
                                       'grid size-8 shrink-0 place-items-center rounded-lg',
                                       incoming
-                                        ? 'bg-emerald-50 text-emerald-700'
+                                        ? 'bg-studio-mint-soft text-studio-success'
                                         : 'bg-studio-hover text-studio-ink-muted',
                                     )}
                                   >
@@ -706,7 +706,7 @@ export const ReaderWalletView: React.FC = () => {
                                   <p
                                     className={cn(
                                       'font-mono text-sm font-semibold tabular-nums',
-                                      incoming ? 'text-emerald-700' : 'text-rose-700',
+                                      incoming ? 'text-studio-success' : 'text-studio-danger',
                                     )}
                                   >
                                     {incoming ? '+' : ''}

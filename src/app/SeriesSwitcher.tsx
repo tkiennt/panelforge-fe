@@ -63,7 +63,7 @@ export const SeriesSwitcher: React.FC<SeriesSwitcherProps> = ({
         }`}
         title={t('navigation.header.goToSeries')}
       >
-        <BookOpen className='w-4 h-4 text-orange-600 shrink-0' aria-hidden='true' />
+        <BookOpen className='w-4 h-4 text-studio-accent-text shrink-0' aria-hidden='true' />
         <span className='truncate'>{title || t('navigation.breadcrumbs.activeSeries')}</span>
       </button>
       <button
@@ -73,7 +73,7 @@ export const SeriesSwitcher: React.FC<SeriesSwitcherProps> = ({
         data-testid='series-switcher-trigger'
         aria-label={t('navigation.header.switchSeries')}
         title={t('navigation.header.switchSeries')}
-        className='shrink-0 p-1 rounded-md hover:bg-studio-hover transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C2410C]'
+        className='shrink-0 p-1 rounded-md hover:bg-studio-hover transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-studio-accent-border'
       >
         <ChevronDown className='w-4 h-4 text-studio-ink-faint' aria-hidden='true' />
       </button>
@@ -118,7 +118,7 @@ export const SeriesSwitcher: React.FC<SeriesSwitcherProps> = ({
                       </span>
                     </span>
                     {current && (
-                      <Check className='w-4 h-4 text-orange-600 shrink-0' aria-hidden='true' />
+                      <Check className='w-4 h-4 text-studio-accent-text shrink-0' aria-hidden='true' />
                     )}
                   </button>
                 </li>

@@ -15,25 +15,25 @@ export type BoardStageKind = StageKind | 'translate' | 'bible';
  * để badge công đoạn và badge trạng thái trên cùng thẻ không bị đọc lẫn nhau.
  */
 const STAGE_KIND_CLASSES: Record<BoardStageKind, string> = {
-  script: 'border-indigo-200 bg-indigo-50 text-indigo-800',
-  pencil: 'border-cyan-200 bg-cyan-50 text-cyan-800',
-  ink: 'border-stone-300 bg-stone-100 text-stone-700 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200',
-  color: 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-800',
-  letter: 'border-teal-200 bg-teal-50 text-teal-800',
-  translate: 'border-lime-200 bg-lime-50 text-lime-800',
-  bible: 'border-violet-200 bg-violet-50 text-violet-800',
+  script: 'border-studio-line bg-studio-hover text-studio-ink-muted',
+  pencil: 'border-studio-line bg-studio-hover text-studio-ink-muted',
+  ink: 'border-studio-line bg-studio-hover text-studio-ink-muted',
+  color: 'border-studio-line bg-studio-hover text-studio-ink-muted',
+  letter: 'border-studio-line bg-studio-hover text-studio-ink-muted',
+  translate: 'border-studio-line bg-studio-hover text-studio-ink-muted',
+  bible: 'border-studio-line bg-studio-hover text-studio-ink-muted',
   other: 'border-studio-line-soft bg-studio-hover text-studio-ink-muted',
 };
 
 export const STAGE_KIND_DOTS: Record<BoardStageKind, string> = {
-  script: 'bg-indigo-500',
-  pencil: 'bg-cyan-500',
-  ink: 'bg-stone-800 dark:bg-stone-300',
-  color: 'bg-fuchsia-500',
-  letter: 'bg-teal-500',
-  translate: 'bg-lime-500',
-  bible: 'bg-violet-500',
-  other: 'bg-stone-400',
+  script: 'bg-studio-chart-9',
+  pencil: 'bg-studio-chart-11',
+  ink: 'bg-studio-ink',
+  color: 'bg-studio-chart-10',
+  letter: 'bg-studio-chart-7',
+  translate: 'bg-studio-chart-3',
+  bible: 'bg-studio-chart-4',
+  other: 'bg-studio-ink-faint',
 };
 
 export const StageBadge: React.FC<{
@@ -52,7 +52,7 @@ export const StageBadge: React.FC<{
       <span
         data-stage-kind={resolved}
         className={cn(
-          'inline-flex max-w-full items-center gap-1 text-xs font-medium text-studio-ink-muted dark:text-stone-300',
+          'inline-flex max-w-full items-center gap-1 text-xs font-medium text-studio-ink-muted',
           className,
         )}
       >

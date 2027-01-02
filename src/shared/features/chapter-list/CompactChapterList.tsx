@@ -42,7 +42,7 @@ const FILTER_TONES: Record<ChapterFilterTone, { idle: string; active: string }> 
   },
   indigo: {
     idle: 'border-studio-info/30 text-studio-info hover:bg-studio-info/10',
-    active: 'border-indigo-700 bg-indigo-700 text-white',
+    active: 'border-studio-info bg-studio-info text-studio-paper-pure',
   },
   emerald: {
     idle: 'border-studio-success/40 text-studio-success hover:bg-studio-mint-soft',

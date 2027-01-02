@@ -34,7 +34,7 @@ function SidebarUserAvatar({ user, className }: { user: CurrentUser; className: 
   const url = user.avatarUrl && user.avatarUrl !== failedUrl ? user.avatarUrl : null;
   return (
     <div
-      className={`pf-sb-avatar w-8 h-8 rounded-full overflow-hidden text-white flex items-center justify-center text-xs shrink-0 ${className}`}
+      className={`pf-sb-avatar w-8 h-8 rounded-full overflow-hidden text-studio-paper-pure flex items-center justify-center text-xs shrink-0 ${className}`}
     >
       {url ? (
         <img
@@ -530,7 +530,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                       </span>
                       <span className='flex-1 truncate'>{themeName(opt.id)}</span>
                       {selected && (
-                        <Check className='w-4 h-4 shrink-0 text-orange-600' aria-hidden='true' />
+                        <Check className='w-4 h-4 shrink-0 text-studio-accent-text' aria-hidden='true' />
                       )}
                     </button>
                   );
@@ -569,7 +569,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                         {t(`navigation.sidebar.colorModes.${mode}`)}
                       </span>
                       {selected && (
-                        <Check className='w-4 h-4 shrink-0 text-orange-600' aria-hidden='true' />
+                        <Check className='w-4 h-4 shrink-0 text-studio-accent-text' aria-hidden='true' />
                       )}
                     </button>
                   );
@@ -608,9 +608,9 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                   closeUserMenu();
                   onLogout();
                 }}
-                className='w-full min-h-9 px-2.5 py-1.5 flex items-center gap-2.5 rounded-lg text-xs font-medium text-rose-500 hover:bg-rose-500/10 cursor-pointer text-left transition-colors'
+                className='w-full min-h-9 px-2.5 py-1.5 flex items-center gap-2.5 rounded-lg text-xs font-medium text-studio-danger hover:bg-studio-danger/10 cursor-pointer text-left transition-colors'
               >
-                <LogOut className='w-4 h-4 text-rose-500 shrink-0' aria-hidden='true' />
+                <LogOut className='w-4 h-4 text-studio-danger shrink-0' aria-hidden='true' />
                 <span className='truncate'>{logoutLabel}</span>
               </button>
             </>
@@ -784,7 +784,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                         {sectionLabel}
                       </span>
                       {isChapterSection && cleanChapterNum && (
-                        <span className='text-xs font-mono text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded font-semibold shrink-0 tabular-nums'>
+                        <span className='text-xs font-mono text-studio-accent-text bg-studio-accent-soft px-1.5 py-0.5 rounded font-semibold shrink-0 tabular-nums'>
                           {`CH.${cleanChapterNum}`}
                         </span>
                       )}
@@ -869,9 +869,9 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                 onClick={(e) => handleNavClick(e, '/profile')}
                 title={profileSettingsLabel}
                 aria-label={`${currentUser.name} — ${profileSettingsLabel}`}
-                className='flex-1 flex items-center gap-2.5 p-1 rounded-lg text-left min-w-0 pf-sb-action cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500'
+                className='flex-1 flex items-center gap-2.5 p-1 rounded-lg text-left min-w-0 pf-sb-action cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-accent'
               >
-                <SidebarUserAvatar user={currentUser} className='bg-[#C2410C] font-semibold' />
+                <SidebarUserAvatar user={currentUser} className='bg-studio-accent-text font-semibold' />
                 <div className='flex flex-col min-w-0'>
                   <span className='pf-sb-text text-xs font-semibold truncate leading-tight'>
                     {currentUser.name}
@@ -893,8 +893,8 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                 onClick={handleUserMenuTriggerClick}
                 onKeyDown={handleUserMenuTriggerKeyDown}
                 {...invokerAttrs(userMenuId)}
-                className={`pf-sb-action w-9 h-9 rounded-lg flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500 ${
-                  userMenuOpen ? 'ring-2 ring-orange-500' : ''
+                className={`pf-sb-action w-9 h-9 rounded-lg flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-accent ${
+                  userMenuOpen ? 'ring-2 ring-studio-accent' : ''
                 }`}
               >
                 <Settings className='w-4 h-4' aria-hidden='true' />
@@ -914,12 +914,12 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                 onClick={handleUserMenuTriggerClick}
                 onKeyDown={handleUserMenuTriggerKeyDown}
                 {...invokerAttrs(userMenuId)}
-                className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
-                  userMenuOpen ? 'ring-2 ring-orange-500' : 'hover:ring-2 hover:ring-orange-400/60'
+                className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent ${
+                  userMenuOpen ? 'ring-2 ring-studio-accent' : 'hover:ring-2 hover:ring-studio-accent/60'
                 }`}
                 {...railTip(`${currentUser.name} · ${userRoleDisplay}`)}
               >
-                <SidebarUserAvatar user={currentUser} className='bg-stone-900 font-bold' />
+                <SidebarUserAvatar user={currentUser} className='bg-studio-ink font-bold' />
               </button>
             </div>
           )}
@@ -930,7 +930,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
       {tip && (
         <div
           role='tooltip'
-          className='pf-sb-tooltip fixed z-[70] px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap pointer-events-none shadow-lg -translate-y-1/2 bg-stone-900 text-white'
+          className='pf-sb-tooltip fixed z-[70] px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap pointer-events-none shadow-lg -translate-y-1/2 bg-studio-ink text-studio-paper-pure'
           style={{ left: tip.left, top: tip.top }}
         >
           {tip.text}

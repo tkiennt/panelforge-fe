@@ -90,7 +90,7 @@ export const getEditionStatusDisplay = (
       key: 'missing',
       label: isEn ? 'Not prepared' : 'Chưa chuẩn bị',
       badgeClass: 'bg-studio-hover text-studio-ink-subtle border-studio-line-soft',
-      dotClass: 'bg-stone-400',
+      dotClass: 'bg-studio-line-strong',
     };
   }
 
@@ -104,40 +104,40 @@ export const getEditionStatusDisplay = (
     return {
       key: 'published',
       label: isEn ? 'Published' : 'Đã xuất bản',
-      badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      dotClass: 'bg-emerald-500',
+      badgeClass: 'bg-studio-mint-soft text-studio-success border-studio-success/30',
+      dotClass: 'bg-studio-success',
     };
   }
   if (rawStatus === 'Approved') {
     return {
       key: 'approved',
       label: isEn ? 'Ready to publish' : 'Đã duyệt xuất bản',
-      badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
-      dotClass: 'bg-sky-500',
+      badgeClass: 'bg-studio-info-soft text-studio-info border-studio-info-line',
+      dotClass: 'bg-studio-info',
     };
   }
   if (rawStatus === 'EditorApproved') {
     return {
       key: 'in_review',
       label: isEn ? 'Translation reviewed' : 'Đã kiểm tra bản dịch',
-      badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-      dotClass: 'bg-indigo-500',
+      badgeClass: 'bg-studio-info-soft text-studio-info border-studio-info-line',
+      dotClass: 'bg-studio-info',
     };
   }
   if (rawStatus === 'InReview') {
     return {
       key: 'in_review',
       label: isEn ? 'In translation review' : 'Chờ kiểm tra bản dịch',
-      badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
-      dotClass: 'bg-amber-500',
+      badgeClass: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
+      dotClass: 'bg-studio-warning',
     };
   }
   if (rawStatus === 'Draft') {
     return {
       key: 'draft',
       label: isEn ? 'Translating' : 'Đang dịch',
-      badgeClass: 'bg-studio-accent-soft text-orange-700 border-orange-200',
-      dotClass: 'bg-orange-500',
+      badgeClass: 'bg-studio-accent-soft text-studio-accent-text border-studio-accent-border',
+      dotClass: 'bg-studio-accent',
     };
   }
 
@@ -145,7 +145,7 @@ export const getEditionStatusDisplay = (
     key: 'missing',
     label: isEn ? 'Not prepared' : 'Chưa chuẩn bị',
     badgeClass: 'bg-studio-hover text-studio-ink-subtle border-studio-line-soft',
-    dotClass: 'bg-stone-400',
+    dotClass: 'bg-studio-line-strong',
   };
 };
 

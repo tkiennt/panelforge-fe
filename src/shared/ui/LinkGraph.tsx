@@ -48,7 +48,7 @@ export function LinkNode({
         aria-expanded={links ? selected : undefined}
         onClick={() => onSelect(nodeId)}
         className={cn(
-          'w-full min-w-0 rounded-lg border bg-studio-paper-pure px-3 py-2 text-left text-sm text-studio-ink transition-colors hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]',
+          'w-full min-w-0 rounded-lg border bg-studio-paper-pure px-3 py-2 text-left text-sm text-studio-ink transition-colors hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-focus-ring',
           selected
             ? 'border-studio-accent ring-1 ring-studio-accent'
             : related

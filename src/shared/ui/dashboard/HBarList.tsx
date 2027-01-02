@@ -59,7 +59,7 @@ export const HBarList = forwardRef<HTMLDivElement, HBarListProps>(function HBarL
           item.countText ?? (formatValue ? formatValue(item.value) : String(item.value));
         const tooltipText = item.tooltip ?? `${item.label}\n${displayCount}`;
         const bgClass =
-          item.className || (item.tone ? getStatusBgClass(item.tone) : 'bg-[var(--studio-accent)]');
+          item.className || (item.tone ? getStatusBgClass(item.tone) : 'bg-studio-accent');
 
         return (
           <div
@@ -72,13 +72,13 @@ export const HBarList = forwardRef<HTMLDivElement, HBarListProps>(function HBarL
             )}
           >
             <span
-              className='truncate text-studio-ink-muted dark:text-stone-300 font-medium'
+              className='truncate text-studio-ink-muted font-medium'
               title={item.label}
             >
               {item.label}
             </span>
 
-            <div className='h-2.5 w-full rounded-full bg-studio-hover dark:bg-stone-800 overflow-hidden'>
+            <div className='h-2.5 w-full rounded-full bg-studio-hover overflow-hidden'>
               <div
                 className={cn(
                   'h-full rounded-full transition-all duration-300 group-hover:brightness-105',
@@ -88,7 +88,7 @@ export const HBarList = forwardRef<HTMLDivElement, HBarListProps>(function HBarL
               />
             </div>
 
-            <span className='whitespace-nowrap text-right font-semibold text-studio-ink dark:text-stone-100 tabular-nums'>
+            <span className='whitespace-nowrap text-right font-semibold text-studio-ink tabular-nums'>
               {displayCount}
             </span>
           </div>

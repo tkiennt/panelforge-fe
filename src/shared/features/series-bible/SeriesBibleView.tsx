@@ -1872,7 +1872,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                         >
                           <div className='flex items-start justify-between gap-2'>
                             <div className='flex items-center gap-2.5 min-w-0'>
-                              <div className='w-10 h-10 rounded-lg bg-stone-900 text-orange-300 font-bold flex items-center justify-center text-xs shrink-0 border border-stone-800'>
+                              <div className='w-10 h-10 rounded-lg bg-studio-ink text-studio-accent-text font-bold flex items-center justify-center text-xs shrink-0 border border-studio-ink'>
                                 {entity.category === 'characters' ? (
                                   <span>{initials}</span>
                                 ) : entity.category === 'locations' ? (
@@ -2066,7 +2066,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                     {/* Header Chi tiết */}
                     <div className='flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-studio-line-soft/80 min-w-0'>
                       <div className='flex items-start gap-4 min-w-0 flex-1'>
-                        <div className='w-14 h-14 rounded-xl bg-stone-900 text-orange-300 font-bold text-lg flex items-center justify-center shrink-0 border border-stone-800 shadow-xs'>
+                        <div className='w-14 h-14 rounded-xl bg-studio-ink text-studio-accent-text font-bold text-lg flex items-center justify-center shrink-0 border border-studio-ink shadow-xs'>
                           {selectedEntity.category === 'characters' ? (
                             <span>
                               {selectedEntity.name
@@ -2305,7 +2305,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                         {/* Artwork Container */}
                         <div>
                           {/* Main Image Frame */}
-                          <div className='relative w-full bg-stone-900/5 p-2 overflow-hidden flex items-center justify-center min-h-[300px]'>
+                          <div className='relative w-full bg-studio-ink/5 p-2 overflow-hidden flex items-center justify-center min-h-[300px]'>
                             {selectedEntity.imageUrl ? (
                               <div className='relative w-full rounded-lg overflow-hidden border border-studio-line-soft/80 bg-studio-paper-pure shadow-xs group'>
                                 <AuthenticatedImage

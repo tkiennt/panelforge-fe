@@ -1,30 +1,30 @@
 /** One accent per script tool, shared by its toolbar tab and the icon tile of its drawer. */
 export const SCRIPT_TOOL_TONE = {
   context: {
-    icon: 'text-blue-700',
-    active: 'bg-blue-50 text-blue-800 hover:bg-blue-50',
-    tile: 'bg-blue-600',
+    icon: 'text-studio-info',
+    active: 'bg-studio-info-soft text-studio-info hover:bg-studio-info-soft',
+    tile: 'bg-studio-info',
   },
   bible: {
-    icon: 'text-violet-700',
-    active: 'bg-violet-50 text-violet-800 hover:bg-violet-50',
-    tile: 'bg-violet-600',
+    icon: 'text-studio-ai',
+    active: 'bg-studio-ai-soft text-studio-ai hover:bg-studio-ai-soft',
+    tile: 'bg-studio-ai',
   },
   comments: {
-    icon: 'text-rose-700',
-    active: 'bg-rose-50 text-rose-800 hover:bg-rose-50',
+    icon: 'text-studio-danger',
+    active: 'bg-studio-danger-soft text-studio-danger hover:bg-studio-danger-soft',
   },
   changes: {
-    icon: 'text-amber-700',
-    active: 'bg-amber-50 text-amber-900 hover:bg-amber-50',
-    tile: 'bg-amber-700',
+    icon: 'text-studio-warning',
+    active: 'bg-studio-warning-soft text-studio-warning hover:bg-studio-warning-soft',
+    tile: 'bg-studio-warning',
   },
   versions: {
-    icon: 'text-emerald-700',
-    active: 'bg-emerald-50 text-emerald-800 hover:bg-emerald-50',
-    tile: 'bg-emerald-700',
+    icon: 'text-studio-success',
+    active: 'bg-studio-mint-soft text-studio-success hover:bg-studio-mint-soft',
+    tile: 'bg-studio-success',
   },
 } as const;
 
 export const SCRIPT_TOOL_TILE =
-  'grid size-8 shrink-0 place-items-center rounded-lg text-white [&_svg]:size-4';
+  'grid size-8 shrink-0 place-items-center rounded-lg text-studio-paper-pure [&_svg]:size-4';

@@ -59,9 +59,9 @@ const WIDE_QUERY = '(min-width: 1280px)';
 const LATEST_STAGE_TAB_ID = '__latest__';
 
 const PIN_COLOR_CLASS: Record<PageCommentStatus, string> = {
-  Open: 'bg-studio-action text-studio-accent-ink border-white',
-  Resolved: 'bg-stone-500 text-white border-white',
-  ConvertedToRework: 'bg-studio-danger text-studio-paper-pure border-white',
+  Open: 'bg-studio-action text-studio-accent-ink border-studio-paper-pure',
+  Resolved: 'bg-studio-ink-faint text-studio-paper-pure border-studio-paper-pure',
+  ConvertedToRework: 'bg-studio-danger text-studio-paper-pure border-studio-paper-pure',
 };
 
 const APPROVED_CHAPTER_STATUSES = new Set(['ChapterApproved', 'HandedOffAndPublished']);
@@ -1215,7 +1215,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                     <div
                                       data-testid={`reader-page-composite-${page.id}`}
                                       style={{ aspectRatio: ratio }}
-                                      className='relative w-full bg-white select-none overflow-hidden'
+                                      className='relative w-full bg-studio-paper-pure select-none overflow-hidden'
                                     >
                                       {panels.map((pnl) => {
                                         const box = parseBoundingBox(pnl.boundingBox, pageW, pageH);
@@ -1238,11 +1238,11 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                                 : undefined,
                                             }}
                                             className={`absolute overflow-hidden ${
-                                              panelUrl ? 'bg-white' : 'bg-studio-hover'
+                                              panelUrl ? 'bg-studio-paper-pure' : 'bg-studio-hover'
                                             } ${
                                               corners || box.borderless
                                                 ? ''
-                                                : 'border border-stone-900'
+                                                : 'border border-studio-ink'
                                             }`}
                                           >
                                             {panelUrl ? (
@@ -1347,7 +1347,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                           />
                                         </svg>
                                       )}
-                                      <span className='absolute left-1.5 top-1.5 rounded bg-studio-action px-1.5 py-0.5 text-xs font-semibold text-white shadow-xs'>
+                                      <span className='absolute left-1.5 top-1.5 rounded bg-studio-action px-1.5 py-0.5 text-xs font-semibold text-studio-paper-pure shadow-xs'>
                                         {t('seriesReader.comments.panelShort', {
                                           number: activeSelectedPanel.panelNumber,
                                         })}
@@ -1390,7 +1390,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                           />
                                         </svg>
                                       )}
-                                      <span className='absolute left-1.5 top-1.5 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white shadow-xs'>
+                                      <span className='absolute left-1.5 top-1.5 rounded bg-black/80 px-1.5 py-0.5 text-xs font-semibold text-white shadow-xs'>
                                         {t('seriesReader.comments.panelShort', {
                                           number: visibleHoveredPanel.panelNumber,
                                         })}
@@ -1407,7 +1407,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                           left: `${draftTarget.pinX * 100}%`,
                                           top: `${draftTarget.pinY * 100}%`,
                                         }}
-                                        className='absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover border-2 border-white shadow-md flex items-center justify-center text-xs font-bold pointer-events-none ring-4 ring-studio-accent'
+                                        className='absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover border-2 border-studio-paper-pure shadow-md flex items-center justify-center text-xs font-bold pointer-events-none ring-4 ring-studio-accent'
                                       >
                                         +
                                       </div>

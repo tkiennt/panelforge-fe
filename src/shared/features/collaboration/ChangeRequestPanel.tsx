@@ -303,7 +303,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                       <button
                         type='button'
                         onClick={() => openForm(cr.id, 'resolve')}
-                        className='px-2.5 py-1 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white font-semibold flex items-center gap-1 cursor-pointer'
+                        className='px-2.5 py-1 rounded-lg bg-studio-success hover:bg-studio-success text-studio-paper-pure font-semibold flex items-center gap-1 cursor-pointer'
                       >
                         <CheckCircle2 className='w-3 h-3' />
                         {t('changeRequest.markFixed')}
@@ -329,7 +329,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                             t('changeRequest.verifiedToast'),
                           )
                         }
-                        className='px-2.5 py-1 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white font-semibold disabled:opacity-50 cursor-pointer'
+                        className='px-2.5 py-1 rounded-lg bg-studio-success hover:bg-studio-success text-studio-paper-pure font-semibold disabled:opacity-50 cursor-pointer'
                       >
                         {t('changeRequest.verifyPass')}
                       </button>

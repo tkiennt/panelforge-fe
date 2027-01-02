@@ -101,7 +101,7 @@ export function SummaryDialog({
             <Button variant='secondary' disabled={locked} onClick={onClose}>
               {t('common.actions.cancel')}
             </Button>
-            <Button
+            <Button variant='primary'
               disabled={locked || !!pending || !text.trim() || text.length > 2000}
               onClick={() =>
                 save(() =>

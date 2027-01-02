@@ -42,7 +42,7 @@ export const DataTable = forwardRef<HTMLTableElement, DataTableProps>(function D
           '[&_tbody]:divide-y [&_tbody]:divide-studio-line-soft [&_td]:align-top',
           '[&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-studio-hover',
           '[&_tbody_tr[data-emphasis=turn]]:bg-studio-turn [&_tbody_tr[data-emphasis=turn]>:first-child]:shadow-[inset_3px_0_0_var(--studio-accent-dark)]',
-          '[&_tbody_tr[data-emphasis=blocked]]:bg-rose-50 dark:[&_tbody_tr[data-emphasis=blocked]]:bg-rose-950/30 [&_tbody_tr[data-emphasis=blocked]>:first-child]:shadow-[inset_3px_0_0_var(--color-rose-500)]',
+          '[&_tbody_tr[data-emphasis=blocked]]:bg-studio-danger-soft [&_tbody_tr[data-emphasis=blocked]>:first-child]:shadow-[inset_3px_0_0_var(--color-rose-500)]',
           '[&_tr[data-group]>*]:bg-studio-paper-warm [&_tr[data-group]>*]:!py-2 [&_tr[data-group]>*]:text-studio-ink',
           densityClasses[density],
           className,

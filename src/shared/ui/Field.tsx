@@ -3,7 +3,7 @@ import { Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const controlClasses =
-  'w-full min-h-9 rounded-lg border border-studio-line-control bg-studio-paper-pure px-3 py-2 text-sm text-studio-ink outline-none placeholder:text-studio-ink-faint focus:border-orange-500 focus:ring-2 focus:ring-orange-100 disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle aria-[invalid=true]:border-rose-500 aria-[invalid=true]:ring-rose-100';
+  'w-full min-h-9 rounded-lg border border-studio-line-control bg-studio-paper-pure px-3 py-2 text-sm text-studio-ink outline-none placeholder:text-studio-ink-faint focus:border-studio-accent focus:ring-2 focus:ring-studio-accent-border disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle aria-[invalid=true]:border-studio-danger aria-[invalid=true]:ring-studio-danger/30';
 
 export interface FieldProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
   label: React.ReactNode;
@@ -56,7 +56,7 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
     >
       {label}
       {required && (
-        <span aria-hidden='true' className='ml-1 text-rose-600'>
+        <span aria-hidden='true' className='ml-1 text-studio-danger'>
           *
         </span>
       )}
@@ -94,7 +94,7 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
         </p>
       )}
       {error && (
-        <p id={errorId} className='text-xs font-medium text-rose-700' role='alert'>
+        <p id={errorId} className='text-xs font-medium text-studio-danger' role='alert'>
           {error}
         </p>
       )}
@@ -171,7 +171,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
           aria-label={clearLabel}
           onClick={onClear}
           className={cn(
-            'absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-orange-600',
+            'absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-studio-accent',
             isSidebar
               ? 'text-[var(--sb-muted)] hover:bg-[var(--sb-hover)] hover:text-[var(--sb-text)]'
               : 'text-studio-ink-subtle hover:bg-studio-hover',

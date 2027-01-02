@@ -336,9 +336,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                               <span
                                 className={
                                   isOverdue
-                                    ? 'text-rose-700'
+                                    ? 'text-studio-danger'
                                     : isDueSoon
-                                      ? 'text-amber-700'
+                                      ? 'text-studio-warning'
                                       : undefined
                                 }
                               >

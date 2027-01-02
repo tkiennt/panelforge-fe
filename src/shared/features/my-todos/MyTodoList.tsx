@@ -185,7 +185,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
                         className='group/fold'
                         open={bibleItems.some((item) => item.key === focusKey)}
                       >
-                        <summary className='flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-bold text-studio-ink transition-colors hover:bg-studio-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]'>
+                        <summary className='flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-bold text-studio-ink transition-colors hover:bg-studio-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-studio-focus-ring'>
                           <ChevronRight
                             className='h-4 w-4 text-studio-ink-subtle transition-transform group-open/fold:rotate-90'
                             aria-hidden='true'

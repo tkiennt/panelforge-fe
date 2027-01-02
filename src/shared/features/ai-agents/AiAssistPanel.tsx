@@ -1469,7 +1469,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                 data-testid='ai-run-btn'
                 onClick={handleRun}
                 disabled={runDisabled}
-                className='inline-flex items-center gap-1.5 rounded-xl bg-studio-action px-3 py-1.5 text-xs font-semibold text-white transition-all hover:bg-studio-action-hover disabled:cursor-not-allowed disabled:opacity-50'
+                className='inline-flex items-center gap-1.5 rounded-xl bg-studio-action px-3 py-1.5 text-xs font-semibold text-studio-paper-pure transition-all hover:bg-studio-action-hover disabled:cursor-not-allowed disabled:opacity-50'
               >
                 {starting || running ? (
                   <Spinner size='sm' tone='current' />
@@ -1517,7 +1517,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                         ? 'border-studio-success/40 bg-studio-mint-soft font-semibold text-studio-success'
                         : stage.state === 'active'
                           ? 'border-studio-info/30 bg-studio-paper-pure font-semibold text-studio-info'
-                          : 'border-sky-100 bg-studio-info/10 text-studio-info'
+                          : 'border-studio-info-line bg-studio-info/10 text-studio-info'
                     }`}
                   >
                     {stage.state === 'done' ? (
@@ -1525,7 +1525,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                     ) : stage.state === 'active' ? (
                       <Spinner size='xs' tone='current' className='text-studio-info' />
                     ) : (
-                      <span className='h-2 w-2 shrink-0 rounded-full bg-sky-300' />
+                      <span className='h-2 w-2 shrink-0 rounded-full bg-studio-info' />
                     )}
                     <span className='truncate'>{stage.label}</span>
                   </li>

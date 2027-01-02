@@ -257,7 +257,7 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                               onClick={() => onDeleteMember({ id: memberId, email: member.email })}
                               aria-label={`${t('members.crewTab.actionDelete')} ${memberName}`}
                               title={t('members.crewTab.actionDelete')}
-                              className='focus-ring inline-flex size-8 items-center justify-center rounded-lg text-studio-ink-subtle hover:bg-rose-50 hover:text-rose-600 cursor-pointer'
+                              className='focus-ring inline-flex size-8 items-center justify-center rounded-lg text-studio-ink-subtle hover:bg-studio-danger-soft hover:text-studio-danger cursor-pointer'
                             >
                               <Trash2 className='size-3.5' aria-hidden='true' />
                             </button>
