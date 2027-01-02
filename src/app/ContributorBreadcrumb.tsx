@@ -140,7 +140,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
                   <BreadcrumbSeparator />
                 </>
               )}
-              <span className='font-bold text-studio-ink truncate'>
+              <span className='shrink-0 whitespace-nowrap font-bold text-studio-ink'>
                 {t('navigation.letterer.seriesBible', 'Series Bible')}
               </span>
             </>
