@@ -87,7 +87,6 @@
       "entry": "Bible entry {name}",
       "appearsIn": "Appears in {chapter}",
       "keyboard": "Select a node to see its links. Use the arrow keys to move.",
-      "lines": "Solid: linked · Dashed: planned payoff chapter",
       "plannedIn": "Payoff planned in {chapter}",
       "plannedOf": "Planned payoff chapter of {title}",
       "related": "Related",
@@ -98,7 +97,16 @@
       "appearsInChapters": "Appears in",
       "chapters": "Chapters",
       "chapterRange": "Chapters {from} to {to}",
-      "openEntry": "Open Bible entry"
+      "openEntry": "Open Bible entry",
+      "allArcs": "All arcs",
+      "moreItems": "Show {count} more",
+      "onlyRelated": "Show related only",
+      "keyTitle": "Key",
+      "keyThread": "Each colour is one plot thread. A dot on a chapter or character means the thread is there",
+      "keySelected": "Selected",
+      "keyRelated": "Linked to the selection",
+      "keyLine": "Solid line: an existing link",
+      "keyDashed": "Dashed line: planned payoff chapter"
     },
     "timeline": {
       "tab": "Timeline",

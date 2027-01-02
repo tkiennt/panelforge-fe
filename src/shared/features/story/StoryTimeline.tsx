@@ -11,12 +11,12 @@ const scriptStatusStyle: Record<
   { key: string; text: string; dot: string }
 > = {
   Draft: {
-    key: 'common.status.scriptDraft',
+    key: 'common.status.draft',
     text: 'text-studio-ink-subtle',
     dot: 'bg-studio-line-control',
   },
   InReview: {
-    key: 'common.status.scriptInReview',
+    key: 'common.status.underReview',
     text: 'text-studio-amber',
     dot: 'bg-studio-amber',
   },

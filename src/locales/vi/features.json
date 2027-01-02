@@ -87,7 +87,6 @@
       "entry": "Mục Bible {name}",
       "appearsIn": "Xuất hiện ở {chapter}",
       "keyboard": "Chọn một nút để xem liên kết. Dùng phím mũi tên để di chuyển.",
-      "lines": "Nét liền: có liên kết · Nét đứt: chương trả dự kiến",
       "plannedIn": "Trả dự kiến ở {chapter}",
       "plannedOf": "Chương trả dự kiến của tuyến {title}",
       "related": "Liên quan",
@@ -98,7 +97,16 @@
       "appearsInChapters": "Xuất hiện ở chương",
       "chapters": "Chương",
       "chapterRange": "Chương {from} đến {to}",
-      "openEntry": "Mở mục Bible"
+      "openEntry": "Mở mục Bible",
+      "allArcs": "Mọi arc",
+      "moreItems": "Hiện {count} mục khác",
+      "onlyRelated": "Chỉ hiện mục liên quan",
+      "keyTitle": "Chú giải",
+      "keyThread": "Mỗi màu là một tuyến truyện. Chấm màu trên chương, nhân vật: tuyến đó có mặt",
+      "keySelected": "Mục đang chọn",
+      "keyRelated": "Mục nối với mục đang chọn",
+      "keyLine": "Nét liền: liên kết có thật",
+      "keyDashed": "Nét đứt: chương trả tuyến dự kiến"
     },
     "timeline": {
       "tab": "Dòng thời gian",

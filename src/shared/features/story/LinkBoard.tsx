@@ -11,7 +11,15 @@ import {
   type BeatKind,
   type StoryLinkGraph,
 } from '@/services/story.service';
-import { Alert, Button, LinkConnectors, LinkNode, Pressable, ButtonLink } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  LinkConnectors,
+  LinkNode,
+  Pressable,
+  SelectMenu,
+} from '@/shared/ui';
 
 const categoryKey: Record<string, string> = {
   Character: 'bible.categories.character',
@@ -151,6 +159,10 @@ export function LinkBoard({
   const { t } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null);
   const [linkFilter, setLinkFilter] = useState<LinkFilter>('all');
+  /** `undefined`: chưa chọn, dùng arc mặc định; `''`: mọi arc. */
+  const [arcPick, setArcPick] = useState<string>();
+  /** Id nút đang chọn mà người dùng đã bấm hiện cả các mục không liên quan. */
+  const [expandedFor, setExpandedFor] = useState<string | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const graph = useQuery({
     queryKey: ['story-link-graph', seriesId],
@@ -227,6 +239,41 @@ export function LinkBoard({
     .filter((c) => !assignedChapterIds.has(c.id))
     .sort((a, b) => a.chapterNumber - b.chapterNumber);
   const related = new Set(selectedLinks.map((link) => link.id));
+  // ponytail: quá 20 chương mới mặc định mở arc đang viết; series ngắn xem trọn một lần vẫn gọn.
+  const defaultArc =
+    chapters.length > 20 ? (sortedArcs.find((a) => a.status === 'Active')?.id ?? '') : '';
+  const arcFilter = arcPick ?? defaultArc;
+  const inView = arcFilter ? new Set(arcs.find((a) => a.id === arcFilter)?.chapterIds ?? []) : null;
+  const viewArcs = arcFilter ? sortedArcs.filter((a) => a.id === arcFilter) : sortedArcs;
+  const viewNumbers = inView
+    ? new Set([...inView].map((id) => chapterById.get(id)?.chapterNumber))
+    : null;
+  const viewThreads = threads.filter(
+    (th) =>
+      !inView ||
+      th.beats.some((beat) => inView.has(beat.chapterId)) ||
+      viewNumbers!.has(th.plannedPayoffChapter ?? undefined),
+  );
+  const viewThreadIds = new Set(viewThreads.map((th) => th.id));
+  const viewEntries = bibleEntries.filter(
+    (e) =>
+      !inView ||
+      e.chapterIds.some((id) => inView.has(id)) ||
+      viewThreads.some((th) => th.bibleEntryIds.includes(e.id)),
+  );
+  // Khi đã chọn, chỉ giữ mục liên quan để hai mục ở xa nhau (nhân vật 1 và 100) đứng cạnh nhau.
+  const collapsed = Boolean(selected) && expandedFor !== selected;
+  const shown = (id: string) => !collapsed || id === selected || related.has(id);
+  const moreRow = (count: number) =>
+    count > 0 && (
+      <Pressable
+        type='button'
+        onClick={() => setExpandedFor(selected)}
+        className='w-full rounded border border-dashed border-studio-line px-3 py-2 text-left text-xs font-medium text-studio-ink-muted hover:border-studio-line-strong hover:text-studio-ink'
+      >
+        {t('features.story.links.moreItems', { count })}
+      </Pressable>
+    );
   const names = new Map<string, string>([
     ...arcs.map((a) => [`arc:${a.id}`, a.title] as const),
     ...chapters.map(
@@ -257,7 +304,7 @@ export function LinkBoard({
       </span>
     ) : null;
   const entryGroups = new Map<string, typeof bibleEntries>();
-  for (const entry of bibleEntries)
+  for (const entry of viewEntries.filter((e) => shown(`be:${e.id}`)))
     entryGroups.set(entry.category, [...(entryGroups.get(entry.category) ?? []), entry]);
   const chapterName = (id: string) => names.get(`ch:${id}`) ?? '';
   const beatsIn = (th: (typeof threads)[number], chapterId: string) =>
@@ -525,6 +572,31 @@ export function LinkBoard({
             {t(key)}
           </Pressable>
         ))}
+        {sortedArcs.length > 1 && (
+          <SelectMenu
+            size='sm'
+            className='ml-auto w-56'
+            aria-label={t('features.story.links.arc')}
+            value={arcFilter}
+            onChange={(next) => {
+              setArcPick(next);
+              setSelected(null);
+            }}
+            options={[
+              { value: '', label: t('features.story.links.allArcs') },
+              ...sortedArcs.map((arc) => ({ value: arc.id, label: arc.title })),
+            ]}
+          />
+        )}
+        {selected && expandedFor === selected && (
+          <Pressable
+            type='button'
+            onClick={() => setExpandedFor(null)}
+            className='font-medium text-studio-accent-text hover:underline'
+          >
+            {t('features.story.links.onlyRelated')}
+          </Pressable>
+        )}
       </div>
 
       <div className='grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]'>
@@ -543,7 +615,7 @@ export function LinkBoard({
                 {t('features.story.links.arcsAndChapters')}
               </h3>
               <div className='space-y-5'>
-                {sortedArcs.map((arc) => {
+                {viewArcs.map((arc) => {
                   const arcChapters = arc.chapterIds
                     .flatMap((id) => chapterById.get(id) ?? [])
                     .sort((a, b) => a.chapterNumber - b.chapterNumber);
@@ -586,7 +658,7 @@ export function LinkBoard({
                     </div>
                   );
                 })}
-                {unassignedChapters.length > 0 && (
+                {!arcFilter && unassignedChapters.length > 0 && (
                   <div className='space-y-1.5 border-t border-studio-line pt-4'>
                     <p className='text-xs font-medium text-studio-ink-subtle'>
                       {t('features.story.unassigned')}
@@ -613,30 +685,34 @@ export function LinkBoard({
                 )}
               </div>
             </section>
-            {column(
-              t('features.story.links.threads'),
-              threads.map((thread) =>
-                node(
-                  `th:${thread.id}`,
-                  <>
-                    <strong className='block text-xs font-medium text-studio-ink'>
-                      {thread.title}
-                    </strong>
-                    {meta(
-                      `${t(`features.story.threadKind.${thread.kind}`)} · ${t(`features.story.threadStatus.${thread.status}`)}`,
-                    )}
-                    {thread.beats.length > 0 && (
-                      <span className='block font-mono text-xs text-studio-accent-text'>
-                        {[...new Set(thread.beats.map((beat) => beatLetter[beat.beatKind]))].join(
-                          ' · ',
-                        )}
-                      </span>
-                    )}
-                  </>,
-                  cn('border-l-4', hueOf.get(thread.id)?.bar),
+            {column(t('features.story.links.threads'), [
+              ...viewThreads
+                .filter((thread) => shown(`th:${thread.id}`))
+                .map((thread) =>
+                  node(
+                    `th:${thread.id}`,
+                    <>
+                      <strong className='block text-xs font-medium text-studio-ink'>
+                        {thread.title}
+                      </strong>
+                      {meta(
+                        `${t(`features.story.threadKind.${thread.kind}`)} · ${t(`features.story.threadStatus.${thread.status}`)}`,
+                      )}
+                      {thread.beats.length > 0 && (
+                        <span className='block font-mono text-xs text-studio-accent-text'>
+                          {[...new Set(thread.beats.map((beat) => beatLetter[beat.beatKind]))].join(
+                            ' · ',
+                          )}
+                        </span>
+                      )}
+                    </>,
+                    cn('border-l-4', hueOf.get(thread.id)?.bar),
+                  ),
                 ),
-              ),
-            )}
+              <li key='more'>
+                {moreRow(viewThreads.filter((thread) => !shown(`th:${thread.id}`)).length)}
+              </li>,
+            ])}
             <section aria-label={t('features.story.links.entries')} className='min-w-0 space-y-3'>
               <h3 className='text-sm font-semibold text-studio-ink'>
                 {t('features.story.links.entries')}
@@ -670,11 +746,51 @@ export function LinkBoard({
                   </ul>
                 </div>
               ))}
+              {moreRow(viewEntries.filter((e) => !shown(`be:${e.id}`)).length)}
             </section>
           </div>
-          <div className='flex flex-wrap justify-between gap-2 border-t border-studio-line pt-3 text-xs text-studio-ink-subtle'>
-            <p>{t('features.story.links.keyboard')}</p>
-            <p>{t('features.story.links.lines')}</p>
+          <div className='space-y-2 border-t border-studio-line pt-3 text-xs text-studio-ink-muted'>
+            <p className='font-semibold text-studio-ink'>{t('features.story.links.keyTitle')}</p>
+            <ul className='flex flex-wrap gap-x-6 gap-y-2'>
+              <li className='flex items-center gap-2'>
+                <span aria-hidden='true' className='flex gap-1'>
+                  <span className='size-2.5 rounded-full bg-studio-chart-2' />
+                  <span className='size-2.5 rounded-full bg-studio-chart-3' />
+                  <span className='size-2.5 rounded-full bg-studio-chart-4' />
+                </span>
+                {t('features.story.links.keyThread')}
+              </li>
+              <li className='flex items-center gap-2'>
+                <span
+                  aria-hidden='true'
+                  className='h-3.5 w-5 rounded-sm border border-studio-accent ring-1 ring-studio-accent'
+                />
+                {t('features.story.links.keySelected')}
+              </li>
+              <li className='flex items-center gap-2'>
+                <span
+                  aria-hidden='true'
+                  className='h-3.5 w-5 rounded-sm border border-studio-accent-border bg-studio-accent-soft'
+                />
+                {t('features.story.links.keyRelated')}
+              </li>
+              <li className='flex items-center gap-2'>
+                <span aria-hidden='true' className='w-5 border-t-2 border-studio-ink-muted' />
+                {t('features.story.links.keyLine')}
+              </li>
+              <li className='flex items-center gap-2'>
+                <span
+                  aria-hidden='true'
+                  className='w-5 border-t-2 border-dashed border-studio-ink-muted'
+                />
+                {t('features.story.links.keyDashed')}
+              </li>
+              <li className='flex items-center gap-2'>
+                <Lock aria-hidden='true' className='size-3.5 text-studio-mint' />
+                {t('production.scriptTab.canonReady')}
+              </li>
+            </ul>
+            <p className='sr-only'>{t('features.story.links.keyboard')}</p>
           </div>
         </div>
         <aside className='min-w-0 space-y-4 rounded border border-studio-line bg-studio-canvas p-4 lg:sticky lg:top-3'>
@@ -716,10 +832,10 @@ export function LinkBoard({
           ) : (
             <>
               <p className='text-xs text-studio-ink-subtle'>{t('features.story.links.pick')}</p>
-              {threads.length > 0 &&
+              {viewThreads.length > 0 &&
                 group(
                   t('features.story.links.legend'),
-                  threads.map((th) =>
+                  viewThreads.map((th) =>
                     threadRow(th.id, t(`features.story.threadStatus.${th.status}`)),
                   ),
                 )}

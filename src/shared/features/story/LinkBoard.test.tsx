@@ -56,6 +56,14 @@ const graph: StoryLinkGraph = {
       threadIds: ['t'],
       chapterIds: ['c2'],
     },
+    {
+      id: 'e2',
+      name: 'Ferryman',
+      category: 'Character',
+      canonStatus: 'Draft',
+      threadIds: [],
+      chapterIds: [],
+    },
   ],
 };
 
@@ -149,6 +157,24 @@ describe('Story link board', () => {
 
     await user.click(screen.getByRole('button', { name: 'Series Bible only' }));
     expect(screen.queryByText('Setup, Hint in Chapter 1')).toBeNull();
+  });
+
+  it('keeps only related nodes after a selection until asked for the rest', async () => {
+    const user = userEvent.setup();
+    show('WRITER');
+    await user.click(await screen.findByRole('tab', { name: 'Links' }));
+    await screen.findByRole('region', { name: 'Arcs and chapters' });
+    expect(node(/Ferryman/)).toBeVisible();
+
+    await user.click(node(/The locket/));
+    const entries = screen.getByRole('region', { name: 'Series Bible entries' });
+    expect(within(entries).queryByRole('button', { name: /Ferryman/ })).toBeNull();
+    expect(within(entries).getByRole('button', { name: /Mira/ })).toBeVisible();
+
+    await user.click(within(entries).getByRole('button', { name: 'Show 1 more' }));
+    expect(node(/Ferryman/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Show related only' }));
+    expect(within(entries).queryByRole('button', { name: /Ferryman/ })).toBeNull();
   });
 
   it('hides the board from a publisher', async () => {
