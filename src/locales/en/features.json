@@ -1199,7 +1199,6 @@
     "start": "Start production",
     "comment": "Comment on script",
     "recall": "Withdraw to draft",
-    "outside": "Scripts outside the pool",
     "empty": "No chapter has a script submitted for review",
     "tierEmpty": "No chapters",
     "reminderLabel": "Remind Producer after",
