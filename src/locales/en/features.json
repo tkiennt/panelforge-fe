@@ -124,10 +124,11 @@
       "colArc": "Arc",
       "colTime": "Story time",
       "colInStory": "In-story order",
-      "colDiff": "Order delta",
+      "colDiff": "Telling order",
       "colActions": "Actions",
-      "linear": "Linear",
-      "diffSteps": "{count} step(s) off"
+      "linear": "In order",
+      "flashback": "Flashback, {count} chapters back",
+      "ahead": "Told {count} chapters early"
     },
     "filters": {
       "all": "All",
@@ -140,7 +141,7 @@
       "arcs": "Arcs",
       "chapters": "Chapters",
       "openThreads": "Open threads",
-      "timelineDiff": "Out-of-order",
+      "timelineDiff": "Out of order",
       "collapseArc": "Collapse {title}",
       "expandArc": "Expand {title}"
     },

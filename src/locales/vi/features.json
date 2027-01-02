@@ -124,10 +124,11 @@
       "colArc": "Hồi (Arc)",
       "colTime": "Mốc trong truyện",
       "colInStory": "Thứ tự trong truyện",
-      "colDiff": "Sai lệch",
+      "colDiff": "Thứ tự kể",
       "colActions": "Thao tác",
-      "linear": "Tuyến tính",
-      "diffSteps": "Lệch {count} bậc"
+      "linear": "Đúng thứ tự",
+      "flashback": "Hồi tưởng, lùi {count} chương",
+      "ahead": "Kể trước {count} chương"
     },
     "filters": {
       "all": "Tất cả",
@@ -140,7 +141,7 @@
       "arcs": "Hồi (Arc)",
       "chapters": "Chương",
       "openThreads": "Tuyến đang mở",
-      "timelineDiff": "Lệch thời gian",
+      "timelineDiff": "Kể không theo thứ tự",
       "collapseArc": "Thu gọn {title}",
       "expandArc": "Mở rộng {title}"
     },
