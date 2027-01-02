@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEscapeKey } from '@/shared/ui';
@@ -8,7 +8,8 @@ import { BibleEntityDetailModal } from './BibleEntityDetailModal';
 import { BibleEntity } from '@/types';
 import { BibleEntryDto, BibleEntryRevisionDto, bibleService } from '@/services/bible.service';
 import { seriesWorkService } from '@/services/seriesWork.service';
-import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
+import { aiImageDraftsService, type AiImageDraftDto } from '@/services/aiImageDrafts.service';
+import { workspaceService } from '@/services/workspace.service';
 
 vi.mock('@/shared/components/AuthenticatedImage', () => ({
   AuthenticatedImage: ({ alt, className, 'data-testid': testId, ...props }: any) => (
@@ -1970,6 +1971,425 @@ describe('BibleEntityDetailModal UX/UI', () => {
 
       fireEvent.keyDown(window, { key: 'Escape' });
       expect(onCloseSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('TASK-520: Visual DNA read-only display', () => {
+    it('renders read-only visualDna with lang="en" when present on active revision', () => {
+      const dnaText = 'Face: sharp jawline, dark eyes; Hair: short messy black hair';
+      const rawWithDna: BibleEntryDto = {
+        ...mockRawEntry,
+        effectiveRevision: {
+          ...mockRawEntry.effectiveRevision!,
+          visualDna: dnaText,
+        },
+      };
+
+      render(<BibleEntityDetailModal {...defaultProps} rawEntry={rawWithDna} />);
+
+      const block = screen.getByTestId('bible-visual-dna');
+      expect(block).toHaveTextContent('Visual DNA');
+      const textEl = within(block).getByText(dnaText);
+      expect(textEl).toHaveAttribute('lang', 'en');
+      expect(block.querySelector('input, textarea')).toBeNull();
+    });
+
+    it('hides visualDna block when visualDna is null or whitespace', () => {
+      const rawNull: BibleEntryDto = {
+        ...mockRawEntry,
+        effectiveRevision: {
+          ...mockRawEntry.effectiveRevision!,
+          visualDna: null,
+        },
+      };
+
+      const { rerender } = render(<BibleEntityDetailModal {...defaultProps} rawEntry={rawNull} />);
+      expect(screen.queryByTestId('bible-visual-dna')).not.toBeInTheDocument();
+
+      rerender(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          rawEntry={{
+            ...mockRawEntry,
+            effectiveRevision: {
+              ...mockRawEntry.effectiveRevision!,
+              visualDna: '   ',
+            },
+          }}
+        />,
+      );
+      expect(screen.queryByTestId('bible-visual-dna')).not.toBeInTheDocument();
+    });
+
+    it('updates and hides visualDna when switching between revisions', async () => {
+      const dnaText = 'Face: oval face, amber eyes; Hair: braided silver hair';
+      const rev2: BibleEntryRevisionDto = {
+        ...mockRawEntry.effectiveRevision!,
+        id: 'rev-2',
+        versionNumber: 2,
+        visualDna: dnaText,
+      };
+      const rev1: BibleEntryRevisionDto = {
+        ...mockRawEntry.effectiveRevision!,
+        id: 'rev-1',
+        versionNumber: 1,
+        reviewStatus: 'Draft',
+        isLocked: false,
+        visualDna: null,
+      };
+      vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([rev2, rev1]);
+
+      render(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          seriesId='ser-1'
+          rawEntry={{ ...mockRawEntry, effectiveRevision: rev2 }}
+        />,
+      );
+
+      expect(
+        await within(screen.getByTestId('bible-visual-dna')).findByText(dnaText),
+      ).toBeInTheDocument();
+
+      const versionsCard = screen.getByTestId('bible-versions-card');
+      // v1 chỉ hiện sau khi lịch sử phiên bản tải xong.
+      fireEvent.click(await within(versionsCard).findByRole('button', { name: /v1/i }));
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('bible-visual-dna')).not.toBeInTheDocument();
+      });
+    });
+  });
+
+  describe('Nguồn gốc ảnh AI (TASK-523)', () => {
+    let activeClient: QueryClient | null = null;
+
+    const renderWithQuery = (ui: React.ReactElement) => {
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false, gcTime: 0 } },
+      });
+      activeClient = client;
+      return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+    };
+
+    const makeAiDraft = (overrides: Partial<AiImageDraftDto> = {}): AiImageDraftDto => ({
+      id: 'draft-ai-modal-1',
+      seriesId: 'ser-1',
+      chapterId: null,
+      pageId: null,
+      panelId: null,
+      bibleEntryId: mockEntityWithImage.id,
+      usedBibleRevisionId: 'rev-ai-1',
+      tool: 'TextToImage',
+      purpose: 'Reference',
+      backgroundOnly: false,
+      status: 'Used',
+      requestedByUserId: 'u-artist-1',
+      instruction: 'Vẽ góc chính diện và góc nghiêng',
+      prompt: 'full prompt',
+      promptTemplate: 'ModelSheet({editablePrompt})',
+      bibleRevisionIdsJson: '["rev-ai-1"]',
+      referenceEntryIdsJson: '[]',
+      parentDraftId: null,
+      provider: 'Gemini',
+      model: 'gemini-nano-banana-2.1',
+      sha256: 'sha-ai-1',
+      createdAt: '2026-12-30T08:00:00Z',
+      completedAt: '2026-12-30T08:05:00Z',
+      decidedByUserId: 'u-editor-1',
+      decidedAt: '2026-12-30T08:10:00Z',
+      editablePrompt: 'Áo choàng đen, tóc ngắn rối',
+      lockedConstraints: 'Flat background',
+      kind: 'Bible',
+      ...overrides,
+    });
+
+    const aiSubmittedRev: BibleEntryRevisionDto = {
+      ...mockRawEntry.effectiveRevision!,
+      id: 'rev-ai-1',
+      versionNumber: 2,
+      stageName: 'Mặc định',
+      isLocked: false,
+      lockedAt: null,
+      reviewStatus: 'ConceptSubmitted',
+      conceptImageUrl: '/api/series/ser-1/bible/assets/sha-ai-1',
+      currentConceptEventId: 'evt-ai-1',
+      events: [
+        {
+          id: 'evt-ai-1',
+          type: 'ConceptSubmitted',
+          actorId: 'u-artist-1',
+          comment: 'Model Sheet AI (gemini-nano-banana-2.1)',
+          imageUrl: '/api/series/ser-1/bible/assets/sha-ai-1',
+          eventHash: 'evt-hash-ai-1',
+          createdAt: '2026-12-30T08:10:00Z',
+          conceptVersionNumber: 1,
+          assetSha256: 'sha-ai-1',
+        },
+      ],
+    };
+
+    beforeEach(() => {
+      vi.spyOn(bibleService, 'getEntryUsages').mockResolvedValue([]);
+      vi.spyOn(bibleService, 'getConceptComments').mockResolvedValue([]);
+      vi.spyOn(seriesWorkService, 'getAssignableMembers').mockResolvedValue([]);
+      vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([
+        {
+          userId: 'u-artist-1',
+          fullName: 'Minh Artist',
+          email: 'minh@studio.test',
+          role: 'Artist',
+          isOwner: false,
+          joinedAt: '2026-01-01T00:00:00Z',
+        },
+        {
+          userId: 'u-editor-1',
+          fullName: 'Lan Editor',
+          email: 'lan@studio.test',
+          role: 'Editor',
+          isOwner: false,
+          joinedAt: '2026-01-01T00:00:00Z',
+        },
+      ]);
+    });
+
+    afterEach(() => {
+      activeClient?.clear();
+      activeClient = null;
+      localStorage.removeItem('activeWorkspace');
+      localStorage.removeItem('workspaceRole');
+      vi.restoreAllMocks();
+    });
+
+    it.each([
+      {
+        label: 'Producer',
+        isProducer: true,
+        isWriter: false,
+        workspaceRole: 'PRODUCER',
+      },
+      {
+        label: 'Writer',
+        isProducer: false,
+        isWriter: true,
+        workspaceRole: 'WRITER',
+      },
+    ])(
+      'vai $label xem được Nguồn gốc ảnh AI trong cột phải trước Lịch sử duyệt',
+      async ({ isProducer, isWriter, workspaceRole }) => {
+        vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([aiSubmittedRev]);
+        vi.spyOn(aiImageDraftsService, 'listBibleDrafts').mockResolvedValue([makeAiDraft()]);
+
+        renderWithQuery(
+          <BibleEntityDetailModal
+            {...defaultProps}
+            seriesId='ser-1'
+            workspaceId='ws-1'
+            isProducer={isProducer}
+            isWriter={isWriter}
+            isArtist={false}
+            workspaceRole={workspaceRole}
+            entity={{
+              ...mockEntityWithImage,
+              imageUrl: '/api/series/ser-1/bible/assets/sha-ai-1',
+              isLocked: false,
+            }}
+            rawEntry={{ ...mockRawEntry, effectiveRevision: aiSubmittedRev }}
+          />,
+        );
+
+        const aiOrigin = await screen.findByTestId('bible-ai-origin');
+        expect(await within(aiOrigin).findByText('Minh Artist')).toBeInTheDocument();
+        expect(await within(aiOrigin).findByText('Lan Editor')).toBeInTheDocument();
+        expect(within(aiOrigin).getByText('Gemini / gemini-nano-banana-2.1')).toBeInTheDocument();
+
+        const commentsCol = screen.getByTestId('bible-comments-column');
+        const historySection = within(commentsCol).getByTestId('artist-entry-history');
+        expect(commentsCol).toContainElement(aiOrigin);
+        expect(
+          Boolean(
+            aiOrigin.compareDocumentPosition(historySection) & Node.DOCUMENT_POSITION_FOLLOWING,
+          ),
+        ).toBe(true);
+      },
+    );
+
+    it('hiển thị nguồn gốc AI ở biến thể "Mặc định" và ẩn khi chuyển sang biến thể "Giai đoạn chuẩn" không dùng AI', async () => {
+      const nonAiVariantRev: BibleEntryRevisionDto = {
+        ...mockRawEntry.effectiveRevision!,
+        id: 'rev-standard-1',
+        versionNumber: 1,
+        stageName: 'Giai đoạn chuẩn',
+        isInitialVersion: true,
+        isLocked: false,
+        lockedAt: null,
+        reviewStatus: 'Draft',
+        referenceImageUrl: null,
+        conceptImageUrl: null,
+        events: [],
+        createdAt: '2026-12-30T09:00:00Z',
+      };
+
+      vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([
+        aiSubmittedRev,
+        nonAiVariantRev,
+      ]);
+      vi.spyOn(aiImageDraftsService, 'listBibleDrafts').mockResolvedValue([makeAiDraft()]);
+
+      renderWithQuery(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          seriesId='ser-1'
+          workspaceId='ws-1'
+          isProducer={true}
+          isArtist={false}
+          workspaceRole='PRODUCER'
+          entity={{
+            ...mockEntityWithImage,
+            imageUrl: '/api/series/ser-1/bible/assets/sha-ai-1',
+            isLocked: false,
+          }}
+          rawEntry={{
+            ...mockRawEntry,
+            defaultStageName: 'Mặc định',
+            effectiveRevision: aiSubmittedRev,
+          }}
+        />,
+      );
+
+      expect(await screen.findByTestId('bible-ai-origin-summary')).toBeInTheDocument();
+
+      const variantSelector = await screen.findByTestId('variant-selector');
+      fireEvent.click(within(variantSelector).getByRole('button', { name: /Giai đoạn chuẩn/i }));
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('bible-ai-origin')).not.toBeInTheDocument();
+      });
+      expect(screen.queryByText(/vẽ tay|không dùng AI/i)).not.toBeInTheDocument();
+    });
+
+    it('ẩn Nguồn gốc ảnh AI khi bản vẽ tay mới hơn thay thế ảnh AI trong cùng revision', async () => {
+      const replacedRev: BibleEntryRevisionDto = {
+        ...aiSubmittedRev,
+        conceptImageUrl: 'https://example.com/manual-replacement.png',
+        currentConceptEventId: 'evt-manual-2',
+        events: [
+          ...aiSubmittedRev.events!,
+          {
+            id: 'evt-manual-2',
+            type: 'ConceptSubmitted',
+            actorId: 'u-artist-1',
+            comment: 'Nộp lại ảnh concept mới',
+            imageUrl: 'https://example.com/manual-replacement.png',
+            eventHash: 'evt-hash-manual-2',
+            createdAt: '2026-12-30T10:00:00Z',
+            conceptVersionNumber: 2,
+            assetSha256: 'sha-manual-new',
+          },
+        ],
+      };
+
+      vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([replacedRev]);
+      const listSpy = vi
+        .spyOn(aiImageDraftsService, 'listBibleDrafts')
+        .mockResolvedValue([makeAiDraft()]);
+
+      renderWithQuery(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          seriesId='ser-1'
+          workspaceId='ws-1'
+          entity={{
+            ...mockEntityWithImage,
+            imageUrl: 'https://example.com/manual-replacement.png',
+            isLocked: false,
+          }}
+          rawEntry={{ ...mockRawEntry, effectiveRevision: replacedRev }}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(listSpy).toHaveBeenCalledWith('ser-1', mockEntityWithImage.id);
+        expect(screen.queryByTestId('bible-ai-origin')).not.toBeInTheDocument();
+      });
+      expect(screen.queryByText(/vẽ tay|không dùng AI/i)).not.toBeInTheDocument();
+    });
+
+    it('ẩn Nguồn gốc ảnh AI khi Artist chọn tệp ảnh cục bộ chưa nộp để xem trước', async () => {
+      vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([aiSubmittedRev]);
+      vi.spyOn(aiImageDraftsService, 'listBibleDrafts').mockResolvedValue([makeAiDraft()]);
+
+      renderWithQuery(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          seriesId='ser-1'
+          workspaceId='ws-1'
+          isProducer={false}
+          isArtist={true}
+          workspaceRole='ARTIST'
+          canCreateDraft={false}
+          entity={{
+            ...mockEntityWithImage,
+            imageUrl: '/api/series/ser-1/bible/assets/sha-ai-1',
+            isLocked: false,
+          }}
+          rawEntry={{ ...mockRawEntry, effectiveRevision: aiSubmittedRev }}
+          onSubmitConceptFile={vi.fn().mockResolvedValue(true)}
+        />,
+      );
+
+      expect(await screen.findByTestId('bible-ai-origin-summary')).toBeInTheDocument();
+
+      const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
+      expect(fileInput).not.toBeNull();
+      const localFile = new File(['local-art'], 'local-concept.png', { type: 'image/png' });
+      fireEvent.change(fileInput!, { target: { files: [localFile] } });
+
+      expect(await screen.findByAltText('local-concept.png')).toBeInTheDocument();
+      expect(screen.queryByTestId('bible-ai-origin')).not.toBeInTheDocument();
+    });
+
+    it('lỗi khi tải listBibleDrafts chỉ gói gọn trong bible-ai-origin kèm nút thử lại, phần còn lại của modal vẫn bình thường', async () => {
+      vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([aiSubmittedRev]);
+      vi.spyOn(aiImageDraftsService, 'listBibleDrafts')
+        .mockRejectedValueOnce(new Error('500 Server Error'))
+        .mockResolvedValueOnce([makeAiDraft()]);
+
+      renderWithQuery(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          seriesId='ser-1'
+          workspaceId='ws-1'
+          isProducer={true}
+          workspaceRole='PRODUCER'
+          entity={{
+            ...mockEntityWithImage,
+            imageUrl: '/api/series/ser-1/bible/assets/sha-ai-1',
+            isLocked: false,
+          }}
+          rawEntry={{ ...mockRawEntry, effectiveRevision: aiSubmittedRev }}
+        />,
+      );
+
+      const aiOrigin = await screen.findByTestId('bible-ai-origin');
+      expect(await within(aiOrigin).findByRole('alert')).toHaveTextContent(
+        'Không tải được thông tin nguồn gốc ảnh AI của bản vẽ này.',
+      );
+      const retryBtn = within(aiOrigin).getByTestId('bible-ai-origin-retry');
+      expect(retryBtn).toHaveTextContent('Thử lại');
+
+      // Phần còn lại của BibleEntityDetailModal vẫn hoạt động bình thường
+      expect(screen.getByTestId('bible-entity-workbench')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Tần Mục' })).toBeInTheDocument();
+      expect(screen.getByTestId('bible-artwork-column')).toBeInTheDocument();
+      expect(screen.getByTestId('artwork-preview')).toBeInTheDocument();
+      expect(screen.getByTestId('bible-spec-column')).toBeInTheDocument();
+      expect(screen.getByTestId('concept-comments-section')).toBeInTheDocument();
+      expect(screen.getByTestId('artist-entry-history')).toBeInTheDocument();
+
+      fireEvent.click(retryBtn);
+      const summary = await screen.findByTestId('bible-ai-origin-summary');
+      expect(within(summary).getByText('Gemini / gemini-nano-banana-2.1')).toBeInTheDocument();
     });
   });
 });

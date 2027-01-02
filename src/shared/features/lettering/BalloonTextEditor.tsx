@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import type { ElementSnapshotDto } from '@/services/element.service';
 
@@ -16,13 +16,49 @@ export const BalloonTextEditor: React.FC<{
   const { t } = useTranslation('artist');
   const original = element.content || element.renderedText || '';
   const initial = isOriginal ? original : (element.texts?.[langLabel.toLowerCase()] ?? '');
+  const scopeKey = `${element.elementId}|${isOriginal ? '1' : '0'}|${langLabel.toLowerCase()}`;
   const [draft, setDraft] = useState(initial);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const lastScopeRef = useRef(scopeKey);
+  const lastSyncedRef = useRef(initial);
+  const prevInitialRef = useRef(initial);
+
+  useEffect(() => {
+    if (lastScopeRef.current !== scopeKey) {
+      lastScopeRef.current = scopeKey;
+      prevInitialRef.current = initial;
+      lastSyncedRef.current = initial;
+      setDraft(initial);
+      return;
+    }
+
+    if (prevInitialRef.current === initial) return;
+    prevInitialRef.current = initial;
+
+    // Chỉ cập nhật từ server khi người dùng chưa sửa; nếu khớp chữ đang gõ (vd tự lưu) thì đồng bộ lại mốc.
+    if (draftRef.current === lastSyncedRef.current) {
+      lastSyncedRef.current = initial;
+      setDraft(initial);
+    } else if (initial === draftRef.current || initial.trim() === draftRef.current.trim()) {
+      lastSyncedRef.current = initial;
+    }
+  }, [scopeKey, initial]);
+
   const lockedByScript = isOriginal && Boolean(element.scriptLineId);
   const isReadOnly = readOnly || lockedByScript;
 
   const commit = () => {
     if (isReadOnly) return;
-    if (draft.trim() !== initial.trim()) onCommit(draft.trim());
+    const trimmed = draft.trim();
+    if (trimmed !== initial.trim()) {
+      onCommit(trimmed);
+      if (trimmed !== draft) setDraft(trimmed);
+      lastSyncedRef.current = trimmed;
+    } else {
+      if (draft !== initial) setDraft(initial);
+      lastSyncedRef.current = initial;
+    }
   };
 
   return (

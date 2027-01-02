@@ -130,4 +130,38 @@ describe('ChapterFrame (vỏ khung chương)', () => {
     expect(onTabChange).toHaveBeenCalledWith('pipe');
     expect(secondTab).toHaveFocus();
   });
+
+  it('hides history button and drawer for unauthorized viewerRole, keeps them for WRITER', () => {
+    const { rerender } = render(
+      <ChapterFrame
+        seriesId='s1'
+        chapter={chapter as never}
+        tabs={tabs}
+        activeTab='mine'
+        onTabChange={vi.fn()}
+        viewerRole='ARTIST'
+        historyOpen
+      >
+        <p />
+      </ChapterFrame>,
+    );
+    expect(screen.queryByTestId('chapter-frame-history')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('history-drawer')).not.toBeInTheDocument();
+
+    rerender(
+      <ChapterFrame
+        seriesId='s1'
+        chapter={chapter as never}
+        tabs={tabs}
+        activeTab='mine'
+        onTabChange={vi.fn()}
+        viewerRole='WRITER'
+        historyOpen
+      >
+        <p />
+      </ChapterFrame>,
+    );
+    expect(screen.getByTestId('chapter-frame-history')).toBeInTheDocument();
+    expect(screen.getByTestId('history-drawer')).toHaveTextContent('c3');
+  });
 });

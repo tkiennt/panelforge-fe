@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { downloadBlob } from '@/services/admin.service';
 import { ArtistAiPageDrawer } from './ArtistAiPageDrawer';
@@ -13,7 +13,9 @@ import {
 import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
 
 vi.mock('@/shared/components/AuthenticatedImage', () => ({
-  AuthenticatedImage: ({ alt }: { alt: string }) => <img alt={alt} data-testid='mock-auth-img' />,
+  AuthenticatedImage: ({ alt, src }: { alt: string; src?: string }) => (
+    <img src={src || 'blob:mock-draft-preview'} alt={alt} data-testid='mock-auth-img' />
+  ),
   resolveImageUrl: vi.fn().mockResolvedValue('blob:mock-draft-preview'),
 }));
 
@@ -183,7 +185,7 @@ describe('ArtistAiPageDrawer (TASK-456.16)', () => {
       expect(screen.getByTestId('ai-page-estimated-tokens')).toHaveTextContent('2.000');
     });
     expect(screen.getByTestId('ai-page-remaining-tokens')).toHaveTextContent('Không giới hạn');
-    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('2/5');
+    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('Còn 3/5');
     expect(screen.getByTestId('ai-page-generate-btn')).toBeDisabled();
 
     // Renders ALL blocking reasons at once and allows selecting a panel or triggering CTAs
@@ -196,6 +198,34 @@ describe('ArtistAiPageDrawer (TASK-456.16)', () => {
     // Verify no "Dùng" or "Sắp có" UI exists in Part 1
     expect(screen.queryByText(/Sắp có/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Dùng$/i })).not.toBeInTheDocument();
+  });
+
+  it('adds the self-check cost, warns about the auto redraw and flags low Studio tokens', async () => {
+    vi.mocked(aiImageDraftsService.getPageEstimate).mockResolvedValueOnce(
+      makeEstimate({
+        estimatedTokens: 4841,
+        selfCheckTokens: 3504,
+        mayAutoRedraw: true,
+        remainingTokens: 20_950,
+      }),
+    );
+    renderDrawer();
+
+    expect(await screen.findByTestId('ai-page-estimated-tokens')).toHaveTextContent('8.400');
+    expect(screen.getByTestId('ai-page-selfcheck-cost')).toHaveTextContent('AI tự vẽ lại 1 lần');
+    expect(screen.getByTestId('ai-page-remaining-tokens')).toHaveTextContent(
+      'Studio sắp hết token, còn khoảng 20.000',
+    );
+  });
+
+  it('hides the self-check note when the page has nothing to check', async () => {
+    renderDrawer();
+
+    expect(await screen.findByTestId('ai-page-estimated-tokens')).toHaveTextContent('1.200');
+    expect(screen.queryByTestId('ai-page-selfcheck-cost')).not.toBeInTheDocument();
+    expect(screen.getByTestId('ai-page-remaining-tokens')).toHaveTextContent(
+      'Studio còn khoảng 8.000 token',
+    );
   });
 
   it('creates a page draft, prevents double submit, and updates queue + estimate', async () => {
@@ -243,7 +273,7 @@ describe('ArtistAiPageDrawer (TASK-456.16)', () => {
       expect(screen.getByTestId('ai-page-draft-card-draft-new')).toBeInTheDocument();
       expect(screen.getByTestId('ai-page-draft-queue-draft-new')).toHaveTextContent('Hàng đợi #1');
     });
-    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('2/5');
+    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('Còn 3/5');
   });
 
   it('displays 4xx error reason and refreshes estimate when create fails', async () => {
@@ -888,7 +918,7 @@ describe('ArtistAiPageDrawer — Patch mode (TASK-456.22)', () => {
     expect(await screen.findByTestId('ai-patch-scope-note')).toHaveTextContent(
       'AI chỉ sửa bên trong khung này, phần còn lại của trang giữ nguyên.',
     );
-    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('5/7');
+    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('Còn 2/7');
 
     const patchBtn = screen.getByTestId('ai-patch-generate-btn');
     expect(patchBtn).toHaveTextContent('Sửa khung bằng AI');
@@ -1194,7 +1224,7 @@ describe('ArtistAiPageDrawer — Patch mode (TASK-456.22)', () => {
     });
 
     expect(screen.getByTestId('ai-page-estimated-tokens')).toHaveTextContent('4.500');
-    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('3/7');
+    expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('Còn 4/7');
   });
 
   it('TASK-456.26 LỖI 6: khoá nút xác nhận trong form Vẽ lại kèm lý do khi hết lượt hoặc đang có nháp vá chạy', async () => {
@@ -1245,5 +1275,330 @@ describe('ArtistAiPageDrawer — Patch mode (TASK-456.22)', () => {
 
     fireEvent.submit(screen.getByTestId('ai-page-draft-regen-form-d-regen-lock'));
     expect(aiImageDraftsService.regenerateDraft).not.toHaveBeenCalled();
+  });
+});
+
+describe('ArtistAiPageDrawer — Self-check & Auto-fix (TASK-521)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(aiImageDraftsService.getPageEstimate).mockResolvedValue(makeEstimate());
+    vi.mocked(aiImageDraftsService.listPageDrafts).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    document.getElementById('shared-overlay-root')?.remove();
+  });
+
+  it('shows "AI đang tự kiểm", continues polling, and keeps Dùng/Bỏ enabled for Ready drafts with Pending or Checking selfCheckStatus', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const pendingDraft = makeDraft({
+      id: 'd-sc-pending',
+      status: 'Ready',
+      selfCheckStatus: 'Pending',
+      createdAt: '2026-12-01T12:00:00Z',
+    });
+    const checkingDraft = makeDraft({
+      id: 'd-sc-checking',
+      status: 'Ready',
+      selfCheckStatus: 'Checking',
+      createdAt: '2026-12-01T11:00:00Z',
+    });
+    vi.mocked(aiImageDraftsService.listPageDrafts).mockResolvedValue([pendingDraft, checkingDraft]);
+    vi.mocked(aiImageDraftsService.useDraft).mockResolvedValueOnce(
+      makeAssetRef({ id: 'ref-sc', versionNumber: 3 }),
+    );
+
+    renderDrawer({ pollIntervalMs: 500 });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ai-page-draft-selfcheck-d-sc-pending')).toHaveTextContent(
+        'AI đang tự kiểm',
+      );
+      expect(screen.getByTestId('ai-page-draft-selfcheck-d-sc-checking')).toHaveTextContent(
+        'AI đang tự kiểm',
+      );
+    });
+
+    expect(screen.getByTestId('ai-page-polling-indicator')).toBeInTheDocument();
+    const usePendingBtn = screen.getByTestId('ai-page-draft-use-d-sc-pending');
+    const discardPendingBtn = screen.getByTestId('ai-page-draft-discard-d-sc-pending');
+    const useCheckingBtn = screen.getByTestId('ai-page-draft-use-d-sc-checking');
+    const discardCheckingBtn = screen.getByTestId('ai-page-draft-discard-d-sc-checking');
+
+    expect(usePendingBtn).toBeEnabled();
+    expect(discardPendingBtn).toBeEnabled();
+    expect(useCheckingBtn).toBeEnabled();
+    expect(discardCheckingBtn).toBeEnabled();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(aiImageDraftsService.listPageDrafts).toHaveBeenCalledTimes(2);
+
+    // Dùng remains actionable while self-check is still Pending
+    fireEvent.click(usePendingBtn);
+    await waitFor(() => {
+      expect(aiImageDraftsService.useDraft).toHaveBeenCalledWith(
+        'ser-1',
+        'd-sc-pending',
+        undefined,
+      );
+    });
+  });
+
+  it('renders VISION_MISMATCH warnings for Failed selfCheckStatus without mis-attributing other warnings and never blocks Dùng', async () => {
+    const failedSelfCheckDraft = makeDraft({
+      id: 'd-sc-failed',
+      status: 'Ready',
+      selfCheckStatus: 'Failed',
+      checkResult: {
+        warnings: [
+          {
+            code: 'VISION_MISMATCH',
+            message: 'Hana lệch thiết kế (0.42): màu tóc chưa khớp',
+            panelId: null,
+          },
+          {
+            code: 'SLOT_DIVIDER_LINE',
+            panelId: 'pan-1',
+          },
+        ],
+      },
+    });
+    vi.mocked(aiImageDraftsService.listPageDrafts)
+      .mockResolvedValueOnce([failedSelfCheckDraft])
+      .mockResolvedValueOnce([{ ...failedSelfCheckDraft, status: 'Used' }]);
+    vi.mocked(aiImageDraftsService.useDraft).mockResolvedValueOnce(
+      makeAssetRef({ id: 'ref-mismatch', versionNumber: 4 }),
+    );
+
+    const { props } = renderDrawer();
+
+    const badge = await screen.findByTestId('ai-page-draft-selfcheck-d-sc-failed');
+    expect(badge).toHaveTextContent('Lệch thiết kế');
+
+    const mismatchBox = screen.getByTestId('ai-page-draft-selfcheck-warnings-d-sc-failed');
+    expect(mismatchBox).toHaveTextContent('Cảnh báo lệch thiết kế');
+    expect(mismatchBox).toHaveTextContent('Hana lệch thiết kế (0.42): màu tóc chưa khớp');
+    expect(mismatchBox).not.toHaveTextContent('Khung #1');
+
+    // Non-VISION_MISMATCH warning remains in the regular draft warnings block without duplicating VISION_MISMATCH
+    const cardWarningsBox = screen.getByTestId('ai-page-draft-warnings-d-sc-failed');
+    expect(cardWarningsBox).toHaveTextContent('Khung #1');
+    expect(cardWarningsBox).not.toHaveTextContent('Hana lệch thiết kế');
+
+    const useBtn = screen.getByTestId('ai-page-draft-use-d-sc-failed');
+    expect(useBtn).toBeEnabled();
+    fireEvent.click(useBtn);
+
+    await waitFor(() => {
+      expect(aiImageDraftsService.useDraft).toHaveBeenCalledWith('ser-1', 'd-sc-failed', undefined);
+      expect(props.onDraftUsed).toHaveBeenCalledWith(
+        'page-1',
+        expect.objectContaining({ id: 'ref-mismatch', versionNumber: 4 }),
+      );
+    });
+  });
+
+  it('reloads drafts list and remaining quota/turns once when self-check transitions from Pending/Checking to completed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const checkingParent = makeDraft({
+      id: 'd-parent',
+      status: 'Ready',
+      selfCheckStatus: 'Checking',
+      createdAt: '2026-12-01T10:00:00Z',
+    });
+    const failedParent: AiImageDraftDto = {
+      ...checkingParent,
+      selfCheckStatus: 'Failed',
+      checkResult: {
+        warnings: [
+          {
+            code: 'VISION_MISMATCH',
+            message: 'Hana lệch thiết kế (0.35): sai trang phục',
+            panelId: null,
+          },
+        ],
+      },
+    };
+    const autoFixChild = makeDraft({
+      id: 'd-autofix-child',
+      status: 'Ready',
+      selfCheckStatus: 'Passed',
+      isAutoFix: true,
+      parentDraftId: 'd-parent',
+      createdAt: '2026-12-01T10:01:00Z',
+    });
+
+    vi.mocked(aiImageDraftsService.getPageEstimate)
+      .mockResolvedValueOnce(makeEstimate({ triesUsed: 1, triesLimit: 5, remainingTokens: 8000 }))
+      .mockResolvedValueOnce(makeEstimate({ triesUsed: 2, triesLimit: 5, remainingTokens: 6500 }));
+
+    vi.mocked(aiImageDraftsService.listPageDrafts)
+      .mockResolvedValueOnce([checkingParent])
+      .mockResolvedValueOnce([failedParent])
+      .mockResolvedValueOnce([autoFixChild, failedParent]);
+
+    renderDrawer({ pollIntervalMs: 500 });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ai-page-draft-selfcheck-d-parent')).toHaveTextContent(
+        'AI đang tự kiểm',
+      );
+      expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('Còn 4/5');
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ai-page-draft-card-d-autofix-child')).toBeInTheDocument();
+      expect(screen.getByTestId('ai-page-draft-autofix-d-autofix-child')).toHaveTextContent(
+        'AI tự sửa',
+      );
+      expect(screen.getByTestId('ai-page-draft-selfcheck-d-autofix-child')).toHaveTextContent(
+        'Khớp thiết kế',
+      );
+      expect(screen.getByTestId('ai-page-draft-selfcheck-d-parent')).toHaveTextContent(
+        'Lệch thiết kế',
+      );
+      expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('Còn 3/5');
+      expect(screen.getByTestId('ai-page-remaining-tokens')).toHaveTextContent('6.500');
+    });
+
+    expect(screen.queryByTestId('ai-page-polling-indicator')).not.toBeInTheDocument();
+    expect(aiImageDraftsService.listPageDrafts).toHaveBeenCalledTimes(3);
+    expect(aiImageDraftsService.getPageEstimate).toHaveBeenCalledTimes(2);
+
+    // Ensure no infinite reload loop after reaching terminal self-check states
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(aiImageDraftsService.listPageDrafts).toHaveBeenCalledTimes(3);
+    expect(aiImageDraftsService.getPageEstimate).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders "AI tự sửa" badge, allows side-by-side comparison with parentDraftId, and handles missing parent gracefully', async () => {
+    const parentDraft = makeDraft({
+      id: 'd-orig',
+      status: 'Ready',
+      selfCheckStatus: 'Failed',
+      createdAt: '2026-12-01T10:00:00Z',
+    });
+    const childDraft = makeDraft({
+      id: 'd-fix',
+      status: 'Ready',
+      selfCheckStatus: 'Passed',
+      isAutoFix: true,
+      parentDraftId: 'd-orig',
+      createdAt: '2026-12-01T11:00:00Z',
+    });
+    const orphanAutoFix = makeDraft({
+      id: 'd-fix-orphan',
+      status: 'Ready',
+      selfCheckStatus: 'Passed',
+      isAutoFix: true,
+      parentDraftId: 'd-deleted-parent',
+      createdAt: '2026-12-01T09:00:00Z',
+    });
+
+    vi.mocked(aiImageDraftsService.listPageDrafts).mockResolvedValueOnce([
+      childDraft,
+      parentDraft,
+      orphanAutoFix,
+    ]);
+
+    renderDrawer();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ai-page-draft-autofix-d-fix')).toHaveTextContent('AI tự sửa');
+      expect(screen.getByTestId('ai-page-draft-autofix-d-fix-orphan')).toHaveTextContent(
+        'AI tự sửa',
+      );
+    });
+
+    // Missing parent shows inline notice instead of compare button
+    expect(screen.queryByTestId('ai-page-draft-compare-d-fix-orphan')).not.toBeInTheDocument();
+    expect(screen.getByTestId('ai-page-draft-compare-missing-d-fix-orphan')).toHaveTextContent(
+      'Không tìm thấy bản gốc trong danh sách nháp hiện tại.',
+    );
+
+    // Existing parent opens side-by-side comparison modal
+    const compareBtn = screen.getByTestId('ai-page-draft-compare-d-fix');
+    expect(compareBtn).toHaveTextContent('So với bản gốc');
+    fireEvent.click(compareBtn);
+
+    const modal = await screen.findByTestId('ai-page-compare-modal');
+    expect(modal).toHaveTextContent('So sánh với bản gốc');
+
+    const originalCol = within(modal).getByTestId('ai-page-compare-original');
+    expect(originalCol).toHaveTextContent('Bản gốc (#2)');
+    expect(within(originalCol).getByAltText('Bản gốc (#2)')).toHaveAttribute(
+      'src',
+      '/api/series/ser-1/ai-image-drafts/d-orig/image',
+    );
+
+    const autoFixCol = within(modal).getByTestId('ai-page-compare-autofix');
+    expect(autoFixCol).toHaveTextContent('AI tự sửa (#3)');
+    expect(within(autoFixCol).getByAltText('AI tự sửa (#3)')).toHaveAttribute(
+      'src',
+      '/api/series/ser-1/ai-image-drafts/d-fix/image',
+    );
+
+    fireEvent.click(within(modal).getByTestId('ai-page-compare-close-btn'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('ai-page-compare-modal')).not.toBeInTheDocument();
+    });
+  });
+
+  it('renders Unavailable and Passed self-check labels and renders nothing for Skipped or null', async () => {
+    const unavailableDraft = makeDraft({
+      id: 'd-sc-unavail',
+      status: 'Ready',
+      selfCheckStatus: 'Unavailable',
+      createdAt: '2026-12-01T13:00:00Z',
+    });
+    const passedDraft = makeDraft({
+      id: 'd-sc-passed',
+      status: 'Ready',
+      selfCheckStatus: 'Passed',
+      createdAt: '2026-12-01T12:00:00Z',
+    });
+    const skippedDraft = makeDraft({
+      id: 'd-sc-skipped',
+      status: 'Ready',
+      selfCheckStatus: 'Skipped',
+      createdAt: '2026-12-01T11:00:00Z',
+    });
+    const nullDraft = makeDraft({
+      id: 'd-sc-null',
+      status: 'Ready',
+      selfCheckStatus: null,
+      createdAt: '2026-12-01T10:00:00Z',
+    });
+
+    vi.mocked(aiImageDraftsService.listPageDrafts).mockResolvedValueOnce([
+      unavailableDraft,
+      passedDraft,
+      skippedDraft,
+      nullDraft,
+    ]);
+
+    renderDrawer();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ai-page-draft-selfcheck-d-sc-unavail')).toHaveTextContent(
+        'Chưa tự kiểm được',
+      );
+      expect(screen.getByTestId('ai-page-draft-selfcheck-d-sc-passed')).toHaveTextContent(
+        'Khớp thiết kế',
+      );
+    });
+
+    expect(screen.queryByTestId('ai-page-draft-selfcheck-d-sc-skipped')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ai-page-draft-selfcheck-d-sc-null')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Skipped/i)).not.toBeInTheDocument();
   });
 });

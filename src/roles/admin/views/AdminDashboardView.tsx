@@ -49,7 +49,11 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
   const [forecasts, setForecasts] = useState<
     { workspaceId: string; name: string; daysLeft: number }[]
   >([]);
-  const [aiMonth, setAiMonth] = useState({ calls: 0, tokens: 0, costUsd: 0 });
+  const [aiMonth, setAiMonth] = useState<{
+    calls: number;
+    tokens: number;
+    costUsd: number | null;
+  }>({ calls: 0, tokens: 0, costUsd: null });
   const [recentTx, setRecentTx] = useState<PaymentTransactionDto[]>([]);
   // Khối phụ tải lỗi phải khác "chưa có số liệu" (TASK-98.12, N10)
   const [failedParts, setFailedParts] = useState<string[]>([]);
@@ -120,9 +124,9 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           (acc, row) => ({
             calls: acc.calls + row.callCount,
             tokens: acc.tokens + row.totalTokens,
-            costUsd: acc.costUsd + row.totalCostUsd,
+            costUsd: row.totalCostUsd == null ? acc.costUsd : (acc.costUsd ?? 0) + row.totalCostUsd,
           }),
-          { calls: 0, tokens: 0, costUsd: 0 },
+          { calls: 0, tokens: 0, costUsd: null as number | null },
         ),
       );
       setRecentTx(payments?.items ?? []);
@@ -398,10 +402,12 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                 : t('admin.home.aiCalls', { count: num(aiMonth.calls) }),
               hint: failedParts.includes('ai')
                 ? undefined
-                : t('admin.home.aiHint', {
-                    tokens: num(aiMonth.tokens),
-                    cost: aiMonth.costUsd.toFixed(2),
-                  }),
+                : aiMonth.costUsd == null
+                  ? t('admin.home.aiHintUnpriced', { tokens: num(aiMonth.tokens) })
+                  : t('admin.home.aiHint', {
+                      tokens: num(aiMonth.tokens),
+                      cost: aiMonth.costUsd.toFixed(2),
+                    }),
             },
             {
               visible: Boolean(storage?.totalBytes || !storage),

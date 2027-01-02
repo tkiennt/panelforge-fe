@@ -366,6 +366,8 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(screen.getByText('3 / 4')).toBeInTheDocument();
     expect(screen.getByText('Từ 7 ngày')).toBeInTheDocument();
     expect(screen.getByTestId('series-insights-weekly')).toBeInTheDocument();
+    expect(insights).toHaveTextContent('75%');
+    expect(insights).toHaveTextContent('Tiếng Anh');
     expect(screen.getByText('Chưa phân loại')).toBeInTheDocument();
     expect(screen.getByText('3/7')).toBeInTheDocument();
 
@@ -373,6 +375,8 @@ describe('SeriesOverviewView.test.tsx', () => {
     fireEvent.click(screen.getByTestId('series-detail-tab-bible'));
     const bible = screen.getByTestId('panel-series-bible');
     expect(bible).toHaveTextContent('2 trên 4 mục đã khoá Canon');
+    expect(bible).toHaveTextContent('Editor đã trả lại');
+    expect(within(bible).getByRole('link', { name: 'Mở Series Bible' })).toBeInTheDocument();
     expect(bible).not.toHaveTextContent('Thời niên thiếu');
 
     fireEvent.click(screen.getByTestId('series-detail-tab-progress'));
@@ -715,11 +719,6 @@ describe('SeriesOverviewView.test.tsx', () => {
       returnedAiSubmissions: 0,
       usersReusingAcrossChapters: 1,
       estimatedCostUsd: 0.12,
-      monthlyImageQuota: 100,
-      usedImagesCurrentMonth: 3,
-      dailyImageQuota: 20,
-      usedImagesToday: 1,
-      imageQuotaWarning: false,
       bySeries: [],
       byUser: [],
       byTool: [],

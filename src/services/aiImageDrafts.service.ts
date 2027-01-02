@@ -12,6 +12,10 @@ export type AiImageDraftKind = 'Panel' | 'Page' | 'Patch' | 'Bible';
 
 export type AiImageDraftStatus = 'Queued' | 'Running' | 'Ready' | 'Failed' | 'Used' | 'Discarded';
 
+/** Trạng thái tự kiểm Vision sau khi sinh nháp (BE: AiImageSelfCheckStatus). */
+export type AiImageSelfCheckStatus =
+  'Pending' | 'Checking' | 'Passed' | 'Failed' | 'Skipped' | 'Unavailable';
+
 export interface AiImageCheckIssue {
   code?: string | null;
   message?: string | null;
@@ -40,6 +44,10 @@ export interface AiPageEstimateDto {
   remainingTokens?: number | null;
   triesUsed: number;
   triesLimit: number;
+  /** Token AI so ảnh với Bible sau khi vẽ; estimatedTokens chỉ tính bước vẽ. */
+  selfCheckTokens?: number | null;
+  /** Ảnh lệch thiết kế thì AI tự vẽ lại 1 lần. */
+  mayAutoRedraw?: boolean | null;
   reasons?: AiPageBlock[] | null;
   canGenerate: boolean;
   missingVariants?: AiPageBlock[] | null;
@@ -120,6 +128,10 @@ export interface AiImageDraftDto {
   baseReferenceId?: string | null;
   patchPanelId?: string | null;
   changeRequestId?: string | null;
+  /** TASK-521: trạng thái tự kiểm Vision sau khi sinh nháp; null = không thuộc diện tự kiểm. */
+  selfCheckStatus?: AiImageSelfCheckStatus | null;
+  /** true = nháp do hệ thống tự vẽ lại từ parentDraftId khi bản cha lệch thiết kế. */
+  isAutoFix?: boolean;
 }
 
 export interface UseAiImageDraftRequest {
@@ -201,7 +213,8 @@ export interface AiImageUsageRowDto {
   used: number;
   discarded: number;
   failed: number;
-  estimatedCostUsd: number;
+  /** null = chưa có giá. */
+  estimatedCostUsd: number | null;
 }
 
 export interface AiImageUsageDto {
@@ -220,12 +233,8 @@ export interface AiImageUsageDto {
   p95Seconds?: number | null;
   returnedAiSubmissions: number;
   usersReusingAcrossChapters: number;
-  estimatedCostUsd: number;
-  monthlyImageQuota: number;
-  usedImagesCurrentMonth: number;
-  dailyImageQuota: number;
-  usedImagesToday: number;
-  imageQuotaWarning: boolean;
+  /** null = chưa có giá. */
+  estimatedCostUsd: number | null;
   bySeries: AiImageUsageRowDto[];
   byUser: AiImageUsageRowDto[];
   byTool: AiImageUsageRowDto[];

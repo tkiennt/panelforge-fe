@@ -7,6 +7,7 @@ import { useToast } from '@/shared/context/ToastContext';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { Alert, Button, Card, CardBody, Field, Pressable, Textarea } from '@/shared/ui';
 import type { BibleEntryRevisionDto, BibleReviewStatus } from '@/services/bible.service';
+import { bibleDraftsKey } from '@/shared/features/series-bible/bibleAiOrigin';
 import {
   aiImageDraftsService,
   isActiveDraftStatus,
@@ -14,9 +15,6 @@ import {
 } from '@/services/aiImageDrafts.service';
 
 const POLL_MS = 3000;
-
-const bibleDraftsKey = (seriesId: string, entryId: string) =>
-  ['ai-studio', 'bible-drafts', seriesId, entryId] as const;
 
 function sortDraftsNewestFirst(drafts: AiImageDraftDto[]): AiImageDraftDto[] {
   return [...drafts].sort((a, b) => b.createdAt.localeCompare(a.createdAt));

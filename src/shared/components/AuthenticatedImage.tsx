@@ -192,7 +192,7 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
     );
   }
 
-  if (loading) {
+  if (loading || !resolvedUrl) {
     return (
       <div
         ref={placeholderRef}
@@ -207,7 +207,7 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
   return (
     <img
       key={attempt}
-      src={resolvedUrl || ''}
+      src={resolvedUrl || undefined}
       alt={alt}
       className={className}
       onError={() => setHasError(true)}

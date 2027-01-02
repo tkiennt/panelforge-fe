@@ -403,6 +403,53 @@ describe('ProducerBibleLayout (P07)', () => {
     expect(screen.queryByRole('button', { name: /\+ Thêm mục/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /\+ Era/i })).not.toBeInTheDocument();
   });
+
+  it('shows read-only visualDna when present on selected revision and hides when null (TASK-520)', () => {
+    const dnaText = 'Face: calm gaze; Hair: silver ponytail';
+    const rawWithDna: Record<string, BibleEntryDto> = {
+      ...mockRawEntries,
+      'char-1': {
+        ...mockRawEntries['char-1'],
+        pendingReviewRevision: {
+          ...mockRawEntries['char-1'].pendingReviewRevision!,
+          visualDna: dnaText,
+        },
+      },
+      'loc-1': {
+        ...mockRawEntries['loc-1'],
+        effectiveRevision: {
+          ...mockRawEntries['loc-1'].effectiveRevision!,
+          visualDna: null,
+        },
+      },
+    };
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/bible?cat=char&entry=char-1']}>
+        <ProducerBibleLayout
+          entities={mockEntities}
+          rawEntries={rawWithDna}
+          onOpenDetail={mockOnOpenDetail}
+        />
+      </MemoryRouter>,
+    );
+
+    const block = screen.getByTestId('bible-visual-dna');
+    expect(within(block).getByText(dnaText)).toHaveAttribute('lang', 'en');
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/bible?cat=loc&entry=loc-1']}>
+        <ProducerBibleLayout
+          entities={mockEntities}
+          rawEntries={rawWithDna}
+          onOpenDetail={mockOnOpenDetail}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByTestId('bible-visual-dna')).not.toBeInTheDocument();
+  });
 });
 
 describe('P07 · Workbench chi tiết (BibleEntityDetailModal) khi Producer mở', () => {

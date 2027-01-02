@@ -1769,9 +1769,9 @@
         "reasons": "Lý do sửa",
         "translation": "Bản dịch"
       },
-      "scheduleNote": "Chương có ngày mục tiêu · UTC",
-      "firstPassNote": "30 ngày",
-      "weeklyNote": "Trang đang sẵn sàng · 8 tuần UTC",
+      "scheduleNote": "Số chương có ngày phát hành dự kiến",
+      "firstPassNote": "Bài được duyệt ngay lần nộp đầu, trong 30 ngày qua",
+      "weeklyNote": "Số trang sẵn sàng theo tuần, 8 tuần gần nhất",
       "translationNote": "Trang đã duyệt / tổng số trang",
       "schedule": {
         "onTime": "Đúng hạn",
@@ -1796,19 +1796,26 @@
           "EditorApproved": "Editor đã duyệt",
           "Approved": "Đã duyệt",
           "Published": "Đã phát hành"
-        }
+        },
+        "chapterShort": "Ch.{number}"
       },
-      "agingNote": "Tính từ ngày nộp"
+      "agingNote": "Số bài đang chờ, tính từ ngày nộp",
+      "weeklyEmpty": "Chưa có trang nào sẵn sàng trong 8 tuần qua."
     },
     "bible": {
       "note": "{locked} trên {entries} mục đã khoá Canon",
       "draft": "Bản nháp",
       "review": "Chờ duyệt",
       "rework": "Cần sửa",
-      "byEra": "Canon theo Era",
-      "openState": "{state}: {count}",
+      "byEra": "Canon theo giai đoạn",
       "empty": "Chưa có dữ liệu Bible.",
-      "open": "Mở Series Bible"
+      "open": "Mở Series Bible",
+      "locked": "Đã khoá Canon",
+      "reviewHint": "Editor chưa duyệt",
+      "reworkHint": "Editor đã trả lại",
+      "draftHint": "Chưa nộp duyệt",
+      "byEraNote": "Số bản thiết kế đã khoá. Một mục có thể có nhiều giai đoạn.",
+      "title": "Series Bible"
     },
     "stageLoads": {
       "open": "Đang xử lý",
@@ -1846,7 +1853,7 @@
       "pipelineStagesError": "Lỗi tải công đoạn",
       "noInProgressChapters": "Không có chương đang làm.",
       "openStageGrid": "Mở lưới công đoạn {stage}",
-      "bibleGateBlock": "Bible chặn Gate 1",
+      "bibleGateBlock": "Chương chưa sản xuất được vì Bible",
       "bibleGateBlockChapter": "Ch.{number} · {title}",
       "bibleGateBlockChapterNoTitle": "Ch.{number}",
       "bibleGateBlockCount_one": "{count} mục đang chặn",
@@ -2348,7 +2355,7 @@
     "translateRemaining": "Dịch cả chương",
     "translatingPages": "Đang dịch {done}/{total}…",
     "stopTranslate": "Dừng",
-    "translateRemainingDone": "Đã dịch {count} trang",
+    "translateRemainingDone": "Đã có gợi ý cho {count} trang, chờ bạn duyệt",
     "fixOverflowOne": "Bấm để tự co chữ vừa bóng",
     "filter": {
       "aria": "Lọc ô dịch theo trạng thái",

@@ -1006,4 +1006,52 @@ describe('LettererDeskView', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('lettering-property-panel')).toBeNull();
   });
+
+  it('ẩn nút Lịch sử (ChapterHistoryDrawer) và không gọi API provenance ở bàn Letterer', async () => {
+    const provenanceSpy = vi.spyOn(aiAgentsService, 'getProvenanceReport');
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
+      { languageCode: 'en', isOpened: true } as any,
+    ]);
+    vi.mocked(chapterEditionService.getTranslationWorkspace).mockResolvedValue({
+      edition: {
+        id: 'ed-1',
+        chapterId: 'chap-1',
+        languageCode: 'en',
+        status: 'Draft',
+        isPaid: false,
+        priceVnd: 0,
+        freePreviewPages: 0,
+        version: 1,
+        createdAt: '2026-11-01T00:00:00Z',
+        assigneeUserId: 'user-1',
+      },
+      originalLanguage: 'vi',
+      canEdit: true,
+      pages: [
+        {
+          pageId: 'page-1',
+          pageNumber: 1,
+          widthPx: 1200,
+          heightPx: 1800,
+          canEdit: true,
+          sourceElements: [],
+          elements: [],
+          warnings: [],
+          untranslatedSourceElementIds: [],
+        },
+      ],
+    });
+
+    renderDesk('LETTERER');
+
+    expect(await screen.findByTestId('letterer-desk-more')).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Lịch sử/i, hidden: true })).toBeNull();
+    expect(screen.queryByText('Lịch sử')).toBeNull();
+
+    fireEvent.click(await screen.findByRole('tab', { name: /Dịch · Tiếng Anh|Dịch · English/i }));
+    expect(await screen.findByTestId('letterer-desk-more')).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Lịch sử/i, hidden: true })).toBeNull();
+    expect(screen.queryByText('Lịch sử')).toBeNull();
+    expect(provenanceSpy).not.toHaveBeenCalled();
+  });
 });

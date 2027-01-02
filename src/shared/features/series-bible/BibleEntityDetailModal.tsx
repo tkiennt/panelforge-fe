@@ -8,6 +8,7 @@ import {
   Eye,
   Layers,
   Palette,
+  Sparkles,
   CheckCircle2,
   MessageSquare,
   Plus,
@@ -53,6 +54,7 @@ import {
 } from './bibleSpec';
 import type { BibleEntryUsageDto } from '@/services/bible.service';
 import { ArtistEntryContext, ArtistEntryProgress } from './ArtistEntryPanels';
+import { BibleConceptAiOrigin } from './BibleConceptAiOrigin';
 import { buildBibleAuditLogs } from './bibleAuditLog';
 import { getBibleRevisionPreview } from './bibleRevisionPreview';
 import {
@@ -341,6 +343,7 @@ interface BibleEntityDetailModalProps {
   isArtist?: boolean;
   isWriter?: boolean;
   isEditor?: boolean;
+  workspaceId?: string | null;
   workspaceRole?: string | null;
   currentUserId?: string;
   /** Series cho tác giả solo tự khoá Canon bản mình vẽ (AllowSoloCreatorReview, ngoại lệ BR-06). */
@@ -402,6 +405,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   isArtist = false,
   isWriter = false,
   isEditor = false,
+  workspaceId,
   workspaceRole,
   currentUserId,
   allowSoloCreatorReview = false,
@@ -425,6 +429,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   onSubmitConceptFile,
   onToggleCrowd,
   onRefreshBible,
+  entities,
 }) => {
   const { t, lang } = useTranslation();
   const referenceLimit = useUploadLimit('referenceImage');
@@ -487,6 +492,17 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   }, [latestSavedRevision, entity.id]);
 
   // User workspace role detection
+  const effectiveWorkspaceId = useMemo(() => {
+    if (workspaceId?.trim()) return workspaceId.trim();
+    try {
+      const rawWs = localStorage.getItem('activeWorkspace');
+      const ws = rawWs ? JSON.parse(rawWs) : null;
+      return ws?.id || ws?.workspaceId || null;
+    } catch {
+      return null;
+    }
+  }, [workspaceId]);
+
   const currentRole = useMemo(() => {
     if (workspaceRole !== undefined) return normalizeWorkspaceRole(workspaceRole);
     try {
@@ -1486,6 +1502,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const entryDescription = isInheritedDescription ? artistNotes : ownDescription;
   const normalizedDescription = entryDescription.replace(/\s+/g, ' ');
   const distinctNotes = normalizedDescription === normalizedNotes ? '' : artistNotes;
+  const visualDna = !isHistoricalConcept ? (activeRevision?.visualDna?.trim() ?? '') : '';
   const showDescription =
     entryDescription && (!distinctNotes || !normalizedNotes.includes(normalizedDescription));
   const specDraftDirty = specDraft !== null && specDraft.trim() !== artistNotes;
@@ -1554,6 +1571,10 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
         : status === 'ReworkRequired'
           ? t('bible.detailModal.stepRework')
           : t('bible.detailModal.draftBadge');
+  const revisionStatusTone = (status?: string | null) =>
+    status === 'ReworkRequired' ? 'rework' : status === 'ConceptSubmitted' ? 'waiting' : 'todo';
+  const isEmptyDraft = (rev: BibleEntryRevisionDto) =>
+    (rev.reviewStatus ?? 'Draft') === 'Draft' && !rev.conceptImageUrl && !rev.referenceImageUrl;
 
   // Thẻ phiên bản dùng chung: cột bên ở màn đặc tả, cột nhận xét ở màn duyệt bản vẽ.
   const versionsCard = (
@@ -2061,123 +2082,122 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
         {showVariants && (
           <section
             data-testid='variant-selector'
-            className='flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-studio-line-soft'
+            className='space-y-1'
             aria-label={
               entity.category === 'characters'
                 ? t('bible.detailModal.characterErasTitle')
                 : t('bible.detailModal.variantsTitle', 'Biến thể thiết kế')
             }
           >
-            <div className='flex min-w-0 items-center gap-5 overflow-x-auto'>
-              <div className='shrink-0 text-control text-studio-ink-muted'>
-                <span>
-                  {entity.category === 'characters'
-                    ? t('bible.detailModal.characterErasTitle')
-                    : t('bible.detailModal.variantsTitle', 'Biến thể thiết kế')}
-                </span>
-              </div>
+            <p className='text-xs font-semibold text-studio-ink-muted'>
+              {entity.category === 'characters'
+                ? t('bible.detailModal.characterErasTitle')
+                : t('bible.detailModal.variantsTitle', 'Biến thể thiết kế')}
+            </p>
+            <div className='flex flex-wrap items-end justify-between gap-x-4 border-b border-studio-line-soft'>
+              {/* Xuống dòng thay vì cuộn ngang: khung cuộn từng sinh thêm thanh cuộn dọc vì tab đè 1px lên đường kẻ. */}
+              <div className='flex min-w-0 flex-wrap items-end gap-x-6'>
+                {variants.map((variant) => {
+                  const vLabel = variant.variantLabel || t('bible.detailModal.defaultVariant');
+                  const isActive = selectedVariantKey === variant.variantKey;
+                  const isDefaultVariant = variant.variantKey === defaultVariantKey;
+                  const variantIcon =
+                    isDefaultVariant || isArtistUser
+                      ? null
+                      : getVariantIcon(vLabel, entity.category);
+                  const isRedundantDefaultLabel = /^(mặc định|default)$/i.test(vLabel.trim());
+                  const pendingDraftRev = variant.revisions.find(
+                    (r) =>
+                      r.reviewStatus !== 'CanonLocked' &&
+                      ((r.versionNumber || 0) > 1 || variant.isLocked),
+                  );
 
-              {variants.map((variant) => {
-                const vLabel = variant.variantLabel || t('bible.detailModal.defaultVariant');
-                const isActive = selectedVariantKey === variant.variantKey;
-                const isDefaultVariant = variant.variantKey === defaultVariantKey;
-                const variantIcon =
-                  isDefaultVariant || isArtistUser ? null : getVariantIcon(vLabel, entity.category);
-                const isRedundantDefaultLabel = /^(mặc định|default)$/i.test(vLabel.trim());
-                const pendingDraftRev = variant.revisions.find(
-                  (r) =>
-                    r.reviewStatus !== 'CanonLocked' &&
-                    ((r.versionNumber || 0) > 1 || variant.isLocked),
-                );
-
-                return (
-                  <button
-                    type='button'
-                    key={variant.variantKey}
-                    onClick={() => {
-                      setSelectedVariantKey(variant.variantKey);
-                      setSelectedVersionId(null);
-                    }}
-                    data-testid={`variant-tab-${variant.variantKey}`}
-                    aria-pressed={isActive}
-                    className={`focus-ring -mb-px flex min-h-10 shrink-0 cursor-pointer items-center gap-2 border-b-2 text-sm transition-colors ${
-                      isActive
-                        ? 'border-studio-ink font-bold text-studio-ink'
-                        : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
-                    }`}
-                  >
-                    {variantIcon && <span>{variantIcon}</span>}
-                    <span>{vLabel}</span>
-                    {isDefaultVariant &&
-                      variants.length > 1 &&
-                      (isArtistUser ? (
-                        !isRedundantDefaultLabel && (
+                  return (
+                    <button
+                      type='button'
+                      key={variant.variantKey}
+                      onClick={() => {
+                        setSelectedVariantKey(variant.variantKey);
+                        setSelectedVersionId(null);
+                      }}
+                      data-testid={`variant-tab-${variant.variantKey}`}
+                      aria-pressed={isActive}
+                      className={`focus-ring -mb-px flex min-h-11 max-w-full cursor-pointer items-center gap-2 border-b-2 text-sm transition-colors ${
+                        isActive
+                          ? 'border-studio-ink font-bold text-studio-ink'
+                          : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
+                      }`}
+                    >
+                      {variantIcon && <span>{variantIcon}</span>}
+                      <span className='min-w-0 break-words text-left'>{vLabel}</span>
+                      {isDefaultVariant &&
+                        variants.length > 1 &&
+                        !isRedundantDefaultLabel &&
+                        (isArtistUser ? (
                           <span
                             className='text-xs font-normal text-studio-ink-muted'
                             data-testid={`default-era-badge-${variant.variantKey}`}
                           >
                             · {t('bible.detailModal.defaultEraBadge')}
                           </span>
-                        )
+                        ) : (
+                          <StatusText
+                            tone='waiting'
+                            data-testid={`default-era-badge-${variant.variantKey}`}
+                          >
+                            <Star className='w-3 h-3' />
+                            {t('bible.detailModal.defaultEraBadge')}
+                          </StatusText>
+                        ))}
+
+                      {variant.isLocked ? (
+                        <span className='inline-flex items-center gap-1 text-xs font-medium text-studio-ink-muted'>
+                          <Lock className='size-3.5' aria-hidden='true' />
+                          {t('bible.detailModal.officialBadge')}
+                        </span>
                       ) : (
+                        <StatusText tone={revisionStatusTone(variant.latestRevision.reviewStatus)}>
+                          {isVisualDesign && isEmptyDraft(variant.latestRevision)
+                            ? t('bible.detailModal.noReferenceImage')
+                            : revisionStatusLabel(variant.latestRevision.reviewStatus)}
+                        </StatusText>
+                      )}
+
+                      {pendingDraftRev && variant.isLocked && !isArtistUser && (
                         <StatusText
                           tone='waiting'
-                          data-testid={`default-era-badge-${variant.variantKey}`}
+                          title={t('bible.detailModal.draftVersionTooltip', {
+                            version: pendingDraftRev.versionNumber || 2,
+                            defaultValue: `Có bản nháp v${pendingDraftRev.versionNumber || 2}`,
+                          })}
                         >
-                          <Star className='w-3 h-3' />
-                          {t('bible.detailModal.defaultEraBadge')}
+                          {t('bible.detailModal.draftBadge', 'Bản nháp')}{' '}
+                          <span className='font-mono'>v{pendingDraftRev.versionNumber || 2}</span>
                         </StatusText>
-                      ))}
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
 
-                    {variant.isLocked ? (
-                      <Lock
-                        className='size-3.5'
-                        role='img'
-                        aria-label={t('bible.detailModal.officialBadge')}
-                      />
-                    ) : (
-                      !isActive &&
-                      !isArtistUser && (
-                        <span className='text-xs font-normal text-studio-ink-muted'>
-                          {revisionStatusLabel(variant.latestRevision.reviewStatus)}
-                        </span>
-                      )
-                    )}
-
-                    {pendingDraftRev && variant.isLocked && !isArtistUser && (
-                      <StatusText
-                        tone='waiting'
-                        title={t('bible.detailModal.draftVersionTooltip', {
-                          version: pendingDraftRev.versionNumber || 2,
-                          defaultValue: `Có bản nháp v${pendingDraftRev.versionNumber || 2}`,
-                        })}
-                      >
-                        {t('bible.detailModal.draftBadge', 'Bản nháp')}{' '}
-                        <span className='font-mono'>v{pendingDraftRev.versionNumber || 2}</span>
-                      </StatusText>
-                    )}
-                  </button>
-                );
-              })}
+              {effectiveCanCreateDraft && !isStubEntity && isWriterUser && (
+                <button
+                  type='button'
+                  onClick={() => {
+                    onOpenAddRevision(entity, false, undefined, false, true);
+                  }}
+                  data-testid='add-new-variant-btn'
+                  className='focus-ring flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 text-control font-semibold text-studio-ink hover:underline'
+                  title={t(
+                    'bible.detailModal.createNewVariantTitle',
+                    'Tạo biến thể mới (bắt đầu từ v1)',
+                  )}
+                >
+                  <Plus className='w-3.5 h-3.5' />
+                  <span>{t('bible.detailModal.createNewVariant', 'Thêm biến thể')}</span>
+                </button>
+              )}
             </div>
-
-            {effectiveCanCreateDraft && !isStubEntity && isWriterUser && (
-              <button
-                type='button'
-                onClick={() => {
-                  onOpenAddRevision(entity, false, undefined, false, true);
-                }}
-                data-testid='add-new-variant-btn'
-                className='focus-ring flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 text-control font-semibold text-studio-ink hover:underline'
-                title={t(
-                  'bible.detailModal.createNewVariantTitle',
-                  'Tạo biến thể mới (bắt đầu từ v1)',
-                )}
-              >
-                <Plus className='w-3.5 h-3.5' />
-                <span>{t('bible.detailModal.createNewVariant', 'Thêm biến thể')}</span>
-              </button>
-            )}
           </section>
         )}
 
@@ -2337,10 +2357,10 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       <div className='ml-auto flex flex-wrap items-center justify-end gap-2'>
                         {canShowAiModelSheetButton && (
                           <Button
-                            variant='ai'
+                            variant='secondary'
                             size='sm'
                             className='max-sm:min-h-10 max-sm:min-w-10 focus-ring min-h-10 rounded-none'
-                            leadingIcon={<Palette className='h-3.5 w-3.5' aria-hidden='true' />}
+                            leadingIcon={<Sparkles className='h-3.5 w-3.5' aria-hidden='true' />}
                             disabled={Boolean(aiModelSheetDisabledReason)}
                             title={aiModelSheetDisabledReason ?? undefined}
                             aria-describedby={
@@ -3022,6 +3042,27 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                           </div>
                         )
                       )}
+                      {visualDna && (
+                        <div
+                          className='space-y-1 border-t border-studio-line-soft pt-3'
+                          data-testid='bible-visual-dna'
+                        >
+                          <div className='flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5'>
+                            <p className='text-xs font-semibold text-studio-ink-muted'>
+                              {t('bible.detailModal.visualDnaTitle')}
+                            </p>
+                            <span className='text-xs text-studio-ink-subtle'>
+                              {t('bible.detailModal.visualDnaHint')}
+                            </span>
+                          </div>
+                          <p
+                            lang='en'
+                            className='break-words text-sm leading-relaxed text-studio-ink'
+                          >
+                            {visualDna}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </Card>
@@ -3274,6 +3315,25 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     </div>
                   )}
                   {!isArtistUser && showVersions && versionsCard}
+                  <BibleConceptAiOrigin
+                    seriesId={seriesId}
+                    entryId={entity.id}
+                    revisionId={activeRevision?.id}
+                    conceptEvent={viewedConcept ?? currentConcept ?? null}
+                    fallbackImageUrl={
+                      isHistoricalConcept
+                        ? viewedConcept?.imageUrl || null
+                        : activeRevision?.conceptImageUrl ||
+                          activeRevision?.referenceImageUrl ||
+                          (!rawEntry?.effectiveRevision ||
+                          activeRevision?.id === rawEntry.effectiveRevision.id
+                            ? savedArtworkUrl || null
+                            : null)
+                    }
+                    isPreviewingLocalFile={Boolean(conceptFile)}
+                    workspaceId={effectiveWorkspaceId}
+                    entries={entities}
+                  />
                   <ArtistEntryProgress
                     flat
                     onOpenHistory={isArtistUser ? undefined : () => onOpenHistory(entity)}

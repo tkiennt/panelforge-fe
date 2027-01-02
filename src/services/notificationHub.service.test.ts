@@ -64,6 +64,12 @@ function createFakeHub(): FakeHub {
   return hub;
 }
 
+async function flushMicrotasks(): Promise<void> {
+  for (let i = 0; i < 6; i++) {
+    await Promise.resolve();
+  }
+}
+
 describe('notificationHubService', () => {
   beforeEach(async () => {
     localStorage.clear();
@@ -72,6 +78,7 @@ describe('notificationHubService', () => {
 
   afterEach(async () => {
     await notificationHubService.resetSession();
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -149,5 +156,219 @@ describe('notificationHubService', () => {
     expect(DISCONNECTED_POLL_INTERVAL_MS).toBe(30_000);
     expect(CONNECTED_POLL_INTERVAL_MS).toBeGreaterThanOrEqual(60_000);
     expect(CONNECTED_POLL_INTERVAL_MS).toBeLessThanOrEqual(120_000);
+  });
+
+  it('onclose khi còn người đăng ký -> tự nối lại ngay (0ms) và gọi onChanged sau khi nối lại thành công', async () => {
+    vi.useFakeTimers();
+    const hub1 = createFakeHub();
+    const hub2 = createFakeHub();
+    const buildSpy = vi
+      .spyOn(HubConnectionBuilder.prototype, 'build')
+      .mockReturnValueOnce(hub1 as never)
+      .mockReturnValueOnce(hub2 as never);
+
+    const onChanged = vi.fn();
+    notificationHubService.subscribe(onChanged, undefined, { autoConnect: true });
+    await flushMicrotasks();
+
+    expect(notificationHubService.isConnected()).toBe(true);
+    expect(onChanged).not.toHaveBeenCalled();
+
+    hub1.triggerClose();
+    expect(notificationHubService.isConnected()).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(buildSpy).toHaveBeenCalledTimes(2);
+    expect(hub2.start).toHaveBeenCalledTimes(1);
+    expect(notificationHubService.isConnected()).toBe(true);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('lần kết nối đầu thất bại -> tự thử lại theo mốc 0, 2, 5, 10, 30 giây và gọi onChanged khi nối thành công', async () => {
+    vi.useFakeTimers();
+    let shouldFail = true;
+    const buildSpy = vi.spyOn(HubConnectionBuilder.prototype, 'build').mockImplementation(() => {
+      const hub = createFakeHub();
+      hub.start.mockImplementation(async () => {
+        if (shouldFail) throw new Error('network error');
+        hub.state = HubConnectionState.Connected;
+      });
+      return hub as never;
+    });
+
+    const onChanged = vi.fn();
+    notificationHubService.subscribe(onChanged, undefined, { autoConnect: true });
+    await flushMicrotasks();
+    expect(buildSpy).toHaveBeenCalledTimes(1);
+
+    // Lần 1 thất bại -> chờ 0ms
+    await vi.advanceTimersByTimeAsync(0);
+    expect(buildSpy).toHaveBeenCalledTimes(2);
+
+    // Lần 2 thất bại -> chờ 2000ms
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(buildSpy).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(buildSpy).toHaveBeenCalledTimes(3);
+
+    // Lần 3 thất bại -> chờ 5000ms
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(buildSpy).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(buildSpy).toHaveBeenCalledTimes(4);
+
+    // Lần 4 thất bại -> chờ 10000ms
+    await vi.advanceTimersByTimeAsync(9999);
+    expect(buildSpy).toHaveBeenCalledTimes(4);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(buildSpy).toHaveBeenCalledTimes(5);
+
+    // Lần 5 thất bại -> chờ 30000ms
+    await vi.advanceTimersByTimeAsync(29999);
+    expect(buildSpy).toHaveBeenCalledTimes(5);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(buildSpy).toHaveBeenCalledTimes(6);
+
+    // Lần 6 thất bại (quá mảng) -> vẫn giữ mốc 30000ms, lần 7 nối thành công
+    shouldFail = false;
+    await vi.advanceTimersByTimeAsync(29999);
+    expect(buildSpy).toHaveBeenCalledTimes(6);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(buildSpy).toHaveBeenCalledTimes(7);
+
+    expect(notificationHubService.isConnected()).toBe(true);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('sau disconnect() -> huỷ lịch thử lại, dừng connect đang dở dang và không tự nối lại dù hết thời gian chờ', async () => {
+    vi.useFakeTimers();
+    const failHub1 = createFakeHub();
+    failHub1.start.mockRejectedValue(new Error('offline'));
+    const failHub2 = createFakeHub();
+    failHub2.start.mockRejectedValue(new Error('offline'));
+    const pendingHub = createFakeHub();
+    let resolvePending!: () => void;
+    pendingHub.start.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolvePending = resolve;
+        }),
+    );
+
+    const buildSpy = vi
+      .spyOn(HubConnectionBuilder.prototype, 'build')
+      .mockReturnValueOnce(failHub1 as never)
+      .mockReturnValueOnce(failHub2 as never)
+      .mockReturnValueOnce(pendingHub as never);
+
+    notificationHubService.subscribe(vi.fn(), undefined, { autoConnect: true });
+    await flushMicrotasks();
+    expect(buildSpy).toHaveBeenCalledTimes(1);
+
+    // Cho phép retry lần đầu ở 0ms chạy để chứng minh có lịch retry (fail trên code cũ)
+    await vi.advanceTimersByTimeAsync(0);
+    expect(buildSpy).toHaveBeenCalledTimes(2);
+
+    // Đang chờ mốc 2000ms: disconnect() phải huỷ timer retry
+    await notificationHubService.disconnect();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(buildSpy).toHaveBeenCalledTimes(2);
+
+    // Connect đang dở dang nếu hoàn thành sau disconnect() phải tự stop() và không mở kết nối mới
+    const inFlight = notificationHubService.connect();
+    await notificationHubService.disconnect();
+    resolvePending();
+    pendingHub.state = HubConnectionState.Connected;
+    await expect(inFlight).resolves.toBeNull();
+    expect(pendingHub.stop).toHaveBeenCalledTimes(2);
+    expect(notificationHubService.isConnected()).toBe(false);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(buildSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it('sau resetSession() -> huỷ lịch thử lại và bỏ qua connect đang dở dang bị lỗi sau khi reset', async () => {
+    vi.useFakeTimers();
+    const failHub = createFakeHub();
+    failHub.start.mockRejectedValue(new Error('offline'));
+    const pendingHub = createFakeHub();
+    let rejectPending!: (err: Error) => void;
+    pendingHub.start.mockImplementationOnce(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          rejectPending = reject;
+        }),
+    );
+
+    const buildSpy = vi
+      .spyOn(HubConnectionBuilder.prototype, 'build')
+      .mockReturnValueOnce(failHub as never)
+      .mockReturnValueOnce(pendingHub as never);
+
+    notificationHubService.subscribe(vi.fn(), undefined, { autoConnect: true });
+    await flushMicrotasks();
+    expect(buildSpy).toHaveBeenCalledTimes(1);
+
+    // Retry 0ms chạy (fail trên code cũ) -> pendingHub.start() đang chờ
+    await vi.advanceTimersByTimeAsync(0);
+    expect(buildSpy).toHaveBeenCalledTimes(2);
+
+    await notificationHubService.resetSession();
+    rejectPending(new Error('aborted'));
+    await flushMicrotasks();
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(buildSpy).toHaveBeenCalledTimes(2);
+    expect(notificationHubService.isConnected()).toBe(false);
+  });
+
+  it('không tạo 2 kết nối cùng lúc khi ensureConnected() được gọi trùng lúc đang nối hoặc đang chờ retry', async () => {
+    vi.useFakeTimers();
+    const firstHub = createFakeHub();
+    let resolveFirst!: () => void;
+    firstHub.start.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+    const secondHub = createFakeHub();
+    secondHub.start.mockRejectedValueOnce(new Error('offline'));
+    const thirdHub = createFakeHub();
+
+    const buildSpy = vi
+      .spyOn(HubConnectionBuilder.prototype, 'build')
+      .mockReturnValueOnce(firstHub as never)
+      .mockReturnValueOnce(secondHub as never)
+      .mockReturnValueOnce(thirdHub as never);
+
+    const onChanged = vi.fn();
+    notificationHubService.subscribe(onChanged, undefined, { autoConnect: true });
+
+    // Đang nối dở: gọi ensureConnected() không được mở thêm kết nối thứ 2
+    notificationHubService.ensureConnected({ autoConnect: true });
+    expect(buildSpy).toHaveBeenCalledTimes(1);
+    expect(firstHub.start).toHaveBeenCalledTimes(1);
+
+    resolveFirst();
+    firstHub.state = HubConnectionState.Connected;
+    await flushMicrotasks();
+    expect(notificationHubService.isConnected()).toBe(true);
+
+    // Đứt kết nối -> retry 0ms thất bại -> đang chờ timer 2000ms
+    firstHub.triggerClose();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(buildSpy).toHaveBeenCalledTimes(2);
+
+    // Gọi ensureConnected() hoặc subscribe() thêm lúc đang chờ retryTimer: không bỏ qua backoff hay mở kết nối song song
+    notificationHubService.ensureConnected({ autoConnect: true });
+    notificationHubService.subscribe(vi.fn(), undefined, { autoConnect: true });
+    expect(buildSpy).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(buildSpy).toHaveBeenCalledTimes(3);
+    expect(thirdHub.start).toHaveBeenCalledTimes(1);
+    expect(notificationHubService.isConnected()).toBe(true);
+    expect(onChanged).toHaveBeenCalledTimes(1);
   });
 });

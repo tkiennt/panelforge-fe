@@ -329,7 +329,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
         {/* Nội dung hiển thị */}
         {(!isOriginal || !element.scriptLineId || !matchesScriptText) && (
           <BalloonTextEditor
-            key={`${element.elementId}-${element.version}-${activeLang ?? originalLang}`}
+            key={`${element.elementId}-${activeLang ?? originalLang}`}
             element={element}
             isOriginal={isOriginal}
             langLabel={(activeLang ?? originalLang).toUpperCase()}

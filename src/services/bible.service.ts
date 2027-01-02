@@ -72,6 +72,8 @@ export interface BibleEntryRevisionDto {
   /** TASK-44.6: người vẽ Editor giao riêng cho thời kỳ này, và hạn (yyyy-MM-dd). */
   assignedArtistUserId?: string | null;
   assignmentDueDate?: string | null;
+  /** TASK-452 / TASK-520: mô tả ngoại hình (tiếng Anh) AI rút từ ảnh concept hiện hành; null = chưa có. Chỉ đọc. */
+  visualDna?: string | null;
 }
 
 export interface BibleEntryDto {

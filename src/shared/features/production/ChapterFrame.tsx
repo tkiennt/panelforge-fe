@@ -9,6 +9,7 @@ import type { ProductionPhaseKey } from '@/shared/ui/dashboard/statusTokens';
 import { SegTabPanel, SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { useTabListKeyboard } from '@/shared/ui/useTabListKeyboard';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
+import { canViewProvenanceReport } from '@/shared/features/provenance/provenanceRules';
 import { Pressable } from '@/shared/ui/Pressable';
 
 export interface ChapterFrameHistoryProps {
@@ -49,6 +50,8 @@ export interface ChapterFrameProps {
   /** Điều khiển drawer Lịch sử từ ngoài (vd mở theo trang). Bỏ trống thì khung tự giữ trạng thái. */
   historyOpen?: boolean;
   onHistoryOpenChange?: (open: boolean) => void;
+  /** Vai trò hiện tại trong workspace; ẩn nút và drawer lịch sử khi không được xem provenance. */
+  viewerRole?: string | null;
   className?: string;
   'data-testid'?: string;
   /** Nội dung tab đang chọn. */
@@ -77,6 +80,7 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
   renderHistory,
   historyOpen: historyOpenProp,
   onHistoryOpenChange,
+  viewerRole,
   className,
   'data-testid': testId = 'chapter-frame',
   children,
@@ -91,6 +95,13 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
   );
   const Heading = isChapterPage ? 'h1' : 'h2';
   const [historyOpenState, setHistoryOpenState] = useState(false);
+  const storedRole = typeof window !== 'undefined' ? localStorage.getItem('workspaceRole') : null;
+  const effectiveRole = viewerRole !== undefined ? viewerRole : storedRole;
+  const canViewHistory =
+    viewerRole === undefined && effectiveRole == null
+      ? true
+      : canViewProvenanceReport(effectiveRole);
+  const showHistory = renderHistory !== false && canViewHistory;
   const historyOpen = historyOpenProp ?? historyOpenState;
   const setHistoryOpen = (open: boolean) => {
     if (historyOpenProp === undefined) setHistoryOpenState(open);
@@ -155,7 +166,7 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
           </div>
           <div className='flex flex-wrap items-center gap-3'>
             {actions}
-            {renderHistory !== false && (
+            {showHistory && (
               <Button
                 variant='secondary'
                 size='sm'
@@ -189,19 +200,19 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
     </section>
   );
 
-  const historyDrawer =
-    renderHistory === false ? null : renderHistory ? (
-      renderHistory({ isOpen: historyOpen, onClose: closeHistory })
-    ) : (
-      <ChapterHistoryDrawer
-        isOpen={historyOpen}
-        onClose={closeHistory}
-        seriesId={seriesId}
-        chapterId={chapter.id}
-        chapterNumber={chapter.chapterNumber}
-        chapterTitle={chapter.title}
-      />
-    );
+  const historyDrawer = !showHistory ? null : renderHistory ? (
+    renderHistory({ isOpen: historyOpen, onClose: closeHistory })
+  ) : (
+    <ChapterHistoryDrawer
+      isOpen={historyOpen}
+      onClose={closeHistory}
+      seriesId={seriesId}
+      chapterId={chapter.id}
+      chapterNumber={chapter.chapterNumber}
+      chapterTitle={chapter.title}
+      viewerRole={effectiveRole}
+    />
+  );
 
   if (isHead) {
     return (

@@ -11,7 +11,11 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { useClientPagination } from '@/shared/ui/useClientPagination';
 import { cn } from '@/lib/utils';
 import { aiAgentsService, type ProvenanceNode } from '@/services/aiAgents.service';
-import { EVENT_LABEL, formatDateTime } from '@/shared/features/provenance/provenanceRules';
+import {
+  canViewProvenanceReport,
+  EVENT_LABEL,
+  formatDateTime,
+} from '@/shared/features/provenance/provenanceRules';
 import {
   classifyProvenanceEvent,
   eventMatchesPage,
@@ -30,6 +34,8 @@ export interface ChapterHistoryDrawerProps {
   initialPageNumber?: number | null;
   pageId?: string;
   onOpenFullProvenance?: () => void;
+  /** Vai trò workspace hiện tại; nếu không truyền, kiểm từ localStorage('workspaceRole') nếu có. */
+  viewerRole?: string | null;
 }
 
 const HISTORY_CHUNK = 30;
@@ -55,8 +61,15 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
   initialPageNumber = null,
   pageId,
   onOpenFullProvenance,
+  viewerRole,
 }) => {
   const { t } = useTranslation('production');
+  const storedRole = typeof window !== 'undefined' ? localStorage.getItem('workspaceRole') : null;
+  const effectiveRole = viewerRole !== undefined ? viewerRole : storedRole;
+  const canViewHistory =
+    viewerRole === undefined && effectiveRole == null
+      ? true
+      : canViewProvenanceReport(effectiveRole);
   const [selectedKind, setSelectedKind] = useState<HistoryFilterKind>('all');
   const [filteredPage, setFilteredPage] = useState<number | null>(initialPageNumber ?? null);
 
@@ -83,7 +96,7 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
   } = useQuery({
     queryKey: ['series', seriesId, 'chapters', chapterId, 'provenanceReport'],
     queryFn: () => aiAgentsService.getProvenanceReport(seriesId, chapterId),
-    enabled: isOpen && Boolean(seriesId && chapterId),
+    enabled: isOpen && canViewHistory && Boolean(seriesId && chapterId),
   });
 
   const nodesById = useMemo(() => {
@@ -260,11 +273,13 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
       title={drawerTitleContent}
       closeLabel={t('production.historyDrawer.closeAria', 'Đóng')}
       footer={
-        <div className='flex justify-end'>
-          <Button size='sm' variant='secondary' onClick={handleOpenFullProvenance}>
-            {t('production.historyDrawer.fullProvenanceBtn', 'Truy vết đầy đủ')}
-          </Button>
-        </div>
+        canViewHistory ? (
+          <div className='flex justify-end'>
+            <Button size='sm' variant='secondary' onClick={handleOpenFullProvenance}>
+              {t('production.historyDrawer.fullProvenanceBtn', 'Truy vết đầy đủ')}
+            </Button>
+          </div>
+        ) : undefined
       }
     >
       <div className='p-4 space-y-3.5'>

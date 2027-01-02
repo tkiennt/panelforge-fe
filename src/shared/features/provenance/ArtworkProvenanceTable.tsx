@@ -45,10 +45,14 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
   const rows = useMemo(() => buildArtworkProvenanceRows(report), [report]);
   const locale = LOCALE_MAP[lang];
   // Cột không có dữ liệu ở dòng nào thì bỏ, để bảng vừa ngăn hẹp.
-  const showModel = rows.some((row) => row.origin === 'AI' && row.model);
+  const showModel = rows.some((row) => row.origin === 'AI' && !row.isAiCandidate && row.model);
   const showInputs = rows.some((row) => row.inputs.length > 0 || row.inputFreshness === 'Outdated');
 
   const sourceLabel = (row: ArtworkProvenanceRow) => {
+    // Ứng viên tải nháp vẫn giữ aiSource = "AiDownload", nên phải ưu tiên kiểm tra AiCandidate trước.
+    if (row.origin === 'AiCandidate' || row.isAiCandidate) {
+      return t('provenance.report.originAiCandidate');
+    }
     if (row.aiSource && KNOWN_AI_SOURCES.has(row.aiSource)) {
       return t(`provenance.report.aiSources.${row.aiSource}`);
     }
@@ -195,7 +199,7 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
                     </td>
                     {showModel && (
                       <td className='min-w-[10rem] max-w-[16rem] break-words px-2 py-2 font-mono text-studio-ink-muted'>
-                        {row.origin === 'AI' && row.model ? row.model : '—'}
+                        {row.origin === 'AI' && !row.isAiCandidate && row.model ? row.model : '—'}
                       </td>
                     )}
                     {showInputs && (

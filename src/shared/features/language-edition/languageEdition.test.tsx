@@ -555,4 +555,39 @@ describe('TranslationDeskView (BR-34)', () => {
     expect(screen.queryByTestId('glossary-save-e-loc')).not.toBeInTheDocument();
     expect(screen.queryByTestId('glossary-delete-e-loc')).not.toBeInTheDocument();
   });
+
+  it.each(['ARTIST', 'PRODUCER', 'WRITER', 'EDITOR'])(
+    'TASK-516: does not render machine-translate or AI auto-translate button for %s',
+    async (role) => {
+      svc.getTranslationWorkspace.mockResolvedValue(workspace('Draft', true, 'Hello'));
+      renderDesk([role]);
+
+      await screen.findByTestId('translation-row-tr1');
+      expect(
+        screen.queryByRole('button', { name: /Dịch máy|Machine translate|Dịch tự động|Auto/i }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(['ARTIST', 'LETTERER'])(
+    'TASK-446: hides history/provenance menu trigger for non-Producer/Editor/Writer role %s',
+    async (role) => {
+      svc.getTranslationWorkspace.mockResolvedValue(workspace('Draft', false, 'Hello'));
+      renderDesk([role]);
+
+      await screen.findByTestId('translation-desk');
+      expect(screen.queryByTestId('translation-desk-more')).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(['PRODUCER', 'EDITOR', 'WRITER'])(
+    'TASK-446: shows history menu trigger for permitted role %s',
+    async (role) => {
+      svc.getTranslationWorkspace.mockResolvedValue(workspace('Draft', false, 'Hello'));
+      renderDesk([role]);
+
+      await screen.findByTestId('translation-desk');
+      expect(screen.getByTestId('translation-desk-more')).toBeInTheDocument();
+    },
+  );
 });

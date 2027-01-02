@@ -10,6 +10,7 @@ import {
   type TranslationSourceElementDto,
   type TranslationWorkspaceDto,
 } from '@/services/chapter-edition.service';
+import { buildCells } from '@/roles/letterer/lib/translationCells';
 import { translationDeskKeys, useTranslationDesk } from './useTranslationDesk';
 
 vi.mock('@/services/chapter-edition.service', async (importActual) => {
@@ -605,5 +606,92 @@ describe('useTranslationDesk', () => {
       rotation: 3,
     });
     expect(service.saveTranslationElement).not.toHaveBeenCalled();
+  });
+
+  it('stores pending suggestions for an unopened page without saving and saves with acceptanceToken after switching pages', async () => {
+    const page1 = {
+      pageId: 'p1',
+      canEdit: true,
+      pageNumber: 1,
+      widthPx: 1200,
+      heightPx: 1800,
+      sourceElements: [source('s1', 1)],
+      elements: [],
+      warnings: [],
+      untranslatedSourceElementIds: ['s1'],
+    };
+    const page2 = {
+      pageId: 'p2',
+      canEdit: true,
+      pageNumber: 2,
+      widthPx: 1200,
+      heightPx: 1800,
+      sourceElements: [source('s2', 1)],
+      elements: [],
+      warnings: [],
+      untranslatedSourceElementIds: ['s2'],
+    };
+    service.getTranslationWorkspace.mockResolvedValue({
+      ...workspace([]),
+      pages: [page1, page2],
+    });
+    service.getEditionPages.mockResolvedValue([
+      pageStatus,
+      { ...pageStatus, pageId: 'p2', pageNumber: 2, translatedBalloons: 0, totalBalloons: 1 },
+    ]);
+    service.requestTranslationBatch.mockResolvedValueOnce({
+      provider: 'Gemini',
+      isFallbackUsed: false,
+      elements: [
+        { elementId: 's2', text: 'Page 2 line', sourceText: 'src s2', acceptanceToken: 'tok-p2' },
+      ],
+    });
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result, rerender } = renderHook(
+      ({ pageNumber }: { pageNumber: number }) =>
+        useTranslationDesk({
+          chapterId: 'ch-1',
+          lang: 'en',
+          pageNumber,
+          enabled: true,
+          canWrite: true,
+        }),
+      { initialProps: { pageNumber: 1 }, wrapper },
+    );
+
+    await waitFor(() => expect(result.current.pages).toHaveLength(2));
+
+    await act(() =>
+      result.current.requestBatchSuggestions(buildCells(page2), {
+        page: page2,
+        applyDirectly: false,
+        throwOnError: true,
+      }),
+    );
+
+    expect(service.saveTranslationElement).not.toHaveBeenCalled();
+
+    rerender({ pageNumber: 2 });
+    await waitFor(() => expect(result.current.page?.pageId).toBe('p2'));
+    await waitFor(() => expect(result.current.suggestions.s2).toBe('Page 2 line'));
+    expect(service.saveTranslationElement).not.toHaveBeenCalled();
+
+    service.saveTranslationElement.mockResolvedValueOnce(
+      element({ elementId: 'tr-2', sourceElementId: 's2', text: 'Page 2 line', version: 1 }),
+    );
+    act(() => result.current.acceptSuggestion(cellOf(result.current.cells, 's2')));
+
+    await waitFor(() =>
+      expect(service.saveTranslationElement).toHaveBeenCalledWith(
+        'p2',
+        'en',
+        's2',
+        expect.objectContaining({ text: 'Page 2 line', acceptanceToken: 'tok-p2' }),
+      ),
+    );
   });
 });

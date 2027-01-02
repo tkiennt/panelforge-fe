@@ -7,6 +7,7 @@ import {
   detail,
   eventTone,
   isAiImageDraft,
+  revisionEvidenceLevel,
   revisionOrigin,
   revisionsOf,
   shortHash,
@@ -326,5 +327,123 @@ describe('AI image drafts & artwork provenance (TASK-432 / TASK-431)', () => {
     expect(dt.draftInputs.map((n) => n.id)).toEqual(['art-base']);
     expect(dt.usedByRevisions.map((r) => r.id)).toEqual(['art-ai']);
     expect(traceAiImageDraft(aiImageReport, 'art-ai')).toBeNull();
+  });
+});
+
+describe('TASK-522: AiCandidate, tương thích ngược AiDownload và evidenceLevel', () => {
+  it('revisionOrigin trả về AiCandidate khi origin="AiCandidate" hoặc production.isAiCandidate=true', () => {
+    expect(
+      revisionOrigin(
+        node({
+          nodeType: 'Revision',
+          id: 'cand-1',
+          details: {
+            kind: 'Artwork',
+            origin: 'AiCandidate',
+            production: { aiSource: 'AiDownload', isAiCandidate: true },
+          },
+        }),
+      ),
+    ).toBe('AiCandidate');
+
+    expect(
+      revisionOrigin(
+        node({
+          nodeType: 'Revision',
+          id: 'cand-2',
+          details: {
+            kind: 'Artwork',
+            origin: 'AiCandidate',
+            sourceSuggestionId: 'sug-unexpected',
+          },
+        }),
+      ),
+    ).toBe('AiCandidate');
+
+    expect(
+      revisionOrigin(
+        node({
+          nodeType: 'Revision',
+          id: 'cand-3',
+          details: {
+            kind: 'Artwork',
+            production: { aiSource: 'AiDownload', isAiCandidate: true },
+          },
+        }),
+      ),
+    ).toBe('AiCandidate');
+  });
+
+  it('tương thích ngược: dữ liệu cũ không có origin nhưng có aiSource="AiDownload" vẫn giữ suy diễn AI', () => {
+    expect(
+      revisionOrigin(
+        node({
+          nodeType: 'Revision',
+          id: 'legacy-dl',
+          details: {
+            kind: 'Artwork',
+            production: { aiSource: 'AiDownload' },
+          },
+        }),
+      ),
+    ).toBe('AI');
+  });
+
+  it('revisionEvidenceLevel đọc System | SelfDeclared | EditorApproved và trả null khi thiếu hoặc không hợp lệ', () => {
+    expect(
+      revisionEvidenceLevel(
+        node({ nodeType: 'Revision', id: 'r1', details: { evidenceLevel: 'System' } }),
+      ),
+    ).toBe('System');
+    expect(
+      revisionEvidenceLevel(
+        node({ nodeType: 'Revision', id: 'r2', details: { EvidenceLevel: 'SelfDeclared' } }),
+      ),
+    ).toBe('SelfDeclared');
+    expect(
+      revisionEvidenceLevel(
+        node({
+          nodeType: 'Revision',
+          id: 'r3',
+          details: { production: { evidenceLevel: 'EditorApproved' } },
+        }),
+      ),
+    ).toBe('EditorApproved');
+    expect(revisionEvidenceLevel(node({ nodeType: 'Revision', id: 'r4', details: {} }))).toBeNull();
+    expect(
+      revisionEvidenceLevel(
+        node({ nodeType: 'Revision', id: 'r5', details: { evidenceLevel: 'UnknownValue' } }),
+      ),
+    ).toBeNull();
+    expect(revisionEvidenceLevel(undefined)).toBeNull();
+  });
+
+  it('traceRevision giữ nguyên origin AiCandidate và nối danh sách nháp aiDownload', () => {
+    const candidateReport: ProvenanceReportResponse = {
+      ...report,
+      stats: { ...report.stats, aiCandidateArtworkVersions: 1 },
+      nodes: [
+        node({
+          nodeType: 'Suggestion',
+          id: 'draft-dl',
+          details: { kind: 'AiImage', provider: 'Gemini', model: 'imagen-3' },
+        }),
+        node({
+          nodeType: 'Revision',
+          id: 'art-cand',
+          details: {
+            kind: 'Artwork',
+            origin: 'AiCandidate',
+            evidenceLevel: 'System',
+            production: { aiSource: 'AiDownload', isAiCandidate: true },
+          },
+        }),
+      ],
+      edges: [{ fromId: 'draft-dl', toId: 'art-cand', relationship: 'aiDownload' }],
+    };
+
+    const tr = traceRevision(candidateReport, 'art-cand')!;
+    expect(tr.origin).toBe('AiCandidate');
+    expect(tr.aiDownloadedDrafts.map((d) => d.id)).toEqual(['draft-dl']);
   });
 });

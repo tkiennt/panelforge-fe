@@ -1,27 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  BookOpen,
-  CheckCircle2,
-  Download,
-  Globe,
-  MessageCircle,
-  MessageSquare,
-  RefreshCw,
-  Volume2,
-} from 'lucide-react';
-import { updateElementTranslation, type ElementSnapshotDto } from '@/services/element.service';
-import {
-  SUPPORTED_AUTO_TRANSLATE_LANGUAGES,
-  isAutoTranslateSupportedPair,
-  translateText,
-} from '@/services/translation.service';
+import { BookOpen, CheckCircle2, MessageCircle, MessageSquare, Volume2 } from 'lucide-react';
+import { type ElementSnapshotDto } from '@/services/element.service';
 import { BALLOON_TYPE_LABELS, isOnScriptPage, suggestBalloonType } from './letteringScript';
 import type { BalloonType } from './useLetteringBalloons';
 import type { ScriptLineItem } from './types';
 import { useTranslation } from '@/lib/i18n';
 
 import type { ChapterPanelRef } from './types';
-import { Spinner } from '@/shared/ui';
 
 export interface LetteringScriptPanelProps {
   chapterTitle?: string;
@@ -37,7 +22,7 @@ export interface LetteringScriptPanelProps {
   pendingElementIds?: ReadonlySet<string>;
   onSelectElementId?: (id: string | null) => void;
   onAddElement?: (type: BalloonType, scriptLine?: ScriptLineItem) => void;
-  /** Callback cập nhật bản dịch bóng thoại (fallback gọi updateElementTranslation). */
+  /** Callback cập nhật bản dịch bóng thoại (giữ tương thích prop với caller). */
   onUpdateElementTranslation?: (
     pageId: string,
     elementId: string,
@@ -71,11 +56,9 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
   elements,
   selectedElementId,
   onAddElement,
-  onUpdateElementTranslation,
   linkedScriptLineIds,
   activeLang,
   originalLang = 'vi',
-  translationReadOnly = false,
   readOnly = false,
   scrollable = true,
   headerSlot,
@@ -84,18 +67,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
   const [scope, setScope] = useState<'page' | 'chapter'>('page');
   const [linkFilter, setLinkFilter] = useState<'all' | 'unlinked' | 'linked'>('all');
 
-  // Trạng thái dịch hội thoại
   const { t } = useTranslation('production');
-
-  const [translations, setTranslations] = useState<Record<string, string>>({});
-  const [isTranslatingLine, setIsTranslatingLine] = useState<Record<string, boolean>>({});
-  const [lineError, setLineError] = useState<Record<string, string | null>>({});
-  const [lineFallbackWarning, setLineFallbackWarning] = useState<Record<string, string | null>>({});
-  const [isApplyingLine, setIsApplyingLine] = useState<Record<string, boolean>>({});
-  const [applySuccessLine, setApplySuccessLine] = useState<Record<string, boolean>>({});
-  const [isBatchTranslating, setIsBatchTranslating] = useState(false);
-  const [batchError, setBatchError] = useState<string | null>(null);
-  const [batchFallbackWarning, setBatchFallbackWarning] = useState<string | null>(null);
 
   // Chỉ dòng có chữ để đặt (bỏ chỉ dẫn cảnh), đánh số theo thứ tự trong kịch bản
   const allLines = useMemo(
@@ -158,182 +130,13 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
   }, [selectedLineId]);
 
   const isTranslating = !!activeLang && activeLang.toLowerCase() !== originalLang.toLowerCase();
-  const canAutoTranslate = useMemo(() => {
-    if (typeof isAutoTranslateSupportedPair === 'function') {
-      return isAutoTranslateSupportedPair(originalLang, activeLang);
-    }
-    const supported = new Set<string>(SUPPORTED_AUTO_TRANSLATE_LANGUAGES ?? ['en', 'vi']);
-    const src = (originalLang || '').trim().toLowerCase();
-    const tgt = (activeLang || '').trim().toLowerCase();
-    return supported.has(src) && supported.has(tgt) && src !== tgt;
-  }, [originalLang, activeLang]);
-  const unsupportedPairTooltip = t(
-    'lettering.translate.unsupportedPairTooltip',
-    'Dịch tự động chỉ hỗ trợ Anh ↔ Việt',
-  );
-  const fallbackWarningMessage = t(
-    'lettering.translate.fallbackWarning',
-    'Dịch vụ dịch chưa sẵn sàng — chưa dịch được, hãy thử lại sau',
-  );
   const missingTranslations = isTranslating
     ? elements.filter((el) => !el.texts?.[activeLang!]?.trim()).length
     : 0;
 
-  // Các dòng có thể dịch thuộc trang hiện tại
-  const currentPageLines = lines;
-
   // Tìm bóng thoại tương ứng cho 1 dòng kịch bản (chỉ lấy bóng liên kết dòng đó)
   const getTargetElementForLine = (lineId: string): ElementSnapshotDto | null => {
     return elements.find((el) => el.scriptLineId === lineId) || null;
-  };
-
-  // Dịch 1 dòng kịch bản
-  const handleTranslateLine = async (lineId: string, textToTranslate: string) => {
-    if (
-      !activeLang ||
-      !originalLang ||
-      !textToTranslate.trim() ||
-      !canAutoTranslate ||
-      translationReadOnly
-    )
-      return;
-    setIsTranslatingLine((prev) => ({ ...prev, [lineId]: true }));
-    setLineError((prev) => ({ ...prev, [lineId]: null }));
-    setLineFallbackWarning((prev) => ({ ...prev, [lineId]: null }));
-    try {
-      const raw = await translateText(textToTranslate, originalLang, activeLang);
-      const result = typeof raw === 'string' ? { text: raw, isFallback: false } : raw;
-      if (result.isFallback) {
-        setLineFallbackWarning((prev) => ({ ...prev, [lineId]: fallbackWarningMessage }));
-      } else {
-        setTranslations((prev) => ({ ...prev, [lineId]: result.text }));
-      }
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.message ||
-        err?.response?.data?.error ||
-        err?.message ||
-        t('lettering.translate.error');
-      setLineError((prev) => ({ ...prev, [lineId]: msg }));
-    } finally {
-      setIsTranslatingLine((prev) => ({ ...prev, [lineId]: false }));
-    }
-  };
-
-  // Dịch toàn bộ thoại của trang hiện tại
-  const handleBatchTranslatePage = async () => {
-    if (
-      !activeLang ||
-      !originalLang ||
-      currentPageLines.length === 0 ||
-      !canAutoTranslate ||
-      translationReadOnly
-    )
-      return;
-    setIsBatchTranslating(true);
-    setBatchError(null);
-    setBatchFallbackWarning(null);
-
-    try {
-      const results = await Promise.all(
-        currentPageLines.map(async ({ line, text }) => {
-          try {
-            const raw = await translateText(text, originalLang, activeLang);
-            const res = typeof raw === 'string' ? { text: raw, isFallback: false } : raw;
-            return { id: line.id, text: res.text, isFallback: res.isFallback, error: null };
-          } catch (err: any) {
-            const msg =
-              err?.response?.data?.message ||
-              err?.response?.data?.error ||
-              err?.message ||
-              t('lettering.translate.error');
-            return { id: line.id, text: null, isFallback: false, error: msg };
-          }
-        }),
-      );
-
-      const nextTranslations = { ...translations };
-      const nextErrors = { ...lineError };
-      const nextFallbacks = { ...lineFallbackWarning };
-      let hasFailure = false;
-      let hasFallback = false;
-
-      for (const r of results) {
-        if (r.isFallback) {
-          hasFallback = true;
-          nextFallbacks[r.id] = null;
-          nextErrors[r.id] = null;
-        } else if (r.text != null) {
-          nextTranslations[r.id] = r.text;
-          nextErrors[r.id] = null;
-          nextFallbacks[r.id] = null;
-        } else {
-          nextErrors[r.id] = r.error;
-          hasFailure = true;
-        }
-      }
-
-      setTranslations(nextTranslations);
-      setLineError(nextErrors);
-      setLineFallbackWarning(nextFallbacks);
-      if (hasFallback) {
-        setBatchFallbackWarning(fallbackWarningMessage);
-      }
-      if (hasFailure) {
-        setBatchError(t('lettering.translate.batchPartial'));
-      }
-    } catch (err: any) {
-      setBatchError(t('lettering.translate.batchFailed'));
-    } finally {
-      setIsBatchTranslating(false);
-    }
-  };
-
-  // Đổ bản dịch vào bóng thoại
-  const handleApplyTranslation = async (lineId: string) => {
-    if (!activeLang || translationReadOnly) return;
-    const targetElement = getTargetElementForLine(lineId);
-    if (!targetElement) return;
-
-    const translatedText = translations[lineId];
-    if (translatedText === undefined) return;
-
-    setIsApplyingLine((prev) => ({ ...prev, [lineId]: true }));
-    setLineError((prev) => ({ ...prev, [lineId]: null }));
-    setApplySuccessLine((prev) => ({ ...prev, [lineId]: false }));
-
-    try {
-      const targetPageId = pageId || '';
-      if (onUpdateElementTranslation) {
-        await onUpdateElementTranslation(
-          targetPageId,
-          targetElement.elementId,
-          activeLang,
-          translatedText,
-        );
-      } else {
-        await updateElementTranslation(
-          targetPageId,
-          targetElement.elementId,
-          activeLang,
-          translatedText,
-          targetElement.version,
-        );
-      }
-      setApplySuccessLine((prev) => ({ ...prev, [lineId]: true }));
-      setTimeout(() => {
-        setApplySuccessLine((prev) => ({ ...prev, [lineId]: false }));
-      }, 3000);
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.message ||
-        err?.response?.data?.error ||
-        err?.message ||
-        t('lettering.translate.applyError');
-      setLineError((prev) => ({ ...prev, [lineId]: msg }));
-    } finally {
-      setIsApplyingLine((prev) => ({ ...prev, [lineId]: false }));
-    }
   };
 
   return (
@@ -347,70 +150,6 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
         aria-label={t('artist.letteringScript.title')}
         className='shrink-0 overflow-hidden rounded-xl border border-studio-line-soft bg-studio-paper-pure'
       >
-        {/* Nút dịch toàn bộ thoại của trang (chỉ khi đang ở chế độ ngôn ngữ dịch) */}
-        {isTranslating && (
-          <div className='px-3 py-2 bg-studio-accent-soft/60 border-b border-studio-line-soft flex flex-col gap-1.5'>
-            <div className='flex items-center justify-between gap-2'>
-              <span className='text-xs text-studio-ink-muted font-medium'>
-                {t('lettering.translate.pageLabel', {
-                  page: activePageNumber,
-                  from: originalLang.toUpperCase(),
-                  to: activeLang!.toUpperCase(),
-                })}
-              </span>
-              <button
-                type='button'
-                data-testid='lettering-batch-translate-page'
-                onClick={handleBatchTranslatePage}
-                disabled={
-                  isBatchTranslating ||
-                  currentPageLines.length === 0 ||
-                  !canAutoTranslate ||
-                  translationReadOnly
-                }
-                title={!canAutoTranslate ? unsupportedPairTooltip : undefined}
-                className='inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-studio-accent hover:bg-studio-action-hover disabled:bg-studio-line-control disabled:text-studio-ink-subtle rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed shadow-2xs'
-              >
-                {isBatchTranslating ? (
-                  <>
-                    <Spinner size='sm' tone='current' />
-                    <span>{t('lettering.translate.translating')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Globe className='w-3.5 h-3.5' aria-hidden='true' />
-                    <span>{t('lettering.translate.batch')}</span>
-                  </>
-                )}
-              </button>
-            </div>
-            {!canAutoTranslate && (
-              <p
-                data-testid='lettering-auto-translate-unsupported'
-                className='text-xs text-studio-ink-subtle italic'
-              >
-                {unsupportedPairTooltip}
-              </p>
-            )}
-            {batchFallbackWarning && (
-              <p
-                data-testid='lettering-batch-translate-fallback'
-                className='text-xs text-studio-warning bg-studio-warning-soft p-1.5 rounded border border-studio-warning-line'
-              >
-                {batchFallbackWarning}
-              </p>
-            )}
-            {batchError && (
-              <p
-                data-testid='lettering-batch-translate-error'
-                className='text-xs text-studio-danger bg-studio-danger-soft p-1.5 rounded border border-studio-danger/40'
-              >
-                {batchError}
-              </p>
-            )}
-          </div>
-        )}
-
         <div className='p-2 space-y-2'>
           <div className='flex items-center justify-between gap-2'>
             <div
@@ -490,7 +229,6 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
               const selected = selectedLineId === line.id;
               const isNarration = type === 'NARRATION_BOX';
               const targetElement = getTargetElementForLine(line.id);
-              const hasTranslation = translations[line.id] !== undefined;
 
               return (
                 <li key={line.id}>
@@ -599,155 +337,6 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                       />
                     )}
                   </div>
-
-                  {/* Vùng dịch hội thoại khi activeLang !== originalLang */}
-                  {isTranslating && (
-                    <div className='pl-2 pr-1 pt-0.5 pb-1'>
-                      {!hasTranslation ? (
-                        <div className='flex flex-wrap items-center gap-2'>
-                          <button
-                            type='button'
-                            data-testid={`lettering-translate-line-${line.id}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleTranslateLine(line.id, text);
-                            }}
-                            disabled={
-                              isTranslatingLine[line.id] || !canAutoTranslate || translationReadOnly
-                            }
-                            title={!canAutoTranslate ? unsupportedPairTooltip : undefined}
-                            className='inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold text-studio-accent-text bg-studio-accent-soft hover:bg-studio-accent-soft border border-studio-accent-border rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
-                          >
-                            {isTranslatingLine[line.id] ? (
-                              <>
-                                <Spinner size='xs' tone='current' />
-                                <span>{t('lettering.translate.translating')}</span>
-                              </>
-                            ) : (
-                              <>
-                                <Globe className='w-3 h-3' aria-hidden='true' />
-                                <span>{t('lettering.translate.translate')}</span>
-                              </>
-                            )}
-                          </button>
-                          {lineFallbackWarning[line.id] && (
-                            <span
-                              data-testid={`lettering-translate-fallback-${line.id}`}
-                              className='text-xs text-studio-warning bg-studio-warning-soft px-2 py-0.5 rounded border border-studio-warning-line font-medium'
-                            >
-                              {lineFallbackWarning[line.id]}
-                            </span>
-                          )}
-                          {lineError[line.id] && (
-                            <span
-                              data-testid={`lettering-translate-error-${line.id}`}
-                              className='text-xs text-studio-danger font-medium truncate'
-                            >
-                              {lineError[line.id]}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <div className='p-2 bg-studio-hover rounded-lg border border-studio-line-soft space-y-1.5'>
-                          <div className='flex items-center justify-between text-xs text-studio-ink-subtle font-medium'>
-                            <span>
-                              {t('lettering.translate.translationLabel', {
-                                lang: activeLang!.toUpperCase(),
-                              })}
-                            </span>
-                            <button
-                              type='button'
-                              data-testid={`lettering-retranslate-line-${line.id}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleTranslateLine(line.id, text);
-                              }}
-                              disabled={
-                                isTranslatingLine[line.id] ||
-                                !canAutoTranslate ||
-                                translationReadOnly
-                              }
-                              className='hover:text-studio-ink text-xs flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
-                              title={
-                                !canAutoTranslate
-                                  ? unsupportedPairTooltip
-                                  : t('lettering.translate.retranslate')
-                              }
-                            >
-                              <RefreshCw
-                                className={`w-3 h-3 ${isTranslatingLine[line.id] ? 'animate-spin' : ''}`}
-                              />
-                              <span>{t('lettering.translate.retranslate')}</span>
-                            </button>
-                          </div>
-                          <textarea
-                            data-testid={`lettering-preview-input-${line.id}`}
-                            value={translations[line.id]}
-                            readOnly={translationReadOnly}
-                            onChange={(e) => {
-                              if (translationReadOnly) return;
-                              const val = e.target.value;
-                              setTranslations((prev) => ({ ...prev, [line.id]: val }));
-                            }}
-                            rows={2}
-                            className='w-full text-xs p-1.5 border border-studio-line rounded bg-studio-paper-pure text-studio-ink focus:outline-none focus:ring-1 focus:ring-studio-accent focus:border-studio-accent resize-none read-only:bg-studio-hover read-only:text-studio-ink-subtle'
-                            placeholder={t('lettering.translate.previewPlaceholder')}
-                          />
-                          <div className='flex items-center justify-between gap-2 pt-0.5'>
-                            <button
-                              type='button'
-                              data-testid={`lettering-apply-line-${line.id}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleApplyTranslation(line.id);
-                              }}
-                              disabled={
-                                translationReadOnly || isApplyingLine[line.id] || !targetElement
-                              }
-                              title={
-                                !targetElement ? t('lettering.translate.needBalloon') : undefined
-                              }
-                              className='inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-studio-accent hover:bg-studio-action-hover disabled:bg-studio-line-control disabled:text-studio-ink-subtle rounded-md transition-colors cursor-pointer disabled:cursor-not-allowed shadow-2xs'
-                            >
-                              {isApplyingLine[line.id] ? (
-                                <>
-                                  <Spinner size='xs' tone='current' />
-                                  <span>{t('lettering.translate.applying')}</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Download className='w-3 h-3' />
-                                  <span>{t('lettering.translate.apply')}</span>
-                                </>
-                              )}
-                            </button>
-                            {applySuccessLine[line.id] && (
-                              <span
-                                data-testid={`lettering-apply-success-${line.id}`}
-                                className='text-xs text-studio-success font-medium flex items-center gap-0.5'
-                              >
-                                <CheckCircle2 className='w-3 h-3' />{' '}
-                                {t('lettering.translate.applied')}
-                              </span>
-                            )}
-                            {!targetElement && (
-                              <span className='text-xs text-studio-warning italic'>
-                                {t('lettering.translate.noBalloon')}
-                              </span>
-                            )}
-                          </div>
-                          {lineError[line.id] && (
-                            <p
-                              data-testid={`lettering-apply-error-${line.id}`}
-                              className='text-xs text-studio-danger'
-                            >
-                              {lineError[line.id]}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </li>
               );
             })}

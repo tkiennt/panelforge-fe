@@ -319,4 +319,68 @@ describe('LettererPropertyPanel (L10)', () => {
     rerender(<LettererPropertyPanel {...props} sfxEdgeGap={null} />);
     expect(screen.queryByTestId('sfx-edge-callout')).not.toBeInTheDocument();
   });
+
+  it('giữ nguyên chữ đang gõ khi element.version tăng và nội dung server đổi; cập nhật nếu chưa gõ gì', () => {
+    const baseProps = {
+      originalLang: 'vi',
+      readOnly: false,
+      canUseAiShorten: false,
+      seriesId: 'ser-1',
+      pageId: 'p-1',
+      keepOutCollision: null,
+      onCommitText: vi.fn(),
+      onSyncScriptText: vi.fn(),
+      onChangeStyle: vi.fn(),
+      onRotate: vi.fn(),
+      onPlaceInPanel: vi.fn(),
+      onDelete: vi.fn(),
+      onSuggestPosition: vi.fn(),
+      onReloadPage: vi.fn(),
+    };
+
+    const { rerender } = render(
+      <LettererPropertyPanel
+        {...baseProps}
+        element={makeBalloon({ scriptLineId: null, content: 'Thoại cũ', version: 1 })}
+      />,
+    );
+
+    const input = screen.getByTestId('lettering-text-input');
+    fireEvent.change(input, { target: { value: 'Đang sửa dở' } });
+
+    rerender(
+      <LettererPropertyPanel
+        {...baseProps}
+        element={makeBalloon({ scriptLineId: null, content: 'Thoại mới từ server', version: 2 })}
+      />,
+    );
+    expect(screen.getByTestId('lettering-text-input')).toHaveValue('Đang sửa dở');
+
+    // Khi chưa chỉnh sửa gì (element mới), nội dung server mới được cập nhật bình thường
+    rerender(
+      <LettererPropertyPanel
+        {...baseProps}
+        element={makeBalloon({
+          elementId: 'el-2',
+          scriptLineId: null,
+          content: 'Thoại 2 gốc',
+          version: 1,
+        })}
+      />,
+    );
+    expect(screen.getByTestId('lettering-text-input')).toHaveValue('Thoại 2 gốc');
+
+    rerender(
+      <LettererPropertyPanel
+        {...baseProps}
+        element={makeBalloon({
+          elementId: 'el-2',
+          scriptLineId: null,
+          content: 'Thoại 2 mới',
+          version: 2,
+        })}
+      />,
+    );
+    expect(screen.getByTestId('lettering-text-input')).toHaveValue('Thoại 2 mới');
+  });
 });

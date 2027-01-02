@@ -608,4 +608,40 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(within(preview).getAllByText('BULMA 1')).toHaveLength(1);
     expect(within(preview).getAllByText('Mô tả')).toHaveLength(1);
   });
+
+  it('shows read-only visualDna inside BibleEntryReviewPanel when present and hides when null (TASK-520)', async () => {
+    const dnaText = 'Face: determined brow; Hair: spiky dark hair; Outfit: navy jacket';
+    const bible = await bibleService.getSeriesBible('ser-ksg');
+    vi.mocked(bibleService.getSeriesBible).mockResolvedValue({
+      ...bible,
+      entries: bible.entries.map((e) =>
+        e.id === 'minh'
+          ? {
+              ...minhCanon,
+              effectiveRevision: {
+                ...minhCanon.effectiveRevision!,
+                visualDna: dnaText,
+              },
+            }
+          : e.id === 'kai'
+            ? {
+                ...kaiPending,
+                pendingReviewRevision: {
+                  ...kaiPending.pendingReviewRevision!,
+                  visualDna: null,
+                },
+              }
+            : e,
+      ),
+    } as Awaited<ReturnType<typeof bibleService.getSeriesBible>>);
+
+    const { unmount } = renderView('/workspaces/ws-1/series/ser-ksg/bible?cat=char&entry=minh');
+    const block = await screen.findByTestId('bible-visual-dna');
+    expect(within(block).getByText(dnaText)).toHaveAttribute('lang', 'en');
+    unmount();
+
+    renderView('/workspaces/ws-1/series/ser-ksg/bible?cat=char&entry=kai');
+    await screen.findByRole('heading', { name: 'Kai' });
+    expect(screen.queryByTestId('bible-visual-dna')).not.toBeInTheDocument();
+  });
 });

@@ -259,7 +259,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
 
       {!element.isStale && !isSfx && (
         <BalloonTextEditor
-          key={`${element.elementId}-${element.version}`}
+          key={element.elementId}
           element={element}
           isOriginal
           langLabel={originalLang.toUpperCase()}

@@ -2455,6 +2455,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           isArtist={isArtist}
           isWriter={isWriter}
           isEditor={isEditor}
+          workspaceId={workspaceId || routeWorkspaceId}
           workspaceRole={workspaceRole}
           currentUserId={currentUserId}
           canCreateDraft={canCreateDraft}

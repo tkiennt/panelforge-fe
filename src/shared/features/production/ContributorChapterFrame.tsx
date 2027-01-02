@@ -38,6 +38,7 @@ import { ChapterSwitcher } from './ChapterSwitcher';
 import { ChapterCardList } from './ChapterCardList';
 import { ChapterFrame } from './ChapterFrame';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
+import { canViewProvenanceReport } from '@/shared/features/provenance/provenanceRules';
 import { stageLabel } from './ChapterStageStepper';
 import { ReadTab } from './ReadTab';
 import { ReadOnlyBanner } from './ReadOnlyBanner';
@@ -322,6 +323,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     setHistoryPage(pageNumber ?? null);
     setHistoryOpen(true);
   };
+  const canViewHistory = canViewProvenanceReport(role);
   const showLettererEmpty =
     role === 'LETTERER' &&
     activeTab === config.mineTab &&
@@ -417,17 +419,23 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
           if (open) setHistoryPage(null);
           setHistoryOpen(open);
         }}
-        renderHistory={({ isOpen, onClose }) => (
-          <ChapterHistoryDrawer
-            isOpen={isOpen}
-            onClose={onClose}
-            seriesId={seriesId}
-            chapterId={selectedChapter.id}
-            chapterNumber={selectedChapter.chapterNumber}
-            chapterTitle={selectedChapter.title}
-            initialPageNumber={historyPage}
-          />
-        )}
+        viewerRole={role}
+        renderHistory={
+          canViewHistory
+            ? ({ isOpen, onClose }) => (
+                <ChapterHistoryDrawer
+                  isOpen={isOpen}
+                  onClose={onClose}
+                  seriesId={seriesId}
+                  chapterId={selectedChapter.id}
+                  chapterNumber={selectedChapter.chapterNumber}
+                  chapterTitle={selectedChapter.title}
+                  initialPageNumber={historyPage}
+                  viewerRole={role}
+                />
+              )
+            : false
+        }
       >
         {readOnly && !showLettererEmpty && <ReadOnlyBanner />}
         {showLettererEmpty && (
@@ -579,7 +587,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
               )
             }
             onNavigateTab={(tab) => setParams({ tab: tab === 'pre' ? 'script' : tab })}
-            onOpenHistory={openHistory}
+            onOpenHistory={canViewHistory ? openHistory : undefined}
           />
         )}
       </ChapterFrame>

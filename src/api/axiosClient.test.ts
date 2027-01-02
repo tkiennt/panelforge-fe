@@ -501,6 +501,74 @@ describe('HttpOnly Cookie Authentication & Refresh Flow', () => {
     expect(unauthorizedEvents).toBe(0);
   });
 
+  it('/Auth/refresh trả 429: giữ nguyên phiên, không xoá session và không phát auth:unauthorized', async () => {
+    localStorage.setItem('pf_has_session', 'true');
+    localStorage.setItem('user', JSON.stringify({ id: 'u1' }));
+    localStorage.setItem('userRole', 'ARTIST');
+    localStorage.setItem('token', 'old-access');
+
+    let calls = 0;
+    const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
+      calls++;
+      if (calls === 1) throw unauthorized(config);
+      return ok(config);
+    });
+    axiosClient.defaults.adapter = adapter;
+
+    vi.spyOn(axios, 'post').mockRejectedValue(
+      new AxiosError('Too Many Requests', 'ERR_BAD_REQUEST', undefined, null, {
+        data: { message: 'Rate limit exceeded' },
+        status: 429,
+        statusText: 'Too Many Requests',
+        headers: {},
+        config: {} as InternalAxiosRequestConfig,
+      }),
+    );
+
+    await expect(axiosClient.get('/MyWork')).rejects.toBeDefined();
+
+    expect(localStorage.getItem('pf_has_session')).toBe('true');
+    expect(localStorage.getItem('user')).not.toBeNull();
+    expect(localStorage.getItem('userRole')).toBe('ARTIST');
+    expect(localStorage.getItem('token')).toBe('old-access');
+    expect(unauthorizedEvents).toBe(0);
+
+    // Phiên không bị đánh dấu sessionEnded nên request sau vẫn gửi đi bình thường
+    await expect(axiosClient.get('/Workspaces')).resolves.toMatchObject({ status: 200 });
+    expect(adapter).toHaveBeenCalledTimes(2);
+  });
+
+  it('/Auth/refresh trả 401: kết thúc phiên, dọn session, phát auth:unauthorized và chặn request tiếp theo', async () => {
+    localStorage.setItem('pf_has_session', 'true');
+    localStorage.setItem('user', JSON.stringify({ id: 'u1' }));
+    localStorage.setItem('token', 'old-access');
+
+    const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
+      throw unauthorized(config);
+    });
+    axiosClient.defaults.adapter = adapter;
+
+    vi.spyOn(axios, 'post').mockRejectedValue(
+      new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', undefined, null, {
+        data: { message: 'Refresh token invalid' },
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config: {} as InternalAxiosRequestConfig,
+      }),
+    );
+
+    await expect(axiosClient.get('/MyWork')).rejects.toBeDefined();
+
+    expect(localStorage.getItem('pf_has_session')).toBeNull();
+    expect(localStorage.getItem('user')).toBeNull();
+    expect(localStorage.getItem('token')).toBeNull();
+    expect(unauthorizedEvents).toBe(1);
+
+    await expect(axiosClient.get('/Workspaces')).rejects.toThrow();
+    expect(adapter).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['change-password', 'disable-2fa', '2fa/recovery-codes'])(
     '/Auth/%s: nhập sai thì báo lỗi ngay, không refresh, không gửi lại, không đăng xuất',
     async (path) => {

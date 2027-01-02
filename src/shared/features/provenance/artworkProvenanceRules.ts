@@ -35,6 +35,7 @@ export interface ArtworkProvenanceRow {
   stage: string | null;
   stageOrder: number | null;
   origin: RevisionOrigin;
+  isAiCandidate: boolean;
   aiSource: string | null;
   model: string | null;
   inputs: ArtworkProvenanceInputRef[];
@@ -222,13 +223,17 @@ export function buildArtworkProvenanceRows(
     }
 
     const origin = trace?.origin ?? revisionOrigin(rev);
+    const isAiCandidate = origin === 'AiCandidate' || readProp(prod, 'isAiCandidate') === true;
     const modelSource =
-      origin === 'AI' ? (draft ?? trace?.run ?? trace?.step ?? trace?.suggestion) : undefined;
+      !isAiCandidate && origin === 'AI'
+        ? (draft ?? trace?.run ?? trace?.step ?? trace?.suggestion)
+        : undefined;
     const modelParts = [
       asString(detail(modelSource, 'provider')),
       asString(detail(modelSource, 'model')),
     ].filter((v): v is string => Boolean(v));
-    const model = origin === 'AI' && modelParts.length > 0 ? modelParts.join(' • ') : null;
+    const model =
+      !isAiCandidate && origin === 'AI' && modelParts.length > 0 ? modelParts.join(' • ') : null;
 
     const seenInputIds = new Set<string>();
     const inputs: ArtworkProvenanceInputRef[] = [];
@@ -273,6 +278,7 @@ export function buildArtworkProvenanceRows(
       stage: asString(readProp(prod, 'stage')),
       stageOrder: asFiniteNumber(readProp(prod, 'stageOrder')),
       origin,
+      isAiCandidate,
       aiSource: asString(readProp(prod, 'aiSource')),
       model,
       inputs,

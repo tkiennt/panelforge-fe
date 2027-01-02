@@ -4,25 +4,45 @@ import { cn } from '@/lib/utils';
 import type { SeriesReviewStatsDto } from '@/types/pipeline';
 import { BarChart, type BarChartDatum } from '@/shared/ui/dashboard/BarChart';
 import { HBarList, type HBarItem } from '@/shared/ui/dashboard/HBarList';
+import { getLanguageName } from '@/shared/ui/dashboard/statusTokens';
+
+/** Màu theo mức cần để ý: càng chờ lâu hoặc càng trễ càng nóng. */
+const SCHEDULE_TONE = { onTime: 'ok', late: 'warn', overdue: 'bad', upcoming: 'doing' } as const;
+const AGING_TONE = {
+  underDay: 'ok',
+  oneToThree: 'doing',
+  threeToSeven: 'warn',
+  sevenPlus: 'bad',
+  unknownAge: 'muted',
+} as const;
+
 export const SeriesInsightsPanel: React.FC<{
   stats: SeriesReviewStatsDto | undefined;
   throughput: { week: string; count: number }[] | undefined;
   crReasons: { label: string; value: number }[] | null;
   originalLanguage?: string;
 }> = ({ stats, throughput, crReasons, originalLanguage }) => {
-  const { t } = useTranslation('production');
+  const { t, lang } = useTranslation('production');
   const k = (key: string, params?: Record<string, string | number>, fallback?: string) =>
     t(`producerOverview.${key}`, params, fallback);
   const quality = stats?.quality;
   const schedule = stats?.schedule;
   const releases: HBarItem[] = schedule
     ? (['onTime', 'late', 'overdue', 'upcoming'] as const)
-        .map((key) => ({ label: k(`insights.schedule.${key}`), value: schedule[key] }))
+        .map((key) => ({
+          label: k(`insights.schedule.${key}`),
+          value: schedule[key],
+          tone: SCHEDULE_TONE[key],
+        }))
         .filter((item) => item.value > 0)
     : [];
   const aging: HBarItem[] = quality
     ? (['underDay', 'oneToThree', 'threeToSeven', 'sevenPlus', 'unknownAge'] as const)
-        .map((key) => ({ label: k(`insights.aging.${key}`), value: quality[key] }))
+        .map((key) => ({
+          label: k(`insights.aging.${key}`),
+          value: quality[key],
+          tone: AGING_TONE[key],
+        }))
         .filter((item) => item.value > 0)
     : [];
   const translations = (stats?.editionProgress ?? []).filter(
@@ -37,6 +57,8 @@ export const SeriesInsightsPanel: React.FC<{
   if (throughput?.length) available.push('weekly');
   if (crReasons?.length) available.push('reasons');
   if (languages.length) available.push('translation');
+  // Bảng dịch ít cột lấp nốt ô trống của hàng cuối; nhiều ngôn ngữ thì trải hết bề ngang.
+  const translationWide = languages.length > 2 || available.length % 2 === 1;
   const notes: Record<string, string> = {
     aging: k('insights.agingNote'),
     schedule: k('insights.scheduleNote'),
@@ -52,22 +74,21 @@ export const SeriesInsightsPanel: React.FC<{
         return <HBarList items={releases} />;
       case 'firstPass':
         return quality?.firstDecisions ? (
-          <HBarList
-            items={[
-              {
-                label: `${quality.firstPass} / ${quality.firstDecisions}`,
-                value: quality.firstPass,
-                max: quality.firstDecisions,
-                tone: 'ok',
-                countText: `${Math.round((quality.firstPass * 100) / quality.firstDecisions)}%`,
-              },
-            ]}
-          />
+          <p className='flex items-baseline gap-2 tabular-nums'>
+            <span className='text-2xl font-bold text-studio-ink'>
+              {Math.round((quality.firstPass * 100) / quality.firstDecisions)}%
+            </span>
+            <span className='text-sm text-studio-ink-muted'>
+              {`${quality.firstPass} / ${quality.firstDecisions}`}
+            </span>
+          </p>
         ) : null;
       case 'aging':
         return <HBarList items={aging} />;
       case 'weekly':
-        return throughput && throughput.length > 0 ? (
+        if (!throughput?.some((p) => p.count > 0))
+          return <p className='text-sm text-studio-ink-muted'>{k('insights.weeklyEmpty')}</p>;
+        return throughput.length > 0 ? (
           <BarChart
             data={throughput.map((p, idx): BarChartDatum => ({
               label: p.week,
@@ -94,19 +115,26 @@ export const SeriesInsightsPanel: React.FC<{
             chapters={stats?.chapters ?? []}
             languages={languages}
             rows={translations}
+            lang={lang}
             k={k}
           />
         );
     }
   };
   return (
-    <div data-testid='panel-series-insights' className='grid grid-cols-1 gap-5 lg:grid-cols-2'>
+    <div
+      data-testid='panel-series-insights'
+      className='grid grid-cols-1 gap-x-6 gap-y-6 lg:grid-cols-2'
+    >
       {available.length === 0 && <p className='text-studio-ink-muted'>{k('panels.noData')}</p>}
       {available.map((id) => (
         <section
           key={id}
           data-testid={'series-insights-' + id}
-          className={cn('min-w-0 space-y-2', id === 'translation' && 'lg:col-span-2')}
+          className={cn(
+            'min-w-0 space-y-2',
+            id === 'translation' && translationWide && 'lg:col-span-2',
+          )}
         >
           <h3 className='text-sm font-semibold text-studio-ink'>{k('insights.tabs.' + id)}</h3>
           <p className='text-xs text-studio-ink-muted'>{notes[id]}</p>
@@ -123,8 +151,9 @@ const TranslationTable: React.FC<{
   chapters: SeriesReviewStatsDto['chapters'];
   languages: string[];
   rows: EditionRow[];
+  lang: string;
   k: (key: string, params?: Record<string, string | number>, fallback?: string) => string;
-}> = ({ chapters, languages, rows, k }) => {
+}> = ({ chapters, languages, rows, lang, k }) => {
   const byChapter = new Map(rows.map((row) => [`${row.chapterId}:${row.language}`, row]));
   return (
     <div className='max-h-80 overflow-auto'>
@@ -136,7 +165,7 @@ const TranslationTable: React.FC<{
             </th>
             {languages.map((code) => (
               <th scope='col' key={code} className='p-2 font-medium'>
-                {code.toUpperCase()}
+                {getLanguageName(code, lang)}
               </th>
             ))}
           </tr>
@@ -145,7 +174,7 @@ const TranslationTable: React.FC<{
           {chapters.map((chapter) => (
             <tr key={chapter.chapterId} className='border-t border-studio-line-soft'>
               <th scope='row' className='py-2 pr-2 font-semibold text-studio-ink'>
-                {chapter.chapterNumber}
+                {k('insights.translation.chapterShort', { number: chapter.chapterNumber })}
               </th>
               {languages.map((code) => {
                 const row = byChapter.get(`${chapter.chapterId}:${code}`);

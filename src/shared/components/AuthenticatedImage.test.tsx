@@ -102,4 +102,26 @@ describe('AuthenticatedImage', () => {
     fireEvent.click(screen.getByTestId('authenticated-image-retry'));
     expect(screen.getByAltText('Concept')).toBeInTheDocument();
   });
+
+  it('không render img với src rỗng khi đang tải hoặc chuyển từ null sang API url', async () => {
+    const mockBlob = new Blob(['image content'], { type: 'image/png' });
+    let resolveRequest!: (value: { data: Blob }) => void;
+    (axiosClient.get as any).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveRequest = resolve;
+      }),
+    );
+
+    const { container, rerender } = render(<AuthenticatedImage src={null} alt='Pending' />);
+    expect(container.querySelector('img[src=""]')).toBeNull();
+
+    rerender(<AuthenticatedImage src='/api/series/s1/pending-img' alt='Pending' />);
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByTestId('authenticated-image-loading')).toBeInTheDocument();
+
+    resolveRequest({ data: mockBlob });
+    await waitFor(() => {
+      expect(screen.getByRole('img')).toHaveAttribute('src', 'blob:http://localhost/mock-blob-123');
+    });
+  });
 });
